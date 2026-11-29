@@ -1,5 +1,14 @@
 # Pending tasks để SSI có full data và độc lập với Gen 6
 
+## Trạng thái hoàn tất mới nhất - 2026-11-30
+
+- Full-data tasks 1-5 vẫn `DONE`; không còn task code, collector, calculator hoặc n8n activation chưa triển khai.
+- SSI đã khớp contract 17 signal của Gen 6 nhưng tự tính từ raw SSI/FHSC. Snapshot hiện tại: 100/100 symbols, 47 rows đủ 17/17, minimum 14/17; dữ liệu provider còn thiếu giữ `null` và được dashboard tô vàng.
+- Weekly chạy cuối tuần đã dùng đúng market session `2026-11-27`, không còn snapshot/history `2026-11-29` giả. `collected_at` chỉ là thời điểm thu thập, không phải ngày tín hiệu.
+- Mỗi calculation run chỉ tính raw release được truyền vào và tái sử dụng calculated history của chính engine. Không quét/tính lại toàn bộ raw history; retry không được recollect.
+- n8n là scheduler canonical; GitHub Actions không có cron cho unified workflow. Lịch: intraday 09:25/10:25/11:25/13:25/14:25 ngày làm việc, daily 15:05 ngày làm việc, weekly Chủ nhật 07:15 (Asia/Bangkok/ICT).
+- Pending duy nhất là `PENDING_TIME`: D+10 và các outcomes tương lai chỉ xuất hiện sau đủ số phiên giao dịch. Không được rerun collector để giải quyết pending này.
+
 Ngày cập nhật: 2026-11-29
 
 ## Weekly recovery update - 2026-11-29

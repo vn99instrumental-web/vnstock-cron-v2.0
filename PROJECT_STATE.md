@@ -1,5 +1,15 @@
 # PROJECT_STATE.md
 
+## SSI market-session parity and incremental calculation - 2026-11-30
+
+- Collector vẫn chỉ lưu provider raw SSI/FHSC một lần cho mỗi cadence. Manifest mới tách `collected_at` khỏi `market_signal_date`, `market_observed_at` và `market_snap_time`; weekly chạy Chủ nhật dùng phiên giao dịch hợp lệ gần nhất, không dùng ngày chạy làm ngày tín hiệu.
+- Gen 6 và SSI tiếp tục là hai calculator độc lập. Cả hai nhận cùng `raw_release_id`; SSI tự tính technical, flow, BCTC, 17 signals, score và decision, không đọc `vnstock_quant.fa` hay artifact tính toán Gen 6.
+- SSI calculation đã chuyển sang incremental: chỉ parse/tính release được trigger, tái sử dụng history SSI đã chấm trong namespace riêng, và đọc OHLC của chính release hiện tại để cập nhật outcomes. Retry calculator không recollect và không tính lại mọi raw release cũ.
+- Artifact SSI từ release `20261129T001625Z-5435e39f` đã được sửa về đúng phiên `2026-11-27`: 100 symbols, 47 rows đủ 17/17 signals, minimum coverage 14/17, `of_phasefix` 100/100, không còn history sai ngày `2026-11-29`. Tất cả rows có đủ contract indicator-evidence và `ohlcv_as_of == signal_date`.
+- Dashboard Gen 6/SSI dùng cùng shell/component. Nhãn nguồn chỉ báo đổi theo engine; metric SSI null được highlight vàng, không đổi null thành 0. `/ssi/history` vẫn chỉ được dùng Gen 6 làm fallback hiển thị có nhãn cho symbol-date SSI chưa có.
+- Scheduler canonical không đổi: n8n workflow live `RPjryobbCgj9dcOLM` dispatch một unified GitHub run với `engine=both`. Intraday: 09:25, 10:25, 11:25, 13:25, 14:25 ICT thứ Hai-Thứ Sáu; daily: 15:05 ICT thứ Hai-Thứ Sáu; weekly: 07:15 ICT Chủ nhật. `.github/workflows/shared_raw_ssi_fhsc.yml` chỉ có `workflow_dispatch`, không có GitHub Actions cron. File n8n trong repo là export snapshot nên `active=false` trong JSON không phản ánh trạng thái published của workflow live.
+- Verification local: standalone boundary PASS, 124/124 Python tests PASS, TypeScript PASS, Next.js 15 production build PASS, security diff review không thấy secret/client privilege/input-boundary mới.
+
 ## Weekly stored-release recovery - 2026-11-29
 
 - Weekly run `45965183504` persisted and verified raw release `20261127T082355Z-435d22f0` once, then failed in the two calculators; the collector output remains valid and must be reused.

@@ -3,6 +3,14 @@
 Ngày hiệu lực: 2026-11-27
 Schema: `shared-raw-release-v1`
 
+## Bổ sung contract phiên thị trường và incremental consumer - 2026-11-30
+
+- `collected_at`/`created_at` là thời điểm collector chạy; không được dùng làm ngày tín hiệu.
+- `market_signal_date` là phiên giao dịch hợp lệ mới nhất có cả VNINDEX và equity OHLC coverage; `market_observed_at` và `market_snap_time` là thời điểm quan sát của phiên đó. `signal_date` được giữ tương thích và phải bằng `market_signal_date`.
+- Release cũ chưa có ba field market-session được consumer suy ra từ raw OHLC bất biến; không sửa manifest/raw đã publish.
+- Mỗi consumer chỉ tính release được truyền vào. Gen 6 và SSI lưu calculated history riêng; retry/formula rebuild tái sử dụng raw release, không gọi collector và không quét tính lại mọi release lịch sử.
+- Unified GitHub workflow chỉ nhận `workflow_dispatch`. n8n live là scheduler: intraday 09:25/10:25/11:25/13:25/14:25 ngày làm việc, daily 15:05 ngày làm việc, weekly 07:15 Chủ nhật (ICT).
+
 ## Mục đích
 
 Đây là lớp dùng chung duy nhất giữa Gen 6 và SSI. Collector chỉ lưu payload nguyên bản từ SSI/FHSC cùng metadata vận chuyển; không tính ratio, indicator, feature, signal, score hay decision. Hai calculator đọc cùng một `release_id` nhưng tự chuẩn hóa và tính toán độc lập:

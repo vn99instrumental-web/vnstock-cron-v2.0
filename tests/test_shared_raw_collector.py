@@ -84,6 +84,10 @@ class SharedRawCollectorTests(unittest.TestCase):
             verified = raw.verify_release(release_dir)
             self.assertEqual(verified["qc"]["status"], "passed")
             self.assertEqual(verified["contract"]["calculated_fields"], [])
+            self.assertEqual(verified["market_signal_date"], "2026-11-25")
+            self.assertEqual(verified["signal_date"], verified["market_signal_date"])
+            self.assertEqual(verified["market_snap_time"], "15:00")
+            self.assertEqual(verified["collection_query_end_date"], "2026-11-25")
             for endpoint in ("balance_sheet", "income_statement", "cash_flow"):
                 relative = raw.ENDPOINTS[endpoint][1]
                 self.assertTrue(relative.endswith(".jsonl.gz"))
@@ -133,6 +137,26 @@ class SharedRawCollectorTests(unittest.TestCase):
             self.assertIn("cash_flow", weekly_called)
             self.assertEqual(weekly["cadence"], "weekly")
 
+    def test_weekly_weekend_collection_uses_latest_market_session(self):
+        class WeekendTransport(FakeTransport):
+            def fetch(self, endpoint: str, source: str, symbol: str | None, parameters: dict):
+                rows = super().fetch(endpoint, source, symbol, parameters)
+                if endpoint in {"ohlcv", "index_ohlcv"}:
+                    for row in rows:
+                        row["time"] = "2026-11-27"
+                return rows
+
+        with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:
+            manifest = raw.collect_release(
+                config(), WeekendTransport(), Path(temp), cadence="weekly",
+                signal_date=date(2026, 11, 29),
+                created_at=datetime(2026, 11, 29, 0, 15, tzinfo=timezone.utc),
+            )
+            self.assertEqual(manifest["collection_query_end_date"], "2026-11-29")
+            self.assertEqual(manifest["signal_date"], "2026-11-27")
+            self.assertEqual(manifest["market_observed_at"], "2026-11-27T15:00:00+07:00")
+            self.assertEqual(manifest["market_snap_time"], "15:00")
+
     def test_failed_quality_gate_does_not_publish_current_pointer(self):
         with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:
             root = Path(temp)
@@ -140,6 +164,15 @@ class SharedRawCollectorTests(unittest.TestCase):
                 self.collect(root, transport=FakeTransport(fail_ohlcv={"FPT"}))
             self.assertFalse((root / "current.json").exists())
             self.assertFalse(any((root / "releases").glob("*")) if (root / "releases").exists() else False)
+
+    def test_windows_crlf_checkout_preserves_manifest_verification(self):
+        with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:
+            root = Path(temp)
+            manifest = self.collect(root)
+            release_dir = root / "releases" / manifest["release_id"]
+            dataset = release_dir / "market" / "equity-ohlcv.jsonl"
+            dataset.write_bytes(dataset.read_bytes().replace(b"\n", b"\r\n"))
+            self.assertEqual(raw.verify_release(release_dir)["release_id"], manifest["release_id"])
 
     def test_tamper_is_detected_by_dataset_hash(self):
         with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:

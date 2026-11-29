@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "version": "ssi-v4.18-independent",
-  "generated_at": "2026-11-29T02:09:19.415779+00:00",
-  "signal_date": "2026-11-29",
+  "generated_at": "2026-11-29T17:43:06.985916+00:00",
+  "signal_date": "2026-11-27",
   "source_provenance": {
     "market": "SSI",
     "fundamental": "FHSC",
@@ -16,12 +16,12 @@
   },
   "summary": {
     "symbols": 100,
-    "history_dates": 2,
-    "history_rows": 200,
-    "buy": 55,
-    "sell": 5,
-    "full_17_signal_rows": 0,
-    "minimum_signal_coverage": 13,
+    "history_dates": 9,
+    "history_rows": 900,
+    "buy": 57,
+    "sell": 7,
+    "full_17_signal_rows": 47,
+    "minimum_signal_coverage": 14,
     "scored_symbols": 100
   }
 }
