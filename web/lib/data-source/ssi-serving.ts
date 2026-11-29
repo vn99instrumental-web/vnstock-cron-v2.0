@@ -39,6 +39,7 @@ function breakdown(row: SsiLatestRow): Record<string, unknown> {
   const tradeFactors = Object.fromEntries(Object.entries(row.factors).map(([key, value]) => [`trade_${key}_norm`, value]));
   return {
     ...row,
+    ...row.indicator_evidence,
     ...signalFields,
     ...tradeFactors,
     total_score: row.score_trade,
@@ -46,19 +47,34 @@ function breakdown(row: SsiLatestRow): Record<string, unknown> {
     missing_data_policy: "exclude_and_renormalize",
     excluded_factors: row.missing_signals,
     calculation_engine: "ssi_independent_python",
-    calculation_version: "1.0.0",
+    calculation_version: row.calculation_version,
     proprietary_flow_status: row.signals.prop_5d == null ? "not_available" : "available",
     insider_deal_status: row.signals.insider == null ? "not_available" : "available",
     depth_status: row.signals.depth_wall == null ? "missing_order_book" : "available",
   };
 }
 
+function numeric(value: unknown): number | null {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim()) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+  return null;
+}
+
 function todaySignal(row: SsiLatestRow): Record<string, unknown> {
   const detail = breakdown(row);
+  const evidence = row.indicator_evidence;
+  const previousClose = numeric(row.previous_close ?? evidence.previous_close);
+  const price = numeric(row.price);
+  const changePct = price != null && previousClose
+    ? (price / previousClose - 1) * 100
+    : null;
   return {
     symbol: row.symbol,
     scoring_version: SSI_SCORING_VERSION,
-    pipeline_generation: "SSI_INDEPENDENT_1",
+    pipeline_generation: "SSI_INDEPENDENT_2",
     market_source: "SSI",
     signal_date: row.signal_date,
     decision: row.decision,
@@ -66,16 +82,16 @@ function todaySignal(row: SsiLatestRow): Record<string, unknown> {
     snap_time: row.snap_time,
     price: row.price,
     confidence: row.confidence,
-    ff_intra_net: null,
-    ff_intra_ratio: null,
-    n_aligned: null,
+    ff_intra_net: numeric(evidence.ff_intra_net),
+    ff_intra_ratio: numeric(evidence.ff_intra_ratio),
+    n_aligned: row.n_supergroups_aligned,
     ff_score: row.signals.ff_net,
     fundamental_score: row.signals.fund_core,
-    entry: row.price,
-    stop: null,
-    tp1: null,
-    previous_close: null,
-    changePct: null,
+    entry: numeric(evidence.entry) ?? row.price,
+    stop: numeric(evidence.stop),
+    tp1: numeric(evidence.tp1),
+    previous_close: previousClose,
+    changePct,
     breakdown: detail,
   };
 }

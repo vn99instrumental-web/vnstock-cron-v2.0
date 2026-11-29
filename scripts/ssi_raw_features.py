@@ -8,13 +8,13 @@ import unicodedata
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Iterable
-from zoneinfo import ZoneInfo
-
-from scripts.shared_raw_collector import ENDPOINTS, RAW_ROOT, load_current_manifest, read_dataset, verify_release
 
 
-FORMULA_VERSION = "ssi-raw-features-1.0.1"
-ICT = ZoneInfo("Asia/Ho_Chi_Minh")
+from scripts.shared_raw_collector import ENDPOINTS, RAW_ROOT, load_current_manifest, read_dataset, resolve_market_session, verify_release
+
+
+FORMULA_VERSION = "ssi-raw-features-1.1.0"
+
 
 ALIASES = {
     "revenue": ("IS_NET_REVENUE", "IS_REVENUE", "IS_TOTAL_OPERATING_INCOME", "IS_NET_INTEREST_INCOME", "IS_TOTAL_NET_REVENUE_FROM_INSURANCE_BUSINESS"),
@@ -47,7 +47,7 @@ def _value(row: dict[str, Any], *names: str) -> Any:
 
 
 def _date_text(row: dict[str, Any]) -> str:
-    value = _value(row, "time", "date", "trading_date", "report_period", "period")
+    value = _value(row, "time", "date", "trading_date", "transaction_date", "report_period", "period")
     return str(value or "")[:10]
 
 
@@ -142,6 +142,13 @@ def fundamental_features(
     periods = [_period_key(_value(row, "report_period", "period")) for row in balance + income + cash]
     periods = [period for period in periods if period]
     latest_period = f"{max(periods)[0]}-Q{max(periods)[1]}" if periods else None
+    revenue_growth = _growth(income, "revenue")
+    profit_growth = _growth(income, "net_profit")
+    growth_inputs = [value for value in (revenue_growth, profit_growth) if value is not None]
+    growth_effective = (
+        sum(max(-.25, min(.25, value)) for value in growth_inputs) / len(growth_inputs)
+        if growth_inputs else None
+    )
     return {
         "ratio_roe": _ratio(profit, equity),
         "ratio_roa": _ratio(profit, assets),
@@ -149,8 +156,11 @@ def fundamental_features(
         "ratio_net_margin": _ratio(profit, revenue),
         "ratio_current": _ratio(current_assets, current_liabilities),
         "ratio_debt_equity": _ratio(debt, equity),
-        "growth_revenue_yoy": _growth(income, "revenue"),
-        "growth_profit_yoy": _growth(income, "net_profit"),
+        "growth_revenue_yoy": revenue_growth,
+        "growth_profit_yoy": profit_growth,
+        "growth_effective_yoy": growth_effective,
+        "growth_input_count": len(growth_inputs),
+        "growth_period": latest_period,
         "cash_flow_operating": cfo,
         "cash_flow_quality": None if _is_financial(industry) else _ratio(cfo, latest_profit),
         "fundamental_metrics": {"industry": industry},
@@ -239,6 +249,56 @@ def _normalized_ohlcv(rows: list[dict[str, Any]], signal_date: str) -> list[dict
     return sorted(normalized, key=lambda row: row["date"])
 
 
+def _ema_series(values: list[float], span: int) -> list[float]:
+    if not values:
+        return []
+    alpha = 2 / (span + 1)
+    result = [values[0]]
+    for value in values[1:]:
+        result.append(alpha * value + (1 - alpha) * result[-1])
+    return result
+
+
+def _rsi(values: list[float], length: int = 14) -> float | None:
+    if len(values) <= length:
+        return None
+    changes = [current - previous for previous, current in zip(values, values[1:])]
+    gains = [max(change, 0) for change in changes]
+    losses = [max(-change, 0) for change in changes]
+    average_gain, average_loss = _rma(gains, length)[-1], _rma(losses, length)[-1]
+    if average_gain is None or average_loss is None:
+        return None
+    if average_loss == 0:
+        return 100.0
+    relative_strength = float(average_gain) / float(average_loss)
+    return 100 - 100 / (1 + relative_strength)
+
+
+def _atr(high: list[float], low: list[float], close: list[float], length: int = 14) -> float | None:
+    if len(close) < length:
+        return None
+    true_range = [high[0] - low[0]]
+    for index in range(1, len(close)):
+        true_range.append(max(
+            high[index] - low[index],
+            abs(high[index] - close[index - 1]),
+            abs(low[index] - close[index - 1]),
+        ))
+    return finite(_rma(true_range, length)[-1])
+
+
+def _obv(close: list[float], volume: list[float]) -> float | None:
+    if not close:
+        return None
+    result = 0.0
+    for index in range(1, len(close)):
+        if close[index] > close[index - 1]:
+            result += volume[index]
+        elif close[index] < close[index - 1]:
+            result -= volume[index]
+    return result
+
+
 def technical_features(rows: list[dict[str, Any]], index_return20: float | None, signal_date: str) -> dict[str, Any]:
     data = _normalized_ohlcv(rows, signal_date)
     if not data:
@@ -249,7 +309,8 @@ def technical_features(rows: list[dict[str, Any]], index_return20: float | None,
     volume = [float(row["volume"]) for row in data]
     price = close[-1]
     ret20 = (price / close[-21] - 1) * 100 if len(close) >= 21 and close[-21] else None
-    ema200 = _ema(close, 200)
+    ema20, ema50, ema200 = _ema(close, 20), _ema(close, 50), _ema(close, 200)
+    rsi14, atr14, obv = _rsi(close), _atr(high, low, close), _obv(close, volume)
     high14, low14 = (max(high[-14:]), min(low[-14:])) if len(data) >= 14 else (None, None)
     stoch = (price - low14) / (high14 - low14) * 100 if high14 is not None and high14 != low14 else None
     mid = sum(close[-20:]) / 20 if len(close) >= 20 else None
@@ -260,32 +321,61 @@ def technical_features(rows: list[dict[str, Any]], index_return20: float | None,
     vol_mean = sum(volume[-20:]) / min(20, len(volume))
     previous_volume = sum(volume[-5:-1]) / 4 if len(volume) >= 5 else None
     adx, supertrend = _adx_supertrend(data)
+    ema12_series, ema26_series = _ema_series(close, 12), _ema_series(close, 26)
+    macd_series = [fast - slow for fast, slow in zip(ema12_series, ema26_series)]
+    macd_signal_series = _ema_series(macd_series, 9)
+    macd = macd_series[-1] if macd_series else None
+    macd_signal = macd_signal_series[-1] if macd_signal_series else None
+    money_flow = []
+    for current_high, current_low, current_close, current_volume in zip(high, low, close, volume):
+        spread = current_high - current_low
+        multiplier = ((current_close - current_low) - (current_high - current_close)) / spread if spread else 0
+        money_flow.append(multiplier * current_volume)
+    cmf_denominator = sum(volume[-20:])
+    cmf = sum(money_flow[-20:]) / cmf_denominator if cmf_denominator else None
+    session_turnover = price * volume[-1] / 1_000_000
+    average_turnover = sum(c * v for c, v in zip(close[-20:], volume[-20:])) / min(20, len(close)) / 1_000_000
     return {
         "price": price, "entry": price,
         "previous_close": close[-2] if len(close) >= 2 else None,
+        "ema20": ema20, "ema50": ema50, "ema200": ema200,
+        "rsi_14": rsi14, "atr_14": atr14,
+        "atr_pct": atr14 / price * 100 if atr14 is not None and price else None,
+        "obv": obv, "macd": macd, "macd_signal": macd_signal,
+        "macd_histogram": macd - macd_signal if macd is not None and macd_signal is not None else None,
+        "return_20d": ret20,
         "willr_14": stoch - 100 if stoch is not None else None,
-        "bb_position": bb,
+        "stoch_k": stoch, "cmf": cmf,
+        "bb_mid": mid, "bb_lower": lower, "bb_upper": upper, "bb_position": bb,
         "price_vs_ema200_pct": (price / ema200 - 1) * 100 if ema200 else None,
         "relative_return_20d": ret20 - index_return20 if ret20 is not None and index_return20 is not None else None,
+        "high_52w": high52, "low_52w": low52,
         "position_52w": (price - low52) / (high52 - low52) if high52 != low52 else None,
         "adx": adx, "supertrend": supertrend,
         "vol_ma_ratio": volume[-1] / vol_mean if vol_mean else None,
         "of_vol_spike_pct": volume[-1] / previous_volume * 100 - 100 if previous_volume else None,
-        "adtv_20d_bil": sum(c * v for c, v in zip(close[-20:], volume[-20:])) / min(20, len(close)) / 1_000_000,
+        "adtv_bil": session_turnover, "session_turnover_bil": session_turnover,
+        "adtv_20d_bil": average_turnover, "session_volume": volume[-1],
+        "stop": price - 1.5 * atr14 if atr14 is not None else None,
+        "tp1": price + 2 * atr14 if atr14 is not None else None,
+        "tp2": price + 3 * atr14 if atr14 is not None else None,
         "ohlcv_as_of": data[-1]["date"], "technical_formula_version": FORMULA_VERSION,
     }
 
+def _net_value(row: dict[str, Any], prefix: str = "foreign") -> float | None:
+    net = finite(_value(row, f"{prefix}_net_value", "net_value", "net_val"))
+    if net is not None:
+        return net
+    buy = finite(_value(row, f"{prefix}_buy_value", "buy_value", "buy_val"))
+    sell = finite(_value(row, f"{prefix}_sell_value", "sell_value", "sell_val"))
+    return buy - sell if buy is not None and sell is not None else None
+
 
 def _sum_net(rows: list[dict[str, Any]], count: int, *, prefix: str = "foreign") -> float | None:
-    values = []
-    for row in sorted(rows, key=_date_text)[-count:]:
-        net = finite(_value(row, f"{prefix}_net_value", "net_value", "net_val"))
-        if net is None:
-            buy = finite(_value(row, f"{prefix}_buy_value", "buy_value", "buy_val"))
-            sell = finite(_value(row, f"{prefix}_sell_value", "sell_value", "sell_val"))
-            net = buy - sell if buy is not None and sell is not None else None
-        if net is not None:
-            values.append(net)
+    values = [
+        value for row in sorted(rows, key=_date_text)[-count:]
+        if (value := _net_value(row, prefix)) is not None
+    ]
     return sum(values) if values else None
 
 
@@ -293,47 +383,75 @@ def flow_features(
     foreign: list[dict[str, Any]], proprietary: list[dict[str, Any]],
     insider: list[dict[str, Any]], order_book: list[dict[str, Any]],
     session: list[dict[str, Any]], active_session: list[dict[str, Any]] | None = None,
+    signal_date: str | None = None,
 ) -> dict[str, Any]:
     buy = sell = unclassified = 0
     for row in insider:
         kind = str(_value(row, "transaction_type", "deal_type", "type") or "").lower()
         if any(word in kind for word in ("mua", "buy", "purchase", "acqui")):
             buy += 1
-        elif any(word in kind for word in ("bán", "ban", "sell", "dispos")):
+        elif any(word in kind for word in ("ban", "sell", "dispos")):
             sell += 1
         else:
             unclassified += 1
+
+    current_foreign = [row for row in foreign if not signal_date or _date_text(row) == signal_date]
+    ff_intra_net = _net_value(current_foreign[-1]) if current_foreign else None
+    current_session = [row for row in session if not signal_date or _date_text(row) == signal_date]
+    session_turnover = finite(_value(current_session[-1], "total_value", "total_trading_value")) if current_session else None
+    ff_intra_ratio = ff_intra_net / session_turnover if ff_intra_net is not None and session_turnover else None
+
     average = None
     trade_size_source = None
-    if session:
-        row = session[-1]
-        volume = (finite(_value(row, "total_buy_trade_volume")) or 0) + (finite(_value(row, "total_sell_trade_volume")) or 0)
+    if current_session:
+        row = current_session[-1]
+        volume_value = (finite(_value(row, "total_buy_trade_volume")) or 0) + (finite(_value(row, "total_sell_trade_volume")) or 0)
         count = (finite(_value(row, "total_buy_trade")) or 0) + (finite(_value(row, "total_sell_trade")) or 0)
-        average = volume / count if count else None
+        average = volume_value / count if count else None
         trade_size_source = "SSI_SESSION_STATS" if average else None
     if average is None and active_session:
         row = active_session[-1]
-        volume = (finite(_value(row, "active_buy_volume")) or 0) + (finite(_value(row, "active_sell_volume")) or 0)
+        volume_value = (finite(_value(row, "active_buy_volume")) or 0) + (finite(_value(row, "active_sell_volume")) or 0)
         count = (finite(_value(row, "buy_order_count")) or 0) + (finite(_value(row, "sell_order_count")) or 0)
-        average = volume / count if count else None
+        average = volume_value / count if count else None
         trade_size_source = "FHSC_ACTIVE_SESSION" if average else None
-    bid = ask = None
-    if order_book and average:
+
+    bid_volume = ask_volume = 0.0
+    bid_price = ask_price = None
+    observed_bid_volume = observed_ask_volume = None
+    if order_book:
         row = order_book[-1]
+        observed_bid_volume = finite(_value(row, "bid_volume_1", "bid_vol_1"))
+        observed_ask_volume = finite(_value(row, "ask_volume_1", "ask_vol_1"))
+        bid_price = finite(_value(row, "bid_price_1"))
+        ask_price = finite(_value(row, "ask_price_1"))
         bid_volume = sum(finite(_value(row, f"bid_volume_{level}", f"bid_vol_{level}")) or 0 for level in (1, 2, 3))
         ask_volume = sum(finite(_value(row, f"ask_volume_{level}", f"ask_vol_{level}")) or 0 for level in (1, 2, 3))
-        bid, ask = bid_volume / average, ask_volume / average
+    bid_multiple = bid_volume / average if bid_volume and average else None
+    ask_multiple = ask_volume / average if ask_volume and average else None
     return {
         "foreign_net_5d": _sum_net(foreign, 5), "foreign_net_20d": _sum_net(foreign, 20),
+        "foreign_as_of": _date_text(current_foreign[-1]) if current_foreign else None,
+        "ff_intra_net": ff_intra_net, "ff_intra_ratio": ff_intra_ratio,
         "proprietary_net_5d": _sum_net(proprietary, 5, prefix="proprietary"),
         "proprietary_net_20d": _sum_net(proprietary, 20, prefix="proprietary"),
+        "proprietary_as_of": _date_text(sorted(proprietary, key=_date_text)[-1]) if proprietary else None,
         "insider_buy_count": buy if insider else None, "insider_sell_count": sell if insider else None,
         "insider_unclassified_count": unclassified if insider else None,
-        "depth_bid_multiple": bid, "depth_ask_multiple": ask,
+        "insider_as_of": _date_text(sorted(insider, key=_date_text)[-1]) if insider else None,
+        "depth_bid_price": bid_price, "depth_bid_volume": bid_volume or None,
+        "depth_ask_price": ask_price, "depth_ask_volume": ask_volume or None,
+        "depth_bid_ask_ratio": bid_volume / ask_volume if ask_volume else None,
+        "depth_average_trade_size": average,
+        "depth_bid_multiple": bid_multiple, "depth_ask_multiple": ask_multiple,
+        "order_book_bid_price": bid_price, "order_book_bid_volume": observed_bid_volume,
+        "order_book_ask_price": ask_price, "order_book_ask_volume": observed_ask_volume,
         "depth_trade_size_source": trade_size_source,
+        "depth_status": "available" if bid_multiple is not None and ask_multiple is not None else "missing_order_book_or_trade_size",
+        "order_book_observed_source": "FHSC" if order_book else None,
+        "order_flow_source": "SSI_OHLCV_PHASE_VOLUME",
         "flow_formula_version": FORMULA_VERSION,
     }
-
 
 def _by_symbol(release_dir: Path, endpoint: str) -> dict[str, dict[str, Any]]:
     path = ENDPOINTS[endpoint][1]
@@ -364,7 +482,8 @@ def _rows(mapping: dict[str, dict[str, Any]], symbol: str) -> list[dict[str, Any
 
 def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     manifest = verify_release(release_dir)
-    signal_date = str(manifest["signal_date"])
+    market_session = resolve_market_session(release_dir, manifest)
+    signal_date = str(market_session["market_signal_date"])
     slow_endpoints = {
         "balance_sheet", "income_statement", "cash_flow",
         "proprietary_flow", "insider_deal", "order_book",
@@ -384,17 +503,17 @@ def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str
     index_data = _normalized_ohlcv(index_raw, signal_date)
     index_close = [float(row["close"]) for row in index_data]
     index_return20 = (index_close[-1] / index_close[-21] - 1) * 100 if len(index_close) >= 21 and index_close[-21] else None
-    created = datetime.fromisoformat(str(manifest["created_at"]).replace("Z", "+00:00"))
     market_context = {
         "vnindex_close": index_close[-1] if index_close else None,
         "vnindex_ema20": _ema(index_close, 20), "vnindex_ema50": _ema(index_close, 50),
         "vnindex_ema200": _ema(index_close, 200), "vnindex_return_20d": index_return20,
+        "vnindex_as_of": index_data[-1]["date"] if index_data else None,
     }
     rows = []
     for symbol in manifest["universe"]:
         ohlcv = _rows(maps["ohlcv"], symbol)
         technical = technical_features(ohlcv, index_return20, signal_date)
-        if not technical:
+        if not technical or technical.get("ohlcv_as_of") != signal_date:
             continue
         fundamentals = fundamental_features(
             _rows(maps["balance_sheet"], symbol), _rows(maps["income_statement"], symbol),
@@ -404,16 +523,28 @@ def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str
             _rows(maps["foreign_flow"], symbol), _rows(maps.get("proprietary_flow", {}), symbol),
             _rows(maps.get("insider_deal", {}), symbol), _rows(maps.get("order_book", {}), symbol),
             _rows(maps["session_stats"], symbol), _rows(maps["active_session"], symbol),
+            signal_date,
         )
+        if flow.get("ff_intra_ratio") is None and flow.get("ff_intra_net") is not None and technical.get("adtv_bil"):
+            flow["ff_intra_ratio"] = float(flow["ff_intra_net"]) / (float(technical["adtv_bil"]) * 1_000_000_000)
         rows.append({
-            "symbol": symbol, "signal_date": signal_date, "snap_time": created.astimezone(ICT).strftime("%H:%M"),
-            "snapshot_at": manifest["created_at"], "market_source": "SSI", "fundamental_source": "FHSC",
+            "symbol": symbol, "signal_date": signal_date,
+            "snap_time": market_session["market_snap_time"],
+            "snapshot_at": market_session["market_observed_at"],
+            "market_observed_at": market_session["market_observed_at"],
+            "collected_at": manifest["created_at"],
+            "collection_cadence": manifest["cadence"],
+            "market_source": "SSI", "fundamental_source": "FHSC",
             "raw_release_id": manifest["release_id"], "input_layer": "shared_raw",
             "feature_engine": "ssi", "feature_version": FORMULA_VERSION,
             **market_context, **technical, **fundamentals, **flow,
         })
-    return manifest, rows
-
+    resolved_manifest = {
+        **manifest,
+        "signal_date": signal_date,
+        **market_session,
+    }
+    return resolved_manifest, rows
 
 def load_all_feature_rows(raw_root: Path = RAW_ROOT) -> list[dict[str, Any]]:
     releases = raw_root / "releases"
@@ -424,19 +555,33 @@ def load_all_feature_rows(raw_root: Path = RAW_ROOT) -> list[dict[str, Any]]:
     latest: dict[tuple[str, str], dict[str, Any]] = {}
     for row in rows:
         key = (row["signal_date"], row["symbol"])
-        if key not in latest or str(row["snapshot_at"]) >= str(latest[key]["snapshot_at"]):
+        row_order = (str(row.get("collected_at") or row["snapshot_at"]), str(row.get("raw_release_id") or ""))
+        current = latest.get(key)
+        current_order = (
+            str(current.get("collected_at") or current["snapshot_at"]),
+            str(current.get("raw_release_id") or ""),
+        ) if current else ("", "")
+        if current is None or row_order >= current_order:
             latest[key] = row
     return [latest[key] for key in sorted(latest)]
+
+
+def load_release_ohlc(release_dir: Path, *, verified: bool = False) -> dict[str, list[dict[str, Any]]]:
+    """Read OHLC history; callers may reuse verification from the same process."""
+    if not verified:
+        verify_release(release_dir)
+    result: dict[str, list[dict[str, Any]]] = {}
+    for envelope in read_dataset(release_dir, ENDPOINTS["ohlcv"][1]):
+        symbol = str(envelope.get("symbol") or "")
+        result[symbol] = _normalized_ohlcv(list(envelope.get("rows") or []), "9999-12-31")
+    return result
 
 
 def load_shared_ohlc(raw_root: Path = RAW_ROOT) -> dict[str, list[dict[str, Any]]]:
     combined: dict[str, dict[str, dict[str, Any]]] = {}
     for manifest_path in sorted((raw_root / "releases").glob("*/manifest.json")):
-        release_dir = manifest_path.parent
-        verify_release(release_dir)
-        for envelope in read_dataset(release_dir, ENDPOINTS["ohlcv"][1]):
-            symbol = str(envelope.get("symbol") or "")
-            for row in _normalized_ohlcv(list(envelope.get("rows") or []), "9999-12-31"):
+        for symbol, rows in load_release_ohlc(manifest_path.parent).items():
+            for row in rows:
                 combined.setdefault(symbol, {})[row["date"]] = row
     return {symbol: [values[key] for key in sorted(values)] for symbol, values in combined.items()}
 

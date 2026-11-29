@@ -2,6 +2,7 @@
 
 import { Fragment, useMemo, useState } from "react";
 import { FactorMemberEvidence } from "@/components/factor-member-evidence";
+import { MissingDataValue } from "@/components/missing-data";
 import { DecisionBadge, InsightStrip } from "@/components/ui";
 import { fmtNum, fmtPct, hmVN, signClass, fmtBil } from "@/lib/format";
 import { DIR_COLOR, DIR_LABEL, factorGroupViews } from "@/lib/interpret";
@@ -86,6 +87,8 @@ function matchesSignalMode(decision: string | null | undefined, mode: SignalMode
 
 function SnapshotFactors({ breakdown }: { breakdown: Record<string, unknown> }) {
   const groups = factorGroupViews(breakdown);
+  const isSsiIndependent = String(breakdown.calculation_engine ?? "").startsWith("ssi_independent");
+  const indicatorSource = isSsiIndependent ? "SSI independent / OHLCV" : "vnstock_quant / OHLCV";
   const metrics: Array<[string, string, string?]> = [
     ["rsi_14", "RSI 14"], ["atr_14", "ATR 14"], ["atr_pct", "ATR %", "%"],
     ["macd", "MACD"], ["macd_signal", "MACD signal"], ["macd_histogram", "MACD hist"],
@@ -138,11 +141,11 @@ function SnapshotFactors({ breakdown }: { breakdown: Record<string, unknown> }) 
         ))}
       </div>
       <section className="rounded-md border border-[var(--color-border)] bg-black/[0.015] p-2 dark:bg-white/[0.02]" aria-label="Chỉ báo tự tính">
-        <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--color-muted)]">Chỉ báo tự tính · vnstock_quant / OHLCV</p>
+        <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--color-muted)]">Chỉ báo tự tính · {indicatorSource}</p>
         <dl className="grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-4 lg:grid-cols-6">
           {metrics.map(([key, label, suffix]) => {
             const value = num(breakdown[key]);
-            return <div key={key} className="flex min-w-0 items-baseline justify-between gap-2 border-b border-[var(--color-border)]/50 py-1 text-[10px]"><dt className="truncate text-[var(--color-muted)]">{label}</dt><dd className="shrink-0 font-mono tabular font-semibold">{value == null ? "—" : `${value.toLocaleString("vi-VN", { maximumFractionDigits: 3 })}${suffix ?? ""}`}</dd></div>;
+            return <div key={key} className="flex min-w-0 items-baseline justify-between gap-2 border-b border-[var(--color-border)]/50 py-1 text-[10px]"><dt className="truncate text-[var(--color-muted)]">{label}</dt><dd className="shrink-0 font-mono tabular font-semibold">{value == null ? (isSsiIndependent ? <MissingDataValue label="Thiếu" title={`${label}: chưa có dữ liệu SSI độc lập`} /> : "—") : `${value.toLocaleString("vi-VN", { maximumFractionDigits: 3 })}${suffix ?? ""}`}</dd></div>;
           })}
         </dl>
       </section>

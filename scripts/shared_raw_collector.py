@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = ROOT / "config" / "shared_raw_ssi_fhsc.json"
 RAW_ROOT = ROOT / "output" / "shared-raw" / "ssi-fhsc"
 UTC = timezone.utc
+ICT = timezone(timedelta(hours=7))
 RELEASE_RE = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$")
 GIT_BLOB_SAFETY_BYTES = 95 * 1024 * 1024
 
@@ -92,6 +93,83 @@ def canonical_bytes(value: Any) -> bytes:
 
 def content_hash(value: Any) -> str:
     return hashlib.sha256(canonical_bytes(value)).hexdigest()
+
+
+def _row_date(row: dict[str, Any]) -> date | None:
+    for key in ("time", "date", "trading_date"):
+        text = str(row.get(key) or "")[:10]
+        try:
+            return date.fromisoformat(text)
+        except ValueError:
+            continue
+    return None
+
+
+def _row_timestamp(row: dict[str, Any]) -> datetime | None:
+    for key in ("time", "datetime", "timestamp"):
+        text = str(row.get(key) or "").strip()
+        if len(text) <= 10:
+            continue
+        try:
+            value = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        return value.replace(tzinfo=ICT) if value.tzinfo is None else value.astimezone(ICT)
+    return None
+
+
+def _derive_market_session(
+    endpoint_values: dict[str, list[dict[str, Any]]],
+    *,
+    query_end_date: date,
+    cadence: str,
+    collected_at: datetime,
+    minimum_symbols: int,
+) -> dict[str, Any]:
+    """Derive the actual SSI market session without creating weekend/holiday signals."""
+    index_dates = {
+        day
+        for envelope in endpoint_values.get("index_ohlcv", [])
+        for row in envelope.get("rows") or []
+        if (day := _row_date(row)) is not None and day <= query_end_date
+    }
+    equity_coverage: dict[date, int] = {}
+    for envelope in endpoint_values.get("ohlcv", []):
+        symbol_dates = {
+            day
+            for row in envelope.get("rows") or []
+            if (day := _row_date(row)) is not None and day <= query_end_date
+        }
+        for day in symbol_dates:
+            equity_coverage[day] = equity_coverage.get(day, 0) + 1
+    eligible = sorted(
+        day for day in index_dates
+        if equity_coverage.get(day, 0) >= minimum_symbols
+    )
+    if not eligible:
+        raise RuntimeError("SHARED_RAW_MARKET_SESSION_NOT_FOUND")
+    market_date = eligible[-1]
+
+    local_collection = collected_at.astimezone(ICT)
+    intraday_times = [
+        stamp
+        for envelope in endpoint_values.get("ohlcv_intraday", [])
+        for row in envelope.get("rows") or []
+        if (stamp := _row_timestamp(row)) is not None and stamp.date() == market_date
+    ]
+    market_close = datetime.strptime("15:00", "%H:%M").time()
+    if cadence == "intraday" and intraday_times:
+        observed = max(intraday_times)
+    elif local_collection.date() == market_date and local_collection.time() < market_close:
+        observed = local_collection
+    else:
+        observed = datetime.combine(market_date, market_close, ICT)
+    return {
+        "market_signal_date": market_date.isoformat(),
+        "market_observed_at": observed.isoformat(),
+        "market_snap_time": observed.strftime("%H:%M"),
+        "market_session_ohlcv_symbols": equity_coverage[market_date],
+    }
 
 
 def _error(exc: Exception) -> dict[str, Any]:
@@ -249,11 +327,11 @@ def collect_release(
     if cadence not in {"intraday", "daily", "weekly"}:
         raise ValueError("RAW_CADENCE_MUST_BE_INTRADAY_DAILY_OR_WEEKLY")
     created_at = (created_at or datetime.now(UTC)).astimezone(UTC)
-    signal_date = signal_date or created_at.date()
+    query_end_date = signal_date or created_at.astimezone(ICT).date()
     symbols = sorted({str(symbol).upper() for symbol in config["universe"]})
     if not symbols or any(not re.fullmatch(r"[A-Z0-9]{2,5}", symbol) for symbol in symbols):
         raise ValueError("INVALID_SHARED_RAW_UNIVERSE")
-    release_id = release_id or _release_id(created_at, signal_date, symbols, cadence)
+    release_id = release_id or _release_id(created_at, query_end_date, symbols, cadence)
     if not RELEASE_RE.fullmatch(release_id):
         raise ValueError("INVALID_SHARED_RAW_RELEASE_ID")
     releases = output_root / "releases"
@@ -264,8 +342,9 @@ def collect_release(
     staging.mkdir(parents=True, exist_ok=False)
     fetched_at = created_at.isoformat()
     datasets: list[dict[str, Any]] = []
+    endpoint_values: dict[str, list[dict[str, Any]]] = {}
     try:
-        for endpoint, calls in _call_specs({**config, "universe": symbols}, signal_date, cadence).items():
+        for endpoint, calls in _call_specs({**config, "universe": symbols}, query_end_date, cadence).items():
             source, relative = ENDPOINTS[endpoint]
             values: list[dict[str, Any]] = []
             with ThreadPoolExecutor(max_workers=max(1, int(config.get("max_workers", 4)))) as pool:
@@ -276,6 +355,7 @@ def collect_release(
                 for future in as_completed(futures):
                     values.append(future.result())
             values.sort(key=lambda value: str(value.get("symbol") or ""))
+            endpoint_values[endpoint] = values
             metadata = _write_jsonl(staging / relative, values)
             metadata["path"] = relative
             datasets.append(metadata)
@@ -294,12 +374,26 @@ def collect_release(
             raise RuntimeError(f"SHARED_RAW_OHLCV_COVERAGE_BELOW_MINIMUM:{ohlcv['successful']}:{minimum}")
         if index["successful"] != 1:
             raise RuntimeError("SHARED_RAW_VNINDEX_MISSING")
+        market_session = _derive_market_session(
+            endpoint_values,
+            query_end_date=query_end_date,
+            cadence=cadence,
+            collected_at=created_at,
+            minimum_symbols=minimum,
+        )
+        checks.update({
+            "market_signal_date": market_session["market_signal_date"],
+            "market_session_ohlcv_symbols": market_session["market_session_ohlcv_symbols"],
+        })
         manifest = {
             "schema_version": 1,
             "namespace": config["namespace"],
             "release_id": release_id,
             "created_at": fetched_at,
-            "signal_date": signal_date.isoformat(),
+            "collected_at": fetched_at,
+            "collection_query_end_date": query_end_date.isoformat(),
+            "signal_date": market_session["market_signal_date"],
+            **market_session,
             "cadence": cadence,
             "mode": "market" if cadence == "intraday" else "full",
             "sources": {"market": "SSI", "fundamental": "FHSC"},
@@ -350,16 +444,32 @@ def verify_release(release_dir: Path) -> dict[str, Any]:
         raise ValueError("SHARED_RAW_QC_NOT_PASSED")
     if manifest.get("contract", {}).get("calculated_fields") != []:
         raise ValueError("SHARED_RAW_CALCULATED_FIELDS_FORBIDDEN")
+    market_fields = ("market_signal_date", "market_observed_at", "market_snap_time")
+    if any(manifest.get(key) is not None for key in market_fields):
+        if not all(manifest.get(key) for key in market_fields):
+            raise ValueError("SHARED_RAW_MARKET_SESSION_INCOMPLETE")
+        if manifest.get("signal_date") != manifest.get("market_signal_date"):
+            raise ValueError("SHARED_RAW_MARKET_SIGNAL_DATE_MISMATCH")
+        observed = datetime.fromisoformat(str(manifest["market_observed_at"]).replace("Z", "+00:00"))
+        if observed.date().isoformat() != manifest["market_signal_date"]:
+            raise ValueError("SHARED_RAW_MARKET_OBSERVED_DATE_MISMATCH")
+        if observed.strftime("%H:%M") != manifest["market_snap_time"]:
+            raise ValueError("SHARED_RAW_MARKET_SNAP_TIME_MISMATCH")
     for dataset in manifest.get("datasets", []):
         relative = str(dataset["path"])
         if Path(relative).is_absolute() or ".." in Path(relative).parts:
             raise ValueError("SHARED_RAW_UNSAFE_DATASET_PATH")
         dataset_path = release_dir / relative
         body = dataset_path.read_bytes()
-        if len(body) != int(dataset["bytes"]):
-            raise ValueError(f"SHARED_RAW_SIZE_MISMATCH:{relative}")
-        if hashlib.sha256(body).hexdigest() != dataset["sha256"]:
-            raise ValueError(f"SHARED_RAW_HASH_MISMATCH:{relative}")
+        expected_bytes = int(dataset["bytes"])
+        expected_hash = str(dataset["sha256"])
+        if len(body) != expected_bytes or hashlib.sha256(body).hexdigest() != expected_hash:
+            normalized = body.replace(b"\r\n", b"\n") if dataset_path.suffix != ".gz" else body
+            if len(normalized) != expected_bytes:
+                raise ValueError(f"SHARED_RAW_SIZE_MISMATCH:{relative}")
+            if hashlib.sha256(normalized).hexdigest() != expected_hash:
+                raise ValueError(f"SHARED_RAW_HASH_MISMATCH:{relative}")
+            body = normalized
         try:
             payload = gzip.decompress(body) if dataset_path.suffix == ".gz" else body
         except (OSError, EOFError) as exc:
@@ -371,6 +481,33 @@ def verify_release(release_dir: Path) -> dict[str, Any]:
             if envelope.get("raw_sha256") != content_hash(envelope.get("rows", [])):
                 raise ValueError(f"SHARED_RAW_ENVELOPE_HASH_MISMATCH:{relative}")
     return manifest
+
+
+def resolve_market_session(release_dir: Path, manifest: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Return stored session metadata, or derive it for legacy immutable releases."""
+    manifest = manifest or verify_release(release_dir)
+    if all(manifest.get(key) for key in ("market_signal_date", "market_observed_at", "market_snap_time")):
+        return {
+            "market_signal_date": str(manifest["market_signal_date"]),
+            "market_observed_at": str(manifest["market_observed_at"]),
+            "market_snap_time": str(manifest["market_snap_time"]),
+            "market_session_ohlcv_symbols": int(manifest.get("market_session_ohlcv_symbols") or 0),
+        }
+    endpoint_values = {
+        endpoint: read_dataset(release_dir, ENDPOINTS[endpoint][1])
+        for endpoint in ("index_ohlcv", "ohlcv", "ohlcv_intraday")
+        if (release_dir / ENDPOINTS[endpoint][1]).exists()
+    }
+    created_at = datetime.fromisoformat(str(manifest["created_at"]).replace("Z", "+00:00"))
+    minimum = int(manifest.get("qc", {}).get("checks", {}).get("ohlcv_minimum") or 1)
+    query_end = date.fromisoformat(str(manifest.get("collection_query_end_date") or manifest["signal_date"]))
+    return _derive_market_session(
+        endpoint_values,
+        query_end_date=query_end,
+        cadence=str(manifest["cadence"]),
+        collected_at=created_at,
+        minimum_symbols=minimum,
+    )
 
 
 def load_current_manifest(output_root: Path = RAW_ROOT) -> tuple[Path, dict[str, Any]]:
@@ -421,6 +558,7 @@ def main() -> int:
         "cadence": manifest.get("cadence"),
         "mode": manifest["mode"],
         "signal_date": manifest["signal_date"],
+        "market_observed_at": manifest.get("market_observed_at"),
         "qc": manifest["qc"]["status"],
         "datasets": len(manifest["datasets"]),
     }, ensure_ascii=False, sort_keys=True))

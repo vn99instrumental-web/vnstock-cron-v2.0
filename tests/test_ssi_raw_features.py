@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import tempfile
 import unittest
 from datetime import date, datetime, timedelta, timezone
@@ -20,11 +21,14 @@ def statement(item: str, values: list[float]) -> list[dict]:
 
 
 class FeatureTransport:
+    def __init__(self, last_market_date: date = date(2026, 11, 25)):
+        self.last_market_date = last_market_date
+
     def fetch(self, endpoint: str, source: str, symbol: str | None, parameters: dict):
         if endpoint == "reference":
             return [{"symbol": "FPT", "industry": "Technology"}]
         if endpoint in {"ohlcv", "ohlcv_intraday", "index_ohlcv"}:
-            start = date(2025, 10, 1)
+            start = self.last_market_date - timedelta(days=299)
             return [{
                 "time": (start + timedelta(days=index)).isoformat(),
                 "open": 90 + index / 10, "high": 92 + index / 10,
@@ -125,8 +129,42 @@ class SsiRawFeatureTests(unittest.TestCase):
             self.assertEqual(row["feature_engine"], "ssi")
             self.assertEqual(row["raw_release_id"], manifest["release_id"])
             self.assertEqual(row["snap_time"], "11:30")
-            for key in ("willr_14", "bb_position", "price_vs_ema200_pct", "relative_return_20d", "position_52w", "adx", "supertrend", "ratio_roe", "growth_revenue_yoy", "foreign_net_5d", "depth_bid_multiple"):
+            for key in (
+                "ema20", "ema50", "ema200", "rsi_14", "atr_14", "obv", "macd", "macd_signal",
+                "cmf", "willr_14", "bb_position", "price_vs_ema200_pct", "relative_return_20d",
+                "position_52w", "adx", "supertrend", "adtv_bil", "ratio_roe",
+                "growth_revenue_yoy", "foreign_net_5d", "depth_bid_multiple",
+            ):
                 self.assertIsNotNone(row[key], key)
+
+    def test_legacy_weekend_manifest_derives_friday_market_session(self):
+        config = {
+            "schema_version": 1, "namespace": "ssi-fhsc-raw", "sources": {},
+            "market_history_calendar_days": 800, "flow_history_calendar_days": 45,
+            "minimum_ohlcv_symbols": 1, "max_workers": 1, "universe": ["FPT"],
+        }
+        with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:
+            root = Path(temp)
+            manifest = raw.collect_release(
+                config, FeatureTransport(date(2026, 11, 27)), root, cadence="weekly",
+                signal_date=date(2026, 11, 29),
+                created_at=datetime(2026, 11, 29, 0, 15, tzinfo=timezone.utc),
+            )
+            release = root / "releases" / manifest["release_id"]
+            legacy = dict(manifest)
+            for key in (
+                "market_signal_date", "market_observed_at", "market_snap_time",
+                "market_session_ohlcv_symbols", "collection_query_end_date", "collected_at",
+            ):
+                legacy.pop(key, None)
+            legacy["signal_date"] = "2026-11-29"
+            (release / "manifest.json").write_text(json.dumps(legacy), encoding="utf-8")
+
+            resolved, rows = features.build_feature_rows(release)
+            self.assertEqual(resolved["signal_date"], "2026-11-27")
+            self.assertEqual(rows[0]["signal_date"], "2026-11-27")
+            self.assertEqual(rows[0]["snap_time"], "15:00")
+            self.assertEqual(rows[0]["ohlcv_as_of"], "2026-11-27")
 
     def test_runtime_has_no_gen6_import_or_path(self):
         text = (ROOT / "scripts" / "ssi_raw_features.py").read_text(encoding="utf-8").lower()

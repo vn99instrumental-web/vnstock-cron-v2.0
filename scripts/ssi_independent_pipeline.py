@@ -14,7 +14,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
-from scripts.ssi_raw_features import FORMULA_VERSION, load_all_feature_rows, load_shared_ohlc
+from scripts.shared_raw_collector import RAW_ROOT, RELEASE_RE, load_current_manifest
+from scripts.ssi_raw_features import FORMULA_VERSION, build_feature_rows, load_release_ohlc
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = ROOT / "config" / "ssi_independent.json"
@@ -30,6 +31,27 @@ SIGNAL_SPANS = {
     "depth_wall": 3, "fund_core": 8, "cf_core": 3,
     "growth_core": 5, "mkt_context": 2,
 }
+INDICATOR_EVIDENCE_FIELDS = (
+    "ema20", "ema50", "ema200", "adx", "supertrend",
+    "rsi_14", "atr_14", "atr_pct", "obv", "macd", "macd_signal", "macd_histogram",
+    "return_20d", "vnindex_return_20d", "relative_return_20d",
+    "vol_ma_ratio", "adtv_bil", "session_turnover_bil", "adtv_20d_bil", "session_volume",
+    "high_52w", "low_52w", "position_52w", "price_vs_ema200_pct",
+    "willr_14", "stoch_k", "bb_mid", "bb_lower", "bb_upper", "bb_position", "cmf",
+    "of_vol_spike_pct", "entry", "stop", "tp1", "tp2", "ohlcv_as_of",
+    "foreign_net_5d", "foreign_net_20d", "foreign_as_of", "ff_intra_net", "ff_intra_ratio",
+    "proprietary_net_5d", "proprietary_net_20d", "proprietary_as_of",
+    "insider_buy_count", "insider_sell_count", "insider_unclassified_count", "insider_as_of",
+    "depth_bid_price", "depth_bid_volume", "depth_ask_price", "depth_ask_volume",
+    "depth_bid_ask_ratio", "depth_average_trade_size", "depth_bid_multiple", "depth_ask_multiple",
+    "order_book_bid_price", "order_book_bid_volume", "order_book_ask_price", "order_book_ask_volume",
+    "depth_trade_size_source", "depth_status", "order_book_observed_source", "order_flow_source",
+    "ratio_roe", "ratio_roa", "ratio_gross_margin", "ratio_net_margin", "ratio_current", "ratio_debt_equity",
+    "growth_revenue_yoy", "growth_profit_yoy", "growth_effective_yoy", "growth_input_count", "growth_period",
+    "cash_flow_operating", "cash_flow_quality", "fundamental_period", "fundamental_formula_version",
+    "vnindex_close", "vnindex_ema20", "vnindex_ema50", "vnindex_ema200", "vnindex_as_of",
+    "technical_formula_version", "flow_formula_version",
+)
 REGIMES = ("UPTREND", "SIDEWAYS", "RECOVERY", "DOWNTREND", "DEEP_DOWN", "UNKNOWN")
 GATES = {
     "mean_reversion": (1, 1, 1, 1, 1, 1),
@@ -273,13 +295,16 @@ def score_row(row: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("SSI_INPUT_MARKET_SOURCE_MUST_BE_SSI")
     if row.get("fundamental_source") != config["sources"]["fundamental"]:
         raise ValueError("SSI_INPUT_FUNDAMENTAL_SOURCE_MUST_BE_FHSC")
+    signal_date = str(row.get("signal_date") or "")
+    if row.get("ohlcv_as_of") != signal_date:
+        raise ValueError("SSI_MARKET_SIGNAL_DATE_MUST_MATCH_OHLCV_SESSION")
+    evidence = {key: row.get(key) for key in INDICATOR_EVIDENCE_FIELDS}
     regime = independent_regime(row)
     signals = independent_signals(row, regime)
     trade_factors = factor_values(signals, "trade")
     hold_factors = factor_values(signals, "hold")
     trade = score_factors(trade_factors, regime, config["weights"]["trade"], bonus=True)
     hold = score_factors(hold_factors, regime, config["weights"]["hold"], bonus=False)
-    signal_date = str(row.get("signal_date") or "")
     snap_time = str(row.get("snap_time") or "")
     symbol = str(row.get("symbol") or "")
     digest = hashlib.sha256(f"ssi|{symbol}|{signal_date}|{snap_time}|{config['version']}".encode()).hexdigest()[:20]
@@ -287,10 +312,12 @@ def score_row(row: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
     return {
         "pred_id": f"ssi_{digest}", "symbol": symbol,
         "signal_date": signal_date, "snap_time": snap_time,
-        "snapshot_at": row.get("snapshot_at"), "scoring_version": config["version"],
+        "snapshot_at": row.get("snapshot_at"), "market_observed_at": row.get("market_observed_at"),
+        "collected_at": row.get("collected_at"), "collection_cadence": row.get("collection_cadence"),
+        "scoring_version": config["version"],
         "pipeline_generation": "SSI_INDEPENDENT_2", "market_source": "SSI",
         "fundamental_source": "FHSC", "data_origin": "shared_raw_independent_calculation",
-        "calculation_engine": "ssi_independent_python", "calculation_version": "2.0.0",
+        "calculation_engine": "ssi_independent_python", "calculation_version": "2.1.0",
         "input_feature_version": row.get("feature_version") or FORMULA_VERSION,
         "raw_release_id": row.get("raw_release_id"), "input_layer": "shared_raw",
         "price": finite(row.get("price")), "previous_close": finite(row.get("previous_close")),
@@ -303,6 +330,7 @@ def score_row(row: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
         "signal_coverage": non_null, "signal_count": len(SIGNAL_SPANS),
         "missing_signals": [name for name, value in signals.items() if value is None],
         "signals": signals, "factors": trade_factors, "hold_factors": hold_factors,
+        "indicator_evidence": evidence,
         "factor_contributions": trade["contributions"], "hold_factor_contributions": hold["contributions"],
         "n_supergroups_aligned": trade["n_aligned"], "confluence_bonus": trade["confluence_bonus"],
         "source_provenance": {
@@ -317,16 +345,38 @@ def score_row(row: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
 
 
 def load_input_rows(config: dict[str, Any], required_raw_release_id: str | None = None) -> list[dict[str, Any]]:
+    """Calculate features only for the requested/current immutable raw release."""
     del config
-    rows = load_all_feature_rows()
-    if not required_raw_release_id:
-        return rows
-    exact = [row for row in rows if row.get("raw_release_id") == required_raw_release_id]
-    if not exact:
-        raise RuntimeError(f"SSI_RAW_RELEASE_NOT_FOUND:{required_raw_release_id}")
-    exact_date = max(str(row.get("signal_date") or "") for row in exact)
-    history = [row for row in rows if str(row.get("signal_date") or "") < exact_date]
-    return history + exact
+    if required_raw_release_id:
+        if not RELEASE_RE.fullmatch(required_raw_release_id):
+            raise RuntimeError(f"SSI_RAW_RELEASE_NOT_FOUND:{required_raw_release_id}")
+        release_dir = RAW_ROOT / "releases" / required_raw_release_id
+        if not release_dir.is_dir():
+            raise RuntimeError(f"SSI_RAW_RELEASE_NOT_FOUND:{required_raw_release_id}")
+    else:
+        release_dir, _ = load_current_manifest()
+    _, rows = build_feature_rows(release_dir)
+    if not rows:
+        release_id = required_raw_release_id or release_dir.name
+        raise RuntimeError(f"SSI_RAW_RELEASE_NOT_FOUND:{release_id}")
+    return rows
+
+
+def load_stored_scored_history(before_date: str) -> list[dict[str, Any]]:
+    """Reuse already calculated SSI rows; historical raw is never recalculated."""
+    latest: dict[tuple[str, str], dict[str, Any]] = {}
+    if not SSI_HISTORY.exists():
+        return []
+    for path in sorted(SSI_HISTORY.glob("*.jsonl")):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            signal_date = str(row.get("signal_date") or "")
+            symbol = str(row.get("symbol") or "")
+            if signal_date and symbol and signal_date < before_date:
+                latest[(signal_date, symbol)] = row
+    return [latest[key] for key in sorted(latest)]
 
 def attach_outcomes(rows: list[dict[str, Any]], ohlc_by_symbol: dict[str, list[dict[str, Any]]]) -> None:
     by_symbol: dict[str, list[dict[str, Any]]] = {}
@@ -368,10 +418,15 @@ def _write_json(path: Path, value: Any) -> None:
 def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
     config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
     input_rows = load_input_rows(config, required_raw_release_id)
-    scored = [score_row(row, config) for row in input_rows]
-    if not scored:
+    current_scored = [score_row(row, config) for row in input_rows]
+    if not current_scored:
         raise RuntimeError("NO_IMMUTABLE_SHARED_RAW_SSI_FHSC_INPUT_ROWS")
-    attach_outcomes(scored, load_shared_ohlc())
+    current_date = max(row["signal_date"] for row in current_scored)
+    scored = load_stored_scored_history(current_date) + current_scored
+    raw_release_id = str(current_scored[0].get("raw_release_id") or "")
+    if not RELEASE_RE.fullmatch(raw_release_id):
+        raise RuntimeError(f"SSI_RAW_RELEASE_ID_INVALID:{raw_release_id}")
+    attach_outcomes(scored, load_release_ohlc(RAW_ROOT / "releases" / raw_release_id, verified=True))
     dates = sorted({row["signal_date"] for row in scored})
     latest_date = dates[-1]
     latest = sorted((row for row in scored if row["signal_date"] == latest_date), key=lambda row: row["symbol"])
@@ -412,9 +467,13 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
     _write_json(SSI_SERVING / "history" / f"{config['version']}.json", {"version": config["version"], "rows": compact_history})
     _write_json(SSI_SERVING / "ic.json", {"version": config["version"], "generated_at": generated, "metrics": ic})
     _write_json(WEB_DATA, dashboard)
+    expected_history_paths = {SSI_HISTORY / f"{date_value}.jsonl" for date_value in dates}
+    SSI_HISTORY.mkdir(parents=True, exist_ok=True)
+    for stale_path in SSI_HISTORY.glob("*.jsonl"):
+        if stale_path not in expected_history_paths:
+            stale_path.unlink()
     for date_value in dates:
         path = SSI_HISTORY / f"{date_value}.jsonl"
-        path.parent.mkdir(parents=True, exist_ok=True)
         date_rows = [row for row in scored if row["signal_date"] == date_value]
         path.write_text("".join(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n" for row in date_rows), encoding="utf-8")
     return dashboard

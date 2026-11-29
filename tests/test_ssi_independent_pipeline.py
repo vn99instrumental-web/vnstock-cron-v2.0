@@ -3,6 +3,7 @@ from __future__ import annotations
 import copy
 import importlib.util
 import json
+import tempfile
 import unittest
 from unittest.mock import patch
 from pathlib import Path
@@ -24,7 +25,8 @@ class SsiIndependentPipelineTests(unittest.TestCase):
         return {
             "symbol": "FPT", "signal_date": "2026-11-23", "snap_time": "15:30",
             "snapshot_at": "2026-11-23T15:30:00+07:00", "market_source": "SSI", "fundamental_source": "FHSC",
-            "raw_release_id": "20261123T083000Z-deadbeef", "feature_version": "ssi-raw-features-1.0.0",
+            "raw_release_id": "20261123T083000Z-deadbeef", "feature_version": "ssi-raw-features-1.1.0",
+            "ohlcv_as_of": "2026-11-23",
             "price": 100, "willr_14": -85, "bb_position": .1, "price_vs_ema200_pct": -5,
             "relative_return_20d": -3, "position_52w": .1, "adx": 27, "supertrend": 95,
             "vol_ma_ratio": 1.8, "of_vol_spike_pct": 30, "adtv_20d_bil": 100,
@@ -66,6 +68,24 @@ class SsiIndependentPipelineTests(unittest.TestCase):
         self.assertIsNone(scored["signals"]["of_phasefix"])
         self.assertIn("of_phasefix", scored["missing_signals"])
 
+    def test_indicator_evidence_contract_is_preserved(self):
+        scored = module.score_row(self.sample(), self.config)
+        self.assertEqual(set(scored["indicator_evidence"]), set(module.INDICATOR_EVIDENCE_FIELDS))
+        self.assertEqual(scored["indicator_evidence"]["ratio_roe"], .25)
+        self.assertEqual(scored["indicator_evidence"]["willr_14"], -85)
+
+    def test_signal_contract_matches_gen6_v418(self):
+        from scripts.vnstock6_v4_scoring import signal_values
+
+        gen6_keys = set(signal_values({}, {}, "UNKNOWN"))
+        self.assertEqual({f"s_{key}" for key in module.SIGNAL_SPANS}, gen6_keys)
+
+    def test_non_trading_signal_date_is_rejected(self):
+        row = self.sample()
+        row["signal_date"] = "2026-11-24"
+        with self.assertRaisesRegex(ValueError, "MATCH_OHLCV_SESSION"):
+            module.score_row(row, self.config)
+
     def test_wrong_source_is_rejected(self):
         row = self.sample()
         row["market_source"] = "VCI"
@@ -82,22 +102,31 @@ class SsiIndependentPipelineTests(unittest.TestCase):
         self.assertEqual(scored["raw_release_id"], "20261123T083000Z-deadbeef")
 
 
-    def test_exact_retry_uses_only_requested_release_for_latest_date(self):
-        old_history = {"symbol": "FPT", "signal_date": "2026-11-26", "raw_release_id": "daily-old"}
-        exact_latest = {"symbol": "FPT", "signal_date": "2026-11-27", "raw_release_id": "weekly-exact"}
-        stale_same_day = {"symbol": "VCB", "signal_date": "2026-11-27", "raw_release_id": "daily-old"}
-        with patch.object(
-            module,
-            "load_all_feature_rows",
-            return_value=[old_history, exact_latest, stale_same_day],
-        ):
-            selected = module.load_input_rows(self.config, "weekly-exact")
-        self.assertEqual(selected, [old_history, exact_latest])
+    def test_exact_retry_calculates_only_requested_release(self):
+        release_id = "20261127T083000Z-deadbeef"
+        exact_latest = {"symbol": "FPT", "signal_date": "2026-11-27", "raw_release_id": release_id}
+        with patch.object(Path, "is_dir", return_value=True), patch.object(
+            module, "build_feature_rows", return_value=({}, [exact_latest])
+        ) as build_features:
+            selected = module.load_input_rows(self.config, release_id)
+        self.assertEqual(selected, [exact_latest])
+        self.assertEqual(build_features.call_count, 1)
+        self.assertEqual(build_features.call_args.args[0].name, release_id)
 
     def test_exact_retry_rejects_unknown_release(self):
-        with patch.object(module, "load_all_feature_rows", return_value=[]):
-            with self.assertRaisesRegex(RuntimeError, "SSI_RAW_RELEASE_NOT_FOUND:missing"):
-                module.load_input_rows(self.config, "missing")
+        with self.assertRaisesRegex(RuntimeError, "SSI_RAW_RELEASE_NOT_FOUND:missing"):
+            module.load_input_rows(self.config, "missing")
+
+    def test_stored_history_is_reused_without_recalculating_raw(self):
+        with tempfile.TemporaryDirectory() as temp:
+            history = Path(temp)
+            older = {"symbol": "FPT", "signal_date": "2026-11-26", "score_trade": 60}
+            same_day = {"symbol": "VCB", "signal_date": "2026-11-27", "score_trade": 70}
+            (history / "2026-11-26.jsonl").write_text(json.dumps(older) + "\n", encoding="utf-8")
+            (history / "2026-11-27.jsonl").write_text(json.dumps(same_day) + "\n", encoding="utf-8")
+            with patch.object(module, "SSI_HISTORY", history):
+                selected = module.load_stored_scored_history("2026-11-27")
+        self.assertEqual(selected, [older])
 
 if __name__ == "__main__":
     unittest.main()
