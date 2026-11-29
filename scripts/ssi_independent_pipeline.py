@@ -316,9 +316,17 @@ def score_row(row: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def load_input_rows(config: dict[str, Any]) -> list[dict[str, Any]]:
+def load_input_rows(config: dict[str, Any], required_raw_release_id: str | None = None) -> list[dict[str, Any]]:
     del config
-    return load_all_feature_rows()
+    rows = load_all_feature_rows()
+    if not required_raw_release_id:
+        return rows
+    exact = [row for row in rows if row.get("raw_release_id") == required_raw_release_id]
+    if not exact:
+        raise RuntimeError(f"SSI_RAW_RELEASE_NOT_FOUND:{required_raw_release_id}")
+    exact_date = max(str(row.get("signal_date") or "") for row in exact)
+    history = [row for row in rows if str(row.get("signal_date") or "") < exact_date]
+    return history + exact
 
 def attach_outcomes(rows: list[dict[str, Any]], ohlc_by_symbol: dict[str, list[dict[str, Any]]]) -> None:
     by_symbol: dict[str, list[dict[str, Any]]] = {}
@@ -359,7 +367,7 @@ def _write_json(path: Path, value: Any) -> None:
 
 def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
     config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
-    input_rows = load_input_rows(config)
+    input_rows = load_input_rows(config, required_raw_release_id)
     scored = [score_row(row, config) for row in input_rows]
     if not scored:
         raise RuntimeError("NO_IMMUTABLE_SHARED_RAW_SSI_FHSC_INPUT_ROWS")

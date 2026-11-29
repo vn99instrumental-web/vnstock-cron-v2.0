@@ -4,6 +4,7 @@ import copy
 import importlib.util
 import json
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 
@@ -80,6 +81,23 @@ class SsiIndependentPipelineTests(unittest.TestCase):
         self.assertEqual(provenance["gen6_dependencies"], [])
         self.assertEqual(scored["raw_release_id"], "20261123T083000Z-deadbeef")
 
+
+    def test_exact_retry_uses_only_requested_release_for_latest_date(self):
+        old_history = {"symbol": "FPT", "signal_date": "2026-11-26", "raw_release_id": "daily-old"}
+        exact_latest = {"symbol": "FPT", "signal_date": "2026-11-27", "raw_release_id": "weekly-exact"}
+        stale_same_day = {"symbol": "VCB", "signal_date": "2026-11-27", "raw_release_id": "daily-old"}
+        with patch.object(
+            module,
+            "load_all_feature_rows",
+            return_value=[old_history, exact_latest, stale_same_day],
+        ):
+            selected = module.load_input_rows(self.config, "weekly-exact")
+        self.assertEqual(selected, [old_history, exact_latest])
+
+    def test_exact_retry_rejects_unknown_release(self):
+        with patch.object(module, "load_all_feature_rows", return_value=[]):
+            with self.assertRaisesRegex(RuntimeError, "SSI_RAW_RELEASE_NOT_FOUND:missing"):
+                module.load_input_rows(self.config, "missing")
 
 if __name__ == "__main__":
     unittest.main()

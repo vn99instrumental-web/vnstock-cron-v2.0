@@ -22,6 +22,45 @@ def _last(value: Any) -> float | None:
     if isinstance(value,(pd.Series,pd.DataFrame)) and not value.empty:
         return finite(value.iloc[-1] if isinstance(value,pd.Series) else value.iloc[-1,-1])
     return finite(value)
+def _local_indicator(data: pd.DataFrame, key: str, length: int | None = None) -> float | None:
+    """Deterministic technical fallback used only when vnstock_quant quota is exhausted."""
+    close=pd.to_numeric(data["close"],errors="coerce")
+    if key=="ema":
+        period=int(length or 14)
+        return _last(close.ewm(span=period,adjust=False,min_periods=period).mean())
+    if key=="rsi":
+        period=int(length or 14); delta=close.diff()
+        gain=delta.clip(lower=0).ewm(alpha=1/period,adjust=False,min_periods=period).mean()
+        loss=(-delta.clip(upper=0)).ewm(alpha=1/period,adjust=False,min_periods=period).mean()
+        denominator=_last(loss)
+        if denominator is None: return None
+        if denominator==0: return 100.0
+        numerator=_last(gain)
+        return finite(100-(100/(1+(numerator or 0)/denominator)))
+    if key=="atr":
+        period=int(length or 14)
+        high=pd.to_numeric(data["high"],errors="coerce")
+        low=pd.to_numeric(data["low"],errors="coerce")
+        previous=close.shift(1)
+        tr=pd.concat(((high-low).abs(),(high-previous).abs(),(low-previous).abs()),axis=1).max(axis=1)
+        return _last(tr.ewm(alpha=1/period,adjust=False,min_periods=period).mean())
+    if key=="obv":
+        volume=pd.to_numeric(data["volume"],errors="coerce").fillna(0)
+        direction=pd.Series(0.0,index=close.index)
+        direction.loc[close.diff()>0]=1.0
+        direction.loc[close.diff()<0]=-1.0
+        if len(direction): direction.iloc[0]=1.0
+        return _last((direction*volume).cumsum())
+    raise ValueError(f"Unknown local technical fallback: {key}")
+
+def _quota_fallback(data: pd.DataFrame, output_key: str) -> float | None:
+    if output_key.startswith("ema"):
+        return _local_indicator(data,"ema",int(output_key[3:]))
+    if output_key=="rsi14": return _local_indicator(data,"rsi",14)
+    if output_key=="atr14": return _local_indicator(data,"atr",14)
+    if output_key=="obv": return _local_indicator(data,"obv")
+    return None
+
 
 def _wilder_adx_supertrend(data: pd.DataFrame, length: int = 14, st_length: int = 10, multiplier: float = 3.0) -> tuple[float | None,float | None]:
     high=pd.to_numeric(data["high"],errors="coerce"); low=pd.to_numeric(data["low"],errors="coerce"); close=pd.to_numeric(data["close"],errors="coerce")
@@ -40,13 +79,21 @@ def _wilder_adx_supertrend(data: pd.DataFrame, length: int = 14, st_length: int 
     return adx,finite(trend.iloc[-1])
 def technical_indicators(frame: pd.DataFrame) -> dict[str,Any]:
     data=frame[["open","high","low","close","volume"]].copy()
-    output={"engine":"vnstock_quant.ta","version":"1.0.0","errors":{}}
+    output={"engine":"vnstock_quant.ta","version":"1.0.0","errors":{},"fallback_indicators":[]}
     specs={"ema20":("ema",{"length":20}),"ema50":("ema",{"length":50}),"ema200":("ema",{"length":200}),"rsi14":("rsi",{"length":14}),"atr14":("atr",{"length":14}),"obv":("obv",{})}
     for key,(name,params) in specs.items():
         try: output[key]=_last(ta.compute(data,name,**params))
         except Exception as exc:
-            output[key]=None
-            output["errors"][key]={"type":type(exc).__name__,"code":getattr(exc,"code",None),"action":getattr(exc,"action",None)}
+            code=getattr(exc,"code",None)
+            if code=="QUANT_TRIAL_EXHAUSTED":
+                output[key]=_quota_fallback(data,key)
+                output["fallback_indicators"].append(key)
+                output["errors"][key]={"type":type(exc).__name__,"code":code,"fallback":"local_reference"}
+            else:
+                output[key]=None
+                output["errors"][key]={"type":type(exc).__name__,"code":code,"action":getattr(exc,"action",None)}
+    if output["fallback_indicators"]:
+        output.update({"engine":"vnstock_quant.ta+local_reference","version":"1.1.0"})
     output["adx14"],output["supertrend"]=_wilder_adx_supertrend(data)
     output["derived_engine"]="local_wilder_reference"
     return output

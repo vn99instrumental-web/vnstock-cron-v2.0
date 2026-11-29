@@ -91,5 +91,35 @@ class QuantIndicatorsTest(unittest.TestCase):
         for key in ("ema20","ema50","ema200","rsi14","atr14","obv","adx14","supertrend"):
             self.assertIsNotNone(result[key],key)
         self.assertEqual(result["errors"],{})
+
+    def test_quant_trial_exhaustion_uses_auditable_local_fallback(self):
+        size = 260
+        frame = pd.DataFrame({
+            "open": np.arange(size, dtype=float) + 10,
+            "high": np.arange(size, dtype=float) + 11,
+            "low": np.arange(size, dtype=float) + 9,
+            "close": np.arange(size, dtype=float) + 10.5,
+            "volume": np.arange(size, dtype=float) + 1000,
+        })
+
+        class TrialExhaustedError(Exception):
+            code = "QUANT_TRIAL_EXHAUSTED"
+
+        with patch(
+            "scripts.vnstock6_quant.ta.compute",
+            side_effect=TrialExhaustedError("trial quota exhausted"),
+        ) as compute:
+            result = technical_indicators(frame)
+
+        fallback = ["ema20", "ema50", "ema200", "rsi14", "atr14", "obv"]
+        self.assertEqual(compute.call_count, 6)
+        self.assertEqual(result["engine"], "vnstock_quant.ta+local_reference")
+        self.assertEqual(result["version"], "1.1.0")
+        self.assertEqual(result["fallback_indicators"], fallback)
+        for key in fallback + ["adx14", "supertrend"]:
+            self.assertIsNotNone(result[key], key)
+        for key in fallback:
+            self.assertEqual(result["errors"][key]["code"], "QUANT_TRIAL_EXHAUSTED")
+            self.assertEqual(result["errors"][key]["fallback"], "local_reference")
 if __name__ == "__main__":
     unittest.main()
