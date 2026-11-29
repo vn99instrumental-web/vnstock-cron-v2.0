@@ -7,7 +7,8 @@
 - SSI failed because same-date rows from an older release were mixed into an exact-release retry. The loader now keeps older historical dates but uses only the requested `raw_release_id` for the latest date.
 - The two calculated namespaces remain independent. Gen 6 still owns `vnstock_quant.fa` BCTC calculation; SSI still owns its raw-FHSC BCTC calculation. Neither consumes the other calculator's artifacts.
 - Verification: focused 34/34 PASS, complete Python suite 117/117 PASS, real stored ACB raw confirms all six quota-fallback indicators are non-null, and security review found no new secret/auth/database/input boundary.
-- Deployment pending: merge the fix branch to `main`, dispatch calculator-only with `raw_release_id=20261127T082355Z-435d22f0` and `engine=both`, then verify separate publish plus one Vercel revalidation. Do not recollect SSI/FHSC for this recovery.
+- A newer scheduled weekly run `46205468985` succeeded from release `20261129T001625Z-5435e39f`: Gen 6 quality gate PASS, SSI 100/100, separate serving outputs published. Do not replay the older release because it could move SSI serving back to an older signal date.
+- Deployment pending only for the preventive retry fix: merge PR #57 to `main`, then verify it on a future cadence/retry without publishing an older release. No recollection or manual old-release replay is required.
 
 ## Unified data run and display-only history fallback - 2026-11-27
 
