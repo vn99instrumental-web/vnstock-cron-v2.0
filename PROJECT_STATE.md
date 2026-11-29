@@ -8,7 +8,7 @@
 - The two calculated namespaces remain independent. Gen 6 still owns `vnstock_quant.fa` BCTC calculation; SSI still owns its raw-FHSC BCTC calculation. Neither consumes the other calculator's artifacts.
 - Verification: focused 34/34 PASS, complete Python suite 117/117 PASS, real stored ACB raw confirms all six quota-fallback indicators are non-null, and security review found no new secret/auth/database/input boundary.
 - A newer scheduled weekly run `46205468985` succeeded from release `20261129T001625Z-5435e39f`: Gen 6 quality gate PASS, SSI 100/100, separate serving outputs published. Do not replay the older release because it could move SSI serving back to an older signal date.
-- Deployment pending only for the preventive retry fix: merge PR #57 to `main`, then verify it on a future cadence/retry without publishing an older release. No recollection or manual old-release replay is required.
+- PR #57 was merged into `main` as `700b5b976a319cac6fe6d2526d263eef061fb575`. The preventive retry fix is deployed in source; its remaining validation is observation on a future cadence/retry without publishing an older release. No recollection or manual old-release replay is required.
 
 ## Unified data run and display-only history fallback - 2026-11-27
 

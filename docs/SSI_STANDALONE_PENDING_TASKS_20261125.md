@@ -1,13 +1,13 @@
 # Pending tasks để SSI có full data và độc lập với Gen 6
 
-Ngày cập nhật: 2026-11-27
+Ngày cập nhật: 2026-11-29
 
 ## Weekly recovery update - 2026-11-29
 
 - Stored raw release `20261127T082355Z-435d22f0` is complete and verified; never recollect it just to retry calculation.
 - Code fix is complete for the Gen 6 typed quota fallback and SSI exact-release selection. Full Python suite: 117/117 PASS.
 - Newer weekly run `46205468985` already succeeded from release `20261129T001625Z-5435e39f`, with Gen 6 quality PASS and SSI 100/100. Do not replay the older release because that can regress the SSI serving date.
-- `PENDING_DEPLOY`: merge PR #57 so future same-date retries are protected; verify on a later cadence/retry, not by publishing the old release.
+- `DONE_DEPLOY`: PR #57 was merged into `main` as `700b5b976a319cac6fe6d2526d263eef061fb575`; future same-date retries are protected. Observe a later cadence/retry rather than publishing the old release.
 - `PENDING_TIME`: D+10 still requires future trading sessions and is not a collector/calculator defect.
 - This section supersedes the older pending summary below until the production retry succeeds.
 
@@ -64,7 +64,7 @@ D+10/outcome mới vẫn phụ thuộc số phiên tương lai thực tế. Đâ
 
 ## Pending còn lại
 
-Current exception: `PENDING_DEPLOY` is now only the preventive code merge. Production data is current from run `46205468985`; no manual collector or old-release retry is needed.
+The preventive code merge is complete. Production data is current from run `46205468985`; no manual collector or old-release retry is needed.
 
 Không còn task code/runtime hay n8n activation nào trong nhóm full-data 1-5. Việc còn lại không được giải quyết bằng cách rerun collector:
 
