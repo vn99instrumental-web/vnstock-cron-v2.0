@@ -2,6 +2,16 @@
 
 Ngày cập nhật: 2026-11-27
 
+## Weekly recovery update - 2026-11-29
+
+- Stored raw release `20261127T082355Z-435d22f0` is complete and verified; never recollect it just to retry calculation.
+- Code fix is complete for the Gen 6 typed quota fallback and SSI exact-release selection. Full Python suite: 117/117 PASS.
+- Newer weekly run `46205468985` already succeeded from release `20261129T001625Z-5435e39f`, with Gen 6 quality PASS and SSI 100/100. Do not replay the older release because that can regress the SSI serving date.
+- `PENDING_DEPLOY`: merge PR #57 so future same-date retries are protected; verify on a later cadence/retry, not by publishing the old release.
+- `PENDING_TIME`: D+10 still requires future trading sessions and is not a collector/calculator defect.
+- This section supersedes the older pending summary below until the production retry succeeds.
+
+
 ## Quy tắc kiến trúc
 
 Gen 6 và SSI là hai calculator độc lập. Cả hai dùng cùng immutable provider raw từ SSI/FHSC và cùng `raw_release_id`, nhưng không dùng chung ratio, feature, signal, score, decision hoặc BCTC đã tính:
@@ -24,7 +34,7 @@ Quy tắc vận hành bắt buộc là **collect once, calculate many**:
 | 2 | Chuyển Gen 6 sang cùng raw release nhưng giữ calculator riêng | DONE | Adapter raw, `fundamental_factors_from_frames`, provenance `raw_release_id`; unit test chứng minh gọi `vnstock_quant.fa`, không gọi SSI calculator |
 | 3 | Chạy release live đầy đủ và đo coverage | DONE | Collector run `45938422349` publish release `20261127T041229Z-d12e27b5`; manifest, hash và raw QC PASS |
 | 4 | Build/publish SSI và Gen 6 từ cùng release, chạy gates và revalidate Vercel | DONE | Gen 6 run `45949217456`; SSI calculator-only run `45952046277`; cả hai success, serving metadata cùng release ID, Vercel revalidate đã chạy |
-| 5 | Chuyển lịch n8n intraday/daily/weekly | DONE IN REPO | Canonical n8n dispatch `shared_raw_ssi_fhsc.yml` với `engine=both`; mỗi trigger tạo đúng một GitHub run, raw được lưu trước rồi Gen 6/SSI tính tuần tự. Chỉ còn import/attach credential/disable legacy/activate trong UI n8n vì repo không có endpoint/session owner. |
+| 5 | Chuyển lịch n8n intraday/daily/weekly | DONE LIVE | Workflow `Unified SSI FHSC data cadence` (`RPjryobbCgj9dcOLM`) đã publish với GitHub API credential; legacy daily/intraday/weekly và backup đều unpublished. Daily run `45962958727` collect một release `20261127T080622Z-bd6870bd`, sau đó Gen 6/SSI tính tuần tự, publish riêng và revalidate thành công. |
 
 ## Coverage live của release chung
 
@@ -54,14 +64,15 @@ D+10/outcome mới vẫn phụ thuộc số phiên tương lai thực tế. Đâ
 
 ## Pending còn lại
 
-Không còn task code/runtime nào trong nhóm full-data 1-5. Hai việc còn lại không được giải quyết bằng cách rerun collector:
+Current exception: `PENDING_DEPLOY` is now only the preventive code merge. Production data is current from run `46205468985`; no manual collector or old-release retry is needed.
+
+Không còn task code/runtime hay n8n activation nào trong nhóm full-data 1-5. Việc còn lại không được giải quyết bằng cách rerun collector:
 
 1. `PENDING_TIME`: tích lũy outcome D+10 theo phiên giao dịch thực tế và các snapshot lịch sử mới.
-2. `EXTERNAL_VERIFY`: trong UI n8n, import canonical workflow, gắn GitHub credential, tắt các dispatcher Gen 6/SSI legacy, chạy thử từng cadence và activate. Repo hiện không có endpoint/session owner để tự thực hiện thao tác này.
 
 ## Kiểm thử
 
 - Baseline full suite: 104/104 PASS trước compatibility wrapper.
-- Full suite 114/114 PASS; contract mới gồm 5 n8n/unified-run, 7 collector/cadence và 3 dashboard history fallback. Unified live run `45959083307` PASS từ raw release có sẵn, không recollect, publish hai namespace và revalidate một lần.
+- Full suite 114/114 PASS; contract mới gồm 5 n8n/unified-run, 7 collector/cadence và 3 dashboard history fallback. Calculator-only run `45959083307` PASS từ raw release có sẵn, không recollect. Live daily run `45962958727` PASS: collect một release, Gen 6/SSI dùng cùng ID, publish hai namespace và revalidate một lần.
 - `validate_ssi_standalone` package mode: PASS.
 - Security review: không commit token/secret; `raw_release_id` được regex validate; n8n JSON không chứa credential value.

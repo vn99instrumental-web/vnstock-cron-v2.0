@@ -822,6 +822,9 @@ def score_v4_profiles(
             "market_indicator_sources": market.get("endpoint_sources") or {},
             "fundamental_status": ("stale_cache_scored" if fundamentals.get("cache_stale") else "scored") if fundamentals.get("fundamental") is not None else "excluded",
             "quant_indicators": quant, "fundamental_metrics": fundamentals,
+            "technical_engine": quant.get("engine"),
+            "technical_version": quant.get("version"),
+            "technical_fallback_indicators": list(quant.get("fallback_indicators") or []),
             "calculation_engine": "vnstock_quant+gen6_v4_profiles", "calculation_version": "1.1.0",
             "scoring_reference": "vnstock-v4.17-v4.18-v4.19-factor-architecture",
         })
