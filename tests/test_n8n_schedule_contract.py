@@ -73,7 +73,7 @@ class N8nScheduleContractTests(unittest.TestCase):
         self.assertIn("continue-on-error: true", text)
         self.assertIn("Enforce Gen 6 and SSI signal formula parity", text)
         self.assertIn("Validate same raw snapshot and 17-signal contract", text)
-        self.assertIn("validate_gen6_ssi_parity.py", text)
+        self.assertIn("python -m scripts.validate_gen6_ssi_parity", text)
 
     def test_manual_ssi_retry_uses_serialized_writer_and_never_collects(self):
         ssi = (ROOT / ".github" / "workflows" / "ssi_independent_production.yml").read_text(encoding="utf-8")
