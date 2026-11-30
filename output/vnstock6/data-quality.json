@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-29T02:04:24.037611+00:00",
+  "generated_at": "2026-11-30T02:38:09.893160+00:00",
   "status": "PASS",
   "rows": 300,
-  "total_serving_rows": 900,
+  "total_serving_rows": 300,
   "minimum_required_rows": 240,
   "field_coverage": {
     "price": 300,
     "adtv_bil": 300,
     "adtv_20d_bil": 300,
-    "ff_intra_net": 294,
-    "ff_intra_ratio": 291,
+    "ff_intra_net": 297,
+    "ff_intra_ratio": 297,
     "ema20": 300,
     "ema50": 300,
     "ema200": 300,
@@ -20,14 +20,14 @@
     "position_52w": 300,
     "s_depth_wall": 255,
     "depth_average_trade_size": 255,
-    "order_book_bid_price": 297,
-    "order_book_bid_volume": 297,
-    "order_book_ask_price": 297,
-    "order_book_ask_volume": 297,
+    "order_book_bid_price": 300,
+    "order_book_bid_volume": 300,
+    "order_book_ask_price": 300,
+    "order_book_ask_volume": 300,
     "growth_input_count": 300
   },
   "metadata_coverage": {
-    "growth_period": 288,
+    "growth_period": 282,
     "cash_flow_period": 300
   },
   "low_coverage": {},
@@ -35,11 +35,11 @@
     "stale_proprietary_symbols": 100,
     "missing_insider_as_of_symbols": 73,
     "estimated_turnover_symbols": 100,
-    "single_input_growth_symbols": 32
+    "single_input_growth_symbols": 30
   },
   "optional_source_coverage": {
-    "ff_intra_net": 294,
-    "ff_intra_ratio": 291
+    "ff_intra_net": 297,
+    "ff_intra_ratio": 297
   },
   "invalid_values": [],
   "contracts": {
