@@ -49,6 +49,27 @@ class ValidateGen6SsiParityTests(unittest.TestCase):
         self.assertEqual(report["signal_count"], 17)
         self.assertTrue(all(value["symbols_equal"] for value in report["versions"].values()))
 
+    def test_ignores_older_history_rows_from_the_same_raw_release(self):
+        release_id = "20261129T001625Z-5435e39f"
+        gen6, ssi = self.payloads(release_id)
+        gen6["signals"].insert(0, {**gen6["signals"][0], "signal_date": "2026-11-26"})
+        ssi["signals"].insert(0, {**ssi["signals"][0], "signal_date": "2026-11-26"})
+
+        def fake_read(path: Path):
+            return ssi if path.name.startswith("ssi-") else gen6
+
+        with patch.object(validator, "verify_release", return_value={"universe": ["FPT"]}), patch.object(
+            validator, "resolve_market_session", return_value={
+                "market_signal_date": "2026-11-27", "market_snap_time": "15:00",
+                "market_observed_at": "2026-11-27T15:00:00+07:00",
+            }
+        ), patch.object(validator, "read", side_effect=fake_read), patch.object(
+            Path, "mkdir"
+        ), patch.object(Path, "write_text"):
+            report = validator.validate(release_id, root=Path("repo"))
+        self.assertEqual(report["status"], "PASS")
+        self.assertTrue(all(value["gen6_rows"] == value["ssi_rows"] == 1 for value in report["versions"].values()))
+
     def test_rejects_different_snapshot(self):
         release_id = "20261129T001625Z-5435e39f"
         gen6, ssi = self.payloads(release_id)

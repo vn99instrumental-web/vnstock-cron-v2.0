@@ -60,8 +60,13 @@ def validate(raw_release_id: str, *, root: Path = ROOT) -> dict[str, Any]:
         gen6_rows = [
             row for row in gen6_payload.get("signals", [])
             if (row.get("breakdown") or {}).get("raw_release_id") == raw_release_id
+            and str(row.get("signal_date") or "") == expected_date
         ]
-        ssi_rows = [row for row in ssi_payload.get("signals", []) if row.get("raw_release_id") == raw_release_id]
+        ssi_rows = [
+            row for row in ssi_payload.get("signals", [])
+            if row.get("raw_release_id") == raw_release_id
+            and str(row.get("signal_date") or "") == expected_date
+        ]
         try:
             gen6_by_symbol = unique_by_symbol(gen6_rows, gen6_version)
             ssi_by_symbol = unique_by_symbol(ssi_rows, ssi_version)
