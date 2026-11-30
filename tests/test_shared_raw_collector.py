@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from datetime import date, datetime, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 from scripts import shared_raw_collector as raw
 
@@ -110,6 +111,43 @@ class SharedRawCollectorTests(unittest.TestCase):
             self.assertFalse({"balance_sheet", "income_statement", "cash_flow", "proprietary_flow", "insider_deal"} & called)
             self.assertEqual(manifest["cadence"], "intraday")
             self.assertEqual(manifest["mode"], "market")
+
+    def test_intraday_session_prefers_live_bars_over_stale_daily_close(self):
+        manifest = {
+            "cadence": "intraday",
+            "created_at": "2026-11-30T02:26:08+00:00",
+            "collection_query_end_date": "2026-11-30",
+            "signal_date": "2026-11-27",
+            "market_signal_date": "2026-11-27",
+            "market_observed_at": "2026-11-27T15:00:00+07:00",
+            "market_snap_time": "15:00",
+            "market_session_ohlcv_symbols": 2,
+            "qc": {"checks": {"ohlcv_minimum": 2}},
+        }
+        datasets = {
+            raw.ENDPOINTS["index_ohlcv"][1]: [
+                {"symbol": "VNINDEX", "rows": [{"time": "2026-11-27"}]},
+            ],
+            raw.ENDPOINTS["ohlcv"][1]: [
+                {"symbol": symbol, "rows": [{"time": "2026-11-27"}]}
+                for symbol in ("FPT", "HPG")
+            ],
+            raw.ENDPOINTS["ohlcv_intraday"][1]: [
+                {"symbol": symbol, "rows": [{"time": stamp}]}
+                for symbol, stamp in (
+                    ("FPT", "2026-11-30T09:25:00+07:00"),
+                    ("HPG", "2026-11-30T09:30:00+07:00"),
+                )
+            ],
+        }
+        with patch.object(Path, "exists", autospec=True, return_value=True), patch.object(
+            raw, "read_dataset", side_effect=lambda _release, relative: datasets[relative]
+        ):
+            session = raw.resolve_market_session(Path("release"), manifest)
+        self.assertEqual(session["market_signal_date"], "2026-11-30")
+        self.assertEqual(session["market_observed_at"], "2026-11-30T09:30:00+07:00")
+        self.assertEqual(session["market_snap_time"], "09:30")
+        self.assertEqual(session["market_session_ohlcv_symbols"], 2)
 
     def test_daily_and_weekly_cadence_contract(self):
         with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:

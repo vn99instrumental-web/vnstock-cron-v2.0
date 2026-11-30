@@ -142,21 +142,39 @@ def _derive_market_session(
         }
         for day in symbol_dates:
             equity_coverage[day] = equity_coverage.get(day, 0) + 1
-    eligible = sorted(
+    daily_eligible = sorted(
         day for day in index_dates
         if equity_coverage.get(day, 0) >= minimum_symbols
     )
-    if not eligible:
-        raise RuntimeError("SHARED_RAW_MARKET_SESSION_NOT_FOUND")
-    market_date = eligible[-1]
+
+    intraday_times_by_date: dict[date, list[datetime]] = {}
+    intraday_symbols_by_date: dict[date, set[str]] = {}
+    for envelope in endpoint_values.get("ohlcv_intraday", []):
+        symbol = str(envelope.get("symbol") or "")
+        for row in envelope.get("rows") or []:
+            stamp = _row_timestamp(row)
+            if stamp is None or stamp.date() > query_end_date:
+                continue
+            intraday_times_by_date.setdefault(stamp.date(), []).append(stamp)
+            if symbol:
+                intraday_symbols_by_date.setdefault(stamp.date(), set()).add(symbol)
+    live_eligible = sorted(
+        day for day, symbols in intraday_symbols_by_date.items()
+        if len(symbols) >= minimum_symbols
+    )
+
+    if cadence == "intraday" and live_eligible:
+        market_date = live_eligible[-1]
+        intraday_times = intraday_times_by_date[market_date]
+        session_coverage = len(intraday_symbols_by_date[market_date])
+    else:
+        if not daily_eligible:
+            raise RuntimeError("SHARED_RAW_MARKET_SESSION_NOT_FOUND")
+        market_date = daily_eligible[-1]
+        intraday_times = intraday_times_by_date.get(market_date, [])
+        session_coverage = equity_coverage[market_date]
 
     local_collection = collected_at.astimezone(ICT)
-    intraday_times = [
-        stamp
-        for envelope in endpoint_values.get("ohlcv_intraday", [])
-        for row in envelope.get("rows") or []
-        if (stamp := _row_timestamp(row)) is not None and stamp.date() == market_date
-    ]
     market_close = datetime.strptime("15:00", "%H:%M").time()
     if cadence == "intraday" and intraday_times:
         observed = max(intraday_times)
@@ -168,7 +186,7 @@ def _derive_market_session(
         "market_signal_date": market_date.isoformat(),
         "market_observed_at": observed.isoformat(),
         "market_snap_time": observed.strftime("%H:%M"),
-        "market_session_ohlcv_symbols": equity_coverage[market_date],
+        "market_session_ohlcv_symbols": session_coverage,
     }
 
 
@@ -486,7 +504,10 @@ def verify_release(release_dir: Path) -> dict[str, Any]:
 def resolve_market_session(release_dir: Path, manifest: dict[str, Any] | None = None) -> dict[str, Any]:
     """Return stored session metadata, or derive it for legacy immutable releases."""
     manifest = manifest or verify_release(release_dir)
-    if all(manifest.get(key) for key in ("market_signal_date", "market_observed_at", "market_snap_time")):
+    has_stored_session = all(
+        manifest.get(key) for key in ("market_signal_date", "market_observed_at", "market_snap_time")
+    )
+    if str(manifest.get("cadence")) != "intraday" and has_stored_session:
         return {
             "market_signal_date": str(manifest["market_signal_date"]),
             "market_observed_at": str(manifest["market_observed_at"]),
@@ -501,13 +522,23 @@ def resolve_market_session(release_dir: Path, manifest: dict[str, Any] | None = 
     created_at = datetime.fromisoformat(str(manifest["created_at"]).replace("Z", "+00:00"))
     minimum = int(manifest.get("qc", {}).get("checks", {}).get("ohlcv_minimum") or 1)
     query_end = date.fromisoformat(str(manifest.get("collection_query_end_date") or manifest["signal_date"]))
-    return _derive_market_session(
-        endpoint_values,
-        query_end_date=query_end,
-        cadence=str(manifest["cadence"]),
-        collected_at=created_at,
-        minimum_symbols=minimum,
-    )
+    try:
+        return _derive_market_session(
+            endpoint_values,
+            query_end_date=query_end,
+            cadence=str(manifest["cadence"]),
+            collected_at=created_at,
+            minimum_symbols=minimum,
+        )
+    except RuntimeError:
+        if has_stored_session:
+            return {
+                "market_signal_date": str(manifest["market_signal_date"]),
+                "market_observed_at": str(manifest["market_observed_at"]),
+                "market_snap_time": str(manifest["market_snap_time"]),
+                "market_session_ohlcv_symbols": int(manifest.get("market_session_ohlcv_symbols") or 0),
+            }
+        raise
 
 
 FALLBACK_RAW_ENDPOINTS = {

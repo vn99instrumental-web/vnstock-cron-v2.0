@@ -13,8 +13,10 @@
 
 Gen 6 và SSI chỉ giống nhau ở raw provider input và signal contract. Technical, BCTC normalization, ratio/feature, signal, profile scoring, ledger và serving vẫn được tính/lưu độc lập. Việc tham khảo công thức Gen 6 để triển khai công thức tương ứng trong SSI không tạo runtime dependency.
 
+Cadence intraday lấy market session từ 5-minute raw bars của chính release; daily close cũ chỉ là history input. Release `20261130T022608Z-cf686a42` đã được kiểm chứng resolve thành 30/11 09:30 với 100/100 mã.
+
 Artifact SSI hiện tại dùng stored release `20261129T001625Z-5435e39f`, signal date `2026-11-27`, primary 4.19, 100 mã và 38 mã đủ 17/17. Phần thiếu còn lại là provider raw gap, không phải thiếu implementation.
-Verification hiện tại: 136/136 Python tests, workflow YAML, n8n JSON, TypeScript và Next.js production build đều PASS; security review không có finding.
+Verification hiện tại: 137/137 Python tests, workflow YAML, n8n JSON, TypeScript và Next.js production build đều PASS; security review không có finding.
 
 
 Ngày: 2026-11-30
