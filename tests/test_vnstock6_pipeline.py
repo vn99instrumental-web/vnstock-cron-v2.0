@@ -433,6 +433,15 @@ class PipelineCadenceTest(unittest.TestCase):
         self.assertEqual(pipeline.cache_entry_for_raw(current, lineage), current)
         self.assertIsNone(pipeline.cache_entry_for_raw(stale, lineage))
         self.assertIsNone(pipeline.cache_entry_for_raw(current, {}))
+        self.assertFalse(
+            pipeline.fundamental_cache_needs_raw_refresh({"FPT": current}, ["FPT"], lineage)
+        )
+        self.assertTrue(
+            pipeline.fundamental_cache_needs_raw_refresh({"FPT": stale}, ["FPT"], lineage)
+        )
+        self.assertFalse(
+            pipeline.fundamental_cache_needs_raw_refresh({}, ["FPT"], {})
+        )
 
     def test_legacy_cash_flow_overlay_fills_only_missing_values(self):
         payload = {

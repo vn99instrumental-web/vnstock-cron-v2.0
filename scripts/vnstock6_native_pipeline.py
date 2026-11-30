@@ -195,6 +195,16 @@ def cache_entry_for_raw(
     return cached
 
 
+def fundamental_cache_needs_raw_refresh(
+    cache: dict[str, Any], symbols: list[str], expected_raw_input_release_ids: dict[str, str],
+) -> bool:
+    """Refresh locally only when stored calculated factors do not match raw lineage."""
+    return bool(expected_raw_input_release_ids) and any(
+        cache_entry_for_raw(cache.get(symbol), expected_raw_input_release_ids) is None
+        for symbol in symbols
+    )
+
+
 def load_market_factor_cache() -> dict[str, dict[str, Any]]:
     if not MARKET_FACTOR_CACHE.exists():
         return {}
@@ -938,6 +948,19 @@ def run_native(
     raw = RawRelease.load(raw_release_id) if raw_release_id else None
     raw_session = raw.market_session() if raw else None
     raw_has_depth = bool(raw and raw.dataset_release_ids.get("order_book"))
+    expected_fundamental_lineage = {
+        endpoint: raw.dataset_release_ids[endpoint]
+        for endpoint in ("balance_sheet", "income_statement", "cash_flow")
+        if raw and raw.dataset_release_ids.get(endpoint)
+    }
+    if raw and fundamental_cache_needs_raw_refresh(
+        factor_cache, universe, expected_fundamental_lineage,
+    ):
+        # This is calculation-only: rebuild Gen 6 fundamentals from the stored
+        # provider raw release, without collecting or calling SSI/FHSC again.
+        refresh_fundamental_cache_from_raw(config, raw)
+        factor_cache = load_fundamental_cache(fundamental_source)
+        factor_cache, restored_cash_flow = overlay_legacy_cash_flow(factor_cache, universe)
     if raw:
         index_frame = raw.frame("index_ohlcv", "VNINDEX")
         index_incoming = normalize_ohlcv(index_frame, "VNINDEX", reference_source)
@@ -986,11 +1009,6 @@ def run_native(
     if unknown_versions:
         raise ValueError(f"Unsupported Gen6 scoring profiles: {unknown_versions}")
     max_age_days = fundamental_ttl_days(config, now)
-    expected_fundamental_lineage = {
-        endpoint: raw.dataset_release_ids[endpoint]
-        for endpoint in ("balance_sheet", "income_statement", "cash_flow")
-        if raw and raw.dataset_release_ids.get(endpoint)
-    }
     for symbol in universe:
         attempts = []
         cached = factor_cache.get(symbol)

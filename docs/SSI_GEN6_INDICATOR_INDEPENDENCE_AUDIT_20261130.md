@@ -8,7 +8,7 @@
 | 2 | Đồng bộ ngữ nghĩa 17 signal | DONE | Golden parity test so sánh đủ 17 signal, factor, score và decision cho 4.17/4.18/4.19 |
 | 3 | Dùng chính xác cùng provider raw | DONE | Hai engine nhận cùng `raw_release_id` và công bố `raw_input_release_ids` theo endpoint |
 | 4 | Chặn lệch snapshot/universe/contract | DONE | `validate_gen6_ssi_parity.py` kiểm release, session, symbol set, 17 tên signal, contract và lineage trước publish |
-| 5 | Không bù bằng calculated data khác nguồn | DONE | Cache Gen 6 lệch raw lineage bị loại; SSI thiếu dữ liệu giữ `null`/màu vàng; order book không fallback khác phiên |
+| 5 | Không bù bằng calculated data khác nguồn | DONE | Cache Gen 6 lệch lineage được tính lại từ stored raw, không gọi provider; lỗi raw giữ `null`/màu vàng; order book không fallback khác phiên |
 | 6 | Enforce trong unified workflow | DONE | Workflow chỉ cho `engine=both`; formula gate chạy trước collector, runtime gate chạy sau hai calculator, publish chỉ khi toàn bộ PASS |
 
 Gen 6 và SSI chỉ giống nhau ở raw provider input và signal contract. Technical, BCTC normalization, ratio/feature, signal, profile scoring, ledger và serving vẫn được tính/lưu độc lập. Việc tham khảo công thức Gen 6 để triển khai công thức tương ứng trong SSI không tạo runtime dependency.
