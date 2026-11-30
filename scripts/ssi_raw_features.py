@@ -1,6 +1,7 @@
 """SSI-owned feature materializer from immutable SSI/FHSC raw releases."""
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import re
@@ -10,7 +11,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 
-from scripts.shared_raw_collector import ENDPOINTS, RAW_ROOT, load_current_manifest, read_dataset, read_endpoint_with_fallback, resolve_market_session, verify_release
+from scripts.shared_raw_collector import ENDPOINTS, RAW_ROOT, RELEASE_RE, load_current_manifest, read_dataset, read_endpoint_with_fallback, resolve_market_session, verify_release
 
 
 FORMULA_VERSION = "ssi-raw-features-1.2.0"
@@ -630,6 +631,20 @@ def current_feature_rows(raw_root: Path = RAW_ROOT) -> tuple[dict[str, Any], lis
     return build_feature_rows(release_dir)
 
 
-if __name__ == "__main__":
-    manifest, rows = current_feature_rows()
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--raw-release-id")
+    args = parser.parse_args()
+    if args.raw_release_id:
+        release_dir = RAW_ROOT / "releases" / args.raw_release_id
+        if not RELEASE_RE.fullmatch(args.raw_release_id) or not (release_dir / "manifest.json").is_file():
+            raise RuntimeError(f"SSI_RAW_RELEASE_NOT_FOUND:{args.raw_release_id}")
+        manifest, rows = build_feature_rows(release_dir)
+    else:
+        manifest, rows = current_feature_rows()
     print(json.dumps({"release_id": manifest["release_id"], "signal_date": manifest["signal_date"], "symbols": len(rows), "feature_version": FORMULA_VERSION}, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
