@@ -153,7 +153,7 @@ jobs:
         if: always() && steps.gen6.outcome == 'success' && steps.ssi.outcome == 'success'
         env:
           RAW_RELEASE_ID: ${{ steps.release.outputs.release_id }}
-        run: ~/.venv_6x/bin/python scripts/validate_gen6_ssi_parity.py --raw-release-id "$RAW_RELEASE_ID"
+        run: ~/.venv_6x/bin/python -m scripts.validate_gen6_ssi_parity --raw-release-id "$RAW_RELEASE_ID"
       - name: Publish separate Gen 6 and SSI calculation storage
         id: publish
         if: >-
