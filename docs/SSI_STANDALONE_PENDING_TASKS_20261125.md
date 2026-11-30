@@ -1,5 +1,14 @@
 # Pending tasks để SSI có full data và độc lập với Gen 6
 
+## Multi-version scoring update - 2026-11-30
+
+- DONE: SSI có đủ ba profile độc lập tương ứng Gen 6: ssi-v4.17-independent, ssi-v4.18-independent, ssi-v4.19-shadow-independent.
+- DONE: cùng một feature set SSI từ một raw_release_id được fan-out sang ba scorer; không recollect và không chạy lại collector theo version.
+- DONE: Today so sánh ba version; Buy/Phân tích/Lịch sử/IC có selector và serving riêng theo version.
+- DONE: runtime guard cấm vnstock6, vnstock_quant và calculated path Gen 6 trong calculator SSI.
+- BY_DESIGN: không backfill native SSI cho 4.17/4.19. Các ngày thiếu dùng Gen 6 profile tương ứng ở presentation-only history, giữ nhãn/provenance và không vào SSI IC.
+- Pending vẫn chỉ là PENDING_TIME cho outcome tương lai; không có task code/runtime/n8n mới phát sinh.
+- VERIFIED: standalone validator PASS, 127/127 Python tests PASS, TypeScript PASS và Next.js production build PASS; cả ba profile có 100 rows từ cùng raw release 20261129T001625Z-5435e39f.
 ## Trạng thái hoàn tất mới nhất - 2026-11-30
 
 - Full-data tasks 1-5 vẫn `DONE`; không còn task code, collector, calculator hoặc n8n activation chưa triển khai.

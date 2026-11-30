@@ -7,22 +7,41 @@ import {
   type GitHubMetadata,
   type GitHubTodaySnapshot,
 } from "@/lib/data-source/github-serving";
-import { getSsiIndependentDashboard, type SsiHistoryRow, type SsiLatestRow } from "@/lib/ssi-independent";
+import {
+  getSsiIndependentDashboard,
+  SSI_PRIMARY_SCORING_VERSION,
+  SSI_SCORING_VERSIONS as SSI_VERSION_LIST,
+  type SsiHistoryRow,
+  type SsiLatestRow,
+  type SsiScoringVersion,
+} from "@/lib/ssi-independent";
 
-export const SSI_SCORING_VERSION = "ssi-v4.18-independent";
-export const SSI_HISTORY_FALLBACK_VERSION = "v6.4.18";
+export const SSI_SCORING_VERSION = SSI_PRIMARY_SCORING_VERSION;
+export const SSI_SCORING_VERSIONS = SSI_VERSION_LIST;
+const SSI_HISTORY_FALLBACK_VERSIONS: Record<SsiScoringVersion, string> = {
+  "ssi-v4.17-independent": "v6.4.17",
+  "ssi-v4.18-independent": "v6.4.18",
+  "ssi-v4.19-shadow-independent": "v6.4.19-shadow",
+};
 
-async function dashboard() {
-  const value = await getSsiIndependentDashboard();
+function assertSsiVersion(version: string): asserts version is SsiScoringVersion {
+  if (!SSI_SCORING_VERSIONS.includes(version as SsiScoringVersion)) {
+    throw new Error("Unsupported SSI scoring version");
+  }
+}
+
+async function dashboard(version: string = SSI_SCORING_VERSION) {
+  assertSsiVersion(version);
+  const value = await getSsiIndependentDashboard(version);
   if (!value) throw new Error("SSI independent dashboard failed source/schema validation");
   return value;
 }
 
 function run(data: Awaited<ReturnType<typeof dashboard>>) {
   return {
-    run_id: `${data.signal_date}_1530_${SSI_SCORING_VERSION}`,
+    run_id: `${data.signal_date}_1530_${data.version}`,
     started_at: data.generated_at,
-    scoring_version: SSI_SCORING_VERSION,
+    scoring_version: data.version,
     gate_version: "ssi-independent",
     universe_size: data.summary.symbols,
     n_buy: data.summary.buy,
@@ -63,7 +82,7 @@ function numeric(value: unknown): number | null {
   return null;
 }
 
-function todaySignal(row: SsiLatestRow): Record<string, unknown> {
+function todaySignal(row: SsiLatestRow, version: SsiScoringVersion): Record<string, unknown> {
   const detail = breakdown(row);
   const evidence = row.indicator_evidence;
   const previousClose = numeric(row.previous_close ?? evidence.previous_close);
@@ -73,7 +92,7 @@ function todaySignal(row: SsiLatestRow): Record<string, unknown> {
     : null;
   return {
     symbol: row.symbol,
-    scoring_version: SSI_SCORING_VERSION,
+    scoring_version: version,
     pipeline_generation: "SSI_INDEPENDENT_2",
     market_source: "SSI",
     signal_date: row.signal_date,
@@ -120,10 +139,10 @@ function rowKey(row: Record<string, unknown>): string | null {
     : null;
 }
 
-async function gen6HistoryFallback(nativeKeys: Set<string>): Promise<Array<Record<string, unknown>>> {
+async function gen6HistoryFallback(nativeKeys: Set<string>, version: SsiScoringVersion): Promise<Array<Record<string, unknown>>> {
   try {
     const text = await fetchGitHubLedgerText(
-      `output/serving/vnstock6/current/history/${SSI_HISTORY_FALLBACK_VERSION}.json`,
+      `output/serving/vnstock6/current/history/${SSI_HISTORY_FALLBACK_VERSIONS[version]}.json`,
     );
     const payload: unknown = JSON.parse(text);
     if (!isRecord(payload) || !Array.isArray(payload.rows)) return [];
@@ -141,17 +160,17 @@ async function gen6HistoryFallback(nativeKeys: Set<string>): Promise<Array<Recor
 
     return [...latestBySymbolDate.values()].map((row) => {
       const sourceBreakdown = isRecord(row.breakdown) ? row.breakdown : {};
-      const fallbackId = row.id ?? `6|${row.symbol}|${row.signal_date}|${row.snap_time ?? "close"}|${SSI_HISTORY_FALLBACK_VERSION}`;
+      const fallbackId = row.id ?? `6|${row.symbol}|${row.signal_date}|${row.snap_time ?? "close"}|${SSI_HISTORY_FALLBACK_VERSIONS[version]}`;
       return {
         ...row,
         id: fallbackId,
-        scoring_version: SSI_HISTORY_FALLBACK_VERSION,
+        scoring_version: SSI_HISTORY_FALLBACK_VERSIONS[version],
         breakdown: {
           ...sourceBreakdown,
           pred_id: sourceBreakdown.pred_id ?? fallbackId,
           display_source: "gen6_fallback",
           calculation_engine: "gen6",
-          calculation_version: SSI_HISTORY_FALLBACK_VERSION,
+          calculation_version: SSI_HISTORY_FALLBACK_VERSIONS[version],
           is_ssi_native: false,
         },
       };
@@ -164,33 +183,42 @@ async function gen6HistoryFallback(nativeKeys: Set<string>): Promise<Array<Recor
 
 export const ssiServing = {
   async metadata(): Promise<GitHubMetadata> {
-    const data = await dashboard();
-    const currentRun = run(data);
-    const dates = data.history.map((row) => row.signal_date).filter(Boolean).sort();
+    const dataByVersion = await Promise.all(
+      SSI_SCORING_VERSIONS.map((version) => dashboard(version)),
+    );
+    const runs: GitHubMetadata["runs"] = {};
+    const coverage: NonNullable<GitHubMetadata["coverage"]> = {};
+    for (const data of dataByVersion) {
+      const dates = data.history.map((row) => row.signal_date).filter(Boolean).sort();
+      runs[data.version] = run(data);
+      coverage[data.version] = {
+        min: dates[0] ?? data.signal_date,
+        max: dates.at(-1) ?? data.signal_date,
+      };
+    }
+    const primary = dataByVersion.find((data) => data.version === SSI_SCORING_VERSION) ?? dataByVersion[0];
     return {
       schema_version: 2,
-      release_id: `ssi-${data.generated_at}`,
-      generated_at: data.generated_at,
-      runs: { [SSI_SCORING_VERSION]: currentRun },
-      coverage: {
-        [SSI_SCORING_VERSION]: { min: dates[0] ?? data.signal_date, max: dates.at(-1) ?? data.signal_date },
-      },
+      release_id: "ssi-" + primary.generated_at,
+      generated_at: primary.generated_at,
+      runs,
+      coverage,
     };
   },
   async today(version: string): Promise<GitHubTodaySnapshot> {
-    if (version !== SSI_SCORING_VERSION) throw new Error("Unsupported SSI scoring version");
-    const data = await dashboard();
+    assertSsiVersion(version);
+    const data = await dashboard(version);
     return {
       version,
       signal_date: data.signal_date,
       run: run(data),
-      signals: data.latest.map(todaySignal),
+      signals: data.latest.map((row) => todaySignal(row, version)),
       status: { ohlc: null, outcome: null, ic: null },
     };
   },
   async buy(version: string): Promise<GitHubBuySnapshot> {
-    if (version !== SSI_SCORING_VERSION) throw new Error("Unsupported SSI scoring version");
-    const data = await dashboard();
+    assertSsiVersion(version);
+    const data = await dashboard(version);
     const selected = data.latest.filter((row) => row.decision === "BUY" || row.decision === "STRONG BUY");
     const currentRun = run(data);
     return {
@@ -213,8 +241,8 @@ export const ssiServing = {
     };
   },
   async history(version: string): Promise<GitHubHistorySnapshot> {
-    if (version !== SSI_SCORING_VERSION) throw new Error("Unsupported SSI scoring version");
-    const data = await dashboard();
+    assertSsiVersion(version);
+    const data = await dashboard(version);
     const nativeRows: Array<Record<string, unknown>> = data.history.map((row) => ({
       id: row.pred_id,
       symbol: row.symbol,
@@ -238,10 +266,10 @@ export const ssiServing = {
       const key = rowKey(row);
       return key ? [key] : [];
     }));
-    const fallbackRows = await gen6HistoryFallback(nativeKeys);
+    const fallbackRows = await gen6HistoryFallback(nativeKeys, version);
     const rows = [...nativeRows, ...fallbackRows].sort((left, right) => {
-      const leftKey = `${String(left.signal_date ?? "")}|${String(left.snap_time ?? "")}`;
-      const rightKey = `${String(right.signal_date ?? "")}|${String(right.snap_time ?? "")}`;
+      const leftKey = String(left.signal_date ?? "") + "|" + String(left.snap_time ?? "");
+      const rightKey = String(right.signal_date ?? "") + "|" + String(right.snap_time ?? "");
       return rightKey.localeCompare(leftKey);
     });
     return {
@@ -252,8 +280,8 @@ export const ssiServing = {
     };
   },
   async analysis(version: string): Promise<GitHubAnalysisSnapshot> {
-    if (version !== SSI_SCORING_VERSION) throw new Error("Unsupported SSI scoring version");
-    const data = await dashboard();
+    assertSsiVersion(version);
+    const data = await dashboard(version);
     const results = data.history
       .filter((row) => row.decision === "BUY" || row.decision === "STRONG BUY")
       .map((row) => ({
@@ -285,9 +313,9 @@ export const ssiServing = {
     return { version, results, corr: [], pairs: [], split: [] };
   },
   async chart(version: string, symbol: string): Promise<GitHubChartSnapshot> {
-    if (version !== SSI_SCORING_VERSION) throw new Error("Unsupported SSI scoring version");
+    assertSsiVersion(version);
     const normalized = symbol.toUpperCase();
-    const data = await dashboard();
+    const data = await dashboard(version);
     const signals = data.history.filter((row) => row.symbol === normalized).map((row) => ({
       signal_date: row.signal_date,
       snap_time: row.snap_time,

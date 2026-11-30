@@ -1,0 +1,62 @@
+# Audit độc lập bộ chỉ báo Gen 6 và SSI
+
+Ngày: 2026-11-30
+Trạng thái: PASS cho runtime calculation; Gen 6 chỉ còn là tham chiếu đặc tả và fallback lịch sử ở lớp hiển thị.
+
+Verification: standalone boundary PASS; 127/127 Python tests PASS; TypeScript PASS; Next.js 15 production build PASS; ba profile đều có 100 rows từ raw release `20261129T001625Z-5435e39f`; `gen6_dependencies=[]` và `standalone=true`.
+
+## Kết luận
+
+SSI và Gen 6 dùng chung immutable provider raw SSI/FHSC, nhưng không dùng chung bất kỳ output đã tính nào. SSI tự dựng technical indicators, BCTC ratios, growth, cash-flow quality, regime, 17 signals, factor, score và decision. SSI không import scripts/vnstock6_*, không gọi vnstock_quant, và không đọc output/serving/vnstock6 hoặc output/history/vnstock6 trong calculator.
+
+Việc SSI áp dụng cùng profile 4.17/4.18/4.19 với Gen 6 là sao chép đặc tả weight/extras sang registry riêng của SSI, không phải gọi scorer Gen 6 lúc runtime.
+
+## So sánh ranh giới
+
+| Lớp | Gen 6 | SSI | Dùng chung? |
+|---|---|---|---|
+| Raw market/fundamental | immutable SSI/FHSC release | cùng raw_release_id | Có, chỉ raw |
+| Technical features | engine Gen 6 / quant fallback riêng | scripts/ssi_raw_features.py | Không |
+| BCTC ratios/growth/cash flow | adapter + vnstock_quant.fa | công thức SSI từ raw FHSC | Không |
+| Regime và 17 signals | scripts/vnstock6_v4_scoring.py | scripts/ssi_independent_pipeline.py | Không; chỉ cùng contract |
+| Profile scoring | registry Gen 6 | config/ssi_independent.json | Không; SSI giữ bản đặc tả riêng |
+| Ledger/serving | output/.../vnstock6 | output/.../ssi | Không |
+| Lịch sử thiếu | native Gen 6 | Gen 6 fallback có nhãn | Chỉ presentation, không vào score/IC |
+
+## Contract chỉ báo
+
+Hai engine cùng có 17 signal để dashboard đối chiếu đúng format:
+
+- Mean reversion: willr_mr, bb_mr, overext_ema, rs_reversal, deep_dd.
+- Breakout/trend: dist_52w, trend_st.
+- Flow: vol_ratio_h, ff_net, of_phasefix, prop_5d, insider, depth_wall.
+- Fundamental/growth/context: fund_core, cf_core, growth_core, mkt_context.
+
+Tên và span giống nhau; công thức SSI nằm trong module SSI và dùng feature SSI. Dữ liệu thiếu giữ null, bị loại và renormalize, không điền 0 và không lấy signal Gen 6 bù.
+
+## Scoring versions SSI
+
+| SSI version | Profile tham chiếu | Trade weights MR/BO/Flow/Fund/Growth | Extras |
+|---|---|---|---|
+| ssi-v4.17-independent | v6.4.17 | 27 / 13.07 / 27.24 / 21.79 / 10.9 | Có |
+| ssi-v4.18-independent | v6.4.18 | 50 / 5 / 15 / 20 / 10 | Có |
+| ssi-v4.19-shadow-independent | v6.4.19-shadow | 5 / 15 / 20 / 25 / 35 | Không |
+
+4.19-shadow không dùng trend extra trong breakout, depth extra trong flow, cash-flow extra trong fundamental, hoặc confluence bonus. Cả ba version dùng chung một feature set đã tính từ một raw release; không recollect và không dựng feature ba lần.
+
+## Artifact hiện tại
+
+Cả ba version được tạo từ release 20261129T001625Z-5435e39f, signal date 2026-11-27, mỗi version 100 symbols. Coverage thấp nhất là 14/17 và 47 symbols đủ 17/17.
+
+Không backfill calculator cho hai version mới:
+
+- ssi-v4.18-independent: 9 ngày native SSI.
+- ssi-v4.17-independent và ssi-v4.19-shadow-independent: bắt đầu với ngày hiện tại.
+- /ssi/history lấp ngày thiếu bằng v6.4.17, v6.4.18 hoặc v6.4.19-shadow tương ứng, giữ provenance Gen 6 và không đưa vào SSI outcome/IC.
+
+## Guard và kiểm thử
+
+- scripts/validate_ssi_standalone.py cấm token runtime vnstock6, vnstock_quant và các path calculated Gen 6.
+- Unit test kiểm tra profile SSI khớp đặc tả Gen 6, nhưng import Gen 6 chỉ nằm trong test/audit.
+- Unit test chứng minh thay score/signal Gen 6 giả không làm đổi output SSI.
+- Mỗi prediction công bố input_layer=shared_raw, bctc_engine=ssi, standalone=true, gen6_dependencies=[].

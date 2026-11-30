@@ -1,5 +1,14 @@
 # PROJECT_STATE.md
 
+## SSI multi-profile scoring và audit độc lập - 2026-11-30
+
+- Runtime SSI đã được audit độc lập với Gen 6: SSI tự tính technical, regime, BCTC ratios, growth, cash-flow, 17 signals, factor, score và decision từ immutable raw SSI/FHSC; calculator không import scripts/vnstock6_*, không dùng vnstock_quant và không đọc calculated artifact Gen 6.
+- SSI có ba version riêng: ssi-v4.17-independent, ssi-v4.18-independent (primary) và ssi-v4.19-shadow-independent. Weight/extras theo đặc tả Gen 6 tương ứng nhưng được lưu/chạy trong registry SSI; 4.19-shadow loại extras và confluence đúng profile.
+- Một raw release chỉ dựng feature SSI một lần rồi fan-out sang ba scorer. Artifact hiện tại dùng release 20261129T001625Z-5435e39f, signal date 2026-11-27, 100 symbols/version, 47 rows đủ 17/17 và minimum 14/17.
+- Không backfill calculator cho version mới: 4.18 có 9 ngày native; 4.17/4.19 bắt đầu từ snapshot hiện tại. /ssi/history chỉ dùng Gen 6 profile tương ứng làm fallback hiển thị có provenance, không tham gia score/outcome/IC SSI.
+- Dashboard Today đối chiếu cả ba version; Buy, Phân tích, Lịch sử và IC có selector version và đọc đúng namespace/version SSI.
+- Audit chi tiết: docs/SSI_GEN6_INDICATOR_INDEPENDENCE_AUDIT_20261130.md.
+- Verification: standalone validator PASS; 127/127 Python tests PASS; TypeScript PASS; Next.js 15 production build PASS (12/12 pages, lint disabled vì repo đang thiếu sẵn eslint-plugin-react-hooks); security diff review không phát hiện secret hoặc privilege boundary mới.
 ## SSI market-session parity and incremental calculation - 2026-11-30
 
 - Collector vẫn chỉ lưu provider raw SSI/FHSC một lần cho mỗi cadence. Manifest mới tách `collected_at` khỏi `market_signal_date`, `market_observed_at` và `market_snap_time`; weekly chạy Chủ nhật dùng phiên giao dịch hợp lệ gần nhất, không dùng ngày chạy làm ngày tín hiệu.

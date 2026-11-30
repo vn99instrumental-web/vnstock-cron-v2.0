@@ -80,6 +80,40 @@ class SsiIndependentPipelineTests(unittest.TestCase):
         gen6_keys = set(signal_values({}, {}, "UNKNOWN"))
         self.assertEqual({f"s_{key}" for key in module.SIGNAL_SPANS}, gen6_keys)
 
+    def test_all_ssi_profiles_match_gen6_profile_spec_without_runtime_import(self):
+        from scripts.vnstock6_v4_scoring import PROFILES
+
+        mapping = {
+            "ssi-v4.17-independent": "v6.4.17",
+            "ssi-v4.18-independent": "v6.4.18",
+            "ssi-v4.19-shadow-independent": "v6.4.19-shadow",
+        }
+        self.assertEqual(self.config["scoring_versions"], [
+            "ssi-v4.19-shadow-independent",
+            "ssi-v4.18-independent",
+            "ssi-v4.17-independent",
+        ])
+        for ssi_version, gen6_version in mapping.items():
+            with self.subTest(ssi_version=ssi_version):
+                self.assertEqual(self.config["profiles"][ssi_version]["weights"], PROFILES[gen6_version]["weights"])
+                self.assertEqual(self.config["profiles"][ssi_version]["extras"], PROFILES[gen6_version]["extras"])
+
+    def test_v419_shadow_excludes_extras_like_reference_profile(self):
+        row = self.sample()
+        v418 = module.score_row(row, self.config, "ssi-v4.18-independent")
+        v419 = module.score_row(row, self.config, "ssi-v4.19-shadow-independent")
+        self.assertNotEqual(v418["factors"]["breakout"], v419["factors"]["breakout"])
+        self.assertEqual(v419["factors"], module.factor_values(v419["signals"], "trade", include_extras=False))
+        self.assertNotEqual(v418["factors"]["flow"], v419["factors"]["flow"])
+        self.assertEqual(v419["confluence_bonus"], 0)
+        self.assertFalse(v419["profile_extras"])
+        self.assertEqual(v419["reference_profile"], "v6.4.19-shadow")
+
+    def test_versions_share_features_but_have_distinct_score_identity(self):
+        rows = [module.score_row(self.sample(), self.config, version) for version in self.config["scoring_versions"]]
+        self.assertEqual(len({row["pred_id"] for row in rows}), 3)
+        self.assertEqual({row["raw_release_id"] for row in rows}, {"20261123T083000Z-deadbeef"})
+        self.assertTrue(all(row["source_provenance"]["gen6_dependencies"] == [] for row in rows))
     def test_non_trading_signal_date_is_rejected(self):
         row = self.sample()
         row["signal_date"] = "2026-11-24"
@@ -118,15 +152,16 @@ class SsiIndependentPipelineTests(unittest.TestCase):
             module.load_input_rows(self.config, "missing")
 
     def test_stored_history_is_reused_without_recalculating_raw(self):
-        with tempfile.TemporaryDirectory() as temp:
-            history = Path(temp)
-            older = {"symbol": "FPT", "signal_date": "2026-11-26", "score_trade": 60}
-            same_day = {"symbol": "VCB", "signal_date": "2026-11-27", "score_trade": 70}
-            (history / "2026-11-26.jsonl").write_text(json.dumps(older) + "\n", encoding="utf-8")
-            (history / "2026-11-27.jsonl").write_text(json.dumps(same_day) + "\n", encoding="utf-8")
-            with patch.object(module, "SSI_HISTORY", history):
-                selected = module.load_stored_scored_history("2026-11-27")
+        older = {"symbol": "FPT", "signal_date": "2026-11-26", "score_trade": 60}
+        same_day = {"symbol": "VCB", "signal_date": "2026-11-27", "score_trade": 70}
+        paths = [Path("2026-11-26.jsonl"), Path("2026-11-27.jsonl")]
+        payloads = [json.dumps(older) + "\n", json.dumps(same_day) + "\n"]
+        with patch.object(module, "SSI_HISTORY", Path("history")), patch.object(
+            Path, "exists", return_value=True
+        ), patch.object(Path, "glob", return_value=paths), patch.object(
+            Path, "read_text", side_effect=payloads
+        ):
+            selected = module.load_stored_scored_history("2026-11-27")
         self.assertEqual(selected, [older])
-
 if __name__ == "__main__":
     unittest.main()
