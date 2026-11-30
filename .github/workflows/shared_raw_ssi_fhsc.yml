@@ -16,7 +16,7 @@ on:
       engine:
         description: Calculator selection; scheduled n8n runs always use both
         type: choice
-        options: [both, gen6, ssi]
+        options: [both]
         default: both
 
 concurrency:
@@ -55,6 +55,10 @@ jobs:
         run: |
           test -x ~/.venv_6x/bin/python || python3 -m venv ~/.venv_6x
           ~/.venv_6x/bin/python -m pip install -U --extra-index-url https://vnstocks.com/api/packages "vnstock==6.0.0" "vnstock-oapi==0.1.1" "vnstock_quant==1.0.0"
+      - name: Enforce unified calculation engine
+        run: test "$CALC_ENGINE" = "both"
+      - name: Enforce Gen 6 and SSI signal formula parity
+        run: ~/.venv_6x/bin/python -m unittest tests.test_gen6_ssi_signal_parity -q
       - name: Resolve one immutable raw release
         id: release
         env:
@@ -98,7 +102,7 @@ jobs:
           fi
       - name: Calculate Gen 6 from stored raw
         id: gen6
-        if: inputs.engine == 'both' || inputs.engine == 'gen6'
+        if: inputs.engine == 'both'
         continue-on-error: true
         env:
           RAW_RELEASE_ID: ${{ steps.release.outputs.release_id }}
@@ -130,7 +134,7 @@ jobs:
           git clean -fd -- output/history/vnstock6 output/ohlc output/vnstock6 output/serving/vnstock6 comparison
       - name: Calculate SSI from the same stored raw
         id: ssi
-        if: inputs.engine == 'both' || inputs.engine == 'ssi'
+        if: inputs.engine == 'both'
         continue-on-error: true
         env:
           RAW_RELEASE_ID: ${{ steps.release.outputs.release_id }}
@@ -144,9 +148,17 @@ jobs:
         run: |
           git restore --worktree -- output/history/ssi-independent output/serving/ssi web/data/ssi-independent-dashboard.json 2>/dev/null || true
           git clean -fd -- output/history/ssi-independent output/serving/ssi web/data/ssi-independent-dashboard.json
+      - name: Validate same raw snapshot and 17-signal contract
+        id: parity
+        if: always() && steps.gen6.outcome == 'success' && steps.ssi.outcome == 'success'
+        env:
+          RAW_RELEASE_ID: ${{ steps.release.outputs.release_id }}
+        run: ~/.venv_6x/bin/python scripts/validate_gen6_ssi_parity.py --raw-release-id "$RAW_RELEASE_ID"
       - name: Publish separate Gen 6 and SSI calculation storage
         id: publish
-        if: always() && (steps.gen6.outcome == 'success' || steps.ssi.outcome == 'success')
+        if: >-
+          always() && steps.gen6.outcome == 'success' && steps.ssi.outcome == 'success' &&
+          steps.parity.outcome == 'success'
         continue-on-error: true
         env:
           RAW_RELEASE_ID: ${{ steps.release.outputs.release_id }}
@@ -183,15 +195,24 @@ jobs:
           gen6="${{ steps.gen6.outcome }}"
           ssi="${{ steps.ssi.outcome }}"
           publish="${{ steps.publish.outcome }}"
+          parity="${{ steps.parity.outcome }}"
+          if [ "$CALC_ENGINE" != "both" ]; then
+            echo "Only the unified Gen 6 + SSI calculation is allowed" >&2
+            exit 1
+          fi
+          if [ "$parity" != "success" ]; then
+            echo "Gen 6 / SSI parity gate failed for ${{ steps.release.outputs.release_id }}" >&2
+            exit 1
+          fi
           if [ "$publish" != "success" ]; then
             echo "Calculation storage publish failed for ${{ steps.release.outputs.release_id }}" >&2
             exit 1
           fi
-          if { [ "$CALC_ENGINE" = "both" ] || [ "$CALC_ENGINE" = "gen6" ]; } && [ "$gen6" != "success" ]; then
+          if [ "$gen6" != "success" ]; then
             echo "Gen 6 calculation failed for ${{ steps.release.outputs.release_id }}" >&2
             exit 1
           fi
-          if { [ "$CALC_ENGINE" = "both" ] || [ "$CALC_ENGINE" = "ssi" ]; } && [ "$ssi" != "success" ]; then
+          if [ "$ssi" != "success" ]; then
             echo "SSI calculation failed for ${{ steps.release.outputs.release_id }}" >&2
             exit 1
           fi

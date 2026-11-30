@@ -53,7 +53,10 @@ class N8nScheduleContractTests(unittest.TestCase):
         text = UNIFIED.read_text(encoding="utf-8")
         self.assertIn("name: Unified SSI FHSC data production", text)
         self.assertIn("raw_release_id:", text)
-        self.assertIn("options: [both, gen6, ssi]", text)
+        self.assertIn("options: [both]", text)
+        self.assertIn('run: test "$CALC_ENGINE" = "both"', text)
+        self.assertNotIn("inputs.engine == 'gen6'", text)
+        self.assertNotIn("inputs.engine == 'ssi'", text)
         self.assertNotIn("gh workflow run", text)
         self.assertNotIn("actions: write", text)
         self.assertEqual(text.count("Revalidate dashboard once"), 1)
@@ -68,6 +71,9 @@ class N8nScheduleContractTests(unittest.TestCase):
         self.assertIn("steps.gen6.outcome == 'success'", text)
         self.assertIn("steps.ssi.outcome == 'success'", text)
         self.assertIn("continue-on-error: true", text)
+        self.assertIn("Enforce Gen 6 and SSI signal formula parity", text)
+        self.assertIn("Validate same raw snapshot and 17-signal contract", text)
+        self.assertIn("validate_gen6_ssi_parity.py", text)
 
     def test_manual_ssi_retry_uses_serialized_writer_and_never_collects(self):
         ssi = (ROOT / ".github" / "workflows" / "ssi_independent_production.yml").read_text(encoding="utf-8")

@@ -68,6 +68,8 @@ SIGNAL_BREAKDOWN_KEYS = frozenset({
     # Join / nhãn / phân nhóm
     "pred_id", "industry", "sector_group", "confidence", "snap_time",
     "pipeline_generation", "market_source", "data_origin", "fundamental_status",
+    "raw_release_id", "market_observed_at", "collected_at", "collection_cadence",
+    "input_layer", "signal_contract_version", "raw_input_release_ids",
     "size_band", "exchange", "gates",
     # Giá, mức giao dịch và dữ liệu thô dùng để diễn giải
     "price", "entry", "stop", "stop_loss", "tp1", "tp2", "adtv_bil",
@@ -181,9 +183,9 @@ def build_signal_row(p: dict) -> dict:
     sd, st = p.get("signal_date"), p.get("snap_time")
     breakdown = {
         key: value for key, value in p.items()
-        if value is not None and (
-            key in SIGNAL_BREAKDOWN_KEYS
-            or (isinstance(value, (int, float)) and not isinstance(value, bool))
+        if (
+            (key in SIGNAL_BREAKDOWN_KEYS and (value is not None or key.startswith("s_")))
+            or (value is not None and isinstance(value, (int, float)) and not isinstance(value, bool))
         )
     }
     return {

@@ -510,6 +510,39 @@ def resolve_market_session(release_dir: Path, manifest: dict[str, Any] | None = 
     )
 
 
+FALLBACK_RAW_ENDPOINTS = {
+    "balance_sheet", "income_statement", "cash_flow",
+    "proprietary_flow", "insider_deal", "order_book",
+}
+
+
+def read_endpoint_with_fallback(release_dir: Path, endpoint: str) -> tuple[list[dict[str, Any]], str | None]:
+    """Resolve one provider-raw endpoint once for both calculators.
+
+    Slow statement/flow datasets may use the latest earlier immutable release.
+    Order book may only fall back within the same market session.
+    """
+    if endpoint not in ENDPOINTS:
+        raise ValueError(f"SHARED_RAW_ENDPOINT_UNKNOWN:{endpoint}")
+    relative = ENDPOINTS[endpoint][1]
+    current_path = release_dir / relative
+    if current_path.exists():
+        return read_dataset(release_dir, relative), release_dir.name
+    if endpoint not in FALLBACK_RAW_ENDPOINTS:
+        return [], None
+    current_session = resolve_market_session(release_dir)
+    for manifest_path in sorted(release_dir.parent.glob("*/manifest.json"), reverse=True):
+        candidate = manifest_path.parent
+        if candidate.name >= release_dir.name or not (candidate / relative).exists():
+            continue
+        candidate_manifest = verify_release(candidate)
+        if endpoint == "order_book":
+            candidate_session = resolve_market_session(candidate, candidate_manifest)
+            if candidate_session["market_signal_date"] != current_session["market_signal_date"]:
+                continue
+        return read_dataset(candidate, relative), candidate.name
+    return [], None
+
 def load_current_manifest(output_root: Path = RAW_ROOT) -> tuple[Path, dict[str, Any]]:
     pointer = json.loads((output_root / "current.json").read_text(encoding="utf-8"))
     release_id = str(pointer.get("release_id") or "")

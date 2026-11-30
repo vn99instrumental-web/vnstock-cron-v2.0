@@ -14,13 +14,13 @@ from typing import Any
 import pandas as pd
 
 try:
-    from shared_raw_collector import ENDPOINTS, RAW_ROOT, RELEASE_RE, read_dataset, verify_release
+    from shared_raw_collector import ENDPOINTS, RAW_ROOT, RELEASE_RE, read_dataset, read_endpoint_with_fallback, resolve_market_session, verify_release
     from vnstock6_market_factors import (
         average_trade_size, foreign_score, insider_score, proprietary_score,
         rows_for_date, session_turnover_value,
     )
 except ModuleNotFoundError:  # package import used by unit tests
-    from scripts.shared_raw_collector import ENDPOINTS, RAW_ROOT, RELEASE_RE, read_dataset, verify_release
+    from scripts.shared_raw_collector import ENDPOINTS, RAW_ROOT, RELEASE_RE, read_dataset, read_endpoint_with_fallback, resolve_market_session, verify_release
     from scripts.vnstock6_market_factors import (
         average_trade_size, foreign_score, insider_score, proprietary_score,
         rows_for_date, session_turnover_value,
@@ -33,6 +33,7 @@ class RawRelease:
     release_dir: Path
     manifest: dict[str, Any]
     datasets: dict[str, dict[str, dict[str, Any]]]
+    dataset_release_ids: dict[str, str]
 
     @classmethod
     def load(cls, release_id: str, raw_root: Path = RAW_ROOT) -> "RawRelease":
@@ -41,12 +42,15 @@ class RawRelease:
         release_dir = raw_root / "releases" / release_id
         manifest = verify_release(release_dir)
         datasets: dict[str, dict[str, dict[str, Any]]] = {}
-        for metadata in manifest["datasets"]:
-            for envelope in read_dataset(release_dir, str(metadata["path"])):
-                endpoint = str(envelope.get("endpoint") or "")
+        dataset_release_ids: dict[str, str] = {}
+        for endpoint in ENDPOINTS:
+            values, source_release_id = read_endpoint_with_fallback(release_dir, endpoint)
+            if source_release_id and values:
+                dataset_release_ids[endpoint] = source_release_id
+            for envelope in values:
                 symbol = str(envelope.get("symbol") or "__all__").upper()
                 datasets.setdefault(endpoint, {})[symbol] = envelope
-        return cls(release_id, release_dir, manifest, datasets)
+        return cls(release_id, release_dir, manifest, datasets, dataset_release_ids)
 
     def envelope(self, endpoint: str, symbol: str | None = None) -> dict[str, Any]:
         key = str(symbol or "__all__").upper()
@@ -59,6 +63,8 @@ class RawRelease:
     def frame(self, endpoint: str, symbol: str | None = None) -> pd.DataFrame:
         return pd.DataFrame(self.rows(endpoint, symbol))
 
+    def market_session(self) -> dict[str, Any]:
+        return resolve_market_session(self.release_dir, self.manifest)
 
 def reference_industries(raw: RawRelease) -> dict[str, str]:
     rows = raw.rows("reference")
@@ -145,6 +151,7 @@ def market_factors_from_raw(
         result = _cached_base(cached)
         result["refreshed_at"] = checked_at
         result["raw_release_id"] = raw.release_id
+        result["raw_input_release_ids"] = dict(raw.dataset_release_ids)
 
         ssi_foreign = raw.rows("foreign_flow", symbol)
         fhsc_foreign = raw.rows("foreign_flow_fhsc", symbol)
@@ -184,25 +191,31 @@ def market_factors_from_raw(
 
         proprietary_rows = raw.rows("proprietary_flow", symbol)
         insider_rows = raw.rows("insider_deal", symbol)
-        if refresh_slow and "proprietary_flow" in raw.datasets:
+        if proprietary_rows:
             score, metrics = proprietary_score(proprietary_rows)
             result["proprietary_flow_checked_at"] = checked_at
             result["raw"].update(metrics)
             if score is not None:
                 result["s_prop_5d"] = score
-                result["endpoint_sources"]["proprietary_flow"] = "FHSC"
+                result["endpoint_sources"]["proprietary_flow"] = (
+                    "FHSC" if raw.dataset_release_ids.get("proprietary_flow") == raw.release_id
+                    else "FHSC_RAW_FALLBACK"
+                )
                 result["proprietary_flow_status"] = "available"
                 result["proprietary_flow_refreshed_at"] = checked_at
         elif result.get("s_prop_5d") is not None:
             result["endpoint_sources"]["proprietary_flow"] = "FHSC_CACHE"
 
-        if refresh_slow and "insider_deal" in raw.datasets:
+        if insider_rows:
             score, metrics = insider_score(insider_rows)
             result["insider_deal_checked_at"] = checked_at
             result["raw"].update(metrics)
             if score is not None:
                 result["s_insider"] = score
-                result["endpoint_sources"]["insider_deal"] = "FHSC"
+                result["endpoint_sources"]["insider_deal"] = (
+                    "FHSC" if raw.dataset_release_ids.get("insider_deal") == raw.release_id
+                    else "FHSC_RAW_FALLBACK"
+                )
                 result["insider_deal_status"] = "available"
                 result["insider_deal_refreshed_at"] = checked_at
         elif result.get("s_insider") is not None:

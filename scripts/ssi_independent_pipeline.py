@@ -10,6 +10,7 @@ import argparse
 import hashlib
 import json
 import math
+import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
@@ -22,6 +23,8 @@ CONFIG_PATH = ROOT / "config" / "ssi_independent.json"
 SSI_SERVING = ROOT / "output" / "serving" / "ssi" / "current"
 SSI_HISTORY = ROOT / "output" / "history" / "ssi-independent" / "predictions"
 WEB_DATA = ROOT / "web" / "data" / "ssi-independent-dashboard.json"
+
+SIGNAL_CONTRACT_VERSION = "gen6-ssi-signal-v1"
 
 SIGNAL_SPANS = {
     "willr_mr": 6, "bb_mr": 5, "overext_ema": 3,
@@ -39,10 +42,10 @@ INDICATOR_EVIDENCE_FIELDS = (
     "high_52w", "low_52w", "position_52w", "price_vs_ema200_pct",
     "willr_14", "stoch_k", "bb_mid", "bb_lower", "bb_upper", "bb_position", "cmf",
     "of_vol_spike_pct", "entry", "stop", "tp1", "tp2", "ohlcv_as_of",
-    "foreign_net_5d", "foreign_net_20d", "foreign_as_of", "ff_intra_net", "ff_intra_ratio",
-    "proprietary_net_5d", "proprietary_net_20d", "proprietary_as_of",
+    "foreign_net_5d", "foreign_net_20d", "foreign_buy_5d", "foreign_sell_5d", "foreign_as_of", "ff_intra_net", "ff_intra_ratio",
+    "proprietary_net_5d", "proprietary_net_20d", "proprietary_net_prev_5d", "proprietary_usable_rows", "proprietary_as_of",
     "insider_buy_count", "insider_sell_count", "insider_unclassified_count", "insider_as_of",
-    "depth_bid_price", "depth_bid_volume", "depth_ask_price", "depth_ask_volume",
+    "depth_wall_score", "depth_bid_price", "depth_bid_volume", "depth_ask_price", "depth_ask_volume",
     "depth_bid_ask_ratio", "depth_average_trade_size", "depth_bid_multiple", "depth_ask_multiple",
     "order_book_bid_price", "order_book_bid_volume", "order_book_ask_price", "order_book_ask_volume",
     "depth_trade_size_source", "depth_status", "order_book_observed_source", "order_flow_source",
@@ -117,41 +120,42 @@ def independent_regime(row: dict[str, Any]) -> str:
 def _foreign_signal(row: dict[str, Any]) -> float | None:
     net5 = finite(row.get("foreign_net_5d"))
     net20 = finite(row.get("foreign_net_20d"))
-    adtv = finite(row.get("adtv_20d_bil"))
-    if net5 is None or adtv is None or adtv <= 0:
+    buy5 = finite(row.get("foreign_buy_5d"))
+    sell5 = finite(row.get("foreign_sell_5d"))
+    if net5 is None or buy5 is None or sell5 is None:
         return None
-    intensity = net5 / (adtv * 1_000_000_000 * 5)
-    if abs(intensity) < .02:
-        raw = 0
-    else:
-        aligned = net20 is not None and (net20 >= 0) == (net5 >= 0)
-        magnitude = 6 if abs(intensity) >= .10 and aligned else 4 if abs(intensity) >= .05 else 2
-        raw = magnitude if net5 > 0 else -magnitude
-    return float(raw)
-
+    turnover = abs(buy5) + abs(sell5)
+    intensity = net5 / turnover if turnover else 0.0
+    raw = 0
+    if abs(intensity) >= .10:
+        aligned = net20 is not None and (net20 > 0) == (net5 > 0)
+        raw = (10 if abs(intensity) >= .30 and aligned else 5) * (1 if net5 > 0 else -1)
+    return float(round(max(-15, min(15, raw)) / 15 * 6))
 
 def _proprietary_signal(row: dict[str, Any]) -> float | None:
     net5 = finite(row.get("proprietary_net_5d"))
     net20 = finite(row.get("proprietary_net_20d"))
-    if net5 is None:
+    previous5 = finite(row.get("proprietary_net_prev_5d"))
+    usable_rows = finite(row.get("proprietary_usable_rows"))
+    if net5 is None or net20 is None:
         return None
-    bil = net5 / 1_000_000_000
-    aligned = net20 is not None and (net20 >= 0) == (net5 >= 0)
-    magnitude = 3 if abs(bil) >= 5 and aligned else 2 if abs(bil) >= 2 else 1 if abs(bil) >= .5 else 0
-    return float(magnitude if net5 > 0 else -magnitude)
-
+    net5_bil, net20_bil = net5 / 1_000_000_000, net20 / 1_000_000_000
+    trend = net5 / 5 - previous5 / 5 if previous5 is not None and (usable_rows or 0) >= 10 else 0
+    raw = 10 if net5_bil > 5 and net20_bil > 0 and trend > 0 else 5 if net5_bil > 2 else 2 if net5_bil > .5 else 0 if net5_bil > -.5 else -2 if net5_bil > -2 else -5 if net5_bil > -5 else -10
+    return float(round(raw / 10 * 3))
 
 def _insider_signal(row: dict[str, Any]) -> float | None:
     buy = finite(row.get("insider_buy_count"))
     sell = finite(row.get("insider_sell_count"))
-    unclassified = finite(row.get("insider_unclassified_count"))
-    if buy is None or sell is None or (unclassified or 0) > 0 or buy + sell <= 0:
+    if buy is None or sell is None or buy + sell <= 0:
         return None
     net = buy - sell
     return 2.0 if net >= 3 else 1.0 if net >= 1 else 0.0 if net == 0 else -1.0 if net >= -2 else -2.0
 
-
 def _depth_signal(row: dict[str, Any]) -> float | None:
+    exact = finite(row.get("depth_wall_score"))
+    if exact is not None:
+        return exact
     bid_multiple = finite(row.get("depth_bid_multiple"))
     ask_multiple = finite(row.get("depth_ask_multiple"))
     if bid_multiple is None or ask_multiple is None:
@@ -160,14 +164,13 @@ def _depth_signal(row: dict[str, Any]) -> float | None:
         return 3 if value >= 250 else 2 if value >= 100 else 1 if value >= 40 else 0
     return float(max(-3, min(3, band(bid_multiple) - band(ask_multiple))))
 
-
 def _fundamental_signal(row: dict[str, Any]) -> float | None:
     specs = (
-        ("ratio_roe", .15, .15, False),
-        ("ratio_roa", .07, .08, False),
-        ("ratio_gross_margin", .25, .25, False),
-        ("ratio_net_margin", .10, .15, False),
-        ("ratio_current", 1.5, 1.5, False),
+        ("ratio_roe", .08, .15, False),
+        ("ratio_roa", .03, .08, False),
+        ("ratio_gross_margin", .15, .25, False),
+        ("ratio_net_margin", .05, .15, False),
+        ("ratio_current", 1.0, 1.0, False),
         ("ratio_debt_equity", 1.5, 1.5, True),
     )
     parts: list[float] = []
@@ -186,8 +189,8 @@ def _growth_signal(row: dict[str, Any]) -> float | None:
 
 
 def _cashflow_signal(row: dict[str, Any]) -> float | None:
-    industry = str(((row.get("fundamental_metrics") or {}).get("industry") or "")).lower()
-    if any(word in industry for word in ("ngÃ¢n hÃ ng", "chá»©ng khoÃ¡n", "báº£o hiá»ƒm", "bank", "securities", "insurance")):
+    industry = unicodedata.normalize("NFKD", str(((row.get("fundamental_metrics") or {}).get("industry") or ""))).encode("ascii", "ignore").decode().lower()
+    if any(word in industry for word in ("ngan hang", "chung khoan", "bao hiem", "dich vu tai chinh", "bank", "securities", "insurance", "financial services")):
         return None
     operating = finite(row.get("cash_flow_operating"))
     quality = finite(row.get("cash_flow_quality"))
@@ -196,8 +199,7 @@ def _cashflow_signal(row: dict[str, Any]) -> float | None:
         parts.append(5 if operating > 0 else -10)
     if quality is not None:
         parts.append(5 if quality > 1 else -5 if quality < .5 else 0)
-    return round(clip((sum(parts) / len(parts)) / 10) * 3) if parts else None
-
+    return int(round(clip(sum(parts), -10, 10) / 10 * 3)) if parts else None
 
 def independent_signals(row: dict[str, Any], regime: str) -> dict[str, float | None]:
     willr = finite(row.get("willr_14"))
@@ -212,7 +214,7 @@ def independent_signals(row: dict[str, Any], regime: str) -> dict[str, float | N
     spike = finite(row.get("of_vol_spike_pct"))
     fraction = expected_fraction(row.get("snap_time"))
     if spike is None or fraction is None or fraction <= 0:
-        phase = None
+        phase = 0.0
     else:
         adjusted = ((1 + spike / 100) / fraction - 1) * 100
         phase = 4.0 if adjusted > 50 else 2.0 if adjusted > 20 else -4.0 if adjusted < -50 else -2.0 if adjusted < -20 else 0.0
@@ -324,9 +326,11 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
         "reference_profile": profile["reference_profile"], "profile_extras": include_extras,
         "pipeline_generation": "SSI_INDEPENDENT_2", "market_source": "SSI",
         "fundamental_source": "FHSC", "data_origin": "shared_raw_independent_calculation",
-        "calculation_engine": "ssi_independent_python", "calculation_version": "2.2.0",
+        "calculation_engine": "ssi_independent_python", "calculation_version": "2.3.0",
+        "signal_contract_version": SIGNAL_CONTRACT_VERSION,
         "input_feature_version": row.get("feature_version") or FORMULA_VERSION,
         "raw_release_id": row.get("raw_release_id"), "input_layer": "shared_raw",
+        "raw_input_release_ids": row.get("raw_input_release_ids") or {},
         "price": finite(row.get("price")), "previous_close": finite(row.get("previous_close")),
         "regime": regime, "market_regime": regime,
         "score_trade": trade["score"], "total_score": trade["score"], "score_hold": hold["score"],
@@ -344,6 +348,7 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
             "market": "SSI", "fundamental": "FHSC",
             "feature_layer": row.get("feature_version") or FORMULA_VERSION,
             "raw_release_id": row.get("raw_release_id"),
+            "raw_input_release_ids": row.get("raw_input_release_ids") or {},
             "input_layer": "shared_raw", "bctc_engine": "ssi",
             "standalone": True, "gen6_dependencies": [],
             "gen6_scores_consumed": False, "gen6_signals_consumed": False,

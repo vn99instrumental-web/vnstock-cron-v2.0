@@ -10,10 +10,10 @@ from pathlib import Path
 from typing import Any, Iterable
 
 
-from scripts.shared_raw_collector import ENDPOINTS, RAW_ROOT, load_current_manifest, read_dataset, resolve_market_session, verify_release
+from scripts.shared_raw_collector import ENDPOINTS, RAW_ROOT, load_current_manifest, read_dataset, read_endpoint_with_fallback, resolve_market_session, verify_release
 
 
-FORMULA_VERSION = "ssi-raw-features-1.1.0"
+FORMULA_VERSION = "ssi-raw-features-1.2.0"
 
 
 ALIASES = {
@@ -379,11 +379,19 @@ def _sum_net(rows: list[dict[str, Any]], count: int, *, prefix: str = "foreign")
     return sum(values) if values else None
 
 
+def _sum_field(rows: list[dict[str, Any]], count: int, *names: str) -> float | None:
+    values = [
+        value for row in sorted(rows, key=_date_text)[-count:]
+        if (value := finite(_value(row, *names))) is not None
+    ]
+    return sum(values) if values else None
+
+
 def flow_features(
     foreign: list[dict[str, Any]], proprietary: list[dict[str, Any]],
     insider: list[dict[str, Any]], order_book: list[dict[str, Any]],
     session: list[dict[str, Any]], active_session: list[dict[str, Any]] | None = None,
-    signal_date: str | None = None,
+    signal_date: str | None = None, current_price: float | None = None,
 ) -> dict[str, Any]:
     buy = sell = unclassified = 0
     for row in insider:
@@ -419,35 +427,66 @@ def flow_features(
     bid_volume = ask_volume = 0.0
     bid_price = ask_price = None
     observed_bid_volume = observed_ask_volume = None
+    observed_bid_price = observed_ask_price = None
+    price = finite(current_price)
     if order_book:
         row = order_book[-1]
         observed_bid_volume = finite(_value(row, "bid_volume_1", "bid_vol_1"))
         observed_ask_volume = finite(_value(row, "ask_volume_1", "ask_vol_1"))
-        bid_price = finite(_value(row, "bid_price_1"))
-        ask_price = finite(_value(row, "ask_price_1"))
-        bid_volume = sum(finite(_value(row, f"bid_volume_{level}", f"bid_vol_{level}")) or 0 for level in (1, 2, 3))
-        ask_volume = sum(finite(_value(row, f"ask_volume_{level}", f"ask_vol_{level}")) or 0 for level in (1, 2, 3))
+        observed_bid_price = finite(_value(row, "bid_price_1"))
+        observed_ask_price = finite(_value(row, "ask_price_1"))
+        if observed_bid_price and price and observed_bid_price > price * 10:
+            observed_bid_price /= 1000
+        if observed_ask_price and price and observed_ask_price > price * 10:
+            observed_ask_price /= 1000
+        if price:
+            for level in (1, 2, 3):
+                level_bid_price = finite(_value(row, f"bid_price_{level}"))
+                level_ask_price = finite(_value(row, f"ask_price_{level}"))
+                level_bid_volume = finite(_value(row, f"bid_volume_{level}", f"bid_vol_{level}"))
+                level_ask_volume = finite(_value(row, f"ask_volume_{level}", f"ask_vol_{level}"))
+                if level_bid_price and level_bid_price > price * 10:
+                    level_bid_price /= 1000
+                if level_ask_price and level_ask_price > price * 10:
+                    level_ask_price /= 1000
+                if level_bid_price and level_bid_volume and price * .98 <= level_bid_price <= price * 1.02 and level_bid_volume > bid_volume:
+                    bid_volume, bid_price = level_bid_volume, level_bid_price
+                if level_ask_price and level_ask_volume and price * .98 <= level_ask_price <= price * 1.02 and level_ask_volume > ask_volume:
+                    ask_volume, ask_price = level_ask_volume, level_ask_price
     bid_multiple = bid_volume / average if bid_volume and average else None
     ask_multiple = ask_volume / average if ask_volume and average else None
+    def depth_band(value: float) -> int:
+        return 3 if value / average >= 250 else 2 if value / average >= 100 else 1 if value / average >= 40 else 0
+    depth_score = float(max(-3, min(3, depth_band(bid_volume) - depth_band(ask_volume)))) if order_book and price and average else None
+
+    proprietary_nets = [
+        value for row in sorted(proprietary, key=_date_text)[-20:]
+        if (value := _net_value(row, "proprietary")) is not None
+    ]
     return {
         "foreign_net_5d": _sum_net(foreign, 5), "foreign_net_20d": _sum_net(foreign, 20),
+        "foreign_buy_5d": _sum_field(foreign, 5, "foreign_buy_value", "buy_val", "buy_value"),
+        "foreign_sell_5d": _sum_field(foreign, 5, "foreign_sell_value", "sell_val", "sell_value"),
         "foreign_as_of": _date_text(current_foreign[-1]) if current_foreign else None,
         "ff_intra_net": ff_intra_net, "ff_intra_ratio": ff_intra_ratio,
-        "proprietary_net_5d": _sum_net(proprietary, 5, prefix="proprietary"),
-        "proprietary_net_20d": _sum_net(proprietary, 20, prefix="proprietary"),
+        "proprietary_net_5d": sum(proprietary_nets[-5:]) if proprietary_nets else None,
+        "proprietary_net_20d": sum(proprietary_nets) if proprietary_nets else None,
+        "proprietary_net_prev_5d": sum(proprietary_nets[-10:-5]) if len(proprietary_nets) >= 10 else None,
+        "proprietary_usable_rows": len(proprietary_nets),
         "proprietary_as_of": _date_text(sorted(proprietary, key=_date_text)[-1]) if proprietary else None,
         "insider_buy_count": buy if insider else None, "insider_sell_count": sell if insider else None,
         "insider_unclassified_count": unclassified if insider else None,
         "insider_as_of": _date_text(sorted(insider, key=_date_text)[-1]) if insider else None,
+        "depth_wall_score": depth_score,
         "depth_bid_price": bid_price, "depth_bid_volume": bid_volume or None,
         "depth_ask_price": ask_price, "depth_ask_volume": ask_volume or None,
         "depth_bid_ask_ratio": bid_volume / ask_volume if ask_volume else None,
         "depth_average_trade_size": average,
         "depth_bid_multiple": bid_multiple, "depth_ask_multiple": ask_multiple,
-        "order_book_bid_price": bid_price, "order_book_bid_volume": observed_bid_volume,
-        "order_book_ask_price": ask_price, "order_book_ask_volume": observed_ask_volume,
+        "order_book_bid_price": observed_bid_price, "order_book_bid_volume": observed_bid_volume,
+        "order_book_ask_price": observed_ask_price, "order_book_ask_volume": observed_ask_volume,
         "depth_trade_size_source": trade_size_source,
-        "depth_status": "available" if bid_multiple is not None and ask_multiple is not None else "missing_order_book_or_trade_size",
+        "depth_status": "available" if depth_score is not None else "missing_order_book_price_or_trade_size",
         "order_book_observed_source": "FHSC" if order_book else None,
         "order_flow_source": "SSI_OHLCV_PHASE_VOLUME",
         "flow_formula_version": FORMULA_VERSION,
@@ -461,54 +500,53 @@ def _by_symbol(release_dir: Path, endpoint: str) -> dict[str, dict[str, Any]]:
 
 
 def _by_symbol_with_fallback(release_dir: Path, endpoint: str) -> dict[str, dict[str, Any]]:
-    """Use the newest earlier raw dataset when a cadence omits a slow endpoint."""
-    current = _by_symbol(release_dir, endpoint)
-    if current:
-        return current
-    releases = release_dir.parent
-    for candidate in sorted(releases.glob("*/manifest.json"), reverse=True):
-        if candidate.parent.name >= release_dir.name:
-            continue
-        verify_release(candidate.parent)
-        value = _by_symbol(candidate.parent, endpoint)
-        if value:
-            return value
-    return {}
+    """Compatibility wrapper around the shared raw-lineage resolver."""
+    values, _ = read_endpoint_with_fallback(release_dir, endpoint)
+    return {str(value.get("symbol") or "").upper(): value for value in values}
 
 def _rows(mapping: dict[str, dict[str, Any]], symbol: str) -> list[dict[str, Any]]:
     envelope = mapping.get(symbol) or {}
     return list(envelope.get("rows") or []) if envelope.get("status") == "success" else []
 
 
+def industry_map_from_reference(rows: list[dict[str, Any]]) -> dict[str, str | None]:
+    return {
+        str(_value(row, "symbol", "ticker", "code") or "").upper():
+        str(_value(row, "industry", "industry_name", "icb_name", "icb_name3", "icb_name2") or "") or None
+        for row in rows
+    }
+
+
+def prior_index_context(rows: list[dict[str, Any]], signal_date: str) -> tuple[dict[str, Any], float | None]:
+    data = [row for row in _normalized_ohlcv(rows, signal_date) if row["date"] < signal_date]
+    closes = [float(row["close"]) for row in data]
+    return20 = (closes[-1] / closes[-21] - 1) * 100 if len(closes) >= 21 and closes[-21] else None
+    return {
+        "vnindex_close": closes[-1] if closes else None,
+        "vnindex_ema20": _ema(closes, 20), "vnindex_ema50": _ema(closes, 50),
+        "vnindex_ema200": _ema(closes, 200), "vnindex_return_20d": return20,
+        "vnindex_as_of": data[-1]["date"] if data else None,
+    }, return20
+
 def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     manifest = verify_release(release_dir)
     market_session = resolve_market_session(release_dir, manifest)
     signal_date = str(market_session["market_signal_date"])
-    slow_endpoints = {
-        "balance_sheet", "income_statement", "cash_flow",
-        "proprietary_flow", "insider_deal", "order_book",
-    }
-    maps = {
-        endpoint: (
-            _by_symbol_with_fallback(release_dir, endpoint)
-            if endpoint in slow_endpoints else _by_symbol(release_dir, endpoint)
-        )
-        for endpoint in ENDPOINTS if endpoint not in {"reference", "index_ohlcv"}
-    }
+    maps: dict[str, dict[str, dict[str, Any]]] = {}
+    raw_input_release_ids: dict[str, str] = {"reference": manifest["release_id"], "index_ohlcv": manifest["release_id"]}
+    for endpoint in ENDPOINTS:
+        if endpoint in {"reference", "index_ohlcv"}:
+            continue
+        values, source_release_id = read_endpoint_with_fallback(release_dir, endpoint)
+        maps[endpoint] = {str(value.get("symbol") or "").upper(): value for value in values}
+        if source_release_id and values:
+            raw_input_release_ids[endpoint] = source_release_id
     reference_values = read_dataset(release_dir, ENDPOINTS["reference"][1])
     reference_rows = list(reference_values[0].get("rows") or []) if reference_values else []
-    industry_map = {str(_value(row, "symbol", "ticker", "code") or "").upper(): str(_value(row, "industry", "industry_name", "icb_name3") or "") or None for row in reference_rows}
+    industry_map = industry_map_from_reference(reference_rows)
     index_values = read_dataset(release_dir, ENDPOINTS["index_ohlcv"][1])
     index_raw = list(index_values[0].get("rows") or []) if index_values else []
-    index_data = _normalized_ohlcv(index_raw, signal_date)
-    index_close = [float(row["close"]) for row in index_data]
-    index_return20 = (index_close[-1] / index_close[-21] - 1) * 100 if len(index_close) >= 21 and index_close[-21] else None
-    market_context = {
-        "vnindex_close": index_close[-1] if index_close else None,
-        "vnindex_ema20": _ema(index_close, 20), "vnindex_ema50": _ema(index_close, 50),
-        "vnindex_ema200": _ema(index_close, 200), "vnindex_return_20d": index_return20,
-        "vnindex_as_of": index_data[-1]["date"] if index_data else None,
-    }
+    market_context, index_return20 = prior_index_context(index_raw, signal_date)
     rows = []
     for symbol in manifest["universe"]:
         ohlcv = _rows(maps["ohlcv"], symbol)
@@ -523,7 +561,7 @@ def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str
             _rows(maps["foreign_flow"], symbol), _rows(maps.get("proprietary_flow", {}), symbol),
             _rows(maps.get("insider_deal", {}), symbol), _rows(maps.get("order_book", {}), symbol),
             _rows(maps["session_stats"], symbol), _rows(maps["active_session"], symbol),
-            signal_date,
+            signal_date, technical.get("price"),
         )
         if flow.get("ff_intra_ratio") is None and flow.get("ff_intra_net") is not None and technical.get("adtv_bil"):
             flow["ff_intra_ratio"] = float(flow["ff_intra_net"]) / (float(technical["adtv_bil"]) * 1_000_000_000)
@@ -536,6 +574,7 @@ def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str
             "collection_cadence": manifest["cadence"],
             "market_source": "SSI", "fundamental_source": "FHSC",
             "raw_release_id": manifest["release_id"], "input_layer": "shared_raw",
+            "raw_input_release_ids": dict(raw_input_release_ids),
             "feature_engine": "ssi", "feature_version": FORMULA_VERSION,
             **market_context, **technical, **fundamentals, **flow,
         })

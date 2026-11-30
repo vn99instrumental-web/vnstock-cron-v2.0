@@ -59,7 +59,7 @@ class FeatureTransport:
         if endpoint == "cash_flow":
             return statement("CF_NET_CASH_FLOWS_FROM_OPERATING_ACTIVITIES", [12, 13, 14, 15, 18])
         if endpoint == "order_book":
-            return [{"bid_volume_1": 1000, "bid_volume_2": 800, "bid_volume_3": 600, "ask_volume_1": 200, "ask_volume_2": 200, "ask_volume_3": 200}]
+            return [{"bid_price_1": 120.5, "bid_volume_1": 1000, "bid_price_2": 120.0, "bid_volume_2": 800, "bid_price_3": 115.0, "bid_volume_3": 600, "ask_price_1": 121.5, "ask_volume_1": 200, "ask_price_2": 122.0, "ask_volume_2": 200, "ask_price_3": 128.0, "ask_volume_3": 200}]
         if endpoint == "proprietary_flow":
             return [{"time": f"2026-11-{day:02d}", "net_value": day * 2_000_000} for day in range(1, 21)]
         if endpoint == "insider_deal":
@@ -88,15 +88,18 @@ class SsiRawFeatureTests(unittest.TestCase):
     def test_active_session_fallback_supplies_depth_trade_size(self):
         result = features.flow_features(
             [], [], [],
-            [{"bid_volume_1": 1000, "bid_volume_2": 800, "bid_volume_3": 600,
-              "ask_volume_1": 200, "ask_volume_2": 200, "ask_volume_3": 200}],
+            [{"bid_price_1": 99, "bid_volume_1": 1000, "bid_price_2": 98.5, "bid_volume_2": 800, "bid_price_3": 95, "bid_volume_3": 600,
+              "ask_price_1": 101, "ask_volume_1": 200, "ask_price_2": 101.5, "ask_volume_2": 150, "ask_price_3": 105, "ask_volume_3": 300}],
             [],
             [{"active_buy_volume": 5000, "active_sell_volume": 5000,
               "buy_order_count": 50, "sell_order_count": 50}],
+            current_price=100,
         )
         self.assertEqual(result["depth_trade_size_source"], "FHSC_ACTIVE_SESSION")
-        self.assertAlmostEqual(result["depth_bid_multiple"], 24.0)
-        self.assertAlmostEqual(result["depth_ask_multiple"], 6.0)
+        self.assertAlmostEqual(result["depth_bid_multiple"], 10.0)
+        self.assertAlmostEqual(result["depth_ask_multiple"], 2.0)
+        self.assertEqual(result["depth_bid_volume"], 1000)
+        self.assertEqual(result["depth_ask_volume"], 200)
 
     def test_financial_sector_cashflow_quality_is_null(self):
         transport = FeatureTransport()

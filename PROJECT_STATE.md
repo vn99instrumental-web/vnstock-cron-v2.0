@@ -1,10 +1,21 @@
 # PROJECT_STATE.md
 
+## SSI 4.19 mặc định và contract raw chung bắt buộc - 2026-11-30
+
+- Dashboard SSI mặc định `ssi-v4.19-shadow-independent`; 4.18 và 4.17 vẫn là profile đối chiếu trong namespace SSI.
+- Một cadence chỉ tạo một immutable `raw_release_id`. Workflow unified chỉ nhận `engine=both`, chạy formula-parity test trước collection, rồi Gen 6 và SSI tính độc lập từ cùng raw release; chỉ publish khi cả hai calculator và runtime parity gate đều PASS.
+- Fallback dữ liệu chậm (BCTC, proprietary, insider) chỉ đọc provider raw của release đã verify trước đó và ghi `raw_input_release_ids` theo endpoint. Order book không được fallback qua phiên giao dịch khác. Không engine nào được dùng ratio/feature/signal/score đã tính của engine còn lại.
+- Contract `gen6-ssi-signal-v1` thống nhất tên và ngữ nghĩa 17 signal. SSI đã áp công thức tương ứng Gen 6 cho foreign flow, proprietary flow, depth wall, phase neutral, fundamental bands, cash-flow tổng phần tử, industry mapping và VNIndex prior-close, nhưng vẫn sở hữu code tính riêng.
+- Cache BCTC Gen 6 có lineage khác raw statement hiện tại bị loại khỏi run; giá trị thiếu được giữ `null` thay vì trộn calculated cache cũ. Dashboard tiếp tục tô vàng dữ liệu thiếu.
+- Artifact SSI đã rebuild đúng một lần từ stored release `20261129T001625Z-5435e39f`: signal date `2026-11-27`, 100/100 mã cho mỗi profile, 38 mã đủ 17/17, coverage tối thiểu 14/17, primary 4.19. Không có provider call trong rebuild này.
+- Verification hiện tại: 136/136 Python tests PASS; workflow YAML và n8n JSON parse PASS; TypeScript PASS; Next.js 15 production build PASS 12/12 pages; security review không có finding.
+
+
 ## SSI multi-profile scoring và audit độc lập - 2026-11-30
 
 - Runtime SSI đã được audit độc lập với Gen 6: SSI tự tính technical, regime, BCTC ratios, growth, cash-flow, 17 signals, factor, score và decision từ immutable raw SSI/FHSC; calculator không import scripts/vnstock6_*, không dùng vnstock_quant và không đọc calculated artifact Gen 6.
-- SSI có ba version riêng: ssi-v4.17-independent, ssi-v4.18-independent (primary) và ssi-v4.19-shadow-independent. Weight/extras theo đặc tả Gen 6 tương ứng nhưng được lưu/chạy trong registry SSI; 4.19-shadow loại extras và confluence đúng profile.
-- Một raw release chỉ dựng feature SSI một lần rồi fan-out sang ba scorer. Artifact hiện tại dùng release 20261129T001625Z-5435e39f, signal date 2026-11-27, 100 symbols/version, 47 rows đủ 17/17 và minimum 14/17.
+- SSI có ba version riêng: ssi-v4.17-independent, ssi-v4.18-independent và ssi-v4.19-shadow-independent (primary). Weight/extras theo đặc tả Gen 6 tương ứng nhưng được lưu/chạy trong registry SSI; 4.19-shadow loại extras và confluence đúng profile.
+- Một raw release chỉ dựng feature SSI một lần rồi fan-out sang ba scorer. Artifact hiện tại dùng release 20261129T001625Z-5435e39f, signal date 2026-11-27, 100 symbols/version, 38 rows đủ 17/17 và minimum 14/17.
 - Không backfill calculator cho version mới: 4.18 có 9 ngày native; 4.17/4.19 bắt đầu từ snapshot hiện tại. /ssi/history chỉ dùng Gen 6 profile tương ứng làm fallback hiển thị có provenance, không tham gia score/outcome/IC SSI.
 - Dashboard Today đối chiếu cả ba version; Buy, Phân tích, Lịch sử và IC có selector version và đọc đúng namespace/version SSI.
 - Audit chi tiết: docs/SSI_GEN6_INDICATOR_INDEPENDENCE_AUDIT_20261130.md.
@@ -14,7 +25,7 @@
 - Collector vẫn chỉ lưu provider raw SSI/FHSC một lần cho mỗi cadence. Manifest mới tách `collected_at` khỏi `market_signal_date`, `market_observed_at` và `market_snap_time`; weekly chạy Chủ nhật dùng phiên giao dịch hợp lệ gần nhất, không dùng ngày chạy làm ngày tín hiệu.
 - Gen 6 và SSI tiếp tục là hai calculator độc lập. Cả hai nhận cùng `raw_release_id`; SSI tự tính technical, flow, BCTC, 17 signals, score và decision, không đọc `vnstock_quant.fa` hay artifact tính toán Gen 6.
 - SSI calculation đã chuyển sang incremental: chỉ parse/tính release được trigger, tái sử dụng history SSI đã chấm trong namespace riêng, và đọc OHLC của chính release hiện tại để cập nhật outcomes. Retry calculator không recollect và không tính lại mọi raw release cũ.
-- Artifact SSI từ release `20261129T001625Z-5435e39f` đã được sửa về đúng phiên `2026-11-27`: 100 symbols, 47 rows đủ 17/17 signals, minimum coverage 14/17, `of_phasefix` 100/100, không còn history sai ngày `2026-11-29`. Tất cả rows có đủ contract indicator-evidence và `ohlcv_as_of == signal_date`.
+- Artifact SSI từ release `20261129T001625Z-5435e39f` đã được sửa về đúng phiên `2026-11-27`: 100 symbols, 38 rows đủ 17/17 signals, minimum coverage 14/17, `of_phasefix` 100/100, không còn history sai ngày `2026-11-29`. Tất cả rows có đủ contract indicator-evidence và `ohlcv_as_of == signal_date`.
 - Dashboard Gen 6/SSI dùng cùng shell/component. Nhãn nguồn chỉ báo đổi theo engine; metric SSI null được highlight vàng, không đổi null thành 0. `/ssi/history` vẫn chỉ được dùng Gen 6 làm fallback hiển thị có nhãn cho symbol-date SSI chưa có.
 - Scheduler canonical không đổi: n8n workflow live `RPjryobbCgj9dcOLM` dispatch một unified GitHub run với `engine=both`. Intraday: 09:25, 10:25, 11:25, 13:25, 14:25 ICT thứ Hai-Thứ Sáu; daily: 15:05 ICT thứ Hai-Thứ Sáu; weekly: 07:15 ICT Chủ nhật. `.github/workflows/shared_raw_ssi_fhsc.yml` chỉ có `workflow_dispatch`, không có GitHub Actions cron. File n8n trong repo là export snapshot nên `active=false` trong JSON không phản ánh trạng thái published của workflow live.
 - Verification local: standalone boundary PASS, 124/124 Python tests PASS, TypeScript PASS, Next.js 15 production build PASS, security diff review không thấy secret/client privilege/input-boundary mới.

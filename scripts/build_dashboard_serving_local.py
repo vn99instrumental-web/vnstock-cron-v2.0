@@ -220,6 +220,9 @@ def _today_signal(row: dict[str, Any], previous_close: float | None) -> dict[str
         "fundamental_score": breakdown.get("fundamental_score"), "entry": breakdown.get("entry"),
         "stop": breakdown.get("stop", breakdown.get("stop_loss")), "tp1": breakdown.get("tp1"),
         "previous_close": previous_close, "changePct": change, "breakdown": breakdown,
+        "raw_release_id": breakdown.get("raw_release_id"),
+        "market_observed_at": breakdown.get("market_observed_at"),
+        "signal_contract_version": breakdown.get("signal_contract_version"),
     }
     # Preserve missing-data provenance at the serving boundary so the UI can
     # explain which unavailable factors were excluded from each score.
