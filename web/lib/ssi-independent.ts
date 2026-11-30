@@ -8,7 +8,7 @@ export const SSI_SCORING_VERSIONS = [
   "ssi-v4.17-independent",
 ] as const;
 export type SsiScoringVersion = (typeof SSI_SCORING_VERSIONS)[number];
-export const SSI_PRIMARY_SCORING_VERSION: SsiScoringVersion = "ssi-v4.18-independent";
+export const SSI_PRIMARY_SCORING_VERSION: SsiScoringVersion = "ssi-v4.19-shadow-independent";
 
 const SSI_REQUIRED_INDICATOR_FIELDS = [
   "rsi_14", "atr_14", "atr_pct", "macd", "macd_signal", "macd_histogram",

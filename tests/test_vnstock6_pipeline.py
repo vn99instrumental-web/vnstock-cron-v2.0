@@ -419,6 +419,21 @@ class PipelineCadenceTest(unittest.TestCase):
         self.assertEqual(status["symbols_requested"], 0)
         self.assertEqual(status["counts"]["skipped_fresh"], 2)
 
+    def test_raw_run_rejects_calculated_fundamental_cache_from_other_lineage(self):
+        lineage = {
+            "balance_sheet": "release-a",
+            "income_statement": "release-b",
+            "cash_flow": "release-a",
+        }
+        current = {"raw_input_release_ids": dict(lineage), "fundamental": 0.5}
+        stale = {
+            "raw_input_release_ids": {**lineage, "income_statement": "release-old"},
+            "fundamental": 0.9,
+        }
+        self.assertEqual(pipeline.cache_entry_for_raw(current, lineage), current)
+        self.assertIsNone(pipeline.cache_entry_for_raw(stale, lineage))
+        self.assertIsNone(pipeline.cache_entry_for_raw(current, {}))
+
     def test_legacy_cash_flow_overlay_fills_only_missing_values(self):
         payload = {
             "generated_at": "2026-11-09T01:00:00+00:00",

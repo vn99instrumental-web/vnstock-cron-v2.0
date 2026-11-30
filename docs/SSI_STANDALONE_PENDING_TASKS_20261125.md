@@ -1,5 +1,17 @@
 # Pending tasks để SSI có full data và độc lập với Gen 6
 
+## Trạng thái sau fixes 1-6 - 2026-11-30
+
+Không còn pending task code trong phạm vi đồng bộ chỉ báo, default 4.19, shared-raw lineage hay unified workflow. Các giới hạn còn lại:
+
+1. `PENDING_PROVIDER_DATA`: một số raw FHSC/SSI rỗng hoặc lỗi nên `ff_net`, `prop_5d`, `insider`, `depth_wall`, `fund_core`, `cf_core`, `growth_core` có thể `null`; dashboard phải tô vàng và không được điền bằng calculated artifact của engine kia.
+2. `PENDING_TIME`: D+10 và outcome tương lai chỉ xuất hiện sau đủ phiên giao dịch.
+3. `PENDING_PRODUCTION_OBSERVATION`: sau merge cần quan sát một unified GitHub run thật và Vercel deployment; đây là xác minh vận hành, không phải task tính toán còn thiếu.
+
+Artifact local đã rebuild một lần từ raw release có sẵn `20261129T001625Z-5435e39f`: 100/100 mã, primary 4.19, 38 mã đủ 17/17, minimum 14/17. Không recollect để xử lý các pending trên.
+Verification local mới nhất: 136/136 Python tests PASS; workflow YAML/n8n JSON/TypeScript/Next.js production build PASS; security review không có finding.
+
+
 ## Multi-version scoring update - 2026-11-30
 
 - DONE: SSI có đủ ba profile độc lập tương ứng Gen 6: ssi-v4.17-independent, ssi-v4.18-independent, ssi-v4.19-shadow-independent.
@@ -12,7 +24,7 @@
 ## Trạng thái hoàn tất mới nhất - 2026-11-30
 
 - Full-data tasks 1-5 vẫn `DONE`; không còn task code, collector, calculator hoặc n8n activation chưa triển khai.
-- SSI đã khớp contract 17 signal của Gen 6 nhưng tự tính từ raw SSI/FHSC. Snapshot hiện tại: 100/100 symbols, 47 rows đủ 17/17, minimum 14/17; dữ liệu provider còn thiếu giữ `null` và được dashboard tô vàng.
+- SSI đã khớp contract 17 signal của Gen 6 nhưng tự tính từ raw SSI/FHSC. Snapshot hiện tại: 100/100 symbols, 38 rows đủ 17/17, minimum 14/17; dữ liệu provider còn thiếu giữ `null` và được dashboard tô vàng.
 - Weekly chạy cuối tuần đã dùng đúng market session `2026-11-27`, không còn snapshot/history `2026-11-29` giả. `collected_at` chỉ là thời điểm thu thập, không phải ngày tín hiệu.
 - Mỗi calculation run chỉ tính raw release được truyền vào và tái sử dụng calculated history của chính engine. Không quét/tính lại toàn bộ raw history; retry không được recollect.
 - n8n là scheduler canonical; GitHub Actions không có cron cho unified workflow. Lịch: intraday 09:25/10:25/11:25/13:25/14:25 ngày làm việc, daily 15:05 ngày làm việc, weekly Chủ nhật 07:15 (Asia/Bangkok/ICT).

@@ -1,5 +1,22 @@
 # Audit độc lập bộ chỉ báo Gen 6 và SSI
 
+## Kết luận triển khai fixes 1-6 - 2026-11-30
+
+| # | Hạng mục | Trạng thái | Bằng chứng trong repo |
+|---|---|---|---|
+| 1 | SSI mặc định 4.19 | DONE | Config, web adapter và artifact đều chọn `ssi-v4.19-shadow-independent` |
+| 2 | Đồng bộ ngữ nghĩa 17 signal | DONE | Golden parity test so sánh đủ 17 signal, factor, score và decision cho 4.17/4.18/4.19 |
+| 3 | Dùng chính xác cùng provider raw | DONE | Hai engine nhận cùng `raw_release_id` và công bố `raw_input_release_ids` theo endpoint |
+| 4 | Chặn lệch snapshot/universe/contract | DONE | `validate_gen6_ssi_parity.py` kiểm release, session, symbol set, 17 tên signal, contract và lineage trước publish |
+| 5 | Không bù bằng calculated data khác nguồn | DONE | Cache Gen 6 lệch raw lineage bị loại; SSI thiếu dữ liệu giữ `null`/màu vàng; order book không fallback khác phiên |
+| 6 | Enforce trong unified workflow | DONE | Workflow chỉ cho `engine=both`; formula gate chạy trước collector, runtime gate chạy sau hai calculator, publish chỉ khi toàn bộ PASS |
+
+Gen 6 và SSI chỉ giống nhau ở raw provider input và signal contract. Technical, BCTC normalization, ratio/feature, signal, profile scoring, ledger và serving vẫn được tính/lưu độc lập. Việc tham khảo công thức Gen 6 để triển khai công thức tương ứng trong SSI không tạo runtime dependency.
+
+Artifact SSI hiện tại dùng stored release `20261129T001625Z-5435e39f`, signal date `2026-11-27`, primary 4.19, 100 mã và 38 mã đủ 17/17. Phần thiếu còn lại là provider raw gap, không phải thiếu implementation.
+Verification hiện tại: 136/136 Python tests, workflow YAML, n8n JSON, TypeScript và Next.js production build đều PASS; security review không có finding.
+
+
 Ngày: 2026-11-30
 Trạng thái: PASS cho runtime calculation; Gen 6 chỉ còn là tham chiếu đặc tả và fallback lịch sử ở lớp hiển thị.
 
@@ -46,7 +63,7 @@ Tên và span giống nhau; công thức SSI nằm trong module SSI và dùng fe
 
 ## Artifact hiện tại
 
-Cả ba version được tạo từ release 20261129T001625Z-5435e39f, signal date 2026-11-27, mỗi version 100 symbols. Coverage thấp nhất là 14/17 và 47 symbols đủ 17/17.
+Cả ba version được tạo từ release 20261129T001625Z-5435e39f, signal date 2026-11-27, mỗi version 100 symbols. Coverage thấp nhất là 14/17 và 38 symbols đủ 17/17.
 
 Không backfill calculator cho hai version mới:
 

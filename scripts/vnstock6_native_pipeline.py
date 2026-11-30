@@ -28,7 +28,7 @@ from vnstock6_market_factors import collect_market_factors
 from vnstock6_raw_adapter import RawRelease, fundamental_frames, market_factors_from_raw, reference_industries
 from vnstock6_json_safe import dumps_json
 from vnstock6_v4_scoring import (
-    PROFILES, classify_regime, depth_wall_metrics, factor_values, indicator_snapshot, score_profile, signal_values,
+    PROFILES, SIGNAL_CONTRACT_VERSION, classify_regime, depth_wall_metrics, factor_values, indicator_snapshot, score_profile, signal_values,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -180,6 +180,19 @@ def overlay_legacy_cash_flow(factors: dict[str, Any], symbols: list[str]) -> tup
         output[symbol] = target
         restored += 1
     return output, restored
+
+
+def cache_entry_for_raw(
+    cached: dict[str, Any] | None, expected_raw_input_release_ids: dict[str, str],
+) -> dict[str, Any] | None:
+    """Return a calculated cache entry only when all statement lineages match."""
+    if not expected_raw_input_release_ids or not cached:
+        return None
+    cached_lineage = cached.get("raw_input_release_ids") or {}
+    actual = {key: cached_lineage.get(key) for key in expected_raw_input_release_ids}
+    if actual != expected_raw_input_release_ids:
+        return None
+    return cached
 
 
 def load_market_factor_cache() -> dict[str, dict[str, Any]]:
@@ -485,6 +498,11 @@ def refresh_fundamental_cache_from_raw(
     if limit is not None:
         selected = selected[:limit]
     checked_at = str(raw.manifest.get("created_at") or datetime.now(timezone.utc).isoformat())
+    statement_lineage = {
+        endpoint: raw.dataset_release_ids[endpoint]
+        for endpoint in ("balance_sheet", "income_statement", "cash_flow")
+        if raw.dataset_release_ids.get(endpoint)
+    }
     results: dict[str, Any] = {}
     for symbol in selected:
         previous = factor_cache.get(symbol)
@@ -496,6 +514,7 @@ def refresh_fundamental_cache_from_raw(
             retained = dict(previous)
             retained["checked_at"] = checked_at
             retained["raw_release_id"] = raw.release_id
+            retained["raw_input_release_ids"] = dict(statement_lineage)
             factor_cache[symbol] = retained
             results[symbol] = {
                 "status": "unchanged", "phase": "raw_release",
@@ -513,6 +532,7 @@ def refresh_fundamental_cache_from_raw(
         value.update({
             "checked_at": checked_at, "refreshed_at": checked_at,
             "raw_release_id": raw.release_id, "input_layer": "shared_provider_raw",
+            "raw_input_release_ids": dict(statement_lineage),
         })
         changed = fundamental_material_value(previous) != fundamental_material_value(value)
         factor_cache[symbol] = value
@@ -826,6 +846,7 @@ def score_v4_profiles(
             "technical_version": quant.get("version"),
             "technical_fallback_indicators": list(quant.get("fallback_indicators") or []),
             "calculation_engine": "vnstock_quant+gen6_v4_profiles", "calculation_version": "1.1.0",
+            "signal_contract_version": SIGNAL_CONTRACT_VERSION,
             "scoring_reference": "vnstock-v4.17-v4.18-v4.19-factor-architecture",
         })
     return output
@@ -915,6 +936,8 @@ def run_native(
     factor_cache, restored_cash_flow = overlay_legacy_cash_flow(factor_cache, universe)
     market_cache = load_market_factor_cache()
     raw = RawRelease.load(raw_release_id) if raw_release_id else None
+    raw_session = raw.market_session() if raw else None
+    raw_has_depth = bool(raw and raw.dataset_release_ids.get("order_book"))
     if raw:
         index_frame = raw.frame("index_ohlcv", "VNINDEX")
         index_incoming = normalize_ohlcv(index_frame, "VNINDEX", reference_source)
@@ -926,8 +949,11 @@ def run_native(
         VNINDEX_PATH.write_text(dumps_json(index_rows, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     else:
         index_rows = update_vnindex(reference_source, today)
-    market_date = today if intraday else date.fromisoformat(str(index_rows[-1]["date"])[:10])
-    if not intraday and market_date < today and not force:
+    market_date = (
+        date.fromisoformat(str(raw_session["market_signal_date"]))
+        if raw_session else today if intraday else date.fromisoformat(str(index_rows[-1]["date"])[:10])
+    )
+    if not raw and not intraday and market_date < today and not force:
         defer_unfinalized_daily_close(
             today,
             market_date,
@@ -937,7 +963,7 @@ def run_native(
     if raw:
         market_factors = market_factors_from_raw(
             raw, universe, market_date, slow_cache=market_cache,
-            refresh_slow=refresh_slow_market, fetch_depth=intraday,
+            refresh_slow=refresh_slow_market, fetch_depth=intraday or raw_has_depth,
         )
     else:
         market_factors = collect_market_factors(
@@ -945,9 +971,12 @@ def run_native(
             slow_cache=market_cache, refresh_slow=refresh_slow_market,
             fetch_depth=intraday,
         )
-    snapshot_at = datetime.now(ICT)
-    snap_time = scoring_snap_time(snapshot_at, intraday)
-    if intraday:
+    snapshot_at = (
+        datetime.fromisoformat(str(raw_session["market_observed_at"]).replace("Z", "+00:00"))
+        if raw_session else datetime.now(ICT)
+    )
+    snap_time = str(raw_session["market_snap_time"]) if raw_session else scoring_snap_time(snapshot_at, intraday)
+    if intraday or raw_has_depth:
         stamp_live_depth_metadata(
             market_factors, market_date, snap_time, snapshot_at.astimezone(timezone.utc).isoformat(),
         )
@@ -957,9 +986,19 @@ def run_native(
     if unknown_versions:
         raise ValueError(f"Unsupported Gen6 scoring profiles: {unknown_versions}")
     max_age_days = fundamental_ttl_days(config, now)
+    expected_fundamental_lineage = {
+        endpoint: raw.dataset_release_ids[endpoint]
+        for endpoint in ("balance_sheet", "income_statement", "cash_flow")
+        if raw and raw.dataset_release_ids.get(endpoint)
+    }
     for symbol in universe:
         attempts = []
         cached = factor_cache.get(symbol)
+        if raw:
+            # Never mix a calculated cache entry from another raw release into
+            # this run. A missing factor is preferable to a divergent signal;
+            # the dashboard will surface the resulting null in amber.
+            cached = cache_entry_for_raw(cached, expected_fundamental_lineage)
         if cached:
             factors = dict(cached)
             factors["cache_stale"] = not cache_entry_is_fresh(cached, max_age_days)
@@ -982,9 +1021,9 @@ def run_native(
                     if intraday:
                         live_frame = raw.frame("ohlcv_intraday", symbol)
                         live_rows = normalize_ohlcv(live_frame, symbol, market_source)
-                        if not any(row["date"] == today.isoformat() for row in live_rows):
+                        if not any(row["date"] == market_date.isoformat() for row in live_rows):
                             raise ValueError(f"No current-session raw intraday OHLC for {symbol}")
-                        intraday_turnover = intraday_turnover_value(live_frame, today)
+                        intraday_turnover = intraday_turnover_value(live_frame, market_date)
                         incoming.extend(live_rows)
                 else:
                     start = market_fetch_start(symbol, today, int(config["history_days"]))
@@ -998,12 +1037,14 @@ def run_native(
                         )
                         incoming.extend(live_rows)
                 merged = merge_ohlcv(symbol, incoming)
+                if raw:
+                    merged = [row for row in merged if str(row.get("date") or "") <= market_date.isoformat()]
                 symbol_market = dict(market_factors.get(symbol) or {})
                 if intraday_turnover is not None:
                     market_raw = dict(symbol_market.get("raw") or {})
                     market_raw.update({
                         "intraday_turnover_value_estimate": intraday_turnover,
-                        "intraday_turnover_as_of": today.isoformat(),
+                        "intraday_turnover_as_of": market_date.isoformat(),
                         "intraday_turnover_method": "sum_5m_close_x_volume",
                         "intraday_turnover_checked_at": snapshot_at.astimezone(timezone.utc).isoformat(),
                     })
@@ -1018,6 +1059,10 @@ def run_native(
                     for scored_row in scored_rows:
                         scored_row["raw_release_id"] = raw.release_id
                         scored_row["input_layer"] = "shared_provider_raw"
+                        scored_row["market_observed_at"] = raw_session["market_observed_at"]
+                        scored_row["collected_at"] = raw.manifest.get("created_at")
+                        scored_row["collection_cadence"] = raw.manifest.get("cadence")
+                        scored_row["raw_input_release_ids"] = dict(raw.dataset_release_ids)
                 predictions.extend(scored_rows)
                 source_counts[market_source.upper()] += 1
                 break

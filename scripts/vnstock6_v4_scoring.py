@@ -12,6 +12,8 @@ from typing import Any
 import pandas as pd
 
 
+SIGNAL_CONTRACT_VERSION = "gen6-ssi-signal-v1"
+
 PROFILES: dict[str, dict[str, Any]] = {
     "v6.4.17": {
         "weights": {"mean_reversion": .27, "breakout": .1307, "flow": .2724,

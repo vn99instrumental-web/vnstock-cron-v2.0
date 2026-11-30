@@ -1,5 +1,12 @@
 # Ranh giới kiến trúc SSI standalone
 
+## Bổ sung contract lineage dùng chung - 2026-11-30
+
+Shared transport được phép resolve từng endpoint từ immutable provider raw đã verify, nhưng phải công bố `raw_input_release_ids` cho cả hai calculator. BCTC/proprietary/insider có thể dùng release raw gần nhất trước đó khi endpoint của release hiện tại hoàn toàn thiếu; order book chỉ được fallback trong cùng `market_signal_date`. Hai calculator phải nhận cùng mapping lineage này.
+
+Không được gọi phần thiếu trên là dữ liệu Gen 6: đó vẫn là raw SSI/FHSC trong namespace trung lập. Sau bước resolve, Gen 6 và SSI tự normalize/tính toán độc lập. Runtime parity gate chỉ so contract, snapshot, universe, signal-name set và raw lineage; nó không truyền kết quả tính toán giữa hai engine.
+
+
 Ngày: 2026-11-25
 Trạng thái: đã triển khai; ranh giới bắt buộc cho runtime và dashboard
 

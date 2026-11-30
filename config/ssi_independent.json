@@ -1,5 +1,5 @@
 {
-  "version": "ssi-v4.18-independent",
+  "version": "ssi-v4.19-shadow-independent",
   "scoring_versions": [
     "ssi-v4.19-shadow-independent",
     "ssi-v4.18-independent",
@@ -16,11 +16,11 @@
   "missing_data_policy": "exclude_and_renormalize",
   "weights": {
     "trade": {
-      "mean_reversion": 0.50,
-      "breakout": 0.05,
-      "flow": 0.15,
-      "fundamental": 0.20,
-      "growth": 0.10,
+      "mean_reversion": 0.05,
+      "breakout": 0.15,
+      "flow": 0.20,
+      "fundamental": 0.25,
+      "growth": 0.35,
       "context": 0.0
     },
     "hold": {

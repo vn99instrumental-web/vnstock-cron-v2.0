@@ -31,7 +31,9 @@ class SsiIndependentPipelineTests(unittest.TestCase):
             "relative_return_20d": -3, "position_52w": .1, "adx": 27, "supertrend": 95,
             "vol_ma_ratio": 1.8, "of_vol_spike_pct": 30, "adtv_20d_bil": 100,
             "foreign_net_5d": 60_000_000_000, "foreign_net_20d": 100_000_000_000,
+            "foreign_buy_5d": 120_000_000_000, "foreign_sell_5d": 60_000_000_000,
             "proprietary_net_5d": 6_000_000_000, "proprietary_net_20d": 10_000_000_000,
+            "proprietary_net_prev_5d": 1_000_000_000, "proprietary_usable_rows": 10,
             "insider_buy_count": 4, "insider_sell_count": 1, "insider_unclassified_count": 0,
             "depth_bid_multiple": 120, "depth_ask_multiple": 20,
             "ratio_roe": .25, "ratio_roa": .12, "ratio_gross_margin": .4,
@@ -61,12 +63,12 @@ class SsiIndependentPipelineTests(unittest.TestCase):
         self.assertIsInstance(scored["score_trade"], float)
         self.assertNotEqual(scored["decision"], "NOT_FOR_TRADING")
 
-    def test_missing_phase_input_is_excluded_not_zero_filled(self):
+    def test_missing_phase_input_matches_gen6_neutral_zero(self):
         row = self.sample()
         row["of_vol_spike_pct"] = None
         scored = module.score_row(row, self.config)
-        self.assertIsNone(scored["signals"]["of_phasefix"])
-        self.assertIn("of_phasefix", scored["missing_signals"])
+        self.assertEqual(scored["signals"]["of_phasefix"], 0.0)
+        self.assertNotIn("of_phasefix", scored["missing_signals"])
 
     def test_indicator_evidence_contract_is_preserved(self):
         scored = module.score_row(self.sample(), self.config)
