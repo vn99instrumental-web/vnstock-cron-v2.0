@@ -5,10 +5,11 @@
 - Dashboard SSI mặc định `ssi-v4.19-shadow-independent`; 4.18 và 4.17 vẫn là profile đối chiếu trong namespace SSI.
 - Một cadence chỉ tạo một immutable `raw_release_id`. Workflow unified chỉ nhận `engine=both`, chạy formula-parity test trước collection, rồi Gen 6 và SSI tính độc lập từ cùng raw release; chỉ publish khi cả hai calculator và runtime parity gate đều PASS.
 - Fallback dữ liệu chậm (BCTC, proprietary, insider) chỉ đọc provider raw của release đã verify trước đó và ghi `raw_input_release_ids` theo endpoint. Order book không được fallback qua phiên giao dịch khác. Không engine nào được dùng ratio/feature/signal/score đã tính của engine còn lại.
+- Session resolver ưu tiên ngày/timestamp của 5-minute bars cho cadence intraday; daily OHLC close cũ không còn kéo signal date intraday lùi về phiên trước. Stored release `20261130T022608Z-cf686a42` resolve thành `2026-11-30 09:30`, 100/100 mã.
 - Contract `gen6-ssi-signal-v1` thống nhất tên và ngữ nghĩa 17 signal. SSI đã áp công thức tương ứng Gen 6 cho foreign flow, proprietary flow, depth wall, phase neutral, fundamental bands, cash-flow tổng phần tử, industry mapping và VNIndex prior-close, nhưng vẫn sở hữu code tính riêng.
 - Cache BCTC Gen 6 có lineage khác raw statement hiện tại được tính lại cục bộ từ stored provider raw đúng một lần; không gọi provider. Mã vẫn lỗi raw sẽ giữ `null` thay vì trộn calculated cache cũ, và dashboard tiếp tục tô vàng.
 - Artifact SSI đã rebuild đúng một lần từ stored release `20261129T001625Z-5435e39f`: signal date `2026-11-27`, 100/100 mã cho mỗi profile, 38 mã đủ 17/17, coverage tối thiểu 14/17, primary 4.19. Không có provider call trong rebuild này.
-- Verification hiện tại: 136/136 Python tests PASS; workflow YAML và n8n JSON parse PASS; TypeScript PASS; Next.js 15 production build PASS 12/12 pages; security review không có finding.
+- Verification hiện tại: 137/137 Python tests PASS; workflow YAML và n8n JSON parse PASS; TypeScript PASS; Next.js 15 production build PASS 12/12 pages; security review không có finding.
 
 
 ## SSI multi-profile scoring và audit độc lập - 2026-11-30
