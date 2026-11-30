@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -68,6 +69,16 @@ class FeatureTransport:
 
 
 class SsiRawFeatureTests(unittest.TestCase):
+    def test_cli_uses_requested_release_instead_of_current_pointer(self):
+        requested = "20261130T022608Z-cf686a42"
+        manifest = {"release_id": requested, "signal_date": "2026-11-30"}
+        with patch("sys.argv", ["ssi_raw_features", "--raw-release-id", requested]), \
+             patch.object(features.Path, "is_file", return_value=True), \
+             patch.object(features, "build_feature_rows", return_value=(manifest, [{"symbol": "FPT"}])) as build, \
+             patch("builtins.print"):
+            self.assertEqual(features.main(), 0)
+        self.assertEqual(build.call_args.args[0], features.RAW_ROOT / "releases" / requested)
+
     def test_bctc_formulas_and_pit_guard_are_ssi_owned(self):
         transport = FeatureTransport()
         income = transport.fetch("income_statement", "FHSC", "FPT", {})

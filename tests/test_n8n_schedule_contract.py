@@ -79,7 +79,7 @@ class N8nScheduleContractTests(unittest.TestCase):
         ssi = (ROOT / ".github" / "workflows" / "ssi_independent_production.yml").read_text(encoding="utf-8")
         self.assertIn("group: vnstock-main-writer", ssi)
         self.assertIn("cancel-in-progress: false", ssi)
-        self.assertIn("python -m scripts.ssi_raw_features", ssi)
+        self.assertIn('python -m scripts.ssi_raw_features --raw-release-id "$RAW_RELEASE_ID"', ssi)
         self.assertIn("python -m scripts.ssi_independent_pipeline build", ssi)
         self.assertNotIn(" collect --cadence ", ssi)
         self.assertNotIn("gh workflow run shared_raw_ssi_fhsc.yml", ssi)

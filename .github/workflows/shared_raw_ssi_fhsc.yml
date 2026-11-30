@@ -141,7 +141,7 @@ jobs:
         run: |
           ~/.venv_6x/bin/python scripts/shared_raw_collector.py verify --release-dir "output/shared-raw/ssi-fhsc/releases/$RAW_RELEASE_ID"
           ~/.venv_6x/bin/python scripts/validate_ssi_standalone.py
-          ~/.venv_6x/bin/python -m scripts.ssi_raw_features
+          ~/.venv_6x/bin/python -m scripts.ssi_raw_features --raw-release-id "$RAW_RELEASE_ID"
           ~/.venv_6x/bin/python -m scripts.ssi_independent_pipeline build --raw-release-id "$RAW_RELEASE_ID"
       - name: Discard failed SSI calculation files
         if: steps.ssi.outcome == 'failure'
