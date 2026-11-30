@@ -79,6 +79,22 @@ class SsiRawFeatureTests(unittest.TestCase):
             self.assertEqual(features.main(), 0)
         self.assertEqual(build.call_args.args[0], features.RAW_ROOT / "releases" / requested)
 
+    def test_intraday_bars_replace_stale_daily_session_from_same_raw_release(self):
+        daily = [
+            {"time": "2026-11-27", "open": 90, "high": 92, "low": 89, "close": 91, "volume": 1000},
+        ]
+        intraday = [
+            {"time": "2026-11-30T09:15:00+07:00", "open": 100, "high": 102, "low": 99, "close": 101, "volume": 200},
+            {"time": "2026-11-30T09:20:00+07:00", "open": 101, "high": 104, "low": 100, "close": 103, "volume": 300},
+        ]
+        merged = features.merge_ohlcv_rows(daily, intraday, "2026-11-30")
+        self.assertEqual([row["date"] for row in merged], ["2026-11-27", "2026-11-30"])
+        self.assertEqual(merged[-1], {
+            "date": "2026-11-30", "open": 100.0, "high": 104.0,
+            "low": 99.0, "close": 103.0, "volume": 500.0,
+        })
+        self.assertEqual(features.technical_features(merged, None, "2026-11-30")["ohlcv_as_of"], "2026-11-30")
+
     def test_bctc_formulas_and_pit_guard_are_ssi_owned(self):
         transport = FeatureTransport()
         income = transport.fetch("income_statement", "FHSC", "FPT", {})

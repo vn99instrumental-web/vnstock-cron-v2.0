@@ -241,13 +241,30 @@ def _adx_supertrend(rows: list[dict[str, Any]], length: int = 14, st_length: int
 
 
 def _normalized_ohlcv(rows: list[dict[str, Any]], signal_date: str) -> list[dict[str, Any]]:
-    normalized = []
+    normalized: dict[str, dict[str, Any]] = {}
     for row in rows:
         values = {key: finite(_value(row, key)) for key in ("open", "high", "low", "close", "volume")}
         day = _date_text(row)
-        if day and day <= signal_date and all(values[key] is not None for key in values):
-            normalized.append({"date": day, **values})
-    return sorted(normalized, key=lambda row: row["date"])
+        if not day or day > signal_date or any(values[key] is None for key in values):
+            continue
+        current = normalized.get(day)
+        if current is None:
+            normalized[day] = {"date": day, **values}
+            continue
+        current["high"] = max(float(current["high"]), float(values["high"]))
+        current["low"] = min(float(current["low"]), float(values["low"]))
+        current["close"] = values["close"]
+        current["volume"] = float(current["volume"]) + float(values["volume"])
+    return [normalized[key] for key in sorted(normalized)]
+
+
+def merge_ohlcv_rows(
+    daily_rows: list[dict[str, Any]], intraday_rows: list[dict[str, Any]], signal_date: str,
+) -> list[dict[str, Any]]:
+    """Collapse raw bars to daily sessions; live bars replace any same-day daily row."""
+    merged = {row["date"]: row for row in _normalized_ohlcv(daily_rows, signal_date)}
+    merged.update({row["date"]: row for row in _normalized_ohlcv(intraday_rows, signal_date)})
+    return [merged[key] for key in sorted(merged)]
 
 
 def _ema_series(values: list[float], span: int) -> list[float]:
@@ -550,7 +567,11 @@ def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str
     market_context, index_return20 = prior_index_context(index_raw, signal_date)
     rows = []
     for symbol in manifest["universe"]:
-        ohlcv = _rows(maps["ohlcv"], symbol)
+        ohlcv = merge_ohlcv_rows(
+            _rows(maps["ohlcv"], symbol),
+            _rows(maps.get("ohlcv_intraday", {}), symbol),
+            signal_date,
+        )
         technical = technical_features(ohlcv, index_return20, signal_date)
         if not technical or technical.get("ohlcv_as_of") != signal_date:
             continue
