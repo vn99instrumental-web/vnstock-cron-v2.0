@@ -1,5 +1,10 @@
 {
   "version": "ssi-v4.18-independent",
+  "scoring_versions": [
+    "ssi-v4.19-shadow-independent",
+    "ssi-v4.18-independent",
+    "ssi-v4.17-independent"
+  ],
   "input_layer": "shared_raw",
   "raw_namespace": "ssi-fhsc-raw",
   "feature_engine": "ssi",
@@ -25,6 +30,44 @@
       "fundamental": 0.25,
       "growth": 0.15,
       "context": 0.05
+    }
+  },
+  "profiles": {
+    "ssi-v4.17-independent": {
+      "reference_profile": "v6.4.17",
+      "weights": {
+        "mean_reversion": 0.27,
+        "breakout": 0.1307,
+        "flow": 0.2724,
+        "fundamental": 0.2179,
+        "growth": 0.109,
+        "context": 0.0
+      },
+      "extras": true
+    },
+    "ssi-v4.18-independent": {
+      "reference_profile": "v6.4.18",
+      "weights": {
+        "mean_reversion": 0.50,
+        "breakout": 0.05,
+        "flow": 0.15,
+        "fundamental": 0.20,
+        "growth": 0.10,
+        "context": 0.0
+      },
+      "extras": true
+    },
+    "ssi-v4.19-shadow-independent": {
+      "reference_profile": "v6.4.19-shadow",
+      "weights": {
+        "mean_reversion": 0.05,
+        "breakout": 0.15,
+        "flow": 0.20,
+        "fundamental": 0.25,
+        "growth": 0.35,
+        "context": 0.0
+      },
+      "extras": false
     }
   },
   "decision_thresholds": {

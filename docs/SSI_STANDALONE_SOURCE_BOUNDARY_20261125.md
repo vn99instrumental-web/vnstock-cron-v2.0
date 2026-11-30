@@ -49,6 +49,8 @@ Gen 6 có thể tính các metric tương tự từ cùng raw payload, nhưng k�
 - `.github/workflows/shared_raw_ssi_fhsc.yml` thực hiện collector, Gen 6 và SSI trong một GitHub run, nhưng ghi calculation/ledger/serving vào namespace riêng. Lỗi một calculator được ghi nhận độc lập và gate cuối báo đúng consumer thất bại.
 - Dashboard `/ssi/history` có display-only Gen 6 fallback cho symbol-date SSI chưa có, thay cho backfill. SSI today/buy/analysis/outcome/IC vẫn chỉ đọc output SSI.
 - Test contract kiểm tra SSI scoring không phụ thuộc Gen 6, fallback chỉ nằm ở history và provenance Gen 6 không bị đổi nhãn.
+- SSI registry hiện có ba profile độc lập 4.17/4.18/4.19-shadow. Việc đối chiếu weight/extras với Gen 6 chỉ diễn ra trong test/audit; runtime SSI chỉ đọc config và module SSI.
+- Standalone validator cấm cả vnstock6 lẫn vnstock_quant trong runtime SSI.
 
 ## Tiêu chí hoàn thành
 

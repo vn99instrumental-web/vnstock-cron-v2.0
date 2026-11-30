@@ -187,7 +187,7 @@ def _growth_signal(row: dict[str, Any]) -> float | None:
 
 def _cashflow_signal(row: dict[str, Any]) -> float | None:
     industry = str(((row.get("fundamental_metrics") or {}).get("industry") or "")).lower()
-    if any(word in industry for word in ("ngân hàng", "chứng khoán", "bảo hiểm", "bank", "securities", "insurance")):
+    if any(word in industry for word in ("ngÃ¢n hÃ ng", "chá»©ng khoÃ¡n", "báº£o hiá»ƒm", "bank", "securities", "insurance")):
         return None
     operating = finite(row.get("cash_flow_operating"))
     quality = finite(row.get("cash_flow_quality"))
@@ -237,7 +237,7 @@ def independent_signals(row: dict[str, Any], regime: str) -> dict[str, float | N
     }
 
 
-def factor_values(signals: dict[str, float | None], horizon: str) -> dict[str, float | None]:
+def factor_values(signals: dict[str, float | None], horizon: str, *, include_extras: bool = True) -> dict[str, float | None]:
     def strict(keys: Iterable[str], cap: float) -> float | None:
         values = [signals.get(key) for key in keys]
         return None if any(value is None for value in values) else clip(sum(float(value) for value in values if value is not None) / cap)
@@ -245,18 +245,16 @@ def factor_values(signals: dict[str, float | None], horizon: str) -> dict[str, f
         values = {key: signals.get(key) for key in spans if signals.get(key) is not None}
         return clip(sum(float(value) for value in values.values()) / sum(spans[key] for key in values)) if values else None
     flow = {"ff_net": 6, "of_phasefix": 4, "prop_5d": 3, "insider": 2}
-    if horizon == "trade":
+    if horizon == "trade" and include_extras:
         flow["depth_wall"] = 3
     return {
         "mean_reversion": strict(("willr_mr", "bb_mr", "overext_ema", "rs_reversal", "deep_dd"), 22),
-        "breakout": strict(("dist_52w", "trend_st"), 8),
+        "breakout": strict(("dist_52w", "trend_st"), 8) if include_extras else strict(("dist_52w",), 4),
         "flow": available(flow),
-        "fundamental": available({"fund_core": 8, "cf_core": 3}),
+        "fundamental": available({"fund_core": 8, "cf_core": 3}) if include_extras else strict(("fund_core",), 8),
         "growth": strict(("growth_core",), 5),
         "context": strict(("mkt_context",), 2),
     }
-
-
 def _decision(score: float, thresholds: dict[str, Any]) -> str:
     if score >= thresholds["strong_buy"]:
         return "STRONG BUY"
@@ -290,7 +288,15 @@ def score_factors(factors: dict[str, float | None], regime: str, weights: dict[s
     }
 
 
-def score_row(row: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
+def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None = None) -> dict[str, Any]:
+    scoring_version = version or str(config["version"])
+    profiles = config.get("profiles") or {}
+    if scoring_version not in profiles:
+        raise ValueError(f"UNSUPPORTED_SSI_SCORING_PROFILE:{scoring_version}")
+    profile = profiles[scoring_version]
+    include_extras = bool(profile["extras"])
+    trade_weights = profile["weights"]
+    hold_weights = config["weights"]["hold"]
     if row.get("market_source") != config["sources"]["market"]:
         raise ValueError("SSI_INPUT_MARKET_SOURCE_MUST_BE_SSI")
     if row.get("fundamental_source") != config["sources"]["fundamental"]:
@@ -301,23 +307,24 @@ def score_row(row: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
     evidence = {key: row.get(key) for key in INDICATOR_EVIDENCE_FIELDS}
     regime = independent_regime(row)
     signals = independent_signals(row, regime)
-    trade_factors = factor_values(signals, "trade")
-    hold_factors = factor_values(signals, "hold")
-    trade = score_factors(trade_factors, regime, config["weights"]["trade"], bonus=True)
-    hold = score_factors(hold_factors, regime, config["weights"]["hold"], bonus=False)
+    trade_factors = factor_values(signals, "trade", include_extras=include_extras)
+    hold_factors = factor_values(signals, "hold", include_extras=include_extras)
+    trade = score_factors(trade_factors, regime, trade_weights, bonus=include_extras)
+    hold = score_factors(hold_factors, regime, hold_weights, bonus=False)
     snap_time = str(row.get("snap_time") or "")
     symbol = str(row.get("symbol") or "")
-    digest = hashlib.sha256(f"ssi|{symbol}|{signal_date}|{snap_time}|{config['version']}".encode()).hexdigest()[:20]
+    digest = hashlib.sha256(f"ssi|{symbol}|{signal_date}|{snap_time}|{scoring_version}".encode()).hexdigest()[:20]
     non_null = sum(value is not None for value in signals.values())
     return {
         "pred_id": f"ssi_{digest}", "symbol": symbol,
         "signal_date": signal_date, "snap_time": snap_time,
         "snapshot_at": row.get("snapshot_at"), "market_observed_at": row.get("market_observed_at"),
         "collected_at": row.get("collected_at"), "collection_cadence": row.get("collection_cadence"),
-        "scoring_version": config["version"],
+        "scoring_version": scoring_version,
+        "reference_profile": profile["reference_profile"], "profile_extras": include_extras,
         "pipeline_generation": "SSI_INDEPENDENT_2", "market_source": "SSI",
         "fundamental_source": "FHSC", "data_origin": "shared_raw_independent_calculation",
-        "calculation_engine": "ssi_independent_python", "calculation_version": "2.1.0",
+        "calculation_engine": "ssi_independent_python", "calculation_version": "2.2.0",
         "input_feature_version": row.get("feature_version") or FORMULA_VERSION,
         "raw_release_id": row.get("raw_release_id"), "input_layer": "shared_raw",
         "price": finite(row.get("price")), "previous_close": finite(row.get("previous_close")),
@@ -325,7 +332,7 @@ def score_row(row: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
         "score_trade": trade["score"], "total_score": trade["score"], "score_hold": hold["score"],
         "decision": _decision(trade["score"], config["decision_thresholds"]),
         "confidence": "HIGH" if trade["available_weight"] >= .7 and trade["n_aligned"] >= 3 else "MEDIUM" if trade["available_weight"] >= .5 else "LOW",
-        "available_weight": trade["available_weight"], "configured_weight": round(sum(config["weights"]["trade"].values()), 6),
+        "available_weight": trade["available_weight"], "configured_weight": round(sum(trade_weights.values()), 6),
         "missing_data_policy": config["missing_data_policy"],
         "signal_coverage": non_null, "signal_count": len(SIGNAL_SPANS),
         "missing_signals": [name for name, value in signals.items() if value is None],
@@ -342,7 +349,6 @@ def score_row(row: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
             "gen6_scores_consumed": False, "gen6_signals_consumed": False,
         },
     }
-
 
 def load_input_rows(config: dict[str, Any], required_raw_release_id: str | None = None) -> list[dict[str, Any]]:
     """Calculate features only for the requested/current immutable raw release."""
@@ -364,7 +370,7 @@ def load_input_rows(config: dict[str, Any], required_raw_release_id: str | None 
 
 def load_stored_scored_history(before_date: str) -> list[dict[str, Any]]:
     """Reuse already calculated SSI rows; historical raw is never recalculated."""
-    latest: dict[tuple[str, str], dict[str, Any]] = {}
+    latest: dict[tuple[str, str, str], dict[str, Any]] = {}
     if not SSI_HISTORY.exists():
         return []
     for path in sorted(SSI_HISTORY.glob("*.jsonl")):
@@ -375,7 +381,8 @@ def load_stored_scored_history(before_date: str) -> list[dict[str, Any]]:
             signal_date = str(row.get("signal_date") or "")
             symbol = str(row.get("symbol") or "")
             if signal_date and symbol and signal_date < before_date:
-                latest[(signal_date, symbol)] = row
+                version = str(row.get("scoring_version") or "")
+                latest[(signal_date, symbol, version)] = row
     return [latest[key] for key in sorted(latest)]
 
 def attach_outcomes(rows: list[dict[str, Any]], ohlc_by_symbol: dict[str, list[dict[str, Any]]]) -> None:
@@ -417,8 +424,19 @@ def _write_json(path: Path, value: Any) -> None:
 
 def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
     config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+    versions = list(config.get("scoring_versions") or [config["version"]])
+    unknown_versions = [version for version in versions if version not in (config.get("profiles") or {})]
+    if unknown_versions:
+        raise ValueError(f"UNSUPPORTED_SSI_SCORING_PROFILES:{unknown_versions}")
+    if config["version"] not in versions:
+        raise ValueError("SSI_PRIMARY_SCORING_VERSION_NOT_REGISTERED")
+
     input_rows = load_input_rows(config, required_raw_release_id)
-    current_scored = [score_row(row, config) for row in input_rows]
+    current_scored = [
+        score_row(row, config, version)
+        for row in input_rows
+        for version in versions
+    ]
     if not current_scored:
         raise RuntimeError("NO_IMMUTABLE_SHARED_RAW_SSI_FHSC_INPUT_ROWS")
     current_date = max(row["signal_date"] for row in current_scored)
@@ -427,46 +445,119 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
     if not RELEASE_RE.fullmatch(raw_release_id):
         raise RuntimeError(f"SSI_RAW_RELEASE_ID_INVALID:{raw_release_id}")
     attach_outcomes(scored, load_release_ohlc(RAW_ROOT / "releases" / raw_release_id, verified=True))
-    dates = sorted({row["signal_date"] for row in scored})
-    latest_date = dates[-1]
-    latest = sorted((row for row in scored if row["signal_date"] == latest_date), key=lambda row: row["symbol"])
-    if required_raw_release_id and any(row.get("raw_release_id") != required_raw_release_id for row in latest):
-        raise RuntimeError(f"SSI_RAW_RELEASE_NOT_LATEST:{required_raw_release_id}")
-    if len(latest) < 80:
-        raise RuntimeError(f"SSI_LATEST_COVERAGE_BELOW_80:{len(latest)}")
     generated = datetime.now(timezone.utc).isoformat()
-    ic = ic_summary(scored)
-    summary = {
-        "symbols": len(latest), "history_dates": len(dates), "history_rows": len(scored),
-        "buy": sum(row["decision"] in {"BUY", "STRONG BUY"} for row in latest),
-        "sell": sum(row["decision"] in {"SELL", "STRONG SELL"} for row in latest),
-        "full_17_signal_rows": sum(row["signal_coverage"] == 17 for row in latest),
-        "minimum_signal_coverage": min(row["signal_coverage"] for row in latest),
-        "scored_symbols": len(latest),
-    }
-    compact_history = [
-        {key: row.get(key) for key in (
-            "pred_id", "symbol", "signal_date", "snap_time", "price", "score_trade", "score_hold",
-            "decision", "confidence", "signal_coverage", "ret_3d", "ret_5d", "ret_10d",
-        )} for row in sorted(scored, key=lambda value: (value["signal_date"], value["symbol"]), reverse=True)
-    ]
+    version_payloads: dict[str, dict[str, Any]] = {}
+
+    for version in versions:
+        version_rows = [row for row in scored if row.get("scoring_version") == version]
+        dates = sorted({row["signal_date"] for row in version_rows})
+        if not dates:
+            raise RuntimeError(f"SSI_VERSION_HAS_NO_ROWS:{version}")
+        latest_date = dates[-1]
+        latest = sorted(
+            (row for row in version_rows if row["signal_date"] == latest_date),
+            key=lambda row: row["symbol"],
+        )
+        if required_raw_release_id and any(row.get("raw_release_id") != required_raw_release_id for row in latest):
+            raise RuntimeError(f"SSI_RAW_RELEASE_NOT_LATEST:{required_raw_release_id}:{version}")
+        if len(latest) < 80:
+            raise RuntimeError(f"SSI_LATEST_COVERAGE_BELOW_80:{version}:{len(latest)}")
+
+        ic = ic_summary(version_rows)
+        summary = {
+            "symbols": len(latest), "history_dates": len(dates), "history_rows": len(version_rows),
+            "buy": sum(row["decision"] in {"BUY", "STRONG BUY"} for row in latest),
+            "sell": sum(row["decision"] in {"SELL", "STRONG SELL"} for row in latest),
+            "full_17_signal_rows": sum(row["signal_coverage"] == 17 for row in latest),
+            "minimum_signal_coverage": min(row["signal_coverage"] for row in latest),
+            "scored_symbols": len(latest),
+        }
+        compact_history = [
+            {key: row.get(key) for key in (
+                "pred_id", "symbol", "signal_date", "snap_time", "price", "score_trade", "score_hold",
+                "decision", "confidence", "signal_coverage", "ret_3d", "ret_5d", "ret_10d",
+            )}
+            for row in sorted(
+                version_rows,
+                key=lambda value: (value["signal_date"], value["symbol"]),
+                reverse=True,
+            )
+        ]
+        version_payloads[version] = {
+            "version": version,
+            "reference_profile": config["profiles"][version]["reference_profile"],
+            "signal_date": latest_date,
+            "summary": summary,
+            "latest": latest,
+            "history": compact_history,
+            "ic": ic,
+        }
+
+    primary = version_payloads[config["version"]]
     dashboard = {
-        "schema_version": 1, "version": config["version"], "generated_at": generated,
-        "signal_date": latest_date, "source_provenance": {
+        "schema_version": 2,
+        "version": config["version"],
+        "primary_version": config["version"],
+        "scoring_versions": versions,
+        "generated_at": generated,
+        "signal_date": primary["signal_date"],
+        "source_provenance": {
             "market": "SSI", "fundamental": "FHSC", "input_layer": "shared_raw",
-            "raw_release_id": latest[0].get("raw_release_id"), "feature_engine": "ssi",
+            "raw_release_id": raw_release_id, "feature_engine": "ssi",
             "bctc_engine": "ssi", "standalone": True, "gen6_dependencies": [],
             "calculation": "SSI independent from immutable provider raw; no Gen6 artifact consumed",
         },
-        "summary": summary, "latest": latest, "history": compact_history, "ic": ic,
+        "summary": primary["summary"],
+        "latest": primary["latest"],
+        "history": primary["history"],
+        "ic": primary["ic"],
+        "versions": version_payloads,
     }
     _write_json(SSI_SERVING / "dashboard.json", dashboard)
-    _write_json(SSI_SERVING / "metadata.json", {key: dashboard[key] for key in ("schema_version", "version", "generated_at", "signal_date", "source_provenance", "summary")})
-    _write_json(SSI_SERVING / "today" / f"{config['version']}.json", {"version": config["version"], "signal_date": latest_date, "signals": latest, "summary": summary})
-    _write_json(SSI_SERVING / "buy" / f"{config['version']}.json", {"version": config["version"], "signal_date": latest_date, "signals": [row for row in latest if row["decision"] in {"BUY", "STRONG BUY"}], "summary": summary})
-    _write_json(SSI_SERVING / "history" / f"{config['version']}.json", {"version": config["version"], "rows": compact_history})
-    _write_json(SSI_SERVING / "ic.json", {"version": config["version"], "generated_at": generated, "metrics": ic})
+    _write_json(SSI_SERVING / "metadata.json", {
+        "schema_version": dashboard["schema_version"],
+        "version": dashboard["version"],
+        "primary_version": dashboard["primary_version"],
+        "scoring_versions": versions,
+        "generated_at": generated,
+        "signal_date": dashboard["signal_date"],
+        "source_provenance": dashboard["source_provenance"],
+        "summary": dashboard["summary"],
+        "version_summaries": {
+            version: {
+                "signal_date": payload["signal_date"],
+                "reference_profile": payload["reference_profile"],
+                "summary": payload["summary"],
+            }
+            for version, payload in version_payloads.items()
+        },
+    })
+    for version, payload in version_payloads.items():
+        _write_json(
+            SSI_SERVING / "today" / f"{version}.json",
+            {"version": version, "signal_date": payload["signal_date"], "signals": payload["latest"], "summary": payload["summary"]},
+        )
+        _write_json(
+            SSI_SERVING / "buy" / f"{version}.json",
+            {
+                "version": version,
+                "signal_date": payload["signal_date"],
+                "signals": [row for row in payload["latest"] if row["decision"] in {"BUY", "STRONG BUY"}],
+                "summary": payload["summary"],
+            },
+        )
+        _write_json(SSI_SERVING / "history" / f"{version}.json", {"version": version, "rows": payload["history"]})
+    _write_json(
+        SSI_SERVING / "ic.json",
+        {
+            "primary_version": config["version"],
+            "generated_at": generated,
+            "versions": {version: payload["ic"] for version, payload in version_payloads.items()},
+        },
+    )
     _write_json(WEB_DATA, dashboard)
+
+    dates = sorted({row["signal_date"] for row in scored})
     expected_history_paths = {SSI_HISTORY / f"{date_value}.jsonl" for date_value in dates}
     SSI_HISTORY.mkdir(parents=True, exist_ok=True)
     for stale_path in SSI_HISTORY.glob("*.jsonl"):
@@ -475,9 +566,11 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
     for date_value in dates:
         path = SSI_HISTORY / f"{date_value}.jsonl"
         date_rows = [row for row in scored if row["signal_date"] == date_value]
-        path.write_text("".join(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n" for row in date_rows), encoding="utf-8")
+        path.write_text(
+            "".join(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n" for row in date_rows),
+            encoding="utf-8",
+        )
     return dashboard
-
 
 def main() -> int:
     parser = argparse.ArgumentParser()
@@ -485,7 +578,7 @@ def main() -> int:
     parser.add_argument("--raw-release-id")
     args = parser.parse_args()
     dashboard = build(args.raw_release_id)
-    print(json.dumps({"version": dashboard["version"], "signal_date": dashboard["signal_date"], **dashboard["summary"]}, ensure_ascii=False, sort_keys=True))
+    print(json.dumps({"version": dashboard["version"], "scoring_versions": dashboard["scoring_versions"], "signal_date": dashboard["signal_date"], **dashboard["summary"]}, ensure_ascii=False, sort_keys=True))
     return 0
 
 
