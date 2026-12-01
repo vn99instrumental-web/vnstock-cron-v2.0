@@ -12,13 +12,15 @@ class ValidateGen6SsiParityTests(unittest.TestCase):
         gen6_breakdown = {
             "raw_release_id": release_id, "market_observed_at": "2026-11-27T15:00:00+07:00",
             "signal_contract_version": validator.CONTRACT,
+            "score_trade": 10.0, "score_hold": 8.0, "decision": "NEUTRAL",
             **{f"s_{name}": None for name in validator.SIGNALS},
         }
         gen6 = {
             "signals": [{
                 "symbol": "FPT", "signal_date": "2026-11-27", "snap_time": "15:00",
                 "raw_release_id": release_id, "market_observed_at": "2026-11-27T15:00:00+07:00",
-                "signal_contract_version": validator.CONTRACT, "breakdown": gen6_breakdown,
+                "signal_contract_version": validator.CONTRACT, "score_trade": 10.0,
+                "decision": "NEUTRAL", "breakdown": gen6_breakdown,
             }]
         }
         ssi = {
@@ -26,6 +28,7 @@ class ValidateGen6SsiParityTests(unittest.TestCase):
                 "symbol": "FPT", "signal_date": "2026-11-27", "snap_time": "15:00",
                 "raw_release_id": release_id, "market_observed_at": "2026-11-27T15:00:00+07:00",
                 "signal_contract_version": validator.CONTRACT,
+                "score_trade": 10.0, "score_hold": 8.0, "decision": "NEUTRAL",
                 "signals": {name: None for name in validator.SIGNALS},
             }]
         }
@@ -70,6 +73,26 @@ class ValidateGen6SsiParityTests(unittest.TestCase):
         self.assertEqual(report["status"], "PASS")
         self.assertTrue(all(value["gen6_rows"] == value["ssi_rows"] == 1 for value in report["versions"].values()))
 
+    def test_rejects_signal_score_or_decision_drift(self):
+        release_id = "20261129T001625Z-5435e39f"
+        gen6, ssi = self.payloads(release_id)
+        ssi["signals"][0]["signals"]["ff_net"] = 2.0
+        ssi["signals"][0]["score_trade"] = 11.0
+        ssi["signals"][0]["decision"] = "BUY"
+
+        def fake_read(path: Path):
+            return ssi if path.name.startswith("ssi-") else gen6
+
+        with patch.object(validator, "verify_release", return_value={"universe": ["FPT"]}), patch.object(
+            validator, "resolve_market_session", return_value={
+                "market_signal_date": "2026-11-27", "market_snap_time": "15:00",
+                "market_observed_at": "2026-11-27T15:00:00+07:00",
+            }
+        ), patch.object(validator, "read", side_effect=fake_read), patch.object(
+            Path, "mkdir"
+        ), patch.object(Path, "write_text"):
+            with self.assertRaisesRegex(RuntimeError, "PARITY_FAILED"):
+                validator.validate(release_id, root=Path("repo"))
     def test_rejects_different_snapshot(self):
         release_id = "20261129T001625Z-5435e39f"
         gen6, ssi = self.payloads(release_id)

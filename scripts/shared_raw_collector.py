@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import gzip
+from functools import lru_cache
 import hashlib
 import json
 import math
@@ -448,6 +449,9 @@ def collect_release(
 
 
 def verify_release(release_dir: Path) -> dict[str, Any]:
+    resolved_release = release_dir.resolve()
+    if resolved_release.parent != release_dir.parent.resolve():
+        raise ValueError("SHARED_RAW_RELEASE_SYMLINK_FORBIDDEN")
     manifest_path = release_dir / "manifest.json"
     if not manifest_path.exists():
         raise FileNotFoundError("SHARED_RAW_MANIFEST_MISSING")
@@ -458,6 +462,12 @@ def verify_release(release_dir: Path) -> dict[str, Any]:
         raise ValueError("SHARED_RAW_CADENCE_INVALID")
     if release_dir.name != manifest.get("release_id") or not RELEASE_RE.fullmatch(release_dir.name):
         raise ValueError("SHARED_RAW_RELEASE_ID_MISMATCH")
+    universe = manifest.get("universe")
+    if (
+        not isinstance(universe, list) or not universe
+        or any(not re.fullmatch(r"[A-Z0-9]{2,5}", str(symbol)) for symbol in universe)
+    ):
+        raise ValueError("SHARED_RAW_UNIVERSE_INVALID")
     if manifest.get("qc", {}).get("status") != "passed":
         raise ValueError("SHARED_RAW_QC_NOT_PASSED")
     if manifest.get("contract", {}).get("calculated_fields") != []:
@@ -547,32 +557,97 @@ FALLBACK_RAW_ENDPOINTS = {
 }
 
 
-def read_endpoint_with_fallback(release_dir: Path, endpoint: str) -> tuple[list[dict[str, Any]], str | None]:
-    """Resolve one provider-raw endpoint once for both calculators.
+@lru_cache(maxsize=128)
+def _verified_immutable_manifest(path_text: str) -> dict[str, Any]:
+    """Hash each immutable release at most once per calculator process."""
+    return verify_release(Path(path_text))
 
-    Slow statement/flow datasets may use the latest earlier immutable release.
-    Order book may only fall back within the same market session.
-    """
-    if endpoint not in ENDPOINTS:
-        raise ValueError(f"SHARED_RAW_ENDPOINT_UNKNOWN:{endpoint}")
+
+def _usable_raw_envelope(value: dict[str, Any] | None) -> bool:
+    """A cached provider envelope is usable only when it contains real rows."""
+    return bool(
+        isinstance(value, dict)
+        and value.get("status") == "success"
+        and isinstance(value.get("rows"), list)
+        and value.get("rows")
+    )
+
+
+def _fallback_candidates(release_dir: Path, endpoint: str) -> Iterable[Path]:
+    """Yield verified older releases allowed by the endpoint cache policy."""
+    current_manifest = _verified_immutable_manifest(str(release_dir.resolve()))
+    current_session = resolve_market_session(release_dir, current_manifest) if endpoint == "order_book" else None
     relative = ENDPOINTS[endpoint][1]
-    current_path = release_dir / relative
-    if current_path.exists():
-        return read_dataset(release_dir, relative), release_dir.name
-    if endpoint not in FALLBACK_RAW_ENDPOINTS:
-        return [], None
-    current_session = resolve_market_session(release_dir)
     for manifest_path in sorted(release_dir.parent.glob("*/manifest.json"), reverse=True):
         candidate = manifest_path.parent
         if candidate.name >= release_dir.name or not (candidate / relative).exists():
             continue
-        candidate_manifest = verify_release(candidate)
+        candidate_manifest = _verified_immutable_manifest(str(candidate.resolve()))
         if endpoint == "order_book":
             candidate_session = resolve_market_session(candidate, candidate_manifest)
             if candidate_session["market_signal_date"] != current_session["market_signal_date"]:
                 continue
-        return read_dataset(candidate, relative), candidate.name
-    return [], None
+        yield candidate
+
+
+def read_endpoint_with_fallback(release_dir: Path, endpoint: str) -> tuple[list[dict[str, Any]], str | None]:
+    """Resolve one provider-raw endpoint once for both calculators.
+
+    Live rows in the requested release always win. Slow statement/flow datasets
+    may fill missing symbols from earlier immutable releases. Order book may only
+    fill a missing symbol from the same market session. The fallback is resolved
+    here so Gen6 and SSI cannot apply different private cache policies.
+    """
+    if endpoint not in ENDPOINTS:
+        raise ValueError(f"SHARED_RAW_ENDPOINT_UNKNOWN:{endpoint}")
+    relative = ENDPOINTS[endpoint][1]
+    manifest = _verified_immutable_manifest(str(release_dir.resolve()))
+    current_path = release_dir / relative
+    current_values = read_dataset(release_dir, relative) if current_path.exists() else []
+    if endpoint not in FALLBACK_RAW_ENDPOINTS:
+        return current_values, release_dir.name if current_values else None
+
+    by_symbol = {
+        str(value.get("symbol") or "__all__").upper(): dict(value)
+        for value in current_values
+    }
+    expected = {
+        str(symbol).upper() for symbol in manifest.get("universe") or []
+    } or set(by_symbol)
+    missing = {
+        symbol for symbol in expected
+        if not _usable_raw_envelope(by_symbol.get(symbol))
+    }
+    fallback_release_ids: set[str] = set()
+    for candidate in _fallback_candidates(release_dir, endpoint):
+        if not missing:
+            break
+        candidate_values = {
+            str(value.get("symbol") or "__all__").upper(): value
+            for value in read_dataset(candidate, relative)
+        }
+        for symbol in sorted(missing):
+            value = candidate_values.get(symbol)
+            if not _usable_raw_envelope(value):
+                continue
+            resolved = dict(value)
+            resolved["resolved_from_release_id"] = candidate.name
+            resolved["resolution_policy"] = (
+                "same_session_raw_cache" if endpoint == "order_book"
+                else "latest_usable_raw_cache"
+            )
+            by_symbol[symbol] = resolved
+            fallback_release_ids.add(candidate.name)
+            missing.remove(symbol)
+
+    if not by_symbol:
+        return [], None
+    # A mixed logical dataset belongs to the requested snapshot; per-symbol
+    # fallback lineage is preserved on each in-memory envelope above.
+    source_release_id = release_dir.name if current_values else (
+        max(fallback_release_ids) if fallback_release_ids else None
+    )
+    return [by_symbol[key] for key in sorted(by_symbol)], source_release_id
 
 def load_current_manifest(output_root: Path = RAW_ROOT) -> tuple[Path, dict[str, Any]]:
     pointer = json.loads((output_root / "current.json").read_text(encoding="utf-8"))

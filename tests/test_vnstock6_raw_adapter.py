@@ -68,7 +68,7 @@ class Gen6RawAdapterTests(unittest.TestCase):
         self.assertNotIn("order_book", result["endpoint_sources"])
         self.assertEqual(result["endpoint_sources"]["observed_order_book"], "FHSC")
 
-    def test_same_session_depth_cache_requires_and_preserves_capture_time(self):
+    def test_private_calculated_depth_cache_is_never_used_by_raw_run(self):
         raw = self._market_raw({})
         base_cache = {
             "depth_signal_date": "2026-11-30", "depth_snap_time": "14:20",
@@ -91,13 +91,16 @@ class Gen6RawAdapterTests(unittest.TestCase):
         complete = market_factors_from_raw(
             raw, ["FPT"], date(2026, 11, 30), slow_cache={"FPT": complete_cache}
         )["FPT"]
-        self.assertEqual(complete["depth_status"], "same_session_cache")
-        self.assertEqual(complete["depth_snap_time"], "14:20")
-        self.assertEqual(complete["depth_captured_at"], "2026-11-30T07:20:00+00:00")
-        self.assertEqual(complete["endpoint_sources"]["order_book"], "FHSC_SESSION_CACHE")
+        self.assertEqual(complete["depth_status"], "missing_order_book")
+        self.assertIsNone(complete["depth_snap_time"])
+        self.assertIsNone(complete["depth_captured_at"])
+        self.assertNotIn("order_book", complete["endpoint_sources"])
 
-    def test_fundamental_frames_use_vnstock_quant_not_ssi_formulas(self):
-        balance = pd.DataFrame({"period": ["2026Q3"], "id": ["BS_TOTAL_ASSETS"], "value": [100]})
+    def test_fundamental_frames_share_raw_normalization_but_keep_quant_audit(self):
+        balance = pd.DataFrame({
+            "period": ["2026Q3", "2026Q3"],
+            "id": ["BS_TOTAL_ASSETS", "BS_EQUITY"], "value": [100, 100],
+        })
         income = pd.DataFrame({
             "period": ["2025Q3", "2025Q4", "2026Q1", "2026Q2", "2026Q3"],
             "id": ["IS_NET_PROFIT_AFTER_TAX"] * 5, "value": [10, 11, 12, 13, 15],
@@ -110,10 +113,11 @@ class Gen6RawAdapterTests(unittest.TestCase):
             "scripts.vnstock6_quant.fa.ratios", return_value=ratios,
         ) as ratio_engine:
             result = fundamental_factors_from_frames("FPT", [balance, income, cash], "Technology")
-        dataset.assert_called_once()
-        ratio_engine.assert_called_once()
-        self.assertEqual(result["engine"], "vnstock_quant.fa")
-        self.assertEqual(result["ratios"]["RT_PRT_ROE"], 0.15)
+        dataset.assert_not_called()
+        ratio_engine.assert_not_called()
+        self.assertEqual(result["engine"], "gen6_fundamental+shared_input_normalization")
+        self.assertAlmostEqual(result["ratios"]["RT_PRT_ROE"], 0.51)
+        self.assertEqual(result["quant_ratios_audit"], {})
         self.assertNotIn("error", result)
 
 

@@ -1,5 +1,19 @@
 # Audit độc lập bộ chỉ báo Gen 6 và SSI
 
+## Numeric production-data parity hardening - 2026-12-01
+
+The previous parity gate checked release/session/universe/name/lineage only. It now also compares every nullable numeric value for the 17-signal contract, `score_trade`, `score_hold` and decision for each mapped profile pair.
+
+Read-only audit evidence from stored daily release `20261130T080621Z-88708547`:
+
+| Pair | Symbols | Signal value mismatches | Score mismatches | Decision mismatches |
+|---|---:|---:|---:|---:|
+| v6.4.17 / ssi-v4.17-independent | 100 | 0 | 0 | 0 |
+| v6.4.18 / ssi-v4.18-independent | 100 | 0 | 0 | 0 |
+| v6.4.19-shadow / ssi-v4.19-shadow-independent | 100 | 0 | 0 | 0 |
+
+The audit reused stored raw data and made no provider call. Shared normalization covers source selection, history, EMA and BCTC semantics; each calculator still owns its signal/factor/score implementation and output namespace. Focused verification is 76/76 tests PASS.
+
 ## P0-P2 workflow isolation update - 2026-12-01
 
 The signal/formula boundary is unchanged: both engines consume the same verified provider raw and independently calculate the same 17-signal contract. The execution boundary is stronger:

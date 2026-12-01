@@ -70,7 +70,13 @@ def indicator_snapshot(frame: pd.DataFrame, quant: dict[str, Any], index_return2
     latest = data.iloc[-1]
     price = finite(latest["close"])
     close, high, low, volume = data["close"], data["high"], data["low"], data["volume"]
-    ema200, atr14, obv = finite(quant.get("ema200")), finite(quant.get("atr14")), finite(quant.get("obv"))
+    # EMA is part of the shared input-normalization contract. Both independent
+    # scorers calculate it from the exact same normalized close history rather
+    # than accepting provider/library-specific warm-up semantics.
+    ema20 = finite(close.ewm(span=20, adjust=False).mean().iloc[-1]) if len(close) >= 20 else None
+    ema50 = finite(close.ewm(span=50, adjust=False).mean().iloc[-1]) if len(close) >= 50 else None
+    ema200 = finite(close.ewm(span=200, adjust=False).mean().iloc[-1]) if len(close) >= 200 else None
+    atr14, obv = finite(quant.get("atr14")), finite(quant.get("obv"))
     ret20 = finite((price / close.iloc[-21] - 1) * 100) if price and len(data) >= 21 else None
     vol_mean20 = finite(volume.tail(20).mean())
     vol_ratio = finite(volume.iloc[-1] / vol_mean20) if vol_mean20 else None
@@ -107,7 +113,7 @@ def indicator_snapshot(frame: pd.DataFrame, quant: dict[str, Any], index_return2
     tp1 = finite(price + 2 * atr14) if price and atr14 else None
     tp2 = finite(price + 3 * atr14) if price and atr14 else None
     return {
-        "ema20": finite(quant.get("ema20")), "ema50": finite(quant.get("ema50")), "ema200": ema200, "adx": finite(quant.get("adx14")), "supertrend": finite(quant.get("supertrend")),
+        "ema20": ema20, "ema50": ema50, "ema200": ema200, "adx": finite(quant.get("adx14")), "supertrend": finite(quant.get("supertrend")),
         "rsi_14": finite(quant.get("rsi14")), "atr_14": atr14,
         "atr_pct": finite(atr14 / price * 100) if atr14 and price else None, "obv": obv,
         "macd": macd, "macd_signal": macd_signal,

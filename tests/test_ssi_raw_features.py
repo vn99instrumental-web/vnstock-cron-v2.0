@@ -9,6 +9,7 @@ from pathlib import Path
 
 from scripts import shared_raw_collector as raw
 from scripts import ssi_raw_features as features
+from scripts import shared_normalization as normalization
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -196,6 +197,34 @@ class SsiRawFeatureTests(unittest.TestCase):
             self.assertEqual(rows[0]["snap_time"], "15:00")
             self.assertEqual(rows[0]["ohlcv_as_of"], "2026-11-27")
 
+    def test_shared_foreign_policy_prefers_current_ssi_then_fhsc(self):
+        ssi = [{"time": "2026-11-30", "foreign_net_value": 10}]
+        fhsc = [{"time": "2026-11-30", "foreign_net_value": 20}]
+        rows, source = normalization.select_preferred_foreign_rows(ssi, fhsc, "2026-11-30")
+        self.assertIs(rows, ssi)
+        self.assertEqual(source, "SSI")
+        rows, source = normalization.select_preferred_foreign_rows(
+            [{"time": "2026-11-29", "foreign_net_value": 10}], fhsc, "2026-11-30",
+        )
+        self.assertIs(rows, fhsc)
+        self.assertEqual(source, "FHSC")
+
+    def test_shared_history_uses_legacy_raw_cache_only_when_ssi_is_short(self):
+        primary = [
+            {"date": f"2026-01-{day:02d}", "close": day}
+            for day in range(1, 29)
+        ]
+        fallback = [{"date": "2025-12-31", "close": 1}]
+        selected, metadata = normalization.select_ohlcv_history(
+            primary, fallback, "2026-12-31", minimum_rows=20,
+        )
+        self.assertFalse(metadata["history_fallback_used"])
+        self.assertNotIn("2025-12-31", {row["date"] for row in selected})
+        selected, metadata = normalization.select_ohlcv_history(
+            primary[:10], fallback, "2026-12-31", minimum_rows=20,
+        )
+        self.assertTrue(metadata["history_fallback_used"])
+        self.assertIn("2025-12-31", {row["date"] for row in selected})
     def test_runtime_has_no_gen6_import_or_path(self):
         text = (ROOT / "scripts" / "ssi_raw_features.py").read_text(encoding="utf-8").lower()
         self.assertNotIn("vnstock6", text)

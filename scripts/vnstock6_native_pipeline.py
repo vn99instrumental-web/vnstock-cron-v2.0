@@ -21,6 +21,7 @@ import pandas as pd
 from vnstock import Fundamental, Market, Reference, sources
 from vnstock.errors import VnstockError
 
+from shared_normalization import POLICY_VERSION as SHARED_INPUT_POLICY_VERSION, select_ohlcv_history
 from vnstock6_scoring import availability_score
 from vnstock6_quant import fundamental_factors, fundamental_factors_from_frames, technical_indicators
 from vnstock6_fundamental_probe import STATEMENT_TYPES, latest_statement_probe
@@ -188,6 +189,8 @@ def cache_entry_for_raw(
     """Return a calculated cache entry only when all statement lineages match."""
     if not expected_raw_input_release_ids or not cached:
         return None
+    if cached.get("normalization_policy_version") != SHARED_INPUT_POLICY_VERSION:
+        return None
     cached_lineage = cached.get("raw_input_release_ids") or {}
     actual = {key: cached_lineage.get(key) for key in expected_raw_input_release_ids}
     if actual != expected_raw_input_release_ids:
@@ -250,9 +253,10 @@ def save_market_factor_cache(factors: dict[str, Any]) -> None:
 def save_fundamental_cache(source: str, factors: dict[str, Any]) -> None:
     FUNDAMENTAL_CACHE.parent.mkdir(parents=True, exist_ok=True)
     payload = {
-        "schema_version": 1, "generated_at": datetime.now(timezone.utc).isoformat(),
-        "source": source.upper(), "calculation_engine": "vnstock_quant",
-        "calculation_version": "1.1.0", "symbols": dict(sorted(factors.items())),
+        "schema_version": 2, "generated_at": datetime.now(timezone.utc).isoformat(),
+        "source": source.upper(), "calculation_engine": "vnstock_quant+shared_input_normalization",
+        "calculation_version": "2.0.0", "normalization_policy_version": SHARED_INPUT_POLICY_VERSION,
+        "symbols": dict(sorted(factors.items())),
     }
     FUNDAMENTAL_CACHE.write_text(
         dumps_json(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
@@ -513,12 +517,15 @@ def refresh_fundamental_cache_from_raw(
         for endpoint in ("balance_sheet", "income_statement", "cash_flow")
         if raw.dataset_release_ids.get(endpoint)
     }
+    signal_date = str(raw.market_session()["market_signal_date"])
     results: dict[str, Any] = {}
     for symbol in selected:
         previous = factor_cache.get(symbol)
+        current_policy = (previous or {}).get("normalization_policy_version") == SHARED_INPUT_POLICY_VERSION
         value = fundamental_factors_from_frames(
             symbol, fundamental_frames(raw, symbol), industries.get(symbol),
-            (previous or {}).get("statement_signature"),
+            (previous or {}).get("statement_signature") if current_policy else None,
+            signal_date=signal_date,
         )
         if value.get("unchanged") and previous:
             retained = dict(previous)
@@ -943,9 +950,14 @@ def run_native(
     errors: list[dict[str, Any]] = []
     source_counts: dict[str, int] = {source.upper(): 0 for source in market_sources}
     factor_cache = load_fundamental_cache(fundamental_source)
-    factor_cache, restored_cash_flow = overlay_legacy_cash_flow(factor_cache, universe)
-    market_cache = load_market_factor_cache()
     raw = RawRelease.load(raw_release_id) if raw_release_id else None
+    if raw:
+        # Raw runs may only use the shared BCTC release/cache contract. Never
+        # mix legacy Gen6 calculated finance fields into one-version scoring.
+        restored_cash_flow = 0
+    else:
+        factor_cache, restored_cash_flow = overlay_legacy_cash_flow(factor_cache, universe)
+    market_cache = load_market_factor_cache()
     raw_session = raw.market_session() if raw else None
     raw_has_depth = bool(raw and raw.dataset_release_ids.get("order_book"))
     expected_fundamental_lineage = {
@@ -960,16 +972,21 @@ def run_native(
         # provider raw release, without collecting or calling SSI/FHSC again.
         refresh_fundamental_cache_from_raw(config, raw)
         factor_cache = load_fundamental_cache(fundamental_source)
-        factor_cache, restored_cash_flow = overlay_legacy_cash_flow(factor_cache, universe)
+        restored_cash_flow = 0
     if raw:
         index_frame = raw.frame("index_ohlcv", "VNINDEX")
         index_incoming = normalize_ohlcv(index_frame, "VNINDEX", reference_source)
         existing_index = json.loads(VNINDEX_PATH.read_text(encoding="utf-8")) if VNINDEX_PATH.exists() else []
-        merged_index = {str(row["date"]): row for row in existing_index if row.get("date")}
-        merged_index.update({row["date"]: row for row in index_incoming})
-        index_rows = [merged_index[key] for key in sorted(merged_index)][-900:]
+        index_rows, _ = select_ohlcv_history(
+            index_incoming, existing_index, str(raw_session["market_signal_date"]),
+        )
+        persisted_index = {str(row["date"]): row for row in existing_index if row.get("date")}
+        persisted_index.update({row["date"]: row for row in index_incoming})
         VNINDEX_PATH.parent.mkdir(parents=True, exist_ok=True)
-        VNINDEX_PATH.write_text(dumps_json(index_rows, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        VNINDEX_PATH.write_text(
+            dumps_json([persisted_index[key] for key in sorted(persisted_index)][-900:], ensure_ascii=False, separators=(",", ":")),
+            encoding="utf-8",
+        )
     else:
         index_rows = update_vnindex(reference_source, today)
     market_date = (
@@ -1054,9 +1071,23 @@ def run_native(
                             equity, symbol, market_source, today, now,
                         )
                         incoming.extend(live_rows)
-                merged = merge_ohlcv(symbol, incoming)
+                persisted_history = merge_ohlcv(symbol, incoming)
                 if raw:
-                    merged = [row for row in merged if str(row.get("date") or "") <= market_date.isoformat()]
+                    primary_history = {
+                        str(row.get("date") or ""): row for row in incoming
+                        if row.get("date") and str(row.get("date")) <= market_date.isoformat()
+                    }
+                    merged, history_metadata = select_ohlcv_history(
+                        [primary_history[key] for key in sorted(primary_history)],
+                        persisted_history, market_date.isoformat(),
+                    )
+                else:
+                    merged = persisted_history
+                    history_metadata = {
+                        "history_policy_version": SHARED_INPUT_POLICY_VERSION,
+                        "history_source": "provider_incremental_cache",
+                        "history_fallback_used": False,
+                    }
                 symbol_market = dict(market_factors.get(symbol) or {})
                 if intraday_turnover is not None:
                     market_raw = dict(symbol_market.get("raw") or {})
@@ -1081,6 +1112,8 @@ def run_native(
                         scored_row["collected_at"] = raw.manifest.get("created_at")
                         scored_row["collection_cadence"] = raw.manifest.get("cadence")
                         scored_row["raw_input_release_ids"] = dict(raw.dataset_release_ids)
+                        scored_row["shared_input_policy_version"] = SHARED_INPUT_POLICY_VERSION
+                        scored_row.update(history_metadata)
                 predictions.extend(scored_rows)
                 source_counts[market_source.upper()] += 1
                 break

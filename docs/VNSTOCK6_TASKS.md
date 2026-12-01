@@ -1,5 +1,12 @@
 # VNStock 6 production task list
 
+## Shared raw parity completion - 2026-12-01
+
+- [x] Provider-raw Gen 6 runs no longer use the legacy calculated cash-flow overlay or private calculated market-factor cache.
+- [x] Gen 6 and SSI consume the same shared source/cache/history/BCTC normalization policy, then calculate signals and scores independently.
+- [x] Numeric parity now covers 17 signal values, trade/hold scores and decision before dual publication.
+- [ ] The older non-shared/provider-direct maintenance path still contains a legacy cash-flow compatibility overlay; it is outside the active n8n unified raw path and must not be reintroduced into raw scoring.
+
 Updated: 2026-11-17
 
 ## Completed

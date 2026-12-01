@@ -1,5 +1,23 @@
 # Pending tasks để SSI có full data và độc lập với Gen 6
 
+## Current task state - shared-input parity hardening, 2026-12-01
+
+| Priority | Task | Status | Evidence / remaining work |
+|---|---|---|---|
+| P0 | SSI-first / FHSC-fallback endpoint selection shared by both calculators | DONE CODE | `scripts/shared_normalization.py`; current data precedes raw cache |
+| P0 | One shared raw cache policy, including per-symbol slow endpoint fallback | DONE CODE | BCTC/proprietary/insider latest verified raw; order book same-session only |
+| P0 | Same OHLC history and EMA semantics | DONE CODE | SSI raw first; raw-history bridge only when <252 sessions; max 900 |
+| P0 | Same BCTC aliases/PIT/TTM/growth/cash-flow normalization | DONE CODE | Shared canonical input, independent Gen 6 and SSI scoring |
+| P0 | Numeric gate for 17 signals, trade/hold scores and decision | DONE CODE | Dual publication is blocked on drift |
+| P1 | Preserve calculator failure isolation | DONE CODE | One successful engine may publish when the other fails |
+| P1 | Remove private calculated cache from raw scoring | DONE CODE | Gen 6 raw adapter and BCTC raw path no longer seed legacy calculated values |
+| P1 | Reduce repeated release verification and unused BCTC calculation | DONE CODE | In-process manifest cache; audit-only `fa.ratios` removed from raw path |
+| P2 | Focused regression suite | DONE LOCAL | 76/76 PASS |
+| P2 | 100-symbol stored-release parity audit | DONE LOCAL | 3 version pairs, 0 signal/score/decision mismatches |
+| P2 | Push and production calculator-only proof | PENDING OPERATION | Reuse stored `raw_release_id`; do not recollect |
+
+Valid non-code pending states remain `PENDING_PROVIDER_DATA` (null/amber until a natural cadence supplies data) and `PENDING_TIME` (future outcome horizons). They must not trigger backfill or repeated provider collection.
+
 ## P0-P2 task list - 2026-12-01
 
 | Priority | Task | Status | Acceptance |

@@ -8,6 +8,14 @@ from typing import Any
 import pandas as pd
 from vnstock import Fundamental
 from vnstock_quant import fa, ta
+try:
+    from shared_normalization import (
+        POLICY_VERSION as SHARED_INPUT_POLICY_VERSION,
+        canonical_fundamental_features,
+        is_financial_industry,
+    )
+except ModuleNotFoundError:
+    from scripts.shared_normalization import POLICY_VERSION as SHARED_INPUT_POLICY_VERSION, canonical_fundamental_features, is_financial_industry
 
 RATIO_IDS=("RT_PRT_ROE","RT_PRT_ROA","RT_PRT_GROSS_MARGIN","RT_PRT_NET_MARGIN","RT_LQD_CR","RT_LEV_DE")
 
@@ -167,13 +175,16 @@ def _growth(frames: list[pd.DataFrame], codes: tuple[str,...]) -> float | None:
 def fundamental_factors_from_frames(
     symbol: str, frames: list[pd.DataFrame], industry: str | None = None,
     known_signature: str | None = None,
+    signal_date: str | None = None,
 ) -> dict[str, Any]:
     """Calculate Gen6 fundamentals from provider-raw FHSC frames.
 
-    The input transport is shared, but every ratio and score remains owned by
-    vnstock_quant.fa and the Gen6 model; no SSI-calculated field is consumed.
+    Provider-neutral normalization is shared, but Gen6 independently transforms
+    the canonical values into its own factors, signals, and scores; no
+    SSI-calculated field is consumed.
     """
     statements = {}
+    normalization_policy_version = SHARED_INPUT_POLICY_VERSION
     names = ("balance_sheet", "income_statement", "cash_flow")
     try:
         if len(frames) != 3:
@@ -201,21 +212,36 @@ def fundamental_factors_from_frames(
             return {
                 "unchanged": True, "statement_signature": statement_signature,
                 "statements": statements, **period_metadata,
-                "engine": "vnstock_quant.fa", "version": "1.1.0",
+                "engine": "gen6_fundamental+shared_input_normalization", "version": "2.0.0",
+                "normalization_policy_version": normalization_policy_version,
             }
-        table = fa.ratios(
-            fa.Dataset.from_frames({symbol: frames}), ids=list(RATIO_IDS),
-            period="quarter", format="long",
+        reported = [item for item in statement_periods.values() if item]
+        if signal_date is None:
+            latest = max(reported) if reported else None
+            if latest:
+                year, quarter = latest.split("-Q")
+                signal_date = f"{year}-{int(quarter) * 3:02d}-28"
+            else:
+                signal_date = "9999-12-31"
+
+        raw_rows = [frame.to_dict(orient="records") for frame in frames]
+        canonical = canonical_fundamental_features(
+            raw_rows[0], raw_rows[1], raw_rows[2], signal_date, industry,
         )
-        ratios: dict[str, float] = {}
-        if table is not None and not table.empty:
-            table = table.sort_values("period")
-            for ratio_id in RATIO_IDS:
-                rows = table[table["id"] == ratio_id].copy()
-                rows["value"] = pd.to_numeric(rows["value"], errors="coerce")
-                rows = rows.dropna(subset=["value"])
-                if not rows.empty:
-                    ratios[ratio_id] = float(rows.iloc[-1]["value"])
+        ratios = {
+            "RT_PRT_ROE": canonical.get("ratio_roe"),
+            "RT_PRT_ROA": canonical.get("ratio_roa"),
+            "RT_PRT_GROSS_MARGIN": canonical.get("ratio_gross_margin"),
+            "RT_PRT_NET_MARGIN": canonical.get("ratio_net_margin"),
+            "RT_LQD_CR": canonical.get("ratio_current"),
+            "RT_LEV_DE": canonical.get("ratio_debt_equity"),
+        }
+        ratios = {key: number for key, value in ratios.items() if (number := finite(value)) is not None}
+
+        # Raw production does not recompute an unused vnstock_quant ratio table.
+        # Canonical provider rows are sufficient for both independent scorers;
+        # skipping this audit-only calculation keeps calculator retries fast.
+        quant_ratios: dict[str, float] = {}
         parts = []
         for key, center, scale, invert in (
             ("RT_PRT_ROE", .08, .15, False), ("RT_PRT_ROA", .03, .08, False),
@@ -224,34 +250,16 @@ def fundamental_factors_from_frames(
         ):
             if key in ratios:
                 parts.append(_clip((center - ratios[key] if invert else ratios[key] - center) / scale))
-        growth_revenue_yoy = _growth(frames, ("IS_NET_REVENUE", "IS_OPERATING_INCOME"))
-        growth_profit_yoy = _growth(frames, ("IS_NET_PROFIT_AFTER_TAX_OF_PARENT", "IS_NET_PROFIT_AFTER_TAX"))
+        growth_revenue_yoy = finite(canonical.get("growth_revenue_yoy"))
+        growth_profit_yoy = finite(canonical.get("growth_profit_yoy"))
         growth_values = [value for value in (growth_revenue_yoy, growth_profit_yoy) if value is not None]
-
-        def latest_line(frame: pd.DataFrame, codes: tuple[str, ...]) -> float | None:
-            column = "id" if "id" in frame else "line_code" if "line_code" in frame else None
-            if not column or "value" not in frame:
-                return None
-            rows = frame[frame[column].astype(str).isin(codes)].copy()
-            if "period" in rows:
-                rows = rows.sort_values("period")
-            values = pd.to_numeric(rows.get("value"), errors="coerce").dropna()
-            return finite(values.iloc[-1]) if not values.empty else None
-
-        cash, income = frames[2], frames[1]
-        cfo = latest_line(cash, (
-            "CF_CASH_FLOW_FROM_OPERATING_ACTIVITIES",
-            "CF_NET_CASH_FLOWS_FROM_OPERATING_ACTIVITIES", "CF_OPERATING",
-        ))
-        net_profit = latest_line(income, (
-            "IS_NET_PROFIT_AFTER_TAX_OF_PARENT", "IS_NET_PROFIT_AFTER_TAX",
-        ))
-        cf_quality = finite(cfo / net_profit) if cfo is not None and net_profit not in (None, 0) else None
-        financial = _is_financial_industry(industry)
+        cfo = finite(canonical.get("cash_flow_operating"))
+        cf_quality = finite(canonical.get("cash_flow_quality"))
+        financial = is_financial_industry(industry)
         cf_parts = []
-        if industry and not financial and cfo is not None:
+        if not financial and cfo is not None:
             cf_parts.append(5 if cfo > 0 else -10)
-        if industry and not financial and cf_quality is not None:
+        if not financial and cf_quality is not None:
             cf_parts.append(5 if cf_quality > 1 else -5 if cf_quality < .5 else 0)
         cf_score = max(-10, min(10, sum(cf_parts))) if cf_parts else None
         return {
@@ -261,15 +269,17 @@ def fundamental_factors_from_frames(
             "cash_flow": None if cf_score is None else cf_score / 10,
             "cash_flow_score": cf_score, "cash_flow_operating": cfo,
             "cash_flow_quality": cf_quality, "industry": industry,
-            "fundamental_reason": None if parts else "vnstock_quant_no_usable_ratios",
+            "fundamental_reason": None if parts else "shared_normalization_no_usable_ratios",
             "growth_reason": None if growth_values else "insufficient_quarterly_growth_history",
             "cash_flow_reason": None if cf_score is not None else (
                 "sector_cash_flow_excluded" if financial else
-                "industry_unavailable" if not industry else "vnstock_quant_no_usable_cash_flow"
+                "shared_normalization_no_usable_cash_flow"
             ),
-            "ratios": ratios, "statements": statements,
-            "statement_signature": statement_signature, **period_metadata,
-            "engine": "vnstock_quant.fa", "version": "1.1.0",
+            "ratios": ratios, "quant_ratios_audit": quant_ratios,
+            "statements": statements, "statement_signature": statement_signature,
+            "fundamental_period": canonical.get("fundamental_period"), **period_metadata,
+            "engine": "gen6_fundamental+shared_input_normalization", "version": "2.0.0",
+            "normalization_policy_version": normalization_policy_version,
         }
     except Exception as exc:
         reason = getattr(exc, "code", None) or type(exc).__name__
@@ -277,7 +287,8 @@ def fundamental_factors_from_frames(
             "fundamental": None, "growth": None, "cash_flow": None,
             "fundamental_reason": reason, "growth_reason": reason, "cash_flow_reason": reason,
             "ratios": {}, "statements": statements,
-            "engine": "vnstock_quant.fa", "version": "1.1.0",
+            "engine": "gen6_fundamental+shared_input_normalization", "version": "2.0.0",
+            "normalization_policy_version": normalization_policy_version,
             "error": {"type": type(exc).__name__, "code": getattr(exc, "code", None), "action": getattr(exc, "action", None)},
         }
 

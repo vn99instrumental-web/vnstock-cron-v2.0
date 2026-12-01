@@ -1,5 +1,20 @@
 # Project state — Gen 6 và SSI độc lập
 
+## Shared-input parity hardening - 2026-12-01
+
+Implementation status: code and local verification complete; production promotion is the final operational step.
+
+- One immutable SSI/FHSC raw release remains the only collected input. SSI current-session data is selected first; current FHSC is the fallback; verified immutable raw cache is used only after current data is unavailable.
+- Gen 6 and SSI now share one provider-neutral input-normalization policy for endpoint selection, OHLC history, EMA semantics and BCTC aliases/period selection. This layer contains no signal, factor, score or decision.
+- Both calculators remain independent after normalization. SSI never imports Gen 6 calculation modules or reads Gen 6 calculated artifacts. Raw runs no longer seed Gen 6 from private calculated market/finance caches.
+- If current SSI raw history has fewer than 252 sessions, both calculators may use the existing Gen 6-era **raw OHLC/VNINDEX history cache** as a temporary history bridge. This is not a Gen 6 feature/signal/score fallback and no backfill is required.
+- BCTC/proprietary/insider fallback is resolved per symbol from the latest verified immutable raw release; order book fallback is restricted to the same market session. Stale dated `active_session` rows are rejected.
+- Workflow order is now: calculate Gen 6 -> calculate SSI -> validate all 17 numeric signals plus `score_trade`, `score_hold` and decision -> publish. If only one calculator succeeds, its namespace may still publish independently; if both succeed but numeric parity fails, neither new calculated namespace is published.
+- Read-only production-data audit on release `20261130T080621Z-88708547`: 100/100 symbols, all three profile pairs, zero signal-value mismatches, zero score mismatches and zero decision mismatches.
+- Verification: 76 focused Python tests PASS. No provider recollection was used for the audit.
+
+Pending after this code milestone: push/deploy and run the unified workflow from a stored raw release to capture the new production proof. Provider gaps remain null/amber by design; future outcomes remain time-dependent.
+
 ## P0-P2 isolation rollout - 2026-12-01
 
 Status: production verified on `main`.
