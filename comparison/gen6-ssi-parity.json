@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-01T03:14:03.702335+00:00",
+  "generated_at": "2026-12-01T03:40:19.323478+00:00",
   "status": "PASS",
-  "raw_release_id": "20261201T022623Z-c3fd3fde",
+  "raw_release_id": "20261201T032621Z-e743a0f9",
   "market_signal_date": "2026-12-01",
-  "market_snap_time": "09:30",
-  "market_observed_at": "2026-12-01T09:30:00+07:00",
+  "market_snap_time": "10:30",
+  "market_observed_at": "2026-12-01T10:30:00+07:00",
   "signal_contract_version": "gen6-ssi-signal-v1",
   "signal_count": 17,
   "universe_size": 100,
@@ -13,33 +13,27 @@
   "versions": {
     "v6.4.17": {
       "ssi_version": "ssi-v4.17-independent",
-      "gen6_rows": 99,
-      "ssi_rows": 99,
+      "gen6_rows": 100,
+      "ssi_rows": 100,
       "symbols_equal": true,
       "coverage_pass": true,
-      "missing_symbols": [
-        "KDC"
-      ]
+      "missing_symbols": []
     },
     "v6.4.18": {
       "ssi_version": "ssi-v4.18-independent",
-      "gen6_rows": 99,
-      "ssi_rows": 99,
+      "gen6_rows": 100,
+      "ssi_rows": 100,
       "symbols_equal": true,
       "coverage_pass": true,
-      "missing_symbols": [
-        "KDC"
-      ]
+      "missing_symbols": []
     },
     "v6.4.19-shadow": {
       "ssi_version": "ssi-v4.19-shadow-independent",
-      "gen6_rows": 99,
-      "ssi_rows": 99,
+      "gen6_rows": 100,
+      "ssi_rows": 100,
       "symbols_equal": true,
       "coverage_pass": true,
-      "missing_symbols": [
-        "KDC"
-      ]
+      "missing_symbols": []
     }
   },
   "failures": [],
