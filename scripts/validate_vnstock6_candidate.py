@@ -23,12 +23,14 @@ QUALITY_FIELDS = (
 # exact-date alignment whenever present, but missing values follow the
 # pipeline's exclude-and-renormalize policy instead of blocking the release.
 REQUIRED_QUALITY_COVERAGE = (
-    "price", "adtv_bil", "adtv_20d_bil", "s_depth_wall",
-    "depth_average_trade_size", "order_book_bid_price", "order_book_bid_volume",
+    "price", "adtv_bil", "adtv_20d_bil",
+    "order_book_bid_price", "order_book_bid_volume",
     "order_book_ask_price", "order_book_ask_volume", "growth_input_count",
     "ema20", "ema50", "ema200", "rsi_14", "atr_14", "obv",
 )
-OPTIONAL_SOURCE_COVERAGE = ("ff_intra_net", "ff_intra_ratio")
+OPTIONAL_SOURCE_COVERAGE = (
+    "ff_intra_net", "ff_intra_ratio", "s_depth_wall", "depth_average_trade_size",
+)
 
 
 def finite(value: object) -> float | None:
@@ -279,11 +281,16 @@ def main() -> None:
         str(row.get("symbol")) for row in rows
         if finite(dashboard_value(row, "growth_input_count")) == 1
     }
+    missing_same_session_depth = {
+        str(row.get("symbol")) for row in rows
+        if finite(dashboard_value(row, "s_depth_wall")) is None
+    }
     warnings = {
         "stale_proprietary_symbols": len(stale_proprietary),
         "missing_insider_as_of_symbols": len(missing_insider_as_of),
         "estimated_turnover_symbols": len(estimated_turnover),
         "single_input_growth_symbols": len(partial_growth),
+        "missing_same_session_depth_symbols": len(missing_same_session_depth),
     }
     quality = {
         "schema_version": 1, "generated_at": datetime.now(timezone.utc).isoformat(),

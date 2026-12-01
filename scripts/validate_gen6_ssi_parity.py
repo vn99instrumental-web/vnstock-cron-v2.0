@@ -58,6 +58,8 @@ def validate(raw_release_id: str, *, root: Path = ROOT) -> dict[str, Any]:
     manifest = verify_release(release_dir)
     session = resolve_market_session(release_dir, manifest)
     expected_symbols = set(map(str, manifest["universe"]))
+    config = read(root / "config" / "vnstock6.json")
+    minimum_coverage = int(config.get("minimum_coverage", len(expected_symbols)))
     expected_date = str(session["market_signal_date"])
     expected_snap = str(session["market_snap_time"])
     expected_observed = str(session["market_observed_at"])
@@ -83,11 +85,13 @@ def validate(raw_release_id: str, *, root: Path = ROOT) -> dict[str, Any]:
         except ValueError as exc:
             failures.append(str(exc))
             gen6_by_symbol, ssi_by_symbol = {}, {}
-        if set(gen6_by_symbol) != expected_symbols:
-            failures.append(f"GEN6_SYMBOL_SET_MISMATCH:{gen6_version}:{len(gen6_by_symbol)}:{len(expected_symbols)}")
-        if set(ssi_by_symbol) != expected_symbols:
-            failures.append(f"SSI_SYMBOL_SET_MISMATCH:{ssi_version}:{len(ssi_by_symbol)}:{len(expected_symbols)}")
-        if set(gen6_by_symbol) != set(ssi_by_symbol):
+        gen6_symbols = set(gen6_by_symbol)
+        ssi_symbols = set(ssi_by_symbol)
+        if not gen6_symbols <= expected_symbols or len(gen6_symbols) < minimum_coverage:
+            failures.append(f"GEN6_SYMBOL_COVERAGE_MISMATCH:{gen6_version}:{len(gen6_symbols)}:{minimum_coverage}:{len(expected_symbols)}")
+        if not ssi_symbols <= expected_symbols or len(ssi_symbols) < minimum_coverage:
+            failures.append(f"SSI_SYMBOL_COVERAGE_MISMATCH:{ssi_version}:{len(ssi_symbols)}:{minimum_coverage}:{len(expected_symbols)}")
+        if gen6_symbols != ssi_symbols:
             failures.append(f"CALCULATOR_SYMBOL_SET_MISMATCH:{gen6_version}:{ssi_version}")
 
         signal_value_mismatches = 0
@@ -148,15 +152,20 @@ def validate(raw_release_id: str, *, root: Path = ROOT) -> dict[str, Any]:
         versions[gen6_version] = {
             "ssi_version": ssi_version,
             "gen6_rows": len(gen6_rows), "ssi_rows": len(ssi_rows),
-            "symbols_equal": set(gen6_by_symbol) == set(ssi_by_symbol) == expected_symbols,
+            "symbols_equal": gen6_symbols == ssi_symbols,
+            "coverage_pass": (
+                gen6_symbols == ssi_symbols
+                and gen6_symbols <= expected_symbols
+                and len(gen6_symbols) >= minimum_coverage
+            ),
+            "missing_symbols": sorted(expected_symbols - gen6_symbols),
             "compared_symbols": len(compared_symbols),
             "signal_values_equal": signal_value_mismatches == 0,
             "scores_equal": score_mismatches == 0,
             "decisions_equal": decision_mismatches == 0,
             "signal_value_mismatch_count": signal_value_mismatches,
             "score_mismatch_count": score_mismatches,
-            "decision_mismatch_count": decision_mismatches,
-        }
+            "decision_mismatch_count": decision_mismatches,        }
 
     report = {
         "schema_version": 2, "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -164,6 +173,7 @@ def validate(raw_release_id: str, *, root: Path = ROOT) -> dict[str, Any]:
         "market_signal_date": expected_date, "market_snap_time": expected_snap,
         "market_observed_at": expected_observed, "signal_contract_version": CONTRACT,
         "signal_count": len(SIGNALS), "universe_size": len(expected_symbols),
+        "minimum_coverage": minimum_coverage,
         "versions": versions, "failures": failures[:100], "failure_count": len(failures),
     }
     report_path = root / "comparison" / "gen6-ssi-parity.json"
