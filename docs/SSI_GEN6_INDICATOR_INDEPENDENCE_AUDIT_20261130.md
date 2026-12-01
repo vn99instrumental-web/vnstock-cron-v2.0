@@ -1,5 +1,16 @@
 # Audit độc lập bộ chỉ báo Gen 6 và SSI
 
+## Chốt production - 2026-12-01
+
+- Unified calculator-only run `46544581530` đã `SUCCESS` từ raw release `20261130T072957Z-56679bd0`; bước persist raw được skip nên không recollect.
+- Gen 6 và SSI cùng market session `2026-11-30 14:25` ICT, cùng universe 100 mã và contract 17 signal.
+- Parity gate `PASS`, `failure_count=0`: cả ba cặp 4.17/4.18/4.19 đều khớp 100/100 symbol.
+- SSI production mặc định `ssi-v4.19-shadow-independent`; metadata xác nhận `feature_engine=ssi`, `bctc_engine=ssi`, `standalone=true`, `gen6_dependencies=[]`.
+- Data commit `fda3debb0e744260906034193b253bb004a2225e` đã publish hai namespace calculated riêng và Vercel revalidation đã thành công.
+- Full suite hiện tại: 143/143 Python tests PASS; security review không có finding.
+
+Phần provider còn thiếu vẫn giữ `null` và highlight vàng. Đây là provider coverage gap, không phải thiếu công thức hoặc dependency Gen 6.
+
 ## Kết luận triển khai fixes 1-6 - 2026-11-30
 
 | # | Hạng mục | Trạng thái | Bằng chứng trong repo |
@@ -15,8 +26,8 @@ Gen 6 và SSI chỉ giống nhau ở raw provider input và signal contract. Tec
 
 Cadence intraday lấy market session từ 5-minute raw bars của chính release; daily close cũ chỉ là history input. Release `20261130T022608Z-cf686a42` đã được kiểm chứng resolve thành 30/11 09:30 với 100/100 mã.
 
-Artifact SSI hiện tại dùng stored release `20261129T001625Z-5435e39f`, signal date `2026-11-27`, primary 4.19, 100 mã và 38 mã đủ 17/17. Phần thiếu còn lại là provider raw gap, không phải thiếu implementation.
-Verification hiện tại: 137/137 Python tests, workflow YAML, n8n JSON, TypeScript và Next.js production build đều PASS; security review không có finding.
+Artifact production hiện tại dùng stored release `20261130T072957Z-56679bd0`, signal date `2026-11-30`, primary 4.19, 100 mã và 37 mã đủ 17/17. Phần thiếu còn lại là provider raw gap, không phải thiếu implementation.
+Verification hiện tại: 143/143 Python tests, workflow YAML, n8n JSON, TypeScript và Next.js production build đều PASS; security review không có finding.
 
 
 Ngày: 2026-11-30
@@ -63,9 +74,11 @@ Tên và span giống nhau; công thức SSI nằm trong module SSI và dùng fe
 
 4.19-shadow không dùng trend extra trong breakout, depth extra trong flow, cash-flow extra trong fundamental, hoặc confluence bonus. Cả ba version dùng chung một feature set đã tính từ một raw release; không recollect và không dựng feature ba lần.
 
-## Artifact hiện tại
+## Artifact trước mốc production 2026-12-01
 
 Cả ba version được tạo từ release 20261129T001625Z-5435e39f, signal date 2026-11-27, mỗi version 100 symbols. Coverage thấp nhất là 14/17 và 38 symbols đủ 17/17.
+
+Đây là snapshot lịch sử. Artifact hiện hành đã được thay bằng release `20261130T072957Z-56679bd0` nêu ở phần chốt production.
 
 Không backfill calculator cho hai version mới:
 
