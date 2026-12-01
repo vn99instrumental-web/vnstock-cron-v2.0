@@ -40,6 +40,62 @@ class Gen6RawAdapterTests(unittest.TestCase):
             self.assertEqual(factors["endpoint_sources"]["order_book"], "FHSC")
             self.assertIsNotNone(factors["s_ff_net"])
 
+    @staticmethod
+    def _market_raw(datasets: dict) -> RawRelease:
+        release_id = "20261130T072957Z-56679bd0"
+        return RawRelease(
+            release_id, Path("."), {"created_at": "2026-11-30T07:29:57Z"},
+            datasets, {name: release_id for name in datasets},
+        )
+
+    def test_stale_active_session_cannot_supply_current_depth_denominator(self):
+        raw = self._market_raw({
+            "active_session": {"FPT": {"rows": [{
+                "time": "2026-11-27T00:00:00+07:00",
+                "active_buy_volume": 1_000, "active_sell_volume": 1_000,
+                "buy_order_count": 10, "sell_order_count": 10,
+            }]}},
+            "order_book": {"FPT": {"rows": [{
+                "time": "2026-11-30T14:25:00+07:00",
+                "bid_price_1": 100, "bid_volume_1": 5_000,
+                "ask_price_1": 101, "ask_volume_1": 4_000,
+            }]}},
+        })
+        result = market_factors_from_raw(raw, ["FPT"], date(2026, 11, 30))["FPT"]
+        self.assertEqual(result["depth_status"], "missing_trade_size")
+        self.assertIsNone(result["raw"]["average_trade_size"])
+        self.assertNotIn("trade_size", result["endpoint_sources"])
+        self.assertNotIn("order_book", result["endpoint_sources"])
+        self.assertEqual(result["endpoint_sources"]["observed_order_book"], "FHSC")
+
+    def test_same_session_depth_cache_requires_and_preserves_capture_time(self):
+        raw = self._market_raw({})
+        base_cache = {
+            "depth_signal_date": "2026-11-30", "depth_snap_time": "14:20",
+            "raw": {
+                "average_trade_size": 100,
+                "order_book": [{
+                    "bid_price_1": 100, "bid_volume_1": 5_000,
+                    "ask_price_1": 101, "ask_volume_1": 4_000,
+                }],
+            },
+        }
+        incomplete = market_factors_from_raw(
+            raw, ["FPT"], date(2026, 11, 30), slow_cache={"FPT": base_cache}
+        )["FPT"]
+        self.assertEqual(incomplete["depth_status"], "missing_order_book")
+        self.assertNotIn("order_book", incomplete["endpoint_sources"])
+
+        complete_cache = dict(base_cache)
+        complete_cache["depth_captured_at"] = "2026-11-30T07:20:00+00:00"
+        complete = market_factors_from_raw(
+            raw, ["FPT"], date(2026, 11, 30), slow_cache={"FPT": complete_cache}
+        )["FPT"]
+        self.assertEqual(complete["depth_status"], "same_session_cache")
+        self.assertEqual(complete["depth_snap_time"], "14:20")
+        self.assertEqual(complete["depth_captured_at"], "2026-11-30T07:20:00+00:00")
+        self.assertEqual(complete["endpoint_sources"]["order_book"], "FHSC_SESSION_CACHE")
+
     def test_fundamental_frames_use_vnstock_quant_not_ssi_formulas(self):
         balance = pd.DataFrame({"period": ["2026Q3"], "id": ["BS_TOTAL_ASSETS"], "value": [100]})
         income = pd.DataFrame({

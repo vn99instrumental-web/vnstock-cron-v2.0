@@ -171,7 +171,7 @@ def market_factors_from_raw(
             }
 
         stats_rows = rows_for_date(raw.rows("session_stats", symbol), signal_date)
-        active_rows = raw.rows("active_session", symbol)
+        active_rows = rows_for_date(raw.rows("active_session", symbol), signal_date)
         average = average_trade_size(stats_rows)
         if stats_rows:
             turnover = session_turnover_value(stats_rows)
@@ -226,6 +226,10 @@ def market_factors_from_raw(
         cached_same_day = cached.get("depth_signal_date") == signal_date.isoformat()
         cached_order_book = cached_raw.get("order_book") or [] if cached_same_day else []
         cached_average = cached_raw.get("average_trade_size") if cached_same_day else None
+        cached_depth_complete = bool(
+            cached_order_book and cached_average and cached_average > 0
+            and str(cached.get("depth_captured_at") or "").strip()
+        )
         if live_order_book:
             result["endpoint_sources"]["observed_order_book"] = "FHSC"
             result["raw"]["observed_order_book"] = live_order_book
@@ -233,11 +237,13 @@ def market_factors_from_raw(
             order_book = live_order_book
             result["endpoint_sources"]["order_book"] = "FHSC"
             result["depth_status"] = "live_ready"
-        elif cached_order_book and cached_average:
+        elif cached_depth_complete:
             order_book, average = cached_order_book, cached_average
             result["endpoint_sources"]["order_book"] = "FHSC_SESSION_CACHE"
             result["depth_status"] = "same_session_cache"
             result["depth_signal_date"] = signal_date.isoformat()
+            result["depth_snap_time"] = cached.get("depth_snap_time")
+            result["depth_captured_at"] = cached.get("depth_captured_at")
         else:
             order_book = live_order_book
             result["depth_status"] = "missing_trade_size" if live_order_book else "missing_order_book"

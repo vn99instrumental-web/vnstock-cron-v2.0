@@ -309,9 +309,12 @@ def main() -> None:
     quality_path.parent.mkdir(parents=True, exist_ok=True)
     quality_path.write_text(json.dumps(quality, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if low_quality_coverage or invalid_values:
+        invalid_sample = json.dumps(
+            invalid_values[:5], ensure_ascii=False, separators=(",", ":")
+        )
         message = (
             f"Dashboard data-quality gate failed: coverage={low_quality_coverage}, "
-            f"invalid={len(invalid_values)}"
+            f"invalid={len(invalid_values)}, sample={invalid_sample}"
         )
         write_failure_summary(Path(args.output), args.run_id, args.run_url, message, quality)
         raise RuntimeError(message)
