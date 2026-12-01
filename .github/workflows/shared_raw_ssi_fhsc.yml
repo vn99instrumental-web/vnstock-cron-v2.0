@@ -130,6 +130,10 @@ jobs:
       - name: Discard failed Gen 6 calculation files
         if: steps.gen6.outcome == 'failure'
         run: |
+          if [ -f output/vnstock6/data-quality.json ]; then
+            echo "Gen 6 data-quality diagnostics before cleanup:"
+            cat output/vnstock6/data-quality.json
+          fi
           git restore --worktree -- output/history/vnstock6 output/ohlc output/market/vnindex.json output/vnstock6 output/vnstock6-preview/dashboard.json output/serving/vnstock6 comparison 2>/dev/null || true
           git clean -fd -- output/history/vnstock6 output/ohlc output/vnstock6 output/serving/vnstock6 comparison
       - name: Calculate SSI from the same stored raw

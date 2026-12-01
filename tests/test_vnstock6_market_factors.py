@@ -314,6 +314,30 @@ class MarketFactorTest(unittest.TestCase):
         self.assertEqual(result["raw"]["observed_order_book"][0]["bid_price_1"], 101)
         self.assertEqual(result["endpoint_sources"]["observed_order_book"], "FHSC")
 
+    def test_same_session_cache_without_capture_time_is_excluded(self):
+        class Equity:
+            def foreign_flow(self, **kwargs): return []
+            def session_stats(self, **kwargs): raise RuntimeError("stats unavailable")
+            def active_session(self, **kwargs): return []
+            def order_book(self, **kwargs): return [{"bid_price_1": 101, "bid_volume_1": 9_000}]
+
+        class Factory:
+            def equity(self, symbol): return Equity()
+
+        cache = {
+            "s_depth_wall": 2, "depth_signal_date": "2026-11-20",
+            "depth_snap_time": "09:35", "depth_captured_at": None,
+            "raw": {
+                "average_trade_size": 100,
+                "order_book": [{"bid_price_1": 100, "bid_volume_1": 5_000, "ask_price_1": 100.5, "ask_volume_1": 4_000}],
+            },
+        }
+        with patch("scripts.vnstock6_market_factors.Market", return_value=Factory()):
+            result = fetch_symbol("FPT", date(2026, 11, 20), cache)
+        self.assertEqual(result["depth_status"], "missing_trade_size")
+        self.assertIsNone(result["s_depth_wall"])
+        self.assertIsNone(result["depth_signal_date"])
+
     def test_incomplete_live_depth_without_atomic_cache_is_excluded(self):
         class Equity:
             def foreign_flow(self, **kwargs): return []

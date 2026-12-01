@@ -227,6 +227,7 @@ def fetch_symbol(
     cached_depth_complete = bool(
         cached_order_book and cached_average and cached_average > 0
         and finite(cached_slow.get("s_depth_wall")) is not None
+        and str(cached_slow.get("depth_captured_at") or "").strip()
     )
     checked_at = datetime.now(UTC).isoformat()
     result: dict[str, Any] = {
