@@ -2,13 +2,15 @@
 
 ## P0-P2 isolation rollout - 2026-12-01
 
-Status: code and local verification complete; production verification is recorded after merge and the first calculator-only run.
+Status: production verified on `main`.
 
 - **P0 DONE:** the unified GitHub Action calculates and publishes Gen 6 first, then calculates and publishes SSI. A failure in one engine no longer discards or blocks a valid publication from the other engine.
 - **P0 DONE:** `engine=gen6|ssi|both` is supported for calculator-only retry. A single-engine retry is rejected unless an existing immutable `raw_release_id` is supplied, so retry never recollects provider data.
 - **P1 DONE:** `output/calculation-status/{gen6,ssi,pair}.json` records per-engine outcome, last-known-good release and parity. The final job still fails for alerting when a requested calculator, publication or parity check fails.
 - **P1 DONE:** Vercel revalidation runs after health publication even when one calculator fails. The dashboard displays an amber warning only for the affected engine; a parity failure is shown on both versions.
 - **P2 DONE:** n8n/unified-workflow contracts, health-state behavior, 17-signal parity, TypeScript/build and security boundaries are covered by verification. n8n remains the only scheduler and always dispatches `engine=both`.
+
+Production proof: calculator-only run [46554593826](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/46554593826) reused raw release `20261130T072957Z-56679bd0`. Provider persistence was skipped; Gen 6 calculate/publish, SSI calculate/publish, parity, health publication, Vercel revalidation and the final gate all succeeded. `output/calculation-status/{gen6,ssi,pair}.json` on `main` records `success`, `success` and `PASS` for that run.
 
 ```text
 n8n cadence -> collect raw once -> persist immutable raw release
@@ -67,9 +69,9 @@ n8n cadence
 
 - Raw release: `20261130T072957Z-56679bd0`.
 - Market session: `2026-11-30`, observed at `14:25` ICT, universe 100 symbols.
-- Calculator-only run: [GitHub Actions 46544581530](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/46544581530) — SUCCESS.
+- Calculator-only run: [GitHub Actions 46554593826](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/46554593826) — SUCCESS.
 - Bước persist provider raw được skip; Gen 6, SSI, parity, separate-storage publish, dashboard validation và Vercel revalidation đều SUCCESS. Run không gọi lại collector.
-- Data commit trên `main`: `fda3debb0e744260906034193b253bb004a2225e`.
+- Production commits trên `main`: Gen 6 `a9c8c4130`, SSI `3794d8c6f`, calculation health `a7c157744`.
 - Parity `PASS`: cùng raw release/date/universe/contract; 17 signal; cả ba cặp version đều 100/100 symbol bằng nhau; `failure_count=0`.
 - SSI serving: primary 4.19, 100 latest rows, 200 primary-history rows trên 2 ngày; 37 symbols đủ 17 signal, coverage thấp nhất 14 signal; phần thiếu còn lại là provider gap.
 - Depth cache fix đã merge qua PR #68: `active_session` phải cùng signal date; cache depth chỉ hợp lệ khi bundle có order book, average order size dương và `depth_captured_at`.

@@ -15,11 +15,11 @@ Therefore operational isolation now matches calculation isolation: failure or re
 
 ## Chốt production - 2026-12-01
 
-- Unified calculator-only run `46544581530` đã `SUCCESS` từ raw release `20261130T072957Z-56679bd0`; bước persist raw được skip nên không recollect.
+- Calculator-only run `46554593826` đã `SUCCESS` từ raw release `20261130T072957Z-56679bd0`; bước persist provider raw được skip nên không recollect. Gen 6 calculate/publish hoàn tất trước SSI calculate/publish.
 - Gen 6 và SSI cùng market session `2026-11-30 14:25` ICT, cùng universe 100 mã và contract 17 signal.
 - Parity gate `PASS`, `failure_count=0`: cả ba cặp 4.17/4.18/4.19 đều khớp 100/100 symbol.
 - SSI production mặc định `ssi-v4.19-shadow-independent`; metadata xác nhận `feature_engine=ssi`, `bctc_engine=ssi`, `standalone=true`, `gen6_dependencies=[]`.
-- Data commit `fda3debb0e744260906034193b253bb004a2225e` đã publish hai namespace calculated riêng và Vercel revalidation đã thành công.
+- Các commit production `a9c8c4130` (Gen 6), `3794d8c6f` (SSI) và `a7c157744` (health) đã publish riêng; health trên `main` ghi Gen 6 `success`, SSI `success`, pair `PASS`, và Vercel revalidation thành công.
 - Full suite hiện tại: 143/143 Python tests PASS; security review không có finding.
 
 Phần provider còn thiếu vẫn giữ `null` và highlight vàng. Đây là provider coverage gap, không phải thiếu công thức hoặc dependency Gen 6.

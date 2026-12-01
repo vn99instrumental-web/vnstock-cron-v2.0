@@ -9,10 +9,11 @@
 - Parity remains an alerting/quality gate after both calculations. A parity failure fails the GitHub run and records `pair.status=FAIL`, but does not delete already validated per-engine outputs.
 - Dashboard readers stay isolated by namespace and show an amber status for the affected engine while continuing to serve its last-known-good publication.
 
+Production verification: [run 46554593826](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/46554593826) reused stored release `20261130T072957Z-56679bd0` and skipped provider persistence. Gen 6 and SSI calculated and published in order from that same raw release; pair parity passed, engine health was published separately, Vercel revalidation succeeded, and the final alert gate passed.
 
 ## Xác minh production - 2026-12-01
 
-- Run `46544581530` dùng cùng raw release `20261130T072957Z-56679bd0` cho hai calculator và skip bước persist raw, chứng minh calculator retry không recollect.
+- Run `46554593826` dùng cùng raw release `20261130T072957Z-56679bd0` cho hai calculator và skip bước persist raw, chứng minh calculator retry không recollect.
 - Hai calculator ghi ledger/serving riêng; runtime parity chỉ kiểm lineage/session/universe/contract/output equality, không truyền calculated data giữa hai engine.
 - SSI metadata production: `input_layer=shared_raw`, `feature_engine=ssi`, `bctc_engine=ssi`, `standalone=true`, `gen6_dependencies=[]`.
 - Publication tách theo engine: Gen 6 và SSI publish namespace riêng ngay sau validation của chính engine đó. Parity/final gate vẫn báo lỗi, health status được revalidate để dashboard cảnh báo đúng engine.
