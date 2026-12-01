@@ -1,5 +1,13 @@
 # PROJECT_STATE.md
 
+## Unified SSI/FHSC production recovery - 2026-12-01
+
+- The original failure in GitHub Actions run `46366159736` is resolved. The deployed fixes cover live 5-minute session resolution, merging intraday bars into the SSI daily feature candle, active-date parity validation, and same-session depth-cache provenance (PRs #63, #65, #67, and #68).
+- Production run `46544581530` completed successfully from head `fd8251ac3` and immutable raw release `20261130T072957Z-56679bd0`. Gen 6 and independent SSI both calculated 100/100 symbols for all three profiles.
+- `comparison/gen6-ssi-parity.json` is `PASS` for market session `2026-11-30 14:25 ICT`, contract `gen6-ssi-signal-v1`, 17 signals, equal 100-symbol sets for v6.4.17, v6.4.18, and v6.4.19-shadow, and zero failures.
+- The workflow published both isolated calculation stores to `main` in data commit `fda3debb0` and completed the Vercel dashboard revalidation step successfully.
+- Anonymous production smoke checks for `/ssi`, `/ssi/today`, and `/today` return HTTP 200 through the expected login redirect. Authenticated visual QA remains login-session dependent.
+
 ## SSI 4.19 mặc định và contract raw chung bắt buộc - 2026-11-30
 
 - Dashboard SSI mặc định `ssi-v4.19-shadow-independent`; 4.18 và 4.17 vẫn là profile đối chiếu trong namespace SSI.
@@ -385,4 +393,4 @@ Các tab Buy, Hôm nay, Lịch sử và Phân tích hỗ trợ version phù hợ
 - Buy, Today, and History show per-symbol availability; Analysis shows all 17 signal candidates and missing reasons; IC blocks calculation until official scores and forward outcomes exist.
 - Source-level responsive review found no blocking overflow: wide tables use bounded horizontal scrolling, grids collapse at mobile breakpoints, and the existing mobile bottom navigation is retained.
 - Current local verification after merging latest `main`: focused ESLint PASS and TypeScript `tsc --noEmit` PASS. A repeat production build was blocked locally by Windows sandbox `spawn EPERM`; rely on GitHub/Vercel CI before marking the merged SHA verified.
-- This branch carries the SSI UI and handoff state in Git; production must not be claimed for the merged SHA until deployment status and routes are checked.
+- Production status for the merged SSI UI and serving flow is now verified by the 2026-12-01 recovery record at the top of this file.
