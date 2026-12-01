@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-01T04:39:04.474257+00:00",
+  "generated_at": "2026-12-01T06:01:44.403635+00:00",
   "status": "PASS",
   "rows": 300,
   "total_serving_rows": 1197,
@@ -20,14 +20,14 @@
     "position_52w": 300,
     "s_depth_wall": 0,
     "depth_average_trade_size": 0,
-    "order_book_bid_price": 294,
-    "order_book_bid_volume": 294,
-    "order_book_ask_price": 294,
-    "order_book_ask_volume": 294,
+    "order_book_bid_price": 300,
+    "order_book_bid_volume": 300,
+    "order_book_ask_price": 300,
+    "order_book_ask_volume": 300,
     "growth_input_count": 300
   },
   "metadata_coverage": {
-    "growth_period": 282,
+    "growth_period": 300,
     "cash_flow_period": 300
   },
   "low_coverage": {},
@@ -35,14 +35,22 @@
     "stale_proprietary_symbols": 100,
     "missing_insider_as_of_symbols": 73,
     "estimated_turnover_symbols": 100,
-    "single_input_growth_symbols": 30,
-    "missing_same_session_depth_symbols": 100
+    "single_input_growth_symbols": 0,
+    "missing_same_session_depth_symbols": 100,
+    "missing_cash_flow_overlay_symbols": 31
   },
   "optional_source_coverage": {
     "ff_intra_net": 300,
     "ff_intra_ratio": 297,
     "s_depth_wall": 0,
     "depth_average_trade_size": 0
+  },
+  "optional_indicator_coverage": {
+    "s_depth_wall": 0,
+    "s_cf_core": 207
+  },
+  "optional_metadata_coverage": {
+    "cash_flow_period": 300
   },
   "invalid_values": [],
   "contracts": {
@@ -52,6 +60,6 @@
     "temporal_alignment": "latest_snapshot_only_and_source_date_equals_signal_date",
     "optional_source_fields": "missing_is_null_and_excluded_from_scoring",
     "depth": "score_requires_atomic_same_session_book_and_average_trade_size",
-    "fundamental_periods": "growth_and_cash_flow_period_required"
+    "fundamental_periods": "growth_period_required; cash_flow_period_and_source_required_only_when_scored"
   }
 }
