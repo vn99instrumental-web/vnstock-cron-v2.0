@@ -31,6 +31,8 @@ REQUIRED_QUALITY_COVERAGE = (
 OPTIONAL_SOURCE_COVERAGE = (
     "ff_intra_net", "ff_intra_ratio", "s_depth_wall", "depth_average_trade_size",
 )
+OPTIONAL_INDICATOR_COVERAGE = ("s_depth_wall", "s_cf_core")
+OPTIONAL_METADATA_COVERAGE = ("cash_flow_period",)
 
 
 def finite(value: object) -> float | None:
@@ -47,6 +49,17 @@ def dashboard_value(row: dict[str, object], key: str) -> object:
         return value
     breakdown = row.get("breakdown")
     return breakdown.get(key) if isinstance(breakdown, dict) else None
+
+def cash_flow_bundle_error(row: dict[str, object]) -> dict[str, object] | None:
+    """Require provenance only when a cash-flow score is actually available."""
+    if finite(dashboard_value(row, "s_cf_core")) is None:
+        return None
+    missing = [
+        key for key in ("cash_flow_period", "cash_flow_source")
+        if not str(dashboard_value(row, key) or "").strip()
+    ]
+    return {"missing": missing} if missing else None
+
 
 def source_lag_days(as_of: object, signal_date: object) -> int | None:
     try:
@@ -182,8 +195,7 @@ def main() -> None:
     }
     if indicator_coverage["adx"] < int(config["minimum_coverage"]) * len(versions) or indicator_coverage["supertrend"] < int(config["minimum_coverage"]) * len(versions):
         raise RuntimeError(f"Derived technical indicator coverage is too low: {indicator_coverage}")
-    if indicator_coverage["s_cf_core"] < int(config["minimum_coverage"]) * len(versions):
-        raise RuntimeError(f"Cash-flow overlay coverage is too low: {indicator_coverage}")
+
     field_coverage = {
         key: sum(finite(dashboard_value(row, key)) is not None for row in rows)
         for key in QUALITY_FIELDS
@@ -199,7 +211,8 @@ def main() -> None:
         for key in ("growth_period", "cash_flow_period")
     }
     low_quality_coverage.update({
-        key: count for key, count in metadata_coverage.items() if count < minimum_rows
+        key: count for key, count in metadata_coverage.items()
+        if key not in OPTIONAL_METADATA_COVERAGE and count < minimum_rows
     })
     invalid_values: list[dict[str, object]] = []
     for row in rows:
@@ -229,6 +242,13 @@ def main() -> None:
             invalid_values.append({
                 "symbol": row.get("symbol"), "version": row.get("scoring_version"),
                 "field": "growth_input_count", "value": growth_inputs, "required": "1..2 when scored",
+            })
+        cash_flow_error = cash_flow_bundle_error(row)
+        if cash_flow_error is not None:
+            invalid_values.append({
+                "symbol": row.get("symbol"), "version": row.get("scoring_version"),
+                "field": "cash_flow_atomic_bundle", "value": cash_flow_error,
+                "required": "cash_flow_period and cash_flow_source when s_cf_core is scored",
             })
         signal_date = str(row.get("signal_date") or "")
         foreign_as_of = str(dashboard_value(row, "foreign_as_of") or "")
@@ -285,12 +305,17 @@ def main() -> None:
         str(row.get("symbol")) for row in rows
         if finite(dashboard_value(row, "s_depth_wall")) is None
     }
+    missing_cash_flow_overlay = {
+        str(row.get("symbol")) for row in rows
+        if finite(dashboard_value(row, "s_cf_core")) is None
+    }
     warnings = {
         "stale_proprietary_symbols": len(stale_proprietary),
         "missing_insider_as_of_symbols": len(missing_insider_as_of),
         "estimated_turnover_symbols": len(estimated_turnover),
         "single_input_growth_symbols": len(partial_growth),
         "missing_same_session_depth_symbols": len(missing_same_session_depth),
+        "missing_cash_flow_overlay_symbols": len(missing_cash_flow_overlay),
     }
     quality = {
         "schema_version": 1, "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -301,6 +326,12 @@ def main() -> None:
         "optional_source_coverage": {
             key: field_coverage[key] for key in OPTIONAL_SOURCE_COVERAGE
         },
+        "optional_indicator_coverage": {
+            key: indicator_coverage[key] for key in OPTIONAL_INDICATOR_COVERAGE
+        },
+        "optional_metadata_coverage": {
+            key: metadata_coverage[key] for key in OPTIONAL_METADATA_COVERAGE
+        },
         "invalid_values": invalid_values[:100],
         "contracts": {
             "adtv_bil": "current_or_last_session_turnover_bil_vnd",
@@ -309,7 +340,7 @@ def main() -> None:
             "temporal_alignment": "latest_snapshot_only_and_source_date_equals_signal_date",
             "optional_source_fields": "missing_is_null_and_excluded_from_scoring",
             "depth": "score_requires_atomic_same_session_book_and_average_trade_size",
-            "fundamental_periods": "growth_and_cash_flow_period_required",
+            "fundamental_periods": "growth_period_required; cash_flow_period_and_source_required_only_when_scored",
         },
     }
     quality_path = ROOT / "output/vnstock6/data-quality.json"
