@@ -128,6 +128,22 @@ class SsiRawFeatureTests(unittest.TestCase):
         self.assertEqual(result["depth_bid_volume"], 1000)
         self.assertEqual(result["depth_ask_volume"], 200)
 
+    def test_stale_active_session_cannot_supply_depth_trade_size(self):
+        result = features.flow_features(
+            [], [], [],
+            [{"bid_price_1": 99, "bid_volume_1": 1000,
+              "ask_price_1": 101, "ask_volume_1": 200}],
+            [],
+            [{"time": "2026-11-27T00:00:00+07:00",
+              "active_buy_volume": 5000, "active_sell_volume": 5000,
+              "buy_order_count": 50, "sell_order_count": 50}],
+            signal_date="2026-12-01", current_price=100,
+        )
+        self.assertIsNone(result["depth_average_trade_size"])
+        self.assertIsNone(result["depth_wall_score"])
+        self.assertIsNone(result["depth_trade_size_source"])
+        self.assertEqual(result["depth_status"], "missing_order_book_price_or_trade_size")
+
     def test_financial_sector_cashflow_quality_is_null(self):
         transport = FeatureTransport()
         result = features.fundamental_features(

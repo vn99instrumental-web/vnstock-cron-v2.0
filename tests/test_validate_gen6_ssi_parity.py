@@ -87,6 +87,31 @@ class ValidateGen6SsiParityTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "PARITY_FAILED"):
                 validator.validate(release_id, root=Path("repo"))
 
+    def test_allows_matching_partial_universe_above_minimum_coverage(self):
+        release_id = "20261129T001625Z-5435e39f"
+        gen6, ssi = self.payloads(release_id)
+
+        def fake_read(path: Path):
+            if path.name == "vnstock6.json":
+                return {"minimum_coverage": 1}
+            return ssi if path.name.startswith("ssi-") else gen6
+
+        with patch.object(
+            validator, "verify_release", return_value={"universe": ["FPT", "KDC"]}
+        ), patch.object(
+            validator, "resolve_market_session", return_value={
+                "market_signal_date": "2026-11-27", "market_snap_time": "15:00",
+                "market_observed_at": "2026-11-27T15:00:00+07:00",
+            }
+        ), patch.object(validator, "read", side_effect=fake_read), patch.object(
+            Path, "mkdir"
+        ), patch.object(Path, "write_text"):
+            report = validator.validate(release_id, root=Path("repo"))
+        self.assertEqual(report["status"], "PASS")
+        self.assertEqual(report["minimum_coverage"], 1)
+        self.assertEqual(report["versions"]["v6.4.18"]["missing_symbols"], ["KDC"])
+        self.assertTrue(report["versions"]["v6.4.18"]["coverage_pass"])
+
 
 if __name__ == "__main__":
     unittest.main()

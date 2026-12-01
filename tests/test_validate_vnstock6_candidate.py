@@ -19,9 +19,11 @@ class FundamentalRefreshSummaryTest(unittest.TestCase):
         self.assertNotIn("ff_intra_net", REQUIRED_QUALITY_COVERAGE)
         self.assertNotIn("ff_intra_ratio", REQUIRED_QUALITY_COVERAGE)
 
-    def test_depth_quality_requires_atomic_raw_inputs(self):
-        self.assertIn("s_depth_wall", REQUIRED_QUALITY_COVERAGE)
-        self.assertIn("depth_average_trade_size", REQUIRED_QUALITY_COVERAGE)
+    def test_depth_quality_allows_missing_same_session_denominator(self):
+        self.assertIn("s_depth_wall", OPTIONAL_SOURCE_COVERAGE)
+        self.assertIn("depth_average_trade_size", OPTIONAL_SOURCE_COVERAGE)
+        self.assertNotIn("s_depth_wall", REQUIRED_QUALITY_COVERAGE)
+        self.assertNotIn("depth_average_trade_size", REQUIRED_QUALITY_COVERAGE)
         self.assertIn("order_book_bid_price", REQUIRED_QUALITY_COVERAGE)
         self.assertIn("order_book_ask_price", REQUIRED_QUALITY_COVERAGE)
 
