@@ -2,7 +2,7 @@
 
 ## Shared-input parity hardening - 2026-12-01
 
-Implementation status: code and local verification complete; production promotion is the final operational step.
+Implementation status: production verified on `main`.
 
 - One immutable SSI/FHSC raw release remains the only collected input. SSI current-session data is selected first; current FHSC is the fallback; verified immutable raw cache is used only after current data is unavailable.
 - Gen 6 and SSI now share one provider-neutral input-normalization policy for endpoint selection, OHLC history, EMA semantics and BCTC aliases/period selection. This layer contains no signal, factor, score or decision.
@@ -10,10 +10,14 @@ Implementation status: code and local verification complete; production promotio
 - If current SSI raw history has fewer than 252 sessions, both calculators may use the existing Gen 6-era **raw OHLC/VNINDEX history cache** as a temporary history bridge. This is not a Gen 6 feature/signal/score fallback and no backfill is required.
 - BCTC/proprietary/insider fallback is resolved per symbol from the latest verified immutable raw release; order book fallback is restricted to the same market session. Stale dated `active_session` rows are rejected.
 - Workflow order is now: calculate Gen 6 -> calculate SSI -> validate all 17 numeric signals plus `score_trade`, `score_hold` and decision -> publish. If only one calculator succeeds, its namespace may still publish independently; if both succeed but numeric parity fails, neither new calculated namespace is published.
-- Read-only production-data audit on release `20261130T080621Z-88708547`: 100/100 symbols, all three profile pairs, zero signal-value mismatches, zero score mismatches and zero decision mismatches.
-- Verification: 77 focused Python tests PASS. No provider recollection was used for the audit.
+- PR #74 (`35652e4d9`) delivered the shared input policy and pre-publication numeric parity gate. PR #75 (`b8f4a3304`) aligned the Gen 6 quality gate with availability-aware scoring: missing cash-flow overlays are null/amber, while every present cash-flow score still requires period and source provenance.
+- Gen 6-only recovery run [46586962447](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/46586962447) reused raw release `20261201T042621Z-f505e901`; collection, SSI and parity were skipped, while Gen 6 calculate/publish, health publication and Vercel revalidation passed.
+- Final unified run [46587494635](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/46587494635) reused the same raw release without recollection. Gen 6, SSI, pre-publication parity, both publications, health publication, Vercel revalidation and final enforcement all passed.
+- Production parity is `PASS` for all three version pairs at 100/100 symbols: 17 signal values, `score_trade`, `score_hold` and decision all match; signal, score and decision mismatch counts are zero.
+- `output/calculation-status/{gen6,ssi,pair}.json` records `success`, `success` and `PASS` for run `46587494635`. Anonymous smoke checks for `/ssi`, `/ssi/today` and `/today` return HTTP 200 through the expected login redirect.
+- Verification: 87 focused Python tests PASS; standalone boundary validation and secret scan PASS.
 
-Pending after this code milestone: push/deploy and run the unified workflow from a stored raw release to capture the new production proof. Provider gaps remain null/amber by design; future outcomes remain time-dependent.
+No implementation task remains in the shared-input/parity scope. Provider gaps remain null/amber by design and future market-data availability remains time-dependent.
 
 ## Latest production recovery - 2026-12-01
 
