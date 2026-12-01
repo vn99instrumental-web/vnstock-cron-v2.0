@@ -1,6 +1,9 @@
 name: SSI standalone end-to-end production
 
 on:
+  push:
+    paths:
+      - ".github/e2e-run-once"
   workflow_dispatch:
     inputs:
       cadence:
@@ -26,8 +29,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:
-      RAW_CADENCE: ${{ inputs.cadence }}
-      REQUESTED_RAW_RELEASE_ID: ${{ inputs.raw_release_id }}
+      RAW_CADENCE: ${{ inputs.cadence || 'daily' }}
+      REQUESTED_RAW_RELEASE_ID: ${{ inputs.raw_release_id || '' }}
       SSI_API_KEY: ${{ secrets.SSI_API_KEY }}
       SSI_API_SECRET: ${{ secrets.SSI_API_SECRET }}
       FINHAY_API_KEY: ${{ secrets.FINHAY_API_KEY }}
