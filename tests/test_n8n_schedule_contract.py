@@ -49,31 +49,54 @@ class N8nScheduleContractTests(unittest.TestCase):
             workflow = (ROOT / ".github" / "workflows" / filename).read_text(encoding="utf-8")
             self.assertNotIn("\n  schedule:", workflow)
 
-    def test_unified_workflow_does_not_dispatch_calculator_runs(self):
+    def test_unified_supports_both_and_calculator_only_retries(self):
         text = UNIFIED.read_text(encoding="utf-8")
         self.assertIn("name: Unified SSI FHSC data production", text)
-        self.assertIn("raw_release_id:", text)
-        self.assertIn("options: [both]", text)
-        self.assertIn('run: test "$CALC_ENGINE" = "both"', text)
-        self.assertNotIn("inputs.engine == 'gen6'", text)
-        self.assertNotIn("inputs.engine == 'ssi'", text)
+        self.assertIn("options: [both, gen6, ssi]", text)
+        self.assertIn('if [ "$CALC_ENGINE" != "both" ] && [ -z "$REQUESTED_RAW_RELEASE_ID" ]', text)
+        self.assertIn('test "$CALC_ENGINE" = "both"', text)
+        self.assertIn("inputs.engine == 'gen6'", text)
+        self.assertIn("inputs.engine == 'ssi'", text)
         self.assertNotIn("gh workflow run", text)
         self.assertNotIn("actions: write", text)
         self.assertEqual(text.count("Revalidate dashboard once"), 1)
-        self.assertLess(text.index("Persist provider raw before any calculation"), text.index("Calculate Gen 6 from stored raw"))
-        self.assertLess(text.index("Calculate Gen 6 from stored raw"), text.index("Calculate SSI from the same stored raw"))
 
-    def test_calculators_share_one_raw_release_and_separate_storage(self):
+    def test_gen6_runs_and_publishes_before_ssi(self):
+        text = UNIFIED.read_text(encoding="utf-8")
+        ordered = (
+            "Persist provider raw before any calculation",
+            "Calculate Gen 6 from stored raw",
+            "Publish Gen 6 calculation storage",
+            "Calculate SSI from the same stored raw",
+            "Publish SSI calculation storage",
+            "Validate same raw snapshot and 17-signal contract",
+        )
+        positions = [text.index(name) for name in ordered]
+        self.assertEqual(positions, sorted(positions))
+
+    def test_calculators_share_raw_but_publish_independently(self):
         text = UNIFIED.read_text(encoding="utf-8")
         self.assertIn('RAW_RELEASE_ID: ${{ steps.release.outputs.release_id }}', text)
         self.assertIn("git add -- output/history/vnstock6", text)
         self.assertIn("git add -- output/history/ssi-independent output/serving/ssi", text)
+        self.assertIn("id: publish_gen6", text)
+        self.assertIn("id: publish_ssi", text)
         self.assertIn("steps.gen6.outcome == 'success'", text)
         self.assertIn("steps.ssi.outcome == 'success'", text)
-        self.assertIn("continue-on-error: true", text)
+        self.assertIn("Record independent calculation and parity status", text)
+        self.assertIn("scripts/calculation_status.py engine --engine gen6", text)
+        self.assertIn("scripts/calculation_status.py engine --engine ssi", text)
+        self.assertIn("scripts/calculation_status.py pair", text)
         self.assertIn("Enforce Gen 6 and SSI signal formula parity", text)
-        self.assertIn("Validate same raw snapshot and 17-signal contract", text)
         self.assertIn("python -m scripts.validate_gen6_ssi_parity", text)
+
+    def test_failed_engine_does_not_block_other_engine_publish(self):
+        text = UNIFIED.read_text(encoding="utf-8")
+        self.assertIn("if: always() && (inputs.engine == 'both' || inputs.engine == 'gen6') && steps.gen6.outcome == 'success'", text)
+        self.assertIn("if: always() && (inputs.engine == 'both' || inputs.engine == 'ssi') && steps.ssi.outcome == 'success'", text)
+        gen6_publish = text[text.index("Publish Gen 6 calculation storage"):text.index("Calculate SSI from the same stored raw")]
+        self.assertNotIn("steps.ssi.outcome", gen6_publish)
+        self.assertEqual(text.count("git reset --mixed origin/main"), 4)
 
     def test_manual_ssi_retry_uses_serialized_writer_and_never_collects(self):
         ssi = (ROOT / ".github" / "workflows" / "ssi_independent_production.yml").read_text(encoding="utf-8")

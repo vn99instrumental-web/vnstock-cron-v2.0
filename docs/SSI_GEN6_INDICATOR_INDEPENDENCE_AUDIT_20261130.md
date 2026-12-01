@@ -1,5 +1,18 @@
 # Audit độc lập bộ chỉ báo Gen 6 và SSI
 
+## P0-P2 workflow isolation update - 2026-12-01
+
+The signal/formula boundary is unchanged: both engines consume the same verified provider raw and independently calculate the same 17-signal contract. The execution boundary is stronger:
+
+1. Gen 6 calculation and namespace publication complete before SSI starts.
+2. SSI calculation and namespace publication do not depend on Gen 6 outcome.
+3. Per-engine retries reuse the exact raw release and never invoke collection.
+4. Per-engine health preserves last-known-good metadata; parity is recorded separately.
+5. A final failure gate keeps GitHub/n8n alerting accurate without discarding a valid engine publication.
+
+Therefore operational isolation now matches calculation isolation: failure or retry of one scorer does not require recalculating or republishing the other scorer, and neither scorer may consume the other's calculated artifacts.
+
+
 ## Chốt production - 2026-12-01
 
 - Unified calculator-only run `46544581530` đã `SUCCESS` từ raw release `20261130T072957Z-56679bd0`; bước persist raw được skip nên không recollect.
@@ -20,7 +33,7 @@ Phần provider còn thiếu vẫn giữ `null` và highlight vàng. Đây là p
 | 3 | Dùng chính xác cùng provider raw | DONE | Hai engine nhận cùng `raw_release_id` và công bố `raw_input_release_ids` theo endpoint |
 | 4 | Chặn lệch snapshot/universe/contract | DONE | `validate_gen6_ssi_parity.py` kiểm release, session, symbol set, 17 tên signal, contract và lineage trước publish |
 | 5 | Không bù bằng calculated data khác nguồn | DONE | Cache Gen 6 lệch lineage được tính lại từ stored raw, không gọi provider; lỗi raw giữ `null`/màu vàng; order book không fallback khác phiên |
-| 6 | Enforce trong unified workflow | DONE | Workflow chỉ cho `engine=both`; formula gate chạy trước collector, runtime gate chạy sau hai calculator, publish chỉ khi toàn bộ PASS |
+| 6 | Enforce trong unified workflow | DONE | n8n luôn dùng `engine=both`; retry được chọn `gen6|ssi|both` với raw release có sẵn; mỗi engine publish độc lập và parity/final gate vẫn cảnh báo FAIL |
 
 Gen 6 và SSI chỉ giống nhau ở raw provider input và signal contract. Technical, BCTC normalization, ratio/feature, signal, profile scoring, ledger và serving vẫn được tính/lưu độc lập. Việc tham khảo công thức Gen 6 để triển khai công thức tương ứng trong SSI không tạo runtime dependency.
 

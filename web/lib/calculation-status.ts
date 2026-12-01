@@ -1,0 +1,68 @@
+import { fetchGitHubLedgerText } from "@/lib/data-source/github-serving";
+
+export type CalculationEngine = "gen6" | "ssi";
+
+export interface CalculationEngineStatus {
+  schema_version: 1;
+  engine: CalculationEngine;
+  status: "success" | "failure";
+  raw_release_id: string;
+  cadence: "intraday" | "daily" | "weekly";
+  requested_engine: "both" | CalculationEngine;
+  run_id: string;
+  run_url: string;
+  updated_at: string;
+  last_success_at: string | null;
+  last_success_raw_release_id: string | null;
+  failed_step: string | null;
+  error_summary: string | null;
+}
+
+export interface CalculationPairStatus {
+  schema_version: 1;
+  status: "PASS" | "FAIL" | "INCOMPLETE";
+  raw_release_id: string;
+  gen6_status: "success" | "failure";
+  ssi_status: "success" | "failure";
+  parity_status: "success" | "failure" | "skipped";
+  run_id: string;
+  run_url: string;
+  updated_at: string;
+}
+
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function parseEngineStatus(value: unknown, engine: CalculationEngine): CalculationEngineStatus | null {
+  if (!record(value) || value.schema_version !== 1 || value.engine !== engine) return null;
+  if (value.status !== "success" && value.status !== "failure") return null;
+  if (typeof value.raw_release_id !== "string" || typeof value.updated_at !== "string") return null;
+  if (typeof value.run_url !== "string" || !value.run_url.startsWith("https://github.com/")) return null;
+  return value as unknown as CalculationEngineStatus;
+}
+
+function parsePairStatus(value: unknown): CalculationPairStatus | null {
+  if (!record(value) || value.schema_version !== 1) return null;
+  if (!(["PASS", "FAIL", "INCOMPLETE"] as const).includes(value.status as "PASS" | "FAIL" | "INCOMPLETE")) return null;
+  if (typeof value.raw_release_id !== "string" || typeof value.updated_at !== "string") return null;
+  if (typeof value.run_url !== "string" || !value.run_url.startsWith("https://github.com/")) return null;
+  return value as unknown as CalculationPairStatus;
+}
+
+export async function getCalculationHealth(engine: CalculationEngine): Promise<{
+  engine: CalculationEngineStatus | null;
+  pair: CalculationPairStatus | null;
+}> {
+  const [engineResult, pairResult] = await Promise.allSettled([
+    fetchGitHubLedgerText(`output/calculation-status/${engine}.json`),
+    fetchGitHubLedgerText("output/calculation-status/pair.json"),
+  ]);
+  const engineStatus = engineResult.status === "fulfilled"
+    ? parseEngineStatus(JSON.parse(engineResult.value) as unknown, engine)
+    : null;
+  const pairStatus = pairResult.status === "fulfilled"
+    ? parsePairStatus(JSON.parse(pairResult.value) as unknown)
+    : null;
+  return { engine: engineStatus, pair: pairStatus };
+}

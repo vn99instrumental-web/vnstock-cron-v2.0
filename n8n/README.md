@@ -8,9 +8,9 @@ Schedule timezone: `Asia/Ho_Chi_Minh`.
 - Daily, Monday-Friday: 15:05.
 - Weekly, Sunday: 07:15.
 
-Every trigger dispatches only `shared_raw_ssi_fhsc.yml` with `cadence=intraday|daily|weekly` and `engine=both`. One n8n trigger therefore creates exactly one GitHub Actions run. Inside that run GitHub collects and publishes one immutable raw release, then executes the Gen 6 and SSI calculators sequentially from the exact same `raw_release_id`. It does not dispatch child workflows, and the calculators never dispatch provider collection themselves.
+Every trigger dispatches only `shared_raw_ssi_fhsc.yml` with `cadence=intraday|daily|weekly` and `engine=both`. One n8n trigger therefore creates exactly one GitHub Actions run. Inside that run GitHub collects and persists one immutable raw release, calculates and publishes Gen 6 first, then calculates and publishes SSI from the exact same `raw_release_id`. Each engine owns its publication and health state: one failure does not discard the other engine's valid output. Parity and the final gate still fail the run for alerting after independent publication. The workflow does not dispatch child workflows, and calculators never dispatch provider collection themselves.
 
-Retry policy: **collect once, calculate many**. Manually dispatch the same workflow with the existing `raw_release_id` plus `engine=gen6`, `engine=ssi`, or `engine=both`; never rerun the shared collector merely because a formula, build or publish step failed.
+Retry policy: **collect once, calculate many**. Manually dispatch the same workflow with the existing `raw_release_id` plus `engine=gen6`, `engine=ssi`, or `engine=both`; never rerun the shared collector merely because a formula, build or publish step failed. Single-engine dispatch without `raw_release_id` is deliberately rejected. Prefer retrying only the failed engine; Gen 6 is ordered before SSI when both are requested.
 
 Before activation, disable the legacy n8n nodes/workflows that dispatch `vnstock6_native_production.yml`, `vnstock6_daily_maintenance.yml`, `vnstock6_fundamental_refresh.yml`, or `ssi_independent_production.yml` directly. Leaving a legacy dispatcher active would duplicate calculations and GitHub runs.
 

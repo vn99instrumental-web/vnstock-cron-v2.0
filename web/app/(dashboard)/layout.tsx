@@ -6,6 +6,8 @@ import { SignOutButton } from "@/components/sign-out-button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { VersionToggleV2 } from "@/components/version-toggle-v2";
 import { ConditionalGen6Notice } from "@/components/conditional-gen6-notice";
+import { ConditionalSsiNotice } from "@/components/conditional-ssi-notice";
+import { CalculationStatusNotice } from "@/components/calculation-status-notice";
 import { Vnstock6SourceNotice } from "@/components/vnstock6-source-notice";
 import { getDashboardDataSource } from "@/lib/data-source/source";
 import { getUser, isOwner } from "@/lib/supabase/server";
@@ -59,7 +61,11 @@ export default async function DashboardLayout({
 
       <main className="mx-auto w-full max-w-[1400px] flex-1 px-3 py-2 pb-24 md:px-5 md:py-2 md:pb-5">
         {dataSource === "vnstock6" ? (
-          <ConditionalGen6Notice><Vnstock6SourceNotice /></ConditionalGen6Notice>
+          <>
+            <ConditionalGen6Notice><Vnstock6SourceNotice /></ConditionalGen6Notice>
+            <ConditionalGen6Notice><CalculationStatusNotice engine="gen6" /></ConditionalGen6Notice>
+            <ConditionalSsiNotice><CalculationStatusNotice engine="ssi" /></ConditionalSsiNotice>
+          </>
         ) : null}
         {children}
       </main>
