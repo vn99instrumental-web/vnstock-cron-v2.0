@@ -1,5 +1,16 @@
 # Project state — Gen 6 và SSI độc lập
 
+## Latest production recovery - 2026-12-01
+
+Status: PASS on `main`.
+
+- Unified run `46560891819` failed because Gen 6 correctly rejected stale FHSC `active_session` rows as a same-session depth denominator, while SSI still consumed them and the Gen 6 quality gate required depth coverage even when no valid same-session denominator existed.
+- PR #72 (`9cdff245d`) makes SSI reject stale active-session rows, keeps unavailable same-session depth fields null and excluded from scoring, and reports their coverage as a warning. Atomic depth provenance is still required whenever a depth score exists.
+- Parity now requires the two calculators to publish exactly the same symbol set, contain no symbol outside the configured universe, and meet `minimum_coverage`; it no longer fabricates or requires unavailable provider rows up to 100.
+- Calculator-only retry run `46566460263` reused raw release `20261201T022623Z-c3fd3fde` without recollection and completed successfully: Gen 6 publish, SSI publish, 17-signal parity, health publication, Vercel revalidation, and final enforcement all passed.
+- Production parity is `PASS` for all three version pairs at 99/100 symbols. `KDC` is explicitly reported missing because its immutable raw intraday payload was empty; `failure_count=0`.
+- Production commits: Gen 6 `ba01280d0`, SSI `9c2b0161b`, health/parity `c6a92e357`. Anonymous smoke checks for `/ssi`, `/ssi/today`, and `/today` return HTTP 200 through the expected login redirect.
+
 ## P0-P2 isolation rollout - 2026-12-01
 
 Status: production verified on `main`.
@@ -65,7 +76,7 @@ n8n cadence
 - Múi giờ: Asia/Bangkok (ICT).
 - `.github/workflows/shared_raw_ssi_fhsc.yml` chỉ nhận `workflow_dispatch`; GitHub Actions không có cron trùng với n8n.
 
-## Production verification mới nhất
+## Previous production verification - 2026-11-30
 
 - Raw release: `20261130T072957Z-56679bd0`.
 - Market session: `2026-11-30`, observed at `14:25` ICT, universe 100 symbols.
@@ -78,7 +89,7 @@ n8n cadence
 
 ## Verification code và bảo mật
 
-- Python full suite: 143/143 PASS.
+- Python full suite: 151/151 PASS.
 - Workflow/parser, n8n JSON, TypeScript và Next.js production build đã PASS trong milestone này.
 - Security review: không có finding; không thêm dependency, không lộ credential/client secret, không mở rộng quyền ghi. GitHub/Vercel secrets vẫn server-side.
 - Production routes chưa đăng nhập vẫn đi qua auth gate; visual tương tác sau đăng nhập phụ thuộc owner browser session.
