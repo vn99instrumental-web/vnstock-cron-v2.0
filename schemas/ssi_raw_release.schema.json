@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vn99instrumental-web/schemas/ssi_raw_release.schema.json",
+  "title": "SSI standalone immutable raw release",
+  "type": "object",
+  "required": ["schema_version", "namespace", "release_id", "created_at", "cadence", "sources", "universe", "datasets", "qc", "contract"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "namespace": {"const": "ssi-independent-raw"},
+    "release_id": {"type": "string", "pattern": "^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$"},
+    "cadence": {"enum": ["intraday", "daily", "weekly"]},
+    "sources": {
+      "type": "object",
+      "required": ["market", "fundamental"],
+      "properties": {"market": {"const": "SSI_DIRECT"}, "fundamental": {"const": "FHSC_DIRECT"}}
+    },
+    "universe": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^[A-Z0-9]{2,5}$"}},
+    "datasets": {"type": "array", "minItems": 3},
+    "qc": {"type": "object", "required": ["status"], "properties": {"status": {"const": "passed"}}},
+    "contract": {
+      "type": "object",
+      "required": ["payload", "calculated_fields", "immutable", "gen6_dependency", "vnstock_dependency"],
+      "properties": {
+        "payload": {"const": "provider_rows_only"}, "calculated_fields": {"const": []},
+        "immutable": {"const": true}, "gen6_dependency": {"const": false}, "vnstock_dependency": {"const": false}
+      }
+    }
+  },
+  "additionalProperties": true
+}

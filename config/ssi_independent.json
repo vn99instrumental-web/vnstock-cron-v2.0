@@ -5,10 +5,10 @@
     "ssi-v4.18-independent",
     "ssi-v4.17-independent"
   ],
-  "input_layer": "shared_raw",
-  "raw_namespace": "ssi-fhsc-raw",
+  "input_layer": "ssi_independent_raw",
+  "raw_namespace": "ssi-independent-raw",
   "feature_engine": "ssi",
-  "feature_version": "ssi-raw-features-1.1.0",
+  "feature_version": "ssi-raw-features-3.0.0",
   "sources": {
     "market": "SSI",
     "fundamental": "FHSC"

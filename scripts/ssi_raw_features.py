@@ -11,17 +11,18 @@ from pathlib import Path
 from typing import Any, Iterable
 
 
-from scripts.shared_raw_collector import ENDPOINTS, RAW_ROOT, RELEASE_RE, load_current_manifest, read_dataset, read_endpoint_with_fallback, resolve_market_session, verify_release
-from scripts.shared_normalization import (
+from scripts.ssi_raw_store import (
+    ENDPOINTS, RAW_ROOT, RELEASE_RE, load_current_manifest, load_history_bootstrap,
+    read_dataset, read_endpoint_with_fallback, resolve_market_session, verify_release,
+)
+from scripts.ssi_normalization import (
     POLICY_VERSION, canonical_fundamental_features, select_ohlcv_history,
     select_preferred_foreign_rows,
 )
 
 
-FORMULA_VERSION = "ssi-raw-features-2.0.0"
+FORMULA_VERSION = "ssi-raw-features-3.0.0"
 ROOT = Path(__file__).resolve().parents[1]
-LEGACY_OHLC_ROOT = ROOT / "output" / "ohlc"
-LEGACY_VNINDEX_PATH = ROOT / "output" / "market" / "vnindex.json"
 
 
 ALIASES = {
@@ -142,7 +143,7 @@ def fundamental_features(
     normalized_industry = result.pop("industry", industry)
     result["fundamental_metrics"] = {"industry": normalized_industry}
     result["fundamental_formula_version"] = FORMULA_VERSION
-    result["shared_input_policy_version"] = POLICY_VERSION
+    result["ssi_input_policy_version"] = POLICY_VERSION
     return result
 
 
@@ -498,7 +499,7 @@ def _by_symbol(release_dir: Path, endpoint: str) -> dict[str, dict[str, Any]]:
 
 
 def _by_symbol_with_fallback(release_dir: Path, endpoint: str) -> dict[str, dict[str, Any]]:
-    """Compatibility wrapper around the shared raw-lineage resolver."""
+    """Resolve only within the immutable SSI raw lineage."""
     values, _ = read_endpoint_with_fallback(release_dir, endpoint)
     return {str(value.get("symbol") or "").upper(): value for value in values}
 
@@ -544,11 +545,9 @@ def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str
     industry_map = industry_map_from_reference(reference_rows)
     index_values = read_dataset(release_dir, ENDPOINTS["index_ohlcv"][1])
     index_raw = list(index_values[0].get("rows") or []) if index_values else []
+    bootstrap_by_symbol, bootstrap_index, bootstrap_manifest = load_history_bootstrap(release_dir.parents[1])
     primary_index = _normalized_ohlcv(index_raw, signal_date)
-    fallback_index = (
-        json.loads(LEGACY_VNINDEX_PATH.read_text(encoding="utf-8"))
-        if len(primary_index) < 252 and LEGACY_VNINDEX_PATH.exists() else []
-    )
+    fallback_index = _normalized_ohlcv(bootstrap_index, signal_date) if len(primary_index) < 252 else []
     index_history, index_history_metadata = select_ohlcv_history(
         primary_index, fallback_index, signal_date,
     )
@@ -560,11 +559,7 @@ def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str
             _rows(maps.get("ohlcv_intraday", {}), symbol),
             signal_date,
         )
-        fallback_path = LEGACY_OHLC_ROOT / f"{symbol}.json"
-        fallback_ohlcv = (
-            json.loads(fallback_path.read_text(encoding="utf-8"))
-            if len(primary_ohlcv) < 252 and fallback_path.exists() else []
-        )
+        fallback_ohlcv = _normalized_ohlcv(bootstrap_by_symbol.get(symbol, []), signal_date) if len(primary_ohlcv) < 252 else []
         ohlcv, history_metadata = select_ohlcv_history(
             primary_ohlcv, fallback_ohlcv, signal_date,
         )
@@ -596,9 +591,10 @@ def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str
             "collected_at": manifest["created_at"],
             "collection_cadence": manifest["cadence"],
             "market_source": "SSI", "fundamental_source": "FHSC",
-            "raw_release_id": manifest["release_id"], "input_layer": "shared_raw",
+            "raw_release_id": manifest["release_id"], "input_layer": "ssi_independent_raw",
             "raw_input_release_ids": dict(raw_input_release_ids),
-            "shared_input_policy_version": POLICY_VERSION,
+            "ssi_input_policy_version": POLICY_VERSION,
+            "history_bootstrap_id": bootstrap_manifest.get("bootstrap_id") if bootstrap_manifest else None,
             **history_metadata,
             "index_history_source": index_history_metadata["history_source"],
             "feature_engine": "ssi", "feature_version": FORMULA_VERSION,
@@ -642,7 +638,7 @@ def load_release_ohlc(release_dir: Path, *, verified: bool = False) -> dict[str,
     return result
 
 
-def load_shared_ohlc(raw_root: Path = RAW_ROOT) -> dict[str, list[dict[str, Any]]]:
+def load_ssi_ohlc(raw_root: Path = RAW_ROOT) -> dict[str, list[dict[str, Any]]]:
     combined: dict[str, dict[str, dict[str, Any]]] = {}
     for manifest_path in sorted((raw_root / "releases").glob("*/manifest.json")):
         for symbol, rows in load_release_ohlc(manifest_path.parent).items():

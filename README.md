@@ -14,6 +14,10 @@ Pipeline thu thập/chấm điểm cổ phiếu Việt Nam và dashboard Next.js
 
 Dashboard production: <https://trading-snapshot-dl.vercel.app>
 
+## Kiến trúc production Gen6/SSI
+
+Gen6 và SSI chạy song song nhưng độc lập end-to-end. Gen6 giữ vnstock; SSI dùng direct SSI/FHSC, raw namespace và calculator riêng. n8n fan-out sang `.github/workflows/gen6_e2e_production.yml` và `.github/workflows/ssi_e2e_production.yml`. Tài liệu canonical: `docs/vnstock6-flow.md` và `docs/SSI_STANDALONE_SOURCE_BOUNDARY_20261125.md`.
+
 ## Nguồn kỹ thuật mặc định cho phân tích cổ phiếu (từ 17/11/2026)
 
 Khi phân tích một mã cổ phiếu, đọc **Gen6** tại `output/serving/vnstock6/current/`; xác nhận version hiện hành trong `output/vnstock6/native-status.json` và `output/serving/vnstock6/current/metadata.json`. Tại mốc cập nhật: profile chính `v6.4.18`; `v6.4.19-shadow` chỉ để đối chiếu. **Không dùng tín hiệu/score V4 cũ làm dữ liệu kỹ thuật hiện tại.** Quy trình và các đường dẫn: [docs/STOCK_ANALYSIS_GEN6_SOURCE.md](docs/STOCK_ANALYSIS_GEN6_SOURCE.md).
