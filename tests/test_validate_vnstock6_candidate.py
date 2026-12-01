@@ -4,8 +4,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from validate_vnstock6_candidate import (
+    OPTIONAL_INDICATOR_COVERAGE,
+    OPTIONAL_METADATA_COVERAGE,
     OPTIONAL_SOURCE_COVERAGE,
     REQUIRED_QUALITY_COVERAGE,
+    cash_flow_bundle_error,
     fundamental_refresh_summary,
     github_command_escape,
     source_lag_days,
@@ -26,6 +29,18 @@ class FundamentalRefreshSummaryTest(unittest.TestCase):
         self.assertNotIn("depth_average_trade_size", REQUIRED_QUALITY_COVERAGE)
         self.assertIn("order_book_bid_price", REQUIRED_QUALITY_COVERAGE)
         self.assertIn("order_book_ask_price", REQUIRED_QUALITY_COVERAGE)
+
+    def test_cash_flow_gap_is_optional_but_scored_value_requires_provenance(self):
+        self.assertIn("s_cf_core", OPTIONAL_INDICATOR_COVERAGE)
+        self.assertIn("cash_flow_period", OPTIONAL_METADATA_COVERAGE)
+        self.assertIsNone(cash_flow_bundle_error({"s_cf_core": None}))
+        self.assertEqual(
+            cash_flow_bundle_error({"s_cf_core": 2, "cash_flow_period": "2026-Q3"}),
+            {"missing": ["cash_flow_source"]},
+        )
+        self.assertIsNone(cash_flow_bundle_error({
+            "s_cf_core": 2, "cash_flow_period": "2026-Q3", "cash_flow_source": "FHSC",
+        }))
 
     def test_github_command_escape_keeps_annotation_on_one_line(self):
         self.assertEqual(github_command_escape("bad%\nvalue\r"), "bad%25%0Avalue%0D")
