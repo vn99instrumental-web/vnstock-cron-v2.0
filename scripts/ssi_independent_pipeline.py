@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
-from scripts.shared_raw_collector import RAW_ROOT, RELEASE_RE, load_current_manifest
+from scripts.ssi_raw_store import RAW_ROOT, RELEASE_RE, load_current_manifest
 from scripts.ssi_raw_features import FORMULA_VERSION, build_feature_rows, load_release_ohlc
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -325,11 +325,11 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
         "scoring_version": scoring_version,
         "reference_profile": profile["reference_profile"], "profile_extras": include_extras,
         "pipeline_generation": "SSI_INDEPENDENT_2", "market_source": "SSI",
-        "fundamental_source": "FHSC", "data_origin": "shared_raw_independent_calculation",
+        "fundamental_source": "FHSC", "data_origin": "ssi_raw_independent_calculation",
         "calculation_engine": "ssi_independent_python", "calculation_version": "2.3.0",
         "signal_contract_version": SIGNAL_CONTRACT_VERSION,
         "input_feature_version": row.get("feature_version") or FORMULA_VERSION,
-        "raw_release_id": row.get("raw_release_id"), "input_layer": "shared_raw",
+        "raw_release_id": row.get("raw_release_id"), "input_layer": "ssi_independent_raw",
         "raw_input_release_ids": row.get("raw_input_release_ids") or {},
         "price": finite(row.get("price")), "previous_close": finite(row.get("previous_close")),
         "regime": regime, "market_regime": regime,
@@ -349,7 +349,7 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
             "feature_layer": row.get("feature_version") or FORMULA_VERSION,
             "raw_release_id": row.get("raw_release_id"),
             "raw_input_release_ids": row.get("raw_input_release_ids") or {},
-            "input_layer": "shared_raw", "bctc_engine": "ssi",
+            "input_layer": "ssi_independent_raw", "bctc_engine": "ssi",
             "standalone": True, "gen6_dependencies": [],
             "gen6_scores_consumed": False, "gen6_signals_consumed": False,
         },
@@ -507,7 +507,7 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
         "generated_at": generated,
         "signal_date": primary["signal_date"],
         "source_provenance": {
-            "market": "SSI", "fundamental": "FHSC", "input_layer": "shared_raw",
+            "market": "SSI", "fundamental": "FHSC", "input_layer": "ssi_independent_raw",
             "raw_release_id": raw_release_id, "feature_engine": "ssi",
             "bctc_engine": "ssi", "standalone": True, "gen6_dependencies": [],
             "calculation": "SSI independent from immutable provider raw; no Gen6 artifact consumed",

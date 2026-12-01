@@ -1,0 +1,57 @@
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+from scripts import ssi_direct_collector as collector
+from scripts import ssi_raw_store as store
+
+ROOT = Path(__file__).resolve().parents[1]
+TEMP_ROOT = ROOT / ".tmp" / "ssi-raw-store-tests"
+TEMP_ROOT.mkdir(parents=True, exist_ok=True)
+
+
+class FakeTransport:
+    def fetch(self, endpoint, source, symbol, parameters):
+        if endpoint == "reference":
+            return [{"symbol": "FPT", "icb_name": "Technology"}]
+        if endpoint in {"ohlcv", "index_ohlcv", "ohlcv_intraday"}:
+            return [{"time": "2026-11-25", "open": 10, "high": 11, "low": 9, "close": 10.5, "volume": 1000}]
+        return [{"time": "2026-11-25", "value": 1}]
+
+
+def config():
+    return {"namespace":"ssi-independent-raw", "market_history_calendar_days":800, "flow_history_calendar_days":45, "minimum_ohlcv_symbols":1, "max_workers":1, "universe":["FPT"]}
+
+
+class SsiRawStoreTests(unittest.TestCase):
+    def test_release_is_hashed_immutable_and_standalone(self):
+        with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:
+            root = Path(temp)
+            manifest = collector.collect_release(config(), FakeTransport(), root, cadence="daily", signal_date=date(2026,11,25), created_at=datetime(2026,11,25,9,0,tzinfo=timezone.utc))
+            verified = store.verify_release(root / "releases" / manifest["release_id"])
+            self.assertFalse(verified["contract"]["gen6_dependency"])
+            self.assertFalse(verified["contract"]["vnstock_dependency"])
+            self.assertEqual(verified["namespace"], "ssi-independent-raw")
+            self.assertEqual(json.loads((root / "current.json").read_text())["release_id"], manifest["release_id"])
+
+    def test_pointer_rejects_path_traversal(self):
+        with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:
+            root = Path(temp)
+            (root / "current.json").write_text(json.dumps({"release_id":"../../bad"}), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "CURRENT_RELEASE_ID_INVALID"):
+                store.load_current_manifest(root)
+
+    def test_history_bootstrap_is_past_only(self):
+        equity, index, manifest = store.load_history_bootstrap()
+        self.assertTrue(manifest and manifest["historical_only"] and manifest["immutable"])
+        cutoff = date.fromisoformat(manifest["cutoff_date"])
+        self.assertTrue(all(store.row_date(row) < cutoff for rows in equity.values() for row in rows))
+        self.assertTrue(all(store.row_date(row) < cutoff for row in index))
+
+
+if __name__ == "__main__":
+    unittest.main()

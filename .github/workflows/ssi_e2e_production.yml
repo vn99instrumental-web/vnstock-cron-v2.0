@@ -1,0 +1,114 @@
+name: SSI standalone end-to-end production
+
+on:
+  workflow_dispatch:
+    inputs:
+      cadence:
+        description: Collection cadence dispatched by n8n
+        type: choice
+        options: [intraday, daily, weekly]
+        default: intraday
+      raw_release_id:
+        description: Existing SSI raw release for calculation-only retry
+        required: false
+        type: string
+        default: ""
+
+concurrency:
+  group: ssi-e2e-production
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  produce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      RAW_CADENCE: ${{ inputs.cadence }}
+      REQUESTED_RAW_RELEASE_ID: ${{ inputs.raw_release_id }}
+      SSI_API_KEY: ${{ secrets.SSI_API_KEY }}
+      SSI_API_SECRET: ${{ secrets.SSI_API_SECRET }}
+      FINHAY_API_KEY: ${{ secrets.FINHAY_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Sync latest main
+        run: |
+          git fetch origin main
+          git checkout -B main origin/main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Verify SSI standalone code boundary and unit contracts
+        run: |
+          python -m scripts.validate_ssi_standalone --no-release
+          python -m unittest tests.test_ssi_raw_store tests.test_ssi_direct_collector tests.test_ssi_raw_features tests.test_ssi_independent_pipeline -q
+      - name: Resolve exactly one SSI-owned raw release
+        id: raw
+        run: |
+          if [ -n "$REQUESTED_RAW_RELEASE_ID" ]; then
+            [[ "$REQUESTED_RAW_RELEASE_ID" =~ ^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$ ]]
+            python -m scripts.ssi_direct_collector verify --raw-release-id "$REQUESTED_RAW_RELEASE_ID"
+            release_id="$REQUESTED_RAW_RELEASE_ID"
+            echo "collected=false" >> "$GITHUB_OUTPUT"
+          else
+            test -n "$SSI_API_KEY" && test -n "$SSI_API_SECRET" && test -n "$FINHAY_API_KEY"
+            python -m scripts.ssi_direct_collector collect --cadence "$RAW_CADENCE"
+            release_id=$(python -c "import json; print(json.load(open('output/ssi/raw/current.json'))['release_id'])")
+            python -m scripts.ssi_direct_collector verify --raw-release-id "$release_id"
+            echo "collected=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "release_id=$release_id" >> "$GITHUB_OUTPUT"
+      - name: Persist SSI raw before calculation
+        if: steps.raw.outputs.collected == 'true'
+        env:
+          RAW_RELEASE_ID: ${{ steps.raw.outputs.release_id }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- output/ssi/raw
+          if ! git diff --cached --quiet; then
+            git commit -m "data: publish $RAW_CADENCE SSI standalone raw $RAW_RELEASE_ID"
+            for attempt in 1 2 3 4 5; do
+              if git pull --rebase --autostash origin main && git push; then exit 0; fi
+              git rebase --abort 2>/dev/null || true
+              sleep $((attempt * 3))
+            done
+            exit 1
+          fi
+      - name: Calculate and validate SSI independently
+        env:
+          RAW_RELEASE_ID: ${{ steps.raw.outputs.release_id }}
+        run: |
+          python -m scripts.validate_ssi_standalone
+          python -m scripts.ssi_raw_features --raw-release-id "$RAW_RELEASE_ID"
+          python -m scripts.ssi_independent_pipeline build --raw-release-id "$RAW_RELEASE_ID"
+      - name: Monitor independent Gen6/SSI drift
+        continue-on-error: true
+        run: python -m scripts.monitor_gen6_ssi_drift
+      - name: Publish only SSI calculation storage
+        env:
+          RAW_RELEASE_ID: ${{ steps.raw.outputs.release_id }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- output/history/ssi-independent output/serving/ssi web/data/ssi-independent-dashboard.json
+          git diff --cached --quiet && exit 0
+          git commit -m "data: publish SSI standalone scores from $RAW_RELEASE_ID"
+          for attempt in 1 2 3 4 5; do
+            if git pull --rebase --autostash origin main && git push; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((attempt * 3))
+          done
+          exit 1
+      - name: Revalidate SSI dashboard
+        env:
+          DASHBOARD_REVALIDATE_SECRET: ${{ secrets.DASHBOARD_REVALIDATE_SECRET }}
+        run: |
+          test -n "$DASHBOARD_REVALIDATE_SECRET"
+          curl --fail --silent --show-error --retry 3 --retry-all-errors -X POST \
+            "https://trading-snapshot-dl.vercel.app/api/revalidate" \
+            -H "Authorization: Bearer $DASHBOARD_REVALIDATE_SECRET"

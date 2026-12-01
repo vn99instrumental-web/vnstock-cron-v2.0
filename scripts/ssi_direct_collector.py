@@ -1,0 +1,349 @@
+"""Direct SSI/FHSC collector for the standalone SSI pipeline.
+
+Only provider payloads are persisted. This module intentionally has no
+vnstock, Gen6, shared-raw, signal, score, or dashboard dependency.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+from scripts.ssi_raw_store import (
+    CONFIG_PATH, ENDPOINTS, RAW_ROOT, RELEASE_RE, canonical_bytes, content_hash,
+    derive_market_session, publish_pointer, verify_release, write_jsonl,
+)
+
+UTC = timezone.utc
+ICT = timezone(timedelta(hours=7))
+
+
+def _snake(name: str) -> str:
+    name = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", str(name)).replace("-", " ")
+    return re.sub(r"[^a-zA-Z0-9]+", "_", name).strip("_").lower()
+
+
+def _number(value: Any) -> Any:
+    if not isinstance(value, str):
+        return value
+    text = value.strip().replace(",", "")
+    if not text:
+        return value
+    try:
+        return float(text) if any(character in text.lower() for character in (".", "e")) else int(text)
+    except ValueError:
+        return value
+
+
+def normalize_row(row: dict[str, Any]) -> dict[str, Any]:
+    item = {_snake(key): _number(value) for key, value in row.items()}
+    aliases = {
+        "trading_date": "time", "trading_time": "time", "date": "time",
+        "open_price": "open", "highest_price": "high", "high_price": "high",
+        "lowest_price": "low", "low_price": "low", "close_price": "close",
+        "matched_price": "close", "total_match_volume": "volume", "total_volume": "volume",
+        "buy_foreign_value": "foreign_buy_value", "sell_foreign_value": "foreign_sell_value",
+        "buy_foreign_quantity": "foreign_buy_volume", "sell_foreign_quantity": "foreign_sell_volume",
+        "net_foreign_value": "foreign_net_value", "net_foreign_quantity": "foreign_net_volume",
+        "stock_symbol": "symbol", "ticker": "symbol", "code": "symbol",
+    }
+    for source, target in aliases.items():
+        if target not in item and source in item:
+            item[target] = item[source]
+    if "time" in item:
+        item["time"] = str(item["time"]).replace("/", "-")
+    return item
+
+
+def extract_rows(payload: Any) -> list[dict[str, Any]]:
+    value = payload
+    for _ in range(4):
+        if isinstance(value, list):
+            return [normalize_row(row) for row in value if isinstance(row, dict)]
+        if not isinstance(value, dict):
+            return []
+        candidate = next((value[key] for key in ("data", "items", "rows", "result", "content") if key in value), None)
+        if candidate is None:
+            return [normalize_row(value)] if value else []
+        value = candidate
+    return []
+
+
+class RateLimiter:
+    def __init__(self, rate: float) -> None:
+        self.interval = 1.0 / max(rate, 0.01)
+        self.next_at = 0.0
+        self.lock = threading.Lock()
+
+    def wait(self) -> None:
+        with self.lock:
+            now = time.monotonic()
+            delay = max(0.0, self.next_at - now)
+            self.next_at = max(now, self.next_at) + self.interval
+        if delay:
+            time.sleep(delay)
+
+
+class JsonClient:
+    def __init__(self, base_url: str, *, timeout: int, attempts: int, rate: float, default_headers: dict[str, str] | None = None) -> None:
+        self.base_url = base_url.rstrip("/")
+        self.timeout, self.attempts = timeout, attempts
+        self.default_headers = dict(default_headers or {})
+        self.limiter = RateLimiter(rate)
+
+    def request(self, method: str, path: str, *, params: dict[str, Any] | None = None, body: dict[str, Any] | None = None, headers: dict[str, str] | None = None) -> Any:
+        url = f"{self.base_url}{path}"
+        query = {key: value for key, value in (params or {}).items() if value is not None}
+        if query:
+            url += "?" + urlencode(query)
+        merged = {"Accept": "application/json", "User-Agent": "vn99instrumental-ssi-direct/1.0", **self.default_headers, **(headers or {})}
+        data = None
+        if body is not None:
+            data = json.dumps(body, separators=(",", ":")).encode("utf-8")
+            merged["Content-Type"] = "application/json"
+        last: Exception | None = None
+        for attempt in range(1, self.attempts + 1):
+            self.limiter.wait()
+            try:
+                with urlopen(Request(url, data=data, headers=merged, method=method), timeout=self.timeout) as response:
+                    return json.loads(response.read().decode("utf-8"))
+            except HTTPError as exc:
+                last = RuntimeError(f"PROVIDER_HTTP_{exc.code}")
+                if exc.code not in {408, 429, 500, 502, 503, 504}:
+                    raise last from None
+                retry_after = exc.headers.get("Retry-After")
+                delay = min(30.0, float(retry_after)) if retry_after and retry_after.isdigit() else min(8.0, 2 ** (attempt - 1))
+                time.sleep(delay)
+            except (URLError, TimeoutError, json.JSONDecodeError) as exc:
+                last = RuntimeError(f"PROVIDER_TRANSPORT_{type(exc).__name__}")
+                time.sleep(min(8.0, 2 ** (attempt - 1)))
+        raise last or RuntimeError("PROVIDER_REQUEST_FAILED")
+
+
+class SsiClient:
+    def __init__(self, config: dict[str, Any], key: str | None = None, secret: str | None = None) -> None:
+        self.key, self.secret = key or os.getenv("SSI_API_KEY"), secret or os.getenv("SSI_API_SECRET")
+        if not self.key or not self.secret:
+            raise RuntimeError("SSI_CREDENTIALS_MISSING")
+        self.http = JsonClient("https://api.ssi.com.vn", timeout=int(config["http_timeout_seconds"]), attempts=int(config["http_max_attempts"]), rate=float(config["ssi_rate_per_second"]))
+        self.token: str | None = None
+        self.lock = threading.Lock()
+
+    def _headers(self) -> dict[str, str]:
+        if not self.token:
+            with self.lock:
+                if not self.token:
+                    payload = self.http.request("POST", "/api/v3/auth/token", body={"consumerID": self.key, "consumerSecret": self.secret})
+                    token = payload.get("accessToken") or payload.get("access_token") or (payload.get("data") or {}).get("accessToken")
+                    if not token:
+                        raise RuntimeError("SSI_TOKEN_MISSING")
+                    self.token = str(token)
+        return {"Authorization": f"Bearer {self.token}"}
+
+    def get(self, path: str, params: dict[str, Any]) -> Any:
+        try:
+            return self.http.request("GET", path, params=params, headers=self._headers())
+        except RuntimeError as exc:
+            if "_401" not in str(exc):
+                raise
+            with self.lock:
+                self.token = None
+            return self.http.request("GET", path, params=params, headers=self._headers())
+
+
+class DirectTransport:
+    SSI_PATHS = {
+        "index_ohlcv": "/api/v3/data/ohlc", "ohlcv": "/api/v3/data/ohlc",
+        "ohlcv_intraday": "/api/v3/data/ohlc", "foreign_flow": "/api/v3/data/securitiesSummary",
+        "session_stats": "/api/v3/data/securitiesSummary",
+    }
+    FHSC_PATHS = {
+        "foreign_flow_fhsc": "/market/stocks/{symbol}/trading/foreign/history",
+        "active_session": "/market/stocks/{symbol}/trading/orders",
+        "order_book": "/market/quotes/stocks/{symbol}/order-book",
+        "proprietary_flow": "/market/stocks/{symbol}/trading/proprietary/history",
+        "insider_deal": "/market/stocks/{symbol}/trading/insider",
+        "balance_sheet": "/market/v2/financial-statement/statement",
+        "income_statement": "/market/v2/financial-statement/statement",
+        "cash_flow": "/market/v2/financial-statement/statement",
+    }
+
+    def __init__(self, config: dict[str, Any], *, ssi: SsiClient | None = None, fhsc: JsonClient | None = None) -> None:
+        self.ssi = ssi or SsiClient(config)
+        fhsc_key = os.getenv("FINHAY_API_KEY") or os.getenv("FHSC_API_KEY")
+        if fhsc is None and not fhsc_key:
+            raise RuntimeError("FHSC_CREDENTIAL_MISSING")
+        self.fhsc = fhsc or JsonClient(
+            "https://open-api.fhsc.com.vn", timeout=int(config["http_timeout_seconds"]), attempts=int(config["http_max_attempts"]),
+            rate=float(config["fhsc_rate_per_second"]), default_headers={"X-FH-APIKEY": fhsc_key},
+        )
+        self._response_cache: dict[str, Any] = {}
+        self._cache_lock = threading.Lock()
+
+    def _cached(self, source: str, path: str, params: dict[str, Any]) -> Any:
+        key = json.dumps([source, path, params], ensure_ascii=True, sort_keys=True, separators=(",", ":"))
+        with self._cache_lock:
+            if key in self._response_cache:
+                return self._response_cache[key]
+        payload = self.ssi.get(path, params) if source == "SSI" else self.fhsc.request("GET", path, params=params)
+        with self._cache_lock:
+            self._response_cache[key] = payload
+        return payload
+
+    @staticmethod
+    def _ssi_params(symbol: str, parameters: dict[str, Any]) -> dict[str, Any]:
+        interval = str(parameters.get("interval") or "1D").lower()
+        timeframe = "5m" if interval == "5m" else "1d"
+        return {"symbol": symbol, "from": parameters.get("start"), "to": parameters.get("end"), "timeFrame": timeframe, "pageIndex": 1, "pageSize": 1000}
+
+    def fetch(self, endpoint: str, source: str, symbol: str | None, parameters: dict[str, Any]) -> list[dict[str, Any]]:
+        if endpoint == "reference":
+            rows = []
+            for board in ("HOSE", "HNX", "UPCOM"):
+                rows.extend(extract_rows(self._cached("SSI", "/api/v3/data/securitiesByBoard", {"board": board})))
+            return rows
+        if source == "SSI":
+            if not symbol:
+                raise ValueError("SSI_SYMBOL_REQUIRED")
+            params = self._ssi_params(symbol, parameters) if endpoint in {"index_ohlcv", "ohlcv", "ohlcv_intraday"} else {"symbol": symbol, "from": parameters.get("start"), "to": parameters.get("end"), "pageIndex": 1, "pageSize": 1000}
+            return extract_rows(self._cached("SSI", self.SSI_PATHS[endpoint], params))
+        if not symbol:
+            raise ValueError("FHSC_SYMBOL_REQUIRED")
+        path = self.FHSC_PATHS[endpoint].format(symbol=symbol)
+        params: dict[str, Any]
+        if endpoint in {"balance_sheet", "income_statement", "cash_flow"}:
+            statement = {"balance_sheet": "balance-sheet", "income_statement": "income-statement", "cash_flow": "cash-flow"}[endpoint]
+            params = {"symbol": symbol, "type": statement, "period": "quarter", "page": 1}
+        else:
+            params = {"from": parameters.get("start"), "to": parameters.get("end"), "resolution": parameters.get("interval", "1D")}
+        return extract_rows(self._cached("FHSC", path, params))
+
+
+def _specs(config: dict[str, Any], signal_date: date, cadence: str) -> dict[str, list[tuple[str | None, dict[str, Any]]]]:
+    end = signal_date.isoformat()
+    market_start = (signal_date - timedelta(days=int(config["market_history_calendar_days"]))).isoformat()
+    flow_start = (signal_date - timedelta(days=int(config["flow_history_calendar_days"]))).isoformat()
+    symbols = sorted({str(symbol).upper() for symbol in config["universe"]})
+    specs = {
+        "reference": [(None, {})], "index_ohlcv": [("VNINDEX", {"start": market_start, "end": end, "interval": "1D"})],
+        "ohlcv": [(symbol, {"start": market_start, "end": end, "interval": "1D"}) for symbol in symbols],
+        "foreign_flow": [(symbol, {"start": flow_start, "end": end, "interval": "1D"}) for symbol in symbols],
+        "foreign_flow_fhsc": [(symbol, {"start": flow_start, "end": end, "interval": "1D"}) for symbol in symbols],
+        "session_stats": [(symbol, {"start": flow_start, "end": end, "interval": "1D"}) for symbol in symbols],
+        "active_session": [(symbol, {}) for symbol in symbols],
+    }
+    if cadence == "intraday":
+        specs.update({"ohlcv_intraday": [(symbol, {"start": end, "end": end, "interval": "5m"}) for symbol in symbols], "order_book": [(symbol, {}) for symbol in symbols]})
+    if cadence in {"daily", "weekly"}:
+        specs.update({"proprietary_flow": [(symbol, {"start": flow_start, "end": end}) for symbol in symbols], "insider_deal": [(symbol, {}) for symbol in symbols]})
+    if cadence == "weekly":
+        specs.update({endpoint: [(symbol, {"period": "quarter"}) for symbol in symbols] for endpoint in ("balance_sheet", "income_statement", "cash_flow")})
+        specs["order_book"] = [(symbol, {}) for symbol in symbols]
+    return specs
+
+
+def _envelope(transport: DirectTransport, endpoint: str, source: str, symbol: str | None, parameters: dict[str, Any], fetched_at: str) -> dict[str, Any]:
+    try:
+        rows = transport.fetch(endpoint, source, symbol, parameters)
+        error = None
+    except Exception as exc:
+        rows, error = [], {"type": type(exc).__name__, "code": str(exc)[:160]}
+    return {
+        "schema_version": 1, "source": source, "endpoint": endpoint, "symbol": symbol,
+        "parameters": parameters, "fetched_at": fetched_at, "status": "success" if rows else ("error" if error else "empty"),
+        "row_count": len(rows), "raw_sha256": content_hash(rows), "rows": rows, "error": error,
+    }
+
+
+def _release_id(created_at: datetime, signal_date: date, symbols: list[str], cadence: str) -> str:
+    seed = content_hash({"date": signal_date.isoformat(), "symbols": symbols, "cadence": cadence, "created_at": created_at.isoformat()})[:8]
+    return f"{created_at.strftime('%Y%m%dT%H%M%SZ')}-{seed}"
+
+
+def collect_release(config: dict[str, Any], transport: DirectTransport, output_root: Path = RAW_ROOT, *, cadence: str = "weekly", signal_date: date | None = None, created_at: datetime | None = None, release_id: str | None = None) -> dict[str, Any]:
+    if cadence not in {"intraday", "daily", "weekly"}:
+        raise ValueError("SSI_RAW_CADENCE_INVALID")
+    created_at = (created_at or datetime.now(UTC)).astimezone(UTC)
+    query_end = signal_date or created_at.astimezone(ICT).date()
+    symbols = sorted({str(symbol).upper() for symbol in config["universe"]})
+    if not symbols or any(not re.fullmatch(r"[A-Z0-9]{2,5}", symbol) for symbol in symbols):
+        raise ValueError("SSI_RAW_UNIVERSE_INVALID")
+    release_id = release_id or _release_id(created_at, query_end, symbols, cadence)
+    if not RELEASE_RE.fullmatch(release_id):
+        raise ValueError("SSI_RAW_RELEASE_ID_INVALID")
+    final = output_root / "releases" / release_id
+    staging = output_root / f".staging-{release_id}"
+    if final.exists() or staging.exists():
+        raise FileExistsError(f"SSI_RAW_IMMUTABLE_RELEASE_EXISTS:{release_id}")
+    staging.mkdir(parents=True)
+    fetched_at, datasets, values_by_endpoint = created_at.isoformat(), [], {}
+    try:
+        for endpoint, calls in _specs(config, query_end, cadence).items():
+            source, relative = ENDPOINTS[endpoint]
+            values = []
+            with ThreadPoolExecutor(max_workers=max(1, int(config.get("max_workers", 4)))) as pool:
+                futures = [pool.submit(_envelope, transport, endpoint, source, symbol, params, fetched_at) for symbol, params in calls]
+                values.extend(future.result() for future in as_completed(futures))
+            values.sort(key=lambda value: str(value.get("symbol") or ""))
+            values_by_endpoint[endpoint] = values
+            metadata = write_jsonl(staging / relative, values)
+            metadata["path"] = relative
+            datasets.append(metadata)
+        by_path = {item["path"]: item for item in datasets}
+        minimum = min(len(symbols), int(config["minimum_ohlcv_symbols"]))
+        ohlcv, index = by_path[ENDPOINTS["ohlcv"][1]], by_path[ENDPOINTS["index_ohlcv"][1]]
+        if ohlcv["successful"] < minimum:
+            raise RuntimeError(f"SSI_RAW_OHLCV_COVERAGE_BELOW_MINIMUM:{ohlcv['successful']}:{minimum}")
+        if index["successful"] != 1:
+            raise RuntimeError("SSI_RAW_VNINDEX_MISSING")
+        session = derive_market_session(values_by_endpoint, query_end_date=query_end, cadence=cadence, collected_at=created_at, minimum_symbols=minimum)
+        manifest = {
+            "schema_version": 1, "namespace": "ssi-independent-raw", "release_id": release_id,
+            "created_at": fetched_at, "collected_at": fetched_at, "collection_query_end_date": query_end.isoformat(),
+            "signal_date": session["market_signal_date"], **session, "cadence": cadence,
+            "sources": {"market": "SSI_DIRECT", "fundamental": "FHSC_DIRECT"}, "universe": symbols,
+            "datasets": datasets, "qc": {"status": "passed", "checks": {"ohlcv_successful": ohlcv["successful"], "ohlcv_minimum": minimum, "index_ohlcv_successful": index["successful"]}},
+            "contract": {"payload": "provider_rows_only", "calculated_fields": [], "immutable": True, "gen6_dependency": False, "vnstock_dependency": False},
+        }
+        (staging / "manifest.json").write_bytes(json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2).encode("utf-8") + b"\n")
+        final.parent.mkdir(parents=True, exist_ok=True)
+        staging.rename(final)
+        verify_release(final)
+        publish_pointer(output_root, release_id, fetched_at)
+        return manifest
+    except Exception:
+        if staging.exists():
+            shutil.rmtree(staging)
+        raise
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("command", choices=("collect", "verify"))
+    parser.add_argument("--cadence", choices=("intraday", "daily", "weekly"), default="daily")
+    parser.add_argument("--raw-release-id")
+    parser.add_argument("--signal-date")
+    args = parser.parse_args()
+    if args.command == "verify":
+        release = RAW_ROOT / "releases" / str(args.raw_release_id)
+        result = verify_release(release)
+    else:
+        config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+        result = collect_release(config, DirectTransport(config), cadence=args.cadence, signal_date=date.fromisoformat(args.signal_date) if args.signal_date else None)
+    print(json.dumps({"release_id": result["release_id"], "signal_date": result["signal_date"], "cadence": result["cadence"]}, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

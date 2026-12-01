@@ -1,0 +1,35 @@
+{
+  "bootstrap_id": "history-20261201-9c9c6724",
+  "created_at": "2026-12-01T07:00:15.454132+00:00",
+  "cutoff_date": "2026-12-01",
+  "datasets": [
+    {
+      "bytes": 1361188,
+      "empty": 0,
+      "errors": 0,
+      "path": "market/equity-ohlcv.jsonl.gz",
+      "records": 135,
+      "sha256": "7c0a6f3bceb94403fa7a8ad5456199f25b4d3fc0c7f4d9ac5077bbd5c3ae962a",
+      "successful": 135
+    },
+    {
+      "bytes": 14664,
+      "empty": 0,
+      "errors": 0,
+      "path": "market/vnindex-ohlcv.jsonl.gz",
+      "records": 1,
+      "sha256": "9bcd67bccd38a5143e940942a586ed9f78e01887e43664a85a1d2c9a61619eaf",
+      "successful": 1
+    }
+  ],
+  "equity_rows": 82986,
+  "equity_symbols": 135,
+  "historical_only": true,
+  "immutable": true,
+  "index_rows": 548,
+  "migration_origin": "legacy_gen6_raw_cache",
+  "migration_policy": "copy_once_rows_strictly_before_cutoff",
+  "namespace": "ssi-independent-history-bootstrap",
+  "runtime_gen6_dependency": false,
+  "schema_version": 1
+}

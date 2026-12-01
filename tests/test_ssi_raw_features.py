@@ -1,15 +1,17 @@
 from __future__ import annotations
 
 import json
+import os
 import tempfile
 import unittest
 from unittest.mock import patch
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
-from scripts import shared_raw_collector as raw
+from scripts import ssi_raw_store as raw
+from scripts import ssi_direct_collector as collector
 from scripts import ssi_raw_features as features
-from scripts import shared_normalization as normalization
+from scripts import ssi_normalization as normalization
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -158,21 +160,21 @@ class SsiRawFeatureTests(unittest.TestCase):
 
     def test_end_to_end_feature_rows_read_only_shared_raw(self):
         config = {
-            "schema_version": 1, "namespace": "ssi-fhsc-raw", "sources": {},
+            "schema_version": 1, "namespace": "ssi-independent-raw", "sources": {},
             "market_history_calendar_days": 800, "flow_history_calendar_days": 45,
             "minimum_ohlcv_symbols": 1, "max_workers": 1, "universe": ["FPT"],
         }
         with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:
             root = Path(temp)
-            manifest = raw.collect_release(
-                config, FeatureTransport(), root, mode="full", signal_date=date(2026, 11, 25),
+            manifest = collector.collect_release(
+                config, FeatureTransport(), root, cadence="weekly", signal_date=date(2026, 11, 25),
                 created_at=datetime(2026, 11, 25, 4, 30, tzinfo=timezone.utc),
             )
             release = root / "releases" / manifest["release_id"]
             _, rows = features.build_feature_rows(release)
             self.assertEqual(len(rows), 1)
             row = rows[0]
-            self.assertEqual(row["input_layer"], "shared_raw")
+            self.assertEqual(row["input_layer"], "ssi_independent_raw")
             self.assertEqual(row["feature_engine"], "ssi")
             self.assertEqual(row["raw_release_id"], manifest["release_id"])
             self.assertEqual(row["snap_time"], "11:30")
@@ -186,13 +188,13 @@ class SsiRawFeatureTests(unittest.TestCase):
 
     def test_legacy_weekend_manifest_derives_friday_market_session(self):
         config = {
-            "schema_version": 1, "namespace": "ssi-fhsc-raw", "sources": {},
+            "schema_version": 1, "namespace": "ssi-independent-raw", "sources": {},
             "market_history_calendar_days": 800, "flow_history_calendar_days": 45,
             "minimum_ohlcv_symbols": 1, "max_workers": 1, "universe": ["FPT"],
         }
         with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:
             root = Path(temp)
-            manifest = raw.collect_release(
+            manifest = collector.collect_release(
                 config, FeatureTransport(date(2026, 11, 27)), root, cadence="weekly",
                 signal_date=date(2026, 11, 29),
                 created_at=datetime(2026, 11, 29, 0, 15, tzinfo=timezone.utc),

@@ -1,3 +1,5 @@
+> **SUPERSEDED (2026-12-01):** tài liệu này chỉ mô tả kiến trúc lịch sử. SSI production không còn đọc shared raw/Gen6/vnstock. Xem docs/SSI_STANDALONE_SOURCE_BOUNDARY_20261125.md và docs/SSI_STANDALONE_PENDING_TASKS_20261125.md. Workflow legacy hiện chỉ fan-out sang hai workflow độc lập.
+
 # Shared raw SSI/FHSC contract
 
 ## Shared selection, normalization and cache policy - 2026-12-01

@@ -1,67 +1,34 @@
-name: SSI independent production
+name: Legacy SSI compatibility dispatcher
 
 on:
   workflow_dispatch:
     inputs:
+      cadence:
+        description: SSI cadence
+        type: choice
+        options: [intraday, daily, weekly]
+        default: intraday
       raw_release_id:
-        description: Exact immutable SSI/FHSC raw release
-        required: true
+        description: Existing SSI-owned raw release for calculation-only retry
+        required: false
         type: string
-
-concurrency:
-  # Manual calculator retries share the single writer lock with the unified cadence run.
-  group: vnstock-main-writer
-  cancel-in-progress: false
+        default: ""
 
 permissions:
-  contents: write
+  actions: write
+  contents: read
 
 jobs:
-  produce:
+  dispatch:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      RAW_RELEASE_ID: ${{ inputs.raw_release_id }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 1
-      - name: Sync exact release from main
-        run: |
-          git fetch origin main
-          git checkout -B main origin/main
-          [[ "$RAW_RELEASE_ID" =~ ^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$ ]]
-          test -f "output/shared-raw/ssi-fhsc/releases/$RAW_RELEASE_ID/manifest.json"
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - name: Verify independent raw calculators
-        run: python -m unittest tests.test_shared_raw_collector tests.test_ssi_raw_features tests.test_ssi_independent_pipeline
-      - name: Verify raw release and SSI boundary
-        run: |
-          python scripts/shared_raw_collector.py verify --release-dir "output/shared-raw/ssi-fhsc/releases/$RAW_RELEASE_ID"
-          python scripts/validate_ssi_standalone.py
-          python -m scripts.ssi_raw_features --raw-release-id "$RAW_RELEASE_ID"
-      - name: Build SSI serving, ledger and dashboard artifact
-        run: python -m scripts.ssi_independent_pipeline build --raw-release-id "$RAW_RELEASE_ID"
-      - name: Publish independent SSI artifacts
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- output/history/ssi-independent output/serving/ssi web/data/ssi-independent-dashboard.json
-          git diff --cached --quiet && exit 0
-          git commit -m "data: publish independent SSI scores from $RAW_RELEASE_ID"
-          for attempt in 1 2 3 4 5; do
-            if git pull --rebase --autostash origin main && git push; then exit 0; fi
-            git rebase --abort 2>/dev/null || true
-            sleep $((attempt * 3))
-          done
-          exit 1
-      - name: Revalidate Vercel dashboard cache
+      - name: Dispatch canonical standalone SSI workflow
         env:
-          DASHBOARD_REVALIDATE_SECRET: ${{ secrets.DASHBOARD_REVALIDATE_SECRET }}
+          GH_TOKEN: ${{ github.token }}
+          CADENCE: ${{ inputs.cadence }}
+          RAW_RELEASE_ID: ${{ inputs.raw_release_id }}
         run: |
-          test -n "$DASHBOARD_REVALIDATE_SECRET"
-          curl --fail --silent --show-error --retry 3 --retry-all-errors -X POST \
-            "https://trading-snapshot-dl.vercel.app/api/revalidate" \
-            -H "Authorization: Bearer $DASHBOARD_REVALIDATE_SECRET"
+          args=(workflow run ssi_e2e_production.yml --repo "$GITHUB_REPOSITORY" --ref main -f "cadence=$CADENCE")
+          if [ -n "$RAW_RELEASE_ID" ]; then args+=(-f "raw_release_id=$RAW_RELEASE_ID"); fi
+          gh "${args[@]}"
+          echo "Dispatched canonical SSI standalone workflow. This legacy entry point does not read shared raw or Gen6."

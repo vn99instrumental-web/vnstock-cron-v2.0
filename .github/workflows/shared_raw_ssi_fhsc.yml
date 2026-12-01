@@ -1,338 +1,45 @@
-name: Unified SSI FHSC data production
+name: Legacy unified compatibility dispatcher
 
 on:
   workflow_dispatch:
     inputs:
       cadence:
-        description: Provider collection cadence dispatched by n8n
+        description: Cadence forwarded to independent workflows
         type: choice
         options: [intraday, daily, weekly]
         default: intraday
       raw_release_id:
-        description: Existing immutable release for calculator-only retry; blank collects once
+        description: Optional SSI-owned raw release; ignored by Gen6
         required: false
         type: string
         default: ""
       engine:
-        description: Calculator selection; scheduled n8n runs use both, retries may select one
+        description: Independent workflow selection
         type: choice
         options: [both, gen6, ssi]
         default: both
 
-concurrency:
-  group: vnstock-main-writer
-  cancel-in-progress: false
-
 permissions:
-  contents: write
+  actions: write
+  contents: read
 
 jobs:
-  materialize:
+  dispatch:
     runs-on: ubuntu-latest
-    timeout-minutes: 240
-    env:
-      HOME: /home/runner
-      DO_NOT_TRACK: "1"
-      RAW_CADENCE: ${{ inputs.cadence }}
-      REQUESTED_RAW_RELEASE_ID: ${{ inputs.raw_release_id }}
-      CALC_ENGINE: ${{ inputs.engine }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 1
-      - name: Sync latest serialized state
-        run: |
-          git fetch origin main
-          git checkout -B main origin/main
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - uses: actions/cache@v4
-        with:
-          path: /home/runner/.venv_6x
-          key: vnstock-gen6-6.0.0-oapi0.1.1-quant1.0.0-${{ runner.os }}-python311
-      - name: Ensure shared transport and calculation environment
-        run: |
-          test -x ~/.venv_6x/bin/python || python3 -m venv ~/.venv_6x
-          ~/.venv_6x/bin/python -m pip install -U --extra-index-url https://vnstocks.com/api/packages "vnstock==6.0.0" "vnstock-oapi==0.1.1" "vnstock_quant==1.0.0"
-      - name: Enforce calculator retry contract
-        run: |
-          if [ "$CALC_ENGINE" != "both" ] && [ -z "$REQUESTED_RAW_RELEASE_ID" ]; then
-            echo "Single-engine retry requires an existing raw_release_id" >&2
-            exit 1
-          fi
-      - name: Enforce shared input, independent calculators and numeric parity contracts
-        run: |
-          ~/.venv_6x/bin/python -m unittest \
-            tests.test_gen6_ssi_signal_parity \
-            tests.test_ssi_raw_features \
-            tests.test_vnstock6_raw_adapter \
-            tests.test_validate_gen6_ssi_parity -q
-      - name: Resolve one immutable raw release
-        id: release
+      - name: Dispatch independent canonical workflows
         env:
-          VNSTOCK_API_KEY: ${{ secrets.VNSTOCK_API_KEY }}
-          VNSTOCK_DEVICE_ID: ${{ secrets.VNSTOCK_DEVICE_ID }}
-          SSI_API_KEY: ${{ secrets.SSI_API_KEY }}
-          SSI_API_SECRET: ${{ secrets.SSI_API_SECRET }}
-          FHSC_API_KEY: ${{ secrets.FINHAY_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          CADENCE: ${{ inputs.cadence }}
+          RAW_RELEASE_ID: ${{ inputs.raw_release_id }}
+          ENGINE: ${{ inputs.engine }}
         run: |
-          if [ -n "$REQUESTED_RAW_RELEASE_ID" ]; then
-            [[ "$REQUESTED_RAW_RELEASE_ID" =~ ^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$ ]]
-            release_id="$REQUESTED_RAW_RELEASE_ID"
-            test -f "output/shared-raw/ssi-fhsc/releases/$release_id/manifest.json"
-            ~/.venv_6x/bin/python scripts/shared_raw_collector.py verify --release-dir "output/shared-raw/ssi-fhsc/releases/$release_id"
-            echo "collected=false" >> "$GITHUB_OUTPUT"
-          else
-            test "$CALC_ENGINE" = "both"
-            test -n "$VNSTOCK_API_KEY" && test -n "$VNSTOCK_DEVICE_ID"
-            test -n "$SSI_API_KEY" && test -n "$SSI_API_SECRET" && test -n "$FHSC_API_KEY"
-            ~/.venv_6x/bin/python scripts/verify_vnstock_account.py
-            ~/.venv_6x/bin/python scripts/shared_raw_collector.py collect --cadence "$RAW_CADENCE"
-            ~/.venv_6x/bin/python scripts/shared_raw_collector.py verify
-            release_id=$(~/.venv_6x/bin/python -c "import json; print(json.load(open('output/shared-raw/ssi-fhsc/current.json'))['release_id'])")
-            echo "collected=true" >> "$GITHUB_OUTPUT"
+          if [ "$ENGINE" = "both" ] || [ "$ENGINE" = "gen6" ]; then
+            gh workflow run gen6_e2e_production.yml --repo "$GITHUB_REPOSITORY" --ref main -f "cadence=$CADENCE"
           fi
-          release_cadence=$(~/.venv_6x/bin/python -c "import json; print(json.load(open('output/shared-raw/ssi-fhsc/releases/$release_id/manifest.json'))['cadence'])")
-          case "$release_cadence" in intraday|daily|weekly) ;; *) echo "Invalid release cadence: $release_cadence" >&2; exit 1;; esac
-          echo "release_id=$release_id" >> "$GITHUB_OUTPUT"
-          echo "cadence=$release_cadence" >> "$GITHUB_OUTPUT"
-      - name: Persist provider raw before any calculation
-        if: steps.release.outputs.collected == 'true'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- output/shared-raw/ssi-fhsc
-          if ! git diff --cached --quiet; then
-            git commit -m "data: publish $RAW_CADENCE shared raw SSI FHSC release"
-            published=false
-            for attempt in 1 2 3 4 5; do
-              if git pull --rebase --autostash origin main && git push; then published=true; break; fi
-              git rebase --abort 2>/dev/null || true
-              if [ "$attempt" -lt 5 ]; then sleep $((attempt * 3)); fi
-            done
-            if [ "$published" != "true" ]; then
-              git fetch origin main
-              git reset --mixed origin/main
-              exit 1
-            fi
+          if [ "$ENGINE" = "both" ] || [ "$ENGINE" = "ssi" ]; then
+            args=(workflow run ssi_e2e_production.yml --repo "$GITHUB_REPOSITORY" --ref main -f "cadence=$CADENCE")
+            if [ -n "$RAW_RELEASE_ID" ]; then args+=(-f "raw_release_id=$RAW_RELEASE_ID"); fi
+            gh "${args[@]}"
           fi
-      - name: Calculate Gen 6 from stored raw
-        id: gen6
-        if: inputs.engine == 'both' || inputs.engine == 'gen6'
-        continue-on-error: true
-        env:
-          RAW_RELEASE_ID: ${{ steps.release.outputs.release_id }}
-          EFFECTIVE_CADENCE: ${{ steps.release.outputs.cadence }}
-        run: |
-          ~/.venv_6x/bin/python scripts/shared_raw_collector.py verify --release-dir "output/shared-raw/ssi-fhsc/releases/$RAW_RELEASE_ID"
-          if [ "$EFFECTIVE_CADENCE" = "intraday" ]; then
-            ~/.venv_6x/bin/python scripts/vnstock6_native_pipeline.py run --intraday --raw-release-id "$RAW_RELEASE_ID"
-            summary="comparison/native-production-summary.json"
-          elif [ "$EFFECTIVE_CADENCE" = "daily" ]; then
-            ~/.venv_6x/bin/python scripts/vnstock6_native_pipeline.py run --refresh-slow-market --raw-release-id "$RAW_RELEASE_ID"
-            ~/.venv_6x/bin/python scripts/vnstock6_native_pipeline.py evaluate
-            summary="comparison/daily-maintenance-summary.json"
-          else
-            ~/.venv_6x/bin/python scripts/vnstock6_native_pipeline.py fundamentals --raw-release-id "$RAW_RELEASE_ID"
-            ~/.venv_6x/bin/python scripts/validate_vnstock6_fundamentals.py
-            ~/.venv_6x/bin/python scripts/vnstock6_native_pipeline.py run --refresh-slow-market --raw-release-id "$RAW_RELEASE_ID"
-            ~/.venv_6x/bin/python scripts/vnstock6_native_pipeline.py evaluate
-            summary="comparison/weekly-fundamental-summary.json"
-          fi
-          full_arg=""
-          if [ "$EFFECTIVE_CADENCE" != "intraday" ]; then full_arg="--full"; fi
-          ~/.venv_6x/bin/python scripts/build_dashboard_serving_local.py $full_arg --versions v6.4.19-shadow v6.4.18 v6.4.17
-          ~/.venv_6x/bin/python scripts/materialize_vnstock6_serving.py --run-id "${{ github.run_id }}" --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          ~/.venv_6x/bin/python scripts/validate_vnstock6_candidate.py --run-id "${{ github.run_id }}" --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" --output "$summary"
-      - name: Discard failed Gen 6 calculation files
-        if: steps.gen6.outcome == 'failure'
-        run: |
-          if [ -f output/vnstock6/data-quality.json ]; then
-            echo "Gen 6 data-quality diagnostics before cleanup:"
-            cat output/vnstock6/data-quality.json
-          fi
-          git restore --worktree -- output/history/vnstock6 output/ohlc output/market/vnindex.json output/vnstock6 output/vnstock6-preview/dashboard.json output/serving/vnstock6 comparison 2>/dev/null || true
-          git clean -fd -- output/history/vnstock6 output/ohlc output/vnstock6 output/serving/vnstock6 comparison
-      - name: Calculate SSI from the same stored raw
-        id: ssi
-        if: inputs.engine == 'both' || inputs.engine == 'ssi'
-        continue-on-error: true
-        env:
-          RAW_RELEASE_ID: ${{ steps.release.outputs.release_id }}
-        run: |
-          ~/.venv_6x/bin/python scripts/shared_raw_collector.py verify --release-dir "output/shared-raw/ssi-fhsc/releases/$RAW_RELEASE_ID"
-          ~/.venv_6x/bin/python scripts/validate_ssi_standalone.py
-          ~/.venv_6x/bin/python -m scripts.ssi_raw_features --raw-release-id "$RAW_RELEASE_ID"
-          ~/.venv_6x/bin/python -m scripts.ssi_independent_pipeline build --raw-release-id "$RAW_RELEASE_ID"
-      - name: Discard failed SSI calculation files
-        if: steps.ssi.outcome == 'failure'
-        run: |
-          git restore --worktree -- output/history/ssi-independent output/serving/ssi web/data/ssi-independent-dashboard.json 2>/dev/null || true
-          git clean -fd -- output/history/ssi-independent output/serving/ssi web/data/ssi-independent-dashboard.json
-      - name: Validate same raw snapshot and 17-signal contract
-        id: parity
-        if: always() && inputs.engine == 'both' && steps.gen6.outcome == 'success' && steps.ssi.outcome == 'success'
-        continue-on-error: true
-        env:
-          RAW_RELEASE_ID: ${{ steps.release.outputs.release_id }}
-        run: ~/.venv_6x/bin/python -m scripts.validate_gen6_ssi_parity --raw-release-id "$RAW_RELEASE_ID"
-      - name: Publish Gen 6 calculation storage
-        id: publish_gen6
-        if: always() && (inputs.engine == 'both' || inputs.engine == 'gen6') && steps.gen6.outcome == 'success' && (inputs.engine != 'both' || steps.ssi.outcome != 'success' || steps.parity.outcome == 'success')
-        continue-on-error: true
-        env:
-          RAW_RELEASE_ID: ${{ steps.release.outputs.release_id }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- output/history/vnstock6 output/ohlc output/market/vnindex.json output/vnstock6 output/vnstock6-preview/dashboard.json output/serving/vnstock6 comparison
-          if ! git diff --cached --quiet; then
-            git commit -m "data: publish Gen 6 calculation from $RAW_RELEASE_ID"
-            published=false
-            for attempt in 1 2 3 4 5; do
-              if git pull --rebase --autostash origin main && git push; then published=true; break; fi
-              git rebase --abort 2>/dev/null || true
-              if [ "$attempt" -lt 5 ]; then sleep $((attempt * 3)); fi
-            done
-            if [ "$published" != "true" ]; then
-              git fetch origin main
-              git reset --mixed origin/main
-              exit 1
-            fi
-          fi
-      - name: Publish SSI calculation storage
-        id: publish_ssi
-        if: always() && (inputs.engine == 'both' || inputs.engine == 'ssi') && steps.ssi.outcome == 'success' && (inputs.engine != 'both' || steps.gen6.outcome != 'success' || steps.parity.outcome == 'success')
-        continue-on-error: true
-        env:
-          RAW_RELEASE_ID: ${{ steps.release.outputs.release_id }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- output/history/ssi-independent output/serving/ssi web/data/ssi-independent-dashboard.json
-          if ! git diff --cached --quiet; then
-            git commit -m "data: publish SSI calculation from $RAW_RELEASE_ID"
-            published=false
-            for attempt in 1 2 3 4 5; do
-              if git pull --rebase --autostash origin main && git push; then published=true; break; fi
-              git rebase --abort 2>/dev/null || true
-              if [ "$attempt" -lt 5 ]; then sleep $((attempt * 3)); fi
-            done
-            if [ "$published" != "true" ]; then
-              git fetch origin main
-              git reset --mixed origin/main
-              exit 1
-            fi
-          fi
-      - name: Record independent calculation and parity status
-        id: record_status
-        if: always() && steps.release.outcome == 'success'
-        continue-on-error: true
-        env:
-          RAW_RELEASE_ID: ${{ steps.release.outputs.release_id }}
-          EFFECTIVE_CADENCE: ${{ steps.release.outputs.cadence }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          GEN6_OUTCOME: ${{ steps.gen6.outcome }}
-          GEN6_PUBLISH_OUTCOME: ${{ steps.publish_gen6.outcome }}
-          SSI_OUTCOME: ${{ steps.ssi.outcome }}
-          SSI_PUBLISH_OUTCOME: ${{ steps.publish_ssi.outcome }}
-          PARITY_OUTCOME: ${{ steps.parity.outcome }}
-        run: |
-          if [ "$CALC_ENGINE" = "both" ] || [ "$CALC_ENGINE" = "gen6" ]; then
-            gen6_status=failure
-            failed_step=gen6_calculation
-            summary="Gen 6 calculation or validation failed; inspect the linked run"
-            if [ "$GEN6_OUTCOME" = "success" ] && [ "$GEN6_PUBLISH_OUTCOME" = "success" ]; then
-              gen6_status=success; failed_step=""; summary=""
-            elif [ "$GEN6_OUTCOME" = "success" ]; then
-              failed_step=gen6_publish; summary="Gen 6 calculation passed but publication failed; inspect the linked run"
-            fi
-            ~/.venv_6x/bin/python scripts/calculation_status.py engine --engine gen6 --status "$gen6_status" \
-              --raw-release-id "$RAW_RELEASE_ID" --cadence "$EFFECTIVE_CADENCE" --requested-engine "$CALC_ENGINE" \
-              --run-id "${{ github.run_id }}" --run-url "$RUN_URL" --failed-step "$failed_step" --error-summary "$summary"
-          fi
-          if [ "$CALC_ENGINE" = "both" ] || [ "$CALC_ENGINE" = "ssi" ]; then
-            ssi_status=failure
-            failed_step=ssi_calculation
-            summary="SSI calculation or validation failed; inspect the linked run"
-            if [ "$SSI_OUTCOME" = "success" ] && [ "$SSI_PUBLISH_OUTCOME" = "success" ]; then
-              ssi_status=success; failed_step=""; summary=""
-            elif [ "$SSI_OUTCOME" = "success" ]; then
-              failed_step=ssi_publish; summary="SSI calculation passed but publication failed; inspect the linked run"
-            fi
-            ~/.venv_6x/bin/python scripts/calculation_status.py engine --engine ssi --status "$ssi_status" \
-              --raw-release-id "$RAW_RELEASE_ID" --cadence "$EFFECTIVE_CADENCE" --requested-engine "$CALC_ENGINE" \
-              --run-id "${{ github.run_id }}" --run-url "$RUN_URL" --failed-step "$failed_step" --error-summary "$summary"
-          fi
-          if [ "$CALC_ENGINE" = "both" ]; then
-            gen6_pair=failure; ssi_pair=failure; parity_pair=skipped
-            [ "$GEN6_OUTCOME" = "success" ] && [ "$GEN6_PUBLISH_OUTCOME" = "success" ] && gen6_pair=success
-            [ "$SSI_OUTCOME" = "success" ] && [ "$SSI_PUBLISH_OUTCOME" = "success" ] && ssi_pair=success
-            [ "$PARITY_OUTCOME" = "success" ] && parity_pair=success
-            [ "$PARITY_OUTCOME" = "failure" ] && parity_pair=failure
-            ~/.venv_6x/bin/python scripts/calculation_status.py pair --raw-release-id "$RAW_RELEASE_ID" \
-              --gen6-status "$gen6_pair" --ssi-status "$ssi_pair" --parity-status "$parity_pair" \
-              --run-id "${{ github.run_id }}" --run-url "$RUN_URL"
-          fi
-      - name: Publish calculation health status
-        id: publish_status
-        if: always() && steps.record_status.outcome == 'success'
-        continue-on-error: true
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- output/calculation-status
-          test ! -f comparison/gen6-ssi-parity.json || git add -- comparison/gen6-ssi-parity.json
-          if ! git diff --cached --quiet; then
-            git commit -m "data: record $CALC_ENGINE calculation health for ${{ steps.release.outputs.release_id }}"
-            published=false
-            for attempt in 1 2 3 4 5; do
-              if git pull --rebase --autostash origin main && git push; then published=true; break; fi
-              git rebase --abort 2>/dev/null || true
-              if [ "$attempt" -lt 5 ]; then sleep $((attempt * 3)); fi
-            done
-            if [ "$published" != "true" ]; then
-              git fetch origin main
-              git reset --mixed origin/main
-              exit 1
-            fi
-          fi
-      - name: Revalidate dashboard once
-        if: always() && steps.publish_status.outcome == 'success'
-        env:
-          DASHBOARD_REVALIDATE_SECRET: ${{ secrets.DASHBOARD_REVALIDATE_SECRET }}
-        run: |
-          test -n "$DASHBOARD_REVALIDATE_SECRET"
-          curl --fail --silent --show-error --retry 3 --retry-all-errors -X POST \
-            "https://trading-snapshot-dl.vercel.app/api/revalidate" \
-            -H "Authorization: Bearer $DASHBOARD_REVALIDATE_SECRET"
-      - name: Enforce requested calculator results
-        if: always()
-        run: |
-          gen6="${{ steps.gen6.outcome }}"
-          ssi="${{ steps.ssi.outcome }}"
-          publish_gen6="${{ steps.publish_gen6.outcome }}"
-          publish_ssi="${{ steps.publish_ssi.outcome }}"
-          publish_status="${{ steps.publish_status.outcome }}"
-          parity="${{ steps.parity.outcome }}"
-          if [ "$publish_status" != "success" ]; then
-            echo "Calculation health publication failed for ${{ steps.release.outputs.release_id }}" >&2
-            exit 1
-          fi
-          if [ "$CALC_ENGINE" = "both" ] || [ "$CALC_ENGINE" = "gen6" ]; then
-            if [ "$gen6" != "success" ] || [ "$publish_gen6" != "success" ]; then
-              echo "Gen 6 calculation/publication failed for ${{ steps.release.outputs.release_id }}" >&2
-              exit 1
-            fi
-          fi
-          if [ "$CALC_ENGINE" = "both" ] || [ "$CALC_ENGINE" = "ssi" ]; then
-            if [ "$ssi" != "success" ] || [ "$publish_ssi" != "success" ]; then
-              echo "SSI calculation/publication failed for ${{ steps.release.outputs.release_id }}" >&2
-              exit 1
-            fi
-          fi
-          if [ "$CALC_ENGINE" = "both" ] && [ "$parity" != "success" ]; then
-            echo "Gen 6 / SSI numeric parity failed before publication for ${{ steps.release.outputs.release_id }}" >&2
-            exit 1
-          fi
+          echo "Legacy unified entry point only fans out; it no longer collects or calculates shared raw."

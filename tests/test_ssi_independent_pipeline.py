@@ -131,7 +131,7 @@ class SsiIndependentPipelineTests(unittest.TestCase):
     def test_scored_row_declares_shared_raw_standalone_provenance(self):
         scored = module.score_row(self.sample(), self.config)
         provenance = scored["source_provenance"]
-        self.assertEqual(provenance["input_layer"], "shared_raw")
+        self.assertEqual(provenance["input_layer"], "ssi_independent_raw")
         self.assertEqual(provenance["bctc_engine"], "ssi")
         self.assertTrue(provenance["standalone"])
         self.assertEqual(provenance["gen6_dependencies"], [])
