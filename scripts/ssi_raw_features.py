@@ -435,8 +435,12 @@ def flow_features(
         count = (finite(_value(row, "total_buy_trade")) or 0) + (finite(_value(row, "total_sell_trade")) or 0)
         average = volume_value / count if count else None
         trade_size_source = "SSI_SESSION_STATS" if average else None
-    if average is None and active_session:
-        row = active_session[-1]
+    current_active_session = [
+        row for row in (active_session or [])
+        if not signal_date or _date_text(row) == signal_date
+    ]
+    if average is None and current_active_session:
+        row = current_active_session[-1]
         volume_value = (finite(_value(row, "active_buy_volume")) or 0) + (finite(_value(row, "active_sell_volume")) or 0)
         count = (finite(_value(row, "buy_order_count")) or 0) + (finite(_value(row, "sell_order_count")) or 0)
         average = volume_value / count if count else None
