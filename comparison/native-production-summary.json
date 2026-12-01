@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "candidate_status": "PASS",
-  "generated_at": "2026-12-01T04:02:16.893813+00:00",
+  "generated_at": "2026-12-01T04:39:04.474733+00:00",
   "run": {
-    "id": "46571169835",
-    "url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/46571169835"
+    "id": "46575568908",
+    "url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/46575568908"
   },
   "sources": {
     "reference": "SSI",
@@ -24,9 +24,9 @@
   "successful_symbols": 100,
   "serving_rows": 300,
   "serving_rows_by_version": {
-    "v6.4.19-shadow": 299,
-    "v6.4.18": 299,
-    "v6.4.17": 299
+    "v6.4.19-shadow": 399,
+    "v6.4.18": 399,
+    "v6.4.17": 399
   },
   "failed_symbol_count": 0,
   "excluded_factor_counts": {
@@ -48,17 +48,17 @@
   },
   "data_quality": {
     "schema_version": 1,
-    "generated_at": "2026-12-01T04:02:16.892981+00:00",
+    "generated_at": "2026-12-01T04:39:04.474257+00:00",
     "status": "PASS",
     "rows": 300,
-    "total_serving_rows": 897,
+    "total_serving_rows": 1197,
     "minimum_required_rows": 240,
     "field_coverage": {
       "price": 300,
       "adtv_bil": 300,
       "adtv_20d_bil": 300,
       "ff_intra_net": 300,
-      "ff_intra_ratio": 300,
+      "ff_intra_ratio": 297,
       "ema20": 300,
       "ema50": 300,
       "ema200": 300,
@@ -88,7 +88,7 @@
     },
     "optional_source_coverage": {
       "ff_intra_net": 300,
-      "ff_intra_ratio": 300,
+      "ff_intra_ratio": 297,
       "s_depth_wall": 0,
       "depth_average_trade_size": 0
     },
