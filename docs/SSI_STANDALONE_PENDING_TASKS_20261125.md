@@ -1,12 +1,23 @@
 # Pending tasks để SSI có full data và độc lập với Gen 6
 
+## Trạng thái cuối cùng - 2026-12-01
+
+Không còn task triển khai code/runtime/n8n/deploy trong phạm vi full-data 1-5. Run production `46544581530` đã thành công từ raw release lưu sẵn `20261130T072957Z-56679bd0`, không recollect; Gen 6 và SSI cùng tính, parity PASS, publish hai namespace riêng và revalidate Vercel.
+
+Pending hợp lệ chỉ còn:
+
+1. `PENDING_PROVIDER_DATA`: raw SSI/FHSC có thể empty/error theo symbol/endpoint. Giữ `null`, highlight vàng, không dùng calculated artifact của engine kia và không rerun collector ngoài cadence.
+2. `PENDING_TIME`: outcome D+10/horizon tương lai chờ đủ phiên giao dịch.
+
+`PENDING_PRODUCTION_OBSERVATION` đã `RESOLVED`. Production hiện có SSI primary 4.19, 100/100 latest rows, parity 17 signal cho cả ba version pair và data commit `fda3debb0e744260906034193b253bb004a2225e`.
+
 ## Trạng thái sau fixes 1-6 - 2026-11-30
 
 Không còn pending task code trong phạm vi đồng bộ chỉ báo, default 4.19, shared-raw lineage hay unified workflow. Các giới hạn còn lại:
 
 1. `PENDING_PROVIDER_DATA`: một số raw FHSC/SSI rỗng hoặc lỗi nên `ff_net`, `prop_5d`, `insider`, `depth_wall`, `fund_core`, `cf_core`, `growth_core` có thể `null`; dashboard phải tô vàng và không được điền bằng calculated artifact của engine kia.
 2. `PENDING_TIME`: D+10 và outcome tương lai chỉ xuất hiện sau đủ phiên giao dịch.
-3. `PENDING_PRODUCTION_OBSERVATION`: sau merge cần quan sát một unified GitHub run thật và Vercel deployment; đây là xác minh vận hành, không phải task tính toán còn thiếu.
+3. `PENDING_PRODUCTION_OBSERVATION`: `RESOLVED` bởi unified run `46544581530` và Vercel revalidation thành công.
 
 Artifact local đã rebuild một lần từ raw release có sẵn `20261129T001625Z-5435e39f`: 100/100 mã, primary 4.19, 38 mã đủ 17/17, minimum 14/17. Không recollect để xử lý các pending trên.
 Verification local mới nhất: 137/137 Python tests PASS; workflow YAML/n8n JSON/TypeScript/Next.js production build PASS; security review không có finding.

@@ -1,5 +1,13 @@
 # Ranh giới kiến trúc SSI standalone
 
+## Xác minh production - 2026-12-01
+
+- Run `46544581530` dùng cùng raw release `20261130T072957Z-56679bd0` cho hai calculator và skip bước persist raw, chứng minh calculator retry không recollect.
+- Hai calculator ghi ledger/serving riêng; runtime parity chỉ kiểm lineage/session/universe/contract/output equality, không truyền calculated data giữa hai engine.
+- SSI metadata production: `input_layer=shared_raw`, `feature_engine=ssi`, `bctc_engine=ssi`, `standalone=true`, `gen6_dependencies=[]`.
+- Publication là atomic: chỉ publish/revalidate khi cả Gen 6, SSI, quality gate và parity cùng PASS. Trạng thái lỗi từng calculator vẫn được ghi riêng để chẩn đoán.
+- Cache depth chỉ được dùng khi cùng signal date và bundle có đầy đủ order book, average order size dương, `depth_captured_at`; stale `active_session` bị loại.
+
 ## Bổ sung contract lineage dùng chung - 2026-11-30
 
 Shared transport được phép resolve từng endpoint từ immutable provider raw đã verify, nhưng phải công bố `raw_input_release_ids` cho cả hai calculator. BCTC/proprietary/insider có thể dùng release raw gần nhất trước đó khi endpoint của release hiện tại hoàn toàn thiếu; order book chỉ được fallback trong cùng `market_signal_date`. Hai calculator phải nhận cùng mapping lineage này.
@@ -68,6 +76,6 @@ SSI chỉ được đánh dấu `standalone=true` khi đồng thời thỏa các
 - BCTC SSI được tính từ fixture raw độc lập, có golden tests cho công thức và trường hợp ngành.
 - Metadata công bố `input_layer=shared_raw`, `bctc_engine=ssi`, `gen6_dependencies=[]`.
 - Backfill/forward ledger chạy lại từ raw và quality gate đạt yêu cầu đã chốt.
-- Workflow SSI chạy manual/scheduled độc lập; Gen 6 thất bại không ngăn SSI nếu shared raw release hợp lệ vẫn có.
+- Calculator SSI chạy độc lập từ shared raw và không cần artifact/runtime Gen 6. Unified production workflow publish nguyên tử khi cả hai calculator và parity gate PASS; lỗi một engine không làm engine kia trở thành dependency, nhưng sẽ chặn publication chung để tránh dashboard lệch snapshot.
 
 Backlog và thứ tự triển khai: [SSI_STANDALONE_PENDING_TASKS_20261125.md](SSI_STANDALONE_PENDING_TASKS_20261125.md).
