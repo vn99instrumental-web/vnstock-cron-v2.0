@@ -1,5 +1,9 @@
 # n8n shared raw cadence
 
+## Unified calculator input policy - 2026-12-01
+
+No n8n schedule change is required. The active workflow continues to dispatch one `shared_raw_ssi_fhsc.yml` run with `engine=both` for each intraday/daily/weekly cadence. GitHub collects at most one raw release, calculates Gen 6 then SSI from that release, validates numeric parity before dual publication, and revalidates Vercel once. Calculator retry must provide an existing `raw_release_id`; it must not dispatch collection again.
+
 Import `shared-raw-ssi-fhsc-schedule.json` into the existing n8n instance and select the existing predefined **GitHub API** credential on all three HTTP Request nodes. Do not store the credential ID or token in this JSON.
 
 Schedule timezone: `Asia/Ho_Chi_Minh`.

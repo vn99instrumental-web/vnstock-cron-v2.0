@@ -1,5 +1,15 @@
 # Ranh giới kiến trúc SSI standalone
 
+## Shared normalization is allowed; calculated dependency is not - 2026-12-01
+
+The independent boundary is now defined after provider-neutral normalization, not before it.
+
+- Allowed shared inputs: verified raw SSI/FHSC envelopes, per-symbol raw fallback lineage, source-selection policy, raw OHLC history selection, EMA warm-up semantics, and canonical BCTC line/period/unit normalization.
+- Forbidden shared outputs: technical features, ratios after calculator scoring transformation, `s_*`, factors, regime, scores, decisions, confidence, ledger rows, and serving rows.
+- SSI may temporarily use `output/ohlc` and `output/market/vnindex.json` only as raw historical observations when the current SSI release is shorter than 252 sessions. It may not read `output/vnstock6/*-factors.json`, Gen 6 signals or scores.
+- Both calculators independently implement the signal/factor/profile calculation after the normalized input contract. Formula parity tests may import both implementations; SSI production runtime may not.
+- Numeric parity is checked before dual publication. When both engines succeed, any signal/score/decision drift blocks both new namespaces. When one engine fails, the successful engine remains independently publishable and the dashboard health state identifies the failed engine.
+
 ## Independent failure and publication contract - 2026-12-01
 
 - Collection remains shared and immutable: one n8n cadence creates one SSI/FHSC raw release.

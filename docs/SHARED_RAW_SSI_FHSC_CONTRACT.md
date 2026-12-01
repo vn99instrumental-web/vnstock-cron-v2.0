@@ -1,5 +1,17 @@
 # Shared raw SSI/FHSC contract
 
+## Shared selection, normalization and cache policy - 2026-12-01
+
+This section supersedes older text that allowed the two calculators to choose different private caches.
+
+1. Source order is deterministic and shared: current-session SSI first, current FHSC second, then the latest usable verified raw cache. A stale SSI snapshot never wins over a current FHSC snapshot.
+2. The raw resolver fills missing symbols, not only a completely missing dataset. BCTC/proprietary/insider may use the latest usable older raw envelope. Order book may use older raw only when `market_signal_date` is identical.
+3. OHLC/EMA input is SSI raw. When the current immutable release contains fewer than 252 sessions, both calculators may read the existing `output/ohlc/<symbol>.json` and `output/market/vnindex.json` raw-history cache. Current release rows override cached dates; at most 900 sessions are retained. No calculated Gen 6 field is shared.
+4. BCTC line aliases, point-in-time quarter filtering, TTM/average balance semantics and financial-sector cash-flow exclusion are normalized once in `scripts/shared_normalization.py`. Gen 6 and SSI then calculate their own 17 signals, factors, scores and decisions from the same canonical inputs.
+5. Raw runs must not read Gen 6 calculated market-factor or legacy finance overlays as fallback. Cache identity includes the shared normalization policy version and raw lineage.
+6. The shared resolver caches immutable-manifest verification in-process, so retry/calculation does not repeatedly hash the same release for every endpoint.
+7. Publication requires numeric parity when both engines succeed: all 17 signal values, `score_trade`, `score_hold` and decision must match. A one-engine success may still publish if the other engine failed; a two-engine parity failure blocks both new calculated publications.
+
 Ngày hiệu lực: 2026-11-27
 Schema: `shared-raw-release-v1`
 

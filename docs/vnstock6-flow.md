@@ -1,5 +1,11 @@
 # VNStock generation 6 native flow
 
+## Unified input policy update - 2026-12-01
+
+For provider-raw production runs, Gen 6 and SSI use the same `shared-input-policy-2.0.0` before their independent calculators. SSI is primary for current market/foreign data, FHSC is fallback, and older immutable raw releases are used only under the shared cache rules. Raw SSI OHLC history is authoritative; the existing raw OHLC/VNINDEX cache is a temporary bridge only when the release has fewer than 252 sessions. BCTC aliases and point-in-time period selection are canonicalized once; no calculated signal or score is shared.
+
+The unified workflow calculates Gen 6 first and SSI second, runs numeric parity before publication, then writes the two namespaces sequentially. If one calculator fails, the other can still publish. If both calculate but disagree on any of 17 signals, trade/hold score or decision, dual publication is blocked. Calculator-only retries reuse a stored release and never recollect.
+
 ## Current state
 
 Generation 6 uses final packages `vnstock==6.0.0`, `vnstock-oapi==0.1.1` and `vnstock_quant==1.0.0` in the isolated GitHub Actions environment `~/.venv_6x`. Production calculators consume one verified immutable SSI/FHSC raw release ID; Gen 6 still owns every ratio, indicator and score calculation. Exact pins and the private extra index make every GitHub Actions run reproducible. The legacy generation 4/5 runtime and ledgers remain untouched for historical comparison.

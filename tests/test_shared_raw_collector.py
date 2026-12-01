@@ -234,6 +234,17 @@ class SharedRawCollectorTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "CALCULATED_FIELDS_FORBIDDEN"):
                 raw.verify_release(release_dir)
 
+    def test_manifest_rejects_unsafe_universe_symbol(self):
+        with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:
+            root = Path(temp)
+            manifest = self.collect(root)
+            release_dir = root / "releases" / manifest["release_id"]
+            path = release_dir / "manifest.json"
+            changed = copy.deepcopy(manifest)
+            changed["universe"] = ["../../SECRET"]
+            path.write_text(json.dumps(changed), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "UNIVERSE_INVALID"):
+                raw.verify_release(release_dir)
     def test_current_pointer_rejects_path_traversal_release_id(self):
         with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:
             root = Path(temp)

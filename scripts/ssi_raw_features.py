@@ -12,9 +12,16 @@ from typing import Any, Iterable
 
 
 from scripts.shared_raw_collector import ENDPOINTS, RAW_ROOT, RELEASE_RE, load_current_manifest, read_dataset, read_endpoint_with_fallback, resolve_market_session, verify_release
+from scripts.shared_normalization import (
+    POLICY_VERSION, canonical_fundamental_features, select_ohlcv_history,
+    select_preferred_foreign_rows,
+)
 
 
-FORMULA_VERSION = "ssi-raw-features-1.2.0"
+FORMULA_VERSION = "ssi-raw-features-2.0.0"
+ROOT = Path(__file__).resolve().parents[1]
+LEGACY_OHLC_ROOT = ROOT / "output" / "ohlc"
+LEGACY_VNINDEX_PATH = ROOT / "output" / "market" / "vnindex.json"
 
 
 ALIASES = {
@@ -131,44 +138,13 @@ def fundamental_features(
     balance: list[dict[str, Any]], income: list[dict[str, Any]], cash: list[dict[str, Any]],
     signal_date: str, industry: str | None,
 ) -> dict[str, Any]:
-    balance, income, cash = (_statement_rows(rows, signal_date) for rows in (balance, income, cash))
-    revenue, gross, profit = _ttm(income, "revenue"), _ttm(income, "gross_profit"), _ttm(income, "net_profit")
-    latest_profit = _latest(income, "net_profit")
-    assets, equity = _year_average(balance, "total_assets"), _year_average(balance, "equity")
-    current_assets, current_liabilities = _latest(balance, "current_assets"), _latest(balance, "current_liabilities")
-    debt = _latest(balance, "debt")
-    if debt is None:
-        debt = _latest(balance, "liabilities")
-    cfo = _latest(cash, "cfo")
-    periods = [_period_key(_value(row, "report_period", "period")) for row in balance + income + cash]
-    periods = [period for period in periods if period]
-    latest_period = f"{max(periods)[0]}-Q{max(periods)[1]}" if periods else None
-    revenue_growth = _growth(income, "revenue")
-    profit_growth = _growth(income, "net_profit")
-    growth_inputs = [value for value in (revenue_growth, profit_growth) if value is not None]
-    growth_effective = (
-        sum(max(-.25, min(.25, value)) for value in growth_inputs) / len(growth_inputs)
-        if growth_inputs else None
-    )
-    return {
-        "ratio_roe": _ratio(profit, equity),
-        "ratio_roa": _ratio(profit, assets),
-        "ratio_gross_margin": _ratio(gross, revenue),
-        "ratio_net_margin": _ratio(profit, revenue),
-        "ratio_current": _ratio(current_assets, current_liabilities),
-        "ratio_debt_equity": _ratio(debt, equity),
-        "growth_revenue_yoy": revenue_growth,
-        "growth_profit_yoy": profit_growth,
-        "growth_effective_yoy": growth_effective,
-        "growth_input_count": len(growth_inputs),
-        "growth_period": latest_period,
-        "cash_flow_operating": cfo,
-        "cash_flow_quality": None if _is_financial(industry) else _ratio(cfo, latest_profit),
-        "fundamental_metrics": {"industry": industry},
-        "fundamental_period": latest_period,
-        "fundamental_formula_version": FORMULA_VERSION,
-        "fundamental_pit_policy": "release_fetch_time_and_report_period_not_after_signal_quarter",
-    }
+    result = canonical_fundamental_features(balance, income, cash, signal_date, industry)
+    normalized_industry = result.pop("industry", industry)
+    result["fundamental_metrics"] = {"industry": normalized_industry}
+    result["fundamental_formula_version"] = FORMULA_VERSION
+    result["shared_input_policy_version"] = POLICY_VERSION
+    return result
+
 
 
 def _ema(values: list[float], span: int) -> float | None:
@@ -435,12 +411,12 @@ def flow_features(
         count = (finite(_value(row, "total_buy_trade")) or 0) + (finite(_value(row, "total_sell_trade")) or 0)
         average = volume_value / count if count else None
         trade_size_source = "SSI_SESSION_STATS" if average else None
-    current_active_session = [
+    current_active = [
         row for row in (active_session or [])
-        if not signal_date or _date_text(row) == signal_date
+        if not signal_date or _date_text(row) in ("", signal_date)
     ]
-    if average is None and current_active_session:
-        row = current_active_session[-1]
+    if average is None and current_active:
+        row = current_active[-1]
         volume_value = (finite(_value(row, "active_buy_volume")) or 0) + (finite(_value(row, "active_sell_volume")) or 0)
         count = (finite(_value(row, "buy_order_count")) or 0) + (finite(_value(row, "sell_order_count")) or 0)
         average = volume_value / count if count else None
@@ -568,13 +544,29 @@ def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str
     industry_map = industry_map_from_reference(reference_rows)
     index_values = read_dataset(release_dir, ENDPOINTS["index_ohlcv"][1])
     index_raw = list(index_values[0].get("rows") or []) if index_values else []
-    market_context, index_return20 = prior_index_context(index_raw, signal_date)
+    primary_index = _normalized_ohlcv(index_raw, signal_date)
+    fallback_index = (
+        json.loads(LEGACY_VNINDEX_PATH.read_text(encoding="utf-8"))
+        if len(primary_index) < 252 and LEGACY_VNINDEX_PATH.exists() else []
+    )
+    index_history, index_history_metadata = select_ohlcv_history(
+        primary_index, fallback_index, signal_date,
+    )
+    market_context, index_return20 = prior_index_context(index_history, signal_date)
     rows = []
     for symbol in manifest["universe"]:
-        ohlcv = merge_ohlcv_rows(
+        primary_ohlcv = merge_ohlcv_rows(
             _rows(maps["ohlcv"], symbol),
             _rows(maps.get("ohlcv_intraday", {}), symbol),
             signal_date,
+        )
+        fallback_path = LEGACY_OHLC_ROOT / f"{symbol}.json"
+        fallback_ohlcv = (
+            json.loads(fallback_path.read_text(encoding="utf-8"))
+            if len(primary_ohlcv) < 252 and fallback_path.exists() else []
+        )
+        ohlcv, history_metadata = select_ohlcv_history(
+            primary_ohlcv, fallback_ohlcv, signal_date,
         )
         technical = technical_features(ohlcv, index_return20, signal_date)
         if not technical or technical.get("ohlcv_as_of") != signal_date:
@@ -583,12 +575,17 @@ def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str
             _rows(maps["balance_sheet"], symbol), _rows(maps["income_statement"], symbol),
             _rows(maps["cash_flow"], symbol), signal_date, industry_map.get(symbol),
         )
+        foreign_rows, foreign_source = select_preferred_foreign_rows(
+            _rows(maps["foreign_flow"], symbol),
+            _rows(maps.get("foreign_flow_fhsc", {}), symbol), signal_date,
+        )
         flow = flow_features(
-            _rows(maps["foreign_flow"], symbol), _rows(maps.get("proprietary_flow", {}), symbol),
+            foreign_rows, _rows(maps.get("proprietary_flow", {}), symbol),
             _rows(maps.get("insider_deal", {}), symbol), _rows(maps.get("order_book", {}), symbol),
             _rows(maps["session_stats"], symbol), _rows(maps["active_session"], symbol),
             signal_date, technical.get("price"),
         )
+        flow["foreign_selected_source"] = foreign_source
         if flow.get("ff_intra_ratio") is None and flow.get("ff_intra_net") is not None and technical.get("adtv_bil"):
             flow["ff_intra_ratio"] = float(flow["ff_intra_net"]) / (float(technical["adtv_bil"]) * 1_000_000_000)
         rows.append({
@@ -601,6 +598,9 @@ def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str
             "market_source": "SSI", "fundamental_source": "FHSC",
             "raw_release_id": manifest["release_id"], "input_layer": "shared_raw",
             "raw_input_release_ids": dict(raw_input_release_ids),
+            "shared_input_policy_version": POLICY_VERSION,
+            **history_metadata,
+            "index_history_source": index_history_metadata["history_source"],
             "feature_engine": "ssi", "feature_version": FORMULA_VERSION,
             **market_context, **technical, **fundamentals, **flow,
         })

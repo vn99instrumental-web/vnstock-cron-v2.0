@@ -425,7 +425,10 @@ class PipelineCadenceTest(unittest.TestCase):
             "income_statement": "release-b",
             "cash_flow": "release-a",
         }
-        current = {"raw_input_release_ids": dict(lineage), "fundamental": 0.5}
+        current = {
+            "raw_input_release_ids": dict(lineage), "fundamental": 0.5,
+            "normalization_policy_version": pipeline.SHARED_INPUT_POLICY_VERSION,
+        }
         stale = {
             "raw_input_release_ids": {**lineage, "income_statement": "release-old"},
             "fundamental": 0.9,

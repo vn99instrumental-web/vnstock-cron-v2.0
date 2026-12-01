@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -28,6 +29,15 @@ SIGNALS = {
 
 def read(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def same_value(left: Any, right: Any, *, tolerance: float = 1e-9) -> bool:
+    """Compare nullable numeric contract values without hiding real drift."""
+    if left is None or right is None:
+        return left is right
+    if isinstance(left, (int, float)) and isinstance(right, (int, float)):
+        return math.isclose(float(left), float(right), rel_tol=0.0, abs_tol=tolerance)
+    return left == right
 
 
 def unique_by_symbol(rows: list[dict[str, Any]], label: str) -> dict[str, dict[str, Any]]:
@@ -84,7 +94,11 @@ def validate(raw_release_id: str, *, root: Path = ROOT) -> dict[str, Any]:
         if gen6_symbols != ssi_symbols:
             failures.append(f"CALCULATOR_SYMBOL_SET_MISMATCH:{gen6_version}:{ssi_version}")
 
-        for symbol in sorted(set(gen6_by_symbol) & set(ssi_by_symbol)):
+        signal_value_mismatches = 0
+        score_mismatches = 0
+        decision_mismatches = 0
+        compared_symbols = sorted(set(gen6_by_symbol) & set(ssi_by_symbol))
+        for symbol in compared_symbols:
             gen6 = gen6_by_symbol[symbol]
             breakdown = gen6.get("breakdown") or {}
             ssi = ssi_by_symbol[symbol]
@@ -110,6 +124,31 @@ def validate(raw_release_id: str, *, root: Path = ROOT) -> dict[str, Any]:
                 failures.append(f"GEN6_SIGNAL_SET_MISMATCH:{symbol}:{len(gen6_signal_names)}")
             if ssi_signal_names != SIGNALS:
                 failures.append(f"SSI_SIGNAL_SET_MISMATCH:{symbol}:{len(ssi_signal_names)}")
+            for signal in sorted(SIGNALS):
+                gen6_value = breakdown.get(f"s_{signal}")
+                ssi_value = (ssi.get("signals") or {}).get(signal)
+                if not same_value(gen6_value, ssi_value):
+                    signal_value_mismatches += 1
+                    failures.append(
+                        f"SIGNAL_VALUE_MISMATCH:{gen6_version}:{ssi_version}:{symbol}:{signal}:"
+                        f"{gen6_value!r}:{ssi_value!r}"
+                    )
+            for score_name in ("score_trade", "score_hold"):
+                gen6_value = breakdown.get(score_name, gen6.get(score_name))
+                ssi_value = ssi.get(score_name)
+                if not same_value(gen6_value, ssi_value):
+                    score_mismatches += 1
+                    failures.append(
+                        f"SCORE_VALUE_MISMATCH:{gen6_version}:{ssi_version}:{symbol}:{score_name}:"
+                        f"{gen6_value!r}:{ssi_value!r}"
+                    )
+            gen6_decision = gen6.get("decision", breakdown.get("decision"))
+            if gen6_decision != ssi.get("decision"):
+                decision_mismatches += 1
+                failures.append(
+                    f"DECISION_MISMATCH:{gen6_version}:{ssi_version}:{symbol}:"
+                    f"{gen6_decision!r}:{ssi.get('decision')!r}"
+                )
         versions[gen6_version] = {
             "ssi_version": ssi_version,
             "gen6_rows": len(gen6_rows), "ssi_rows": len(ssi_rows),
@@ -120,10 +159,16 @@ def validate(raw_release_id: str, *, root: Path = ROOT) -> dict[str, Any]:
                 and len(gen6_symbols) >= minimum_coverage
             ),
             "missing_symbols": sorted(expected_symbols - gen6_symbols),
-        }
+            "compared_symbols": len(compared_symbols),
+            "signal_values_equal": signal_value_mismatches == 0,
+            "scores_equal": score_mismatches == 0,
+            "decisions_equal": decision_mismatches == 0,
+            "signal_value_mismatch_count": signal_value_mismatches,
+            "score_mismatch_count": score_mismatches,
+            "decision_mismatch_count": decision_mismatches,        }
 
     report = {
-        "schema_version": 1, "generated_at": datetime.now(timezone.utc).isoformat(),
+        "schema_version": 2, "generated_at": datetime.now(timezone.utc).isoformat(),
         "status": "PASS" if not failures else "FAIL", "raw_release_id": raw_release_id,
         "market_signal_date": expected_date, "market_snap_time": expected_snap,
         "market_observed_at": expected_observed, "signal_contract_version": CONTRACT,

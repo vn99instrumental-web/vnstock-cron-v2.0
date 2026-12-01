@@ -61,8 +61,13 @@ jobs:
             echo "Single-engine retry requires an existing raw_release_id" >&2
             exit 1
           fi
-      - name: Enforce Gen 6 and SSI signal formula parity
-        run: ~/.venv_6x/bin/python -m unittest tests.test_gen6_ssi_signal_parity -q
+      - name: Enforce shared input, independent calculators and numeric parity contracts
+        run: |
+          ~/.venv_6x/bin/python -m unittest \
+            tests.test_gen6_ssi_signal_parity \
+            tests.test_ssi_raw_features \
+            tests.test_vnstock6_raw_adapter \
+            tests.test_validate_gen6_ssi_parity -q
       - name: Resolve one immutable raw release
         id: release
         env:
@@ -149,9 +154,32 @@ jobs:
           fi
           git restore --worktree -- output/history/vnstock6 output/ohlc output/market/vnindex.json output/vnstock6 output/vnstock6-preview/dashboard.json output/serving/vnstock6 comparison 2>/dev/null || true
           git clean -fd -- output/history/vnstock6 output/ohlc output/vnstock6 output/serving/vnstock6 comparison
+      - name: Calculate SSI from the same stored raw
+        id: ssi
+        if: inputs.engine == 'both' || inputs.engine == 'ssi'
+        continue-on-error: true
+        env:
+          RAW_RELEASE_ID: ${{ steps.release.outputs.release_id }}
+        run: |
+          ~/.venv_6x/bin/python scripts/shared_raw_collector.py verify --release-dir "output/shared-raw/ssi-fhsc/releases/$RAW_RELEASE_ID"
+          ~/.venv_6x/bin/python scripts/validate_ssi_standalone.py
+          ~/.venv_6x/bin/python -m scripts.ssi_raw_features --raw-release-id "$RAW_RELEASE_ID"
+          ~/.venv_6x/bin/python -m scripts.ssi_independent_pipeline build --raw-release-id "$RAW_RELEASE_ID"
+      - name: Discard failed SSI calculation files
+        if: steps.ssi.outcome == 'failure'
+        run: |
+          git restore --worktree -- output/history/ssi-independent output/serving/ssi web/data/ssi-independent-dashboard.json 2>/dev/null || true
+          git clean -fd -- output/history/ssi-independent output/serving/ssi web/data/ssi-independent-dashboard.json
+      - name: Validate same raw snapshot and 17-signal contract
+        id: parity
+        if: always() && inputs.engine == 'both' && steps.gen6.outcome == 'success' && steps.ssi.outcome == 'success'
+        continue-on-error: true
+        env:
+          RAW_RELEASE_ID: ${{ steps.release.outputs.release_id }}
+        run: ~/.venv_6x/bin/python -m scripts.validate_gen6_ssi_parity --raw-release-id "$RAW_RELEASE_ID"
       - name: Publish Gen 6 calculation storage
         id: publish_gen6
-        if: always() && (inputs.engine == 'both' || inputs.engine == 'gen6') && steps.gen6.outcome == 'success'
+        if: always() && (inputs.engine == 'both' || inputs.engine == 'gen6') && steps.gen6.outcome == 'success' && (inputs.engine != 'both' || steps.ssi.outcome != 'success' || steps.parity.outcome == 'success')
         continue-on-error: true
         env:
           RAW_RELEASE_ID: ${{ steps.release.outputs.release_id }}
@@ -173,25 +201,9 @@ jobs:
               exit 1
             fi
           fi
-      - name: Calculate SSI from the same stored raw
-        id: ssi
-        if: inputs.engine == 'both' || inputs.engine == 'ssi'
-        continue-on-error: true
-        env:
-          RAW_RELEASE_ID: ${{ steps.release.outputs.release_id }}
-        run: |
-          ~/.venv_6x/bin/python scripts/shared_raw_collector.py verify --release-dir "output/shared-raw/ssi-fhsc/releases/$RAW_RELEASE_ID"
-          ~/.venv_6x/bin/python scripts/validate_ssi_standalone.py
-          ~/.venv_6x/bin/python -m scripts.ssi_raw_features --raw-release-id "$RAW_RELEASE_ID"
-          ~/.venv_6x/bin/python -m scripts.ssi_independent_pipeline build --raw-release-id "$RAW_RELEASE_ID"
-      - name: Discard failed SSI calculation files
-        if: steps.ssi.outcome == 'failure'
-        run: |
-          git restore --worktree -- output/history/ssi-independent output/serving/ssi web/data/ssi-independent-dashboard.json 2>/dev/null || true
-          git clean -fd -- output/history/ssi-independent output/serving/ssi web/data/ssi-independent-dashboard.json
       - name: Publish SSI calculation storage
         id: publish_ssi
-        if: always() && (inputs.engine == 'both' || inputs.engine == 'ssi') && steps.ssi.outcome == 'success'
+        if: always() && (inputs.engine == 'both' || inputs.engine == 'ssi') && steps.ssi.outcome == 'success' && (inputs.engine != 'both' || steps.gen6.outcome != 'success' || steps.parity.outcome == 'success')
         continue-on-error: true
         env:
           RAW_RELEASE_ID: ${{ steps.release.outputs.release_id }}
@@ -213,13 +225,6 @@ jobs:
               exit 1
             fi
           fi
-      - name: Validate same raw snapshot and 17-signal contract
-        id: parity
-        if: always() && inputs.engine == 'both' && steps.gen6.outcome == 'success' && steps.ssi.outcome == 'success'
-        continue-on-error: true
-        env:
-          RAW_RELEASE_ID: ${{ steps.release.outputs.release_id }}
-        run: ~/.venv_6x/bin/python -m scripts.validate_gen6_ssi_parity --raw-release-id "$RAW_RELEASE_ID"
       - name: Record independent calculation and parity status
         id: record_status
         if: always() && steps.release.outcome == 'success'
@@ -328,6 +333,6 @@ jobs:
             fi
           fi
           if [ "$CALC_ENGINE" = "both" ] && [ "$parity" != "success" ]; then
-            echo "Gen 6 / SSI parity failed after independent publication for ${{ steps.release.outputs.release_id }}" >&2
+            echo "Gen 6 / SSI numeric parity failed before publication for ${{ steps.release.outputs.release_id }}" >&2
             exit 1
           fi
