@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-11-30T02:38:09.893160+00:00",
+  "generated_at": "2026-12-01T00:24:17.087628+00:00",
   "status": "PASS",
   "rows": 300,
-  "total_serving_rows": 300,
+  "total_serving_rows": 600,
   "minimum_required_rows": 240,
   "field_coverage": {
     "price": 300,
     "adtv_bil": 300,
     "adtv_20d_bil": 300,
-    "ff_intra_net": 297,
-    "ff_intra_ratio": 297,
+    "ff_intra_net": 300,
+    "ff_intra_ratio": 300,
     "ema20": 300,
     "ema50": 300,
     "ema200": 300,
@@ -38,8 +38,8 @@
     "single_input_growth_symbols": 30
   },
   "optional_source_coverage": {
-    "ff_intra_net": 297,
-    "ff_intra_ratio": 297
+    "ff_intra_net": 300,
+    "ff_intra_ratio": 300
   },
   "invalid_values": [],
   "contracts": {
