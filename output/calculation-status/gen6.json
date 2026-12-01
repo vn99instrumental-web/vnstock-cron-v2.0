@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "engine": "gen6",
-  "status": "failure",
+  "status": "success",
   "raw_release_id": "20261201T042621Z-f505e901",
   "cadence": "intraday",
-  "requested_engine": "both",
-  "run_id": "46585350654",
-  "run_url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/46585350654",
-  "updated_at": "2026-12-01T05:50:38.589079+00:00",
-  "last_success_at": "2026-12-01T04:41:28.370242+00:00",
+  "requested_engine": "gen6",
+  "run_id": "46586962447",
+  "run_url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/46586962447",
+  "updated_at": "2026-12-01T06:01:49.476372+00:00",
+  "last_success_at": "2026-12-01T06:01:49.476372+00:00",
   "last_success_raw_release_id": "20261201T042621Z-f505e901",
-  "failed_step": "gen6_calculation",
-  "error_summary": "Gen 6 calculation or validation failed; inspect the linked run"
+  "failed_step": null,
+  "error_summary": null
 }
