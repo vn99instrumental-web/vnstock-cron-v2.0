@@ -1,5 +1,21 @@
 # Pending tasks để SSI có full data và độc lập với Gen 6
 
+## P0-P2 task list - 2026-12-01
+
+| Priority | Task | Status | Acceptance |
+|---|---|---|---|
+| P0 | Publish Gen 6 and SSI independently | DONE | Gen 6 publication depends only on Gen 6 success; SSI publication depends only on SSI success |
+| P0 | Run Gen 6 before SSI | DONE | Workflow order is raw -> Gen 6 -> Gen 6 publish -> SSI -> SSI publish |
+| P0 | Calculator-only retry for either engine | DONE | `engine=gen6|ssi` requires a stored `raw_release_id`; no collector call |
+| P1 | Per-engine health and last-known-good | DONE | Separate Gen 6/SSI status plus pair/parity status are committed |
+| P1 | Dashboard warning and revalidation on partial failure | DONE | Affected version is amber; last successful data remains readable |
+| P1 | Preserve alerting | DONE | Final step fails when the requested engine/publish/parity fails, after valid independent outputs are preserved |
+| P2 | Contract/unit/UI/security verification | DONE LOCALLY | Production run evidence is added after merge |
+| P2 | Update architecture and operating docs | DONE | Project state, source boundary, audit and n8n runbook reflect independent publication |
+
+Remaining non-code states are unchanged: `PENDING_PROVIDER_DATA` and `PENDING_TIME`. Neither is solved by recollecting or by reading calculated data from the other engine.
+
+
 ## Trạng thái cuối cùng - 2026-12-01
 
 Không còn task triển khai code/runtime/n8n/deploy trong phạm vi full-data 1-5. Run production `46544581530` đã thành công từ raw release lưu sẵn `20261130T072957Z-56679bd0`, không recollect; Gen 6 và SSI cùng tính, parity PASS, publish hai namespace riêng và revalidate Vercel.

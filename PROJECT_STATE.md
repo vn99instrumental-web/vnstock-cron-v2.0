@@ -1,5 +1,24 @@
 # Project state — Gen 6 và SSI độc lập
 
+## P0-P2 isolation rollout - 2026-12-01
+
+Status: code and local verification complete; production verification is recorded after merge and the first calculator-only run.
+
+- **P0 DONE:** the unified GitHub Action calculates and publishes Gen 6 first, then calculates and publishes SSI. A failure in one engine no longer discards or blocks a valid publication from the other engine.
+- **P0 DONE:** `engine=gen6|ssi|both` is supported for calculator-only retry. A single-engine retry is rejected unless an existing immutable `raw_release_id` is supplied, so retry never recollects provider data.
+- **P1 DONE:** `output/calculation-status/{gen6,ssi,pair}.json` records per-engine outcome, last-known-good release and parity. The final job still fails for alerting when a requested calculator, publication or parity check fails.
+- **P1 DONE:** Vercel revalidation runs after health publication even when one calculator fails. The dashboard displays an amber warning only for the affected engine; a parity failure is shown on both versions.
+- **P2 DONE:** n8n/unified-workflow contracts, health-state behavior, 17-signal parity, TypeScript/build and security boundaries are covered by verification. n8n remains the only scheduler and always dispatches `engine=both`.
+
+```text
+n8n cadence -> collect raw once -> persist immutable raw release
+                               -> Gen 6 calculate -> publish Gen 6
+                               -> SSI calculate   -> publish SSI
+                               -> parity/status -> Vercel revalidate -> final alert gate
+retry: same raw_release_id + one engine; collector is skipped
+```
+
+
 Ngày cập nhật: 2026-12-01
 Trạng thái: production PASS; không còn task triển khai trong phạm vi shared raw / hai calculator / dashboard parity.
 
@@ -9,7 +28,7 @@ Trạng thái: production PASS; không còn task triển khai trong phạm vi sh
 - Mỗi cadence chỉ collect một lần và tạo một immutable raw release SSI/FHSC trong `output/shared-raw/ssi-fhsc/releases/<raw_release_id>`.
 - Gen 6 và SSI nhận cùng raw release và cùng signal contract, nhưng tự normalize, tính feature/BCTC, 17 signal, factor, score và decision bằng module/config riêng.
 - Kết quả được lưu riêng dưới namespace history/serving Gen 6 và SSI. Dashboard đọc hai nguồn calculated riêng.
-- Unified workflow publish nguyên tử chỉ khi collector/raw QC, cả hai calculator, parity gate, serving validation và revalidation đều PASS. Lỗi từng calculator vẫn được log riêng để chẩn đoán.
+- Unified workflow publish từng namespace độc lập: Gen 6 trước, SSI sau. Parity và final gate vẫn báo FAIL sau publication nếu có lỗi, còn output hợp lệ của engine kia được giữ nguyên.
 - Retry calculator dùng release đã lưu; không recollect. Consumer không được tự dispatch collector.
 
 ```text
@@ -17,7 +36,7 @@ n8n cadence
   -> collect SSI/FHSC once -> immutable shared raw release
        -> Gen 6 calculator -> Gen 6 ledger/serving
        -> SSI calculator   -> SSI ledger/serving
-  -> parity + quality gates -> atomic publish -> Vercel revalidate
+  -> independent publish -> parity/status -> Vercel revalidate -> final alert gate
 ```
 
 ## Nguồn và ranh giới độc lập

@@ -1,11 +1,21 @@
 # Ranh giới kiến trúc SSI standalone
 
+## Independent failure and publication contract - 2026-12-01
+
+- Collection remains shared and immutable: one n8n cadence creates one SSI/FHSC raw release.
+- Calculation and publication are isolated. Gen 6 runs and publishes first; SSI then runs and publishes from the same `raw_release_id`.
+- A Gen 6 failure does not prevent SSI calculation/publication. An SSI failure does not roll back a successfully published Gen 6 result.
+- Retry uses the same stored release with `engine=gen6` or `engine=ssi`; single-engine runs without `raw_release_id` are rejected.
+- Parity remains an alerting/quality gate after both calculations. A parity failure fails the GitHub run and records `pair.status=FAIL`, but does not delete already validated per-engine outputs.
+- Dashboard readers stay isolated by namespace and show an amber status for the affected engine while continuing to serve its last-known-good publication.
+
+
 ## Xác minh production - 2026-12-01
 
 - Run `46544581530` dùng cùng raw release `20261130T072957Z-56679bd0` cho hai calculator và skip bước persist raw, chứng minh calculator retry không recollect.
 - Hai calculator ghi ledger/serving riêng; runtime parity chỉ kiểm lineage/session/universe/contract/output equality, không truyền calculated data giữa hai engine.
 - SSI metadata production: `input_layer=shared_raw`, `feature_engine=ssi`, `bctc_engine=ssi`, `standalone=true`, `gen6_dependencies=[]`.
-- Publication là atomic: chỉ publish/revalidate khi cả Gen 6, SSI, quality gate và parity cùng PASS. Trạng thái lỗi từng calculator vẫn được ghi riêng để chẩn đoán.
+- Publication tách theo engine: Gen 6 và SSI publish namespace riêng ngay sau validation của chính engine đó. Parity/final gate vẫn báo lỗi, health status được revalidate để dashboard cảnh báo đúng engine.
 - Cache depth chỉ được dùng khi cùng signal date và bundle có đầy đủ order book, average order size dương, `depth_captured_at`; stale `active_session` bị loại.
 
 ## Bổ sung contract lineage dùng chung - 2026-11-30
@@ -76,6 +86,6 @@ SSI chỉ được đánh dấu `standalone=true` khi đồng thời thỏa các
 - BCTC SSI được tính từ fixture raw độc lập, có golden tests cho công thức và trường hợp ngành.
 - Metadata công bố `input_layer=shared_raw`, `bctc_engine=ssi`, `gen6_dependencies=[]`.
 - Backfill/forward ledger chạy lại từ raw và quality gate đạt yêu cầu đã chốt.
-- Calculator SSI chạy độc lập từ shared raw và không cần artifact/runtime Gen 6. Unified production workflow publish nguyên tử khi cả hai calculator và parity gate PASS; lỗi một engine không làm engine kia trở thành dependency, nhưng sẽ chặn publication chung để tránh dashboard lệch snapshot.
+- Calculator SSI chạy độc lập từ shared raw và không cần artifact/runtime Gen 6. Unified production workflow publish từng engine độc lập; lỗi một engine không chặn output hợp lệ của engine kia. Health/parity status và cảnh báo màu vàng công khai trạng thái lệch thay vì che giấu hoặc rollback dữ liệu tốt.
 
 Backlog và thứ tự triển khai: [SSI_STANDALONE_PENDING_TASKS_20261125.md](SSI_STANDALONE_PENDING_TASKS_20261125.md).
