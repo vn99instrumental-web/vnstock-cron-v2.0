@@ -84,6 +84,21 @@ class N8nScheduleContractTests(unittest.TestCase):
         self.assertNotIn("Calculate Gen 6 from stored raw", DISPATCHER.read_text(encoding="utf-8"))
         self.assertNotIn("same raw snapshot", DISPATCHER.read_text(encoding="utf-8").lower())
 
+    def test_ssi_stores_stale_raw_but_never_regresses_serving_date(self):
+        text = SSI.read_text(encoding="utf-8")
+        self.assertIn("Enforce monotonic SSI serving date", text)
+        self.assertIn('[[ "$candidate_date" < "$current_date" ]]', text)
+        self.assertIn("SSI_STALE_RAW_STORED_NOT_PUBLISHED", text)
+        self.assertEqual(text.count("if: steps.freshness.outputs.publish == 'true'"), 5)
+        self.assertLess(
+            text.index("Persist SSI raw before calculation"),
+            text.index("Enforce monotonic SSI serving date"),
+        )
+        self.assertLess(
+            text.index("Enforce monotonic SSI serving date"),
+            text.index("Calculate and validate SSI independently"),
+        )
+
     def test_legacy_workflows_are_unscheduled(self):
         for filename in (
             "vnstock6_native_production.yml",
