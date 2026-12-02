@@ -168,6 +168,11 @@ def read_dataset(release_dir: Path, relative: str) -> list[dict[str, Any]]:
     return [json.loads(line) for line in payload.splitlines() if line.strip()]
 
 
+def _integrity_body(path: Path) -> bytes:
+    body = path.read_bytes()
+    return body if path.suffix == ".gz" else body.replace(b"\r\n", b"\n")
+
+
 def verify_release(release_dir: Path) -> dict[str, Any]:
     if release_dir.is_symlink():
         raise ValueError("SSI_RAW_RELEASE_SYMLINK_FORBIDDEN")
@@ -200,7 +205,7 @@ def verify_release(release_dir: Path) -> dict[str, Any]:
         path = raw_path.resolve(strict=True)
         if path != raw_path.absolute() or not path.is_relative_to(release_dir.resolve()):
             raise ValueError("SSI_RAW_DATASET_SYMLINK_FORBIDDEN")
-        body = path.read_bytes()
+        body = _integrity_body(path)
         if len(body) != int(item["bytes"]) or hashlib.sha256(body).hexdigest() != str(item["sha256"]):
             raise ValueError(f"SSI_RAW_DATASET_INTEGRITY_MISMATCH:{relative}")
         payload = gzip.decompress(body) if path.suffix == ".gz" else body
@@ -264,6 +269,7 @@ def read_endpoint_with_fallback(release_dir: Path, endpoint: str) -> tuple[list[
     if endpoint not in FALLBACK_RAW_ENDPOINTS:
         return current, release_dir.name if current else None
     by_symbol = {str(value.get("symbol") or "__all__").upper(): dict(value) for value in current}
+    resolved_source_id = release_dir.name if any(_usable(value) for value in current) else None
     expected = {str(symbol).upper() for symbol in manifest.get("universe") or []} or set(by_symbol)
     missing = {symbol for symbol in expected if not _usable(by_symbol.get(symbol))}
     current_session = resolve_market_session(release_dir, manifest) if endpoint == "order_book" else None
@@ -283,9 +289,22 @@ def read_endpoint_with_fallback(release_dir: Path, endpoint: str) -> tuple[list[
             resolved["resolution_policy"] = "same_session_ssi_cache" if endpoint == "order_book" else "latest_usable_ssi_cache"
             by_symbol[symbol] = resolved
             missing.remove(symbol)
-    return [by_symbol[key] for key in sorted(by_symbol)], release_dir.name if current else None
+            resolved_source_id = resolved_source_id or candidate.name
+    if missing and endpoint != "order_book":
+        bootstrap_values, bootstrap_id = read_history_bootstrap_endpoint(release_dir.parents[1], endpoint)
+        bootstrap_by_symbol = {str(value.get("symbol") or "__all__").upper(): value for value in bootstrap_values}
+        for symbol in sorted(missing):
+            if not _usable(bootstrap_by_symbol.get(symbol)):
+                continue
+            resolved = dict(bootstrap_by_symbol[symbol])
+            resolved["resolved_from_release_id"] = bootstrap_id
+            resolved["resolution_policy"] = "historical_ssi_bootstrap"
+            by_symbol[symbol] = resolved
+            missing.remove(symbol)
+            resolved_source_id = resolved_source_id or bootstrap_id
+    return [by_symbol[key] for key in sorted(by_symbol)], resolved_source_id
 
-
+@lru_cache(maxsize=8)
 def verify_history_bootstrap(root: Path) -> dict[str, Any]:
     if root.is_symlink() or (root / "manifest.json").is_symlink():
         raise ValueError("SSI_HISTORY_BOOTSTRAP_SYMLINK_FORBIDDEN")
@@ -304,21 +323,40 @@ def verify_history_bootstrap(root: Path) -> dict[str, Any]:
         path = raw_path.resolve(strict=True)
         if path != raw_path.absolute() or not path.is_relative_to(root.resolve()):
             raise ValueError("SSI_HISTORY_BOOTSTRAP_DATASET_SYMLINK_FORBIDDEN")
-        body = path.read_bytes()
+        body = _integrity_body(path)
         if len(body) != int(item["bytes"]) or hashlib.sha256(body).hexdigest() != str(item["sha256"]):
             raise ValueError(f"SSI_HISTORY_BOOTSTRAP_INTEGRITY_MISMATCH:{relative}")
     return manifest
 
-def load_history_bootstrap(raw_root: Path = RAW_ROOT) -> tuple[dict[str, list[dict[str, Any]]], list[dict[str, Any]], dict[str, Any] | None]:
+def _history_bootstrap_root(raw_root: Path = RAW_ROOT) -> tuple[Path | None, dict[str, Any] | None]:
     pointer_path = raw_root / "history-bootstrap" / "current.json"
     if not pointer_path.exists():
-        return {}, [], None
+        return None, None
     pointer = json.loads(pointer_path.read_text(encoding="utf-8"))
     bootstrap_id = str(pointer.get("bootstrap_id") or "")
     if not BOOTSTRAP_RE.fullmatch(bootstrap_id):
         raise ValueError("SSI_HISTORY_BOOTSTRAP_ID_INVALID")
     root = raw_root / "history-bootstrap" / bootstrap_id
-    manifest = verify_history_bootstrap(root)
+    return root, verify_history_bootstrap(root)
+
+
+def read_history_bootstrap_endpoint(raw_root: Path, endpoint: str) -> tuple[list[dict[str, Any]], str | None]:
+    if endpoint not in FALLBACK_RAW_ENDPOINTS or endpoint == "order_book":
+        return [], None
+    root, manifest = _history_bootstrap_root(raw_root)
+    if root is None or manifest is None:
+        return [], None
+    relative = ENDPOINTS[endpoint][1]
+    declared = {str(item.get("path") or "") for item in manifest.get("datasets") or []}
+    if relative not in declared or not (root / relative).is_file():
+        return [], None
+    return read_dataset(root, relative), str(manifest["bootstrap_id"])
+
+
+def load_history_bootstrap(raw_root: Path = RAW_ROOT) -> tuple[dict[str, list[dict[str, Any]]], list[dict[str, Any]], dict[str, Any] | None]:
+    root, manifest = _history_bootstrap_root(raw_root)
+    if root is None or manifest is None:
+        return {}, [], None
     cutoff = date.fromisoformat(str(manifest["cutoff_date"]))
     equity = read_dataset(root, "market/equity-ohlcv.jsonl.gz")
     index_envelopes = read_dataset(root, "market/vnindex-ohlcv.jsonl.gz")
@@ -331,7 +369,6 @@ def load_history_bootstrap(raw_root: Path = RAW_ROOT) -> tuple[dict[str, list[di
         if (row_date(row) or cutoff) < cutoff
     ]
     return by_symbol, index_rows, manifest
-
 
 def publish_pointer(output_root: Path, release_id: str, published_at: str) -> None:
     pointer = {

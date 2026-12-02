@@ -1,0 +1,82 @@
+{
+  "bootstrap_id": "history-20261201-41d73d1c",
+  "created_at": "2026-12-02T15:48:54.716094+00:00",
+  "cutoff_date": "2026-12-01",
+  "datasets": [
+    {
+      "bytes": 1361188,
+      "empty": 0,
+      "errors": 0,
+      "path": "market/equity-ohlcv.jsonl.gz",
+      "records": 135,
+      "sha256": "7c0a6f3bceb94403fa7a8ad5456199f25b4d3fc0c7f4d9ac5077bbd5c3ae962a",
+      "successful": 135
+    },
+    {
+      "bytes": 14664,
+      "empty": 0,
+      "errors": 0,
+      "path": "market/vnindex-ohlcv.jsonl.gz",
+      "records": 1,
+      "sha256": "9bcd67bccd38a5143e940942a586ed9f78e01887e43664a85a1d2c9a61619eaf",
+      "successful": 1
+    },
+    {
+      "bytes": 15098010,
+      "empty": 0,
+      "errors": 7,
+      "path": "fundamental/balance-sheet.jsonl.gz",
+      "records": 100,
+      "sha256": "eef35dfe7a10daa5eb8fd05ba615eebeadc3c4461a495993aa68cf3446101842",
+      "successful": 93
+    },
+    {
+      "bytes": 1761094,
+      "empty": 0,
+      "errors": 6,
+      "path": "fundamental/income-statement.jsonl.gz",
+      "records": 100,
+      "sha256": "c723cd12418051c99f562048b3c224534ffa7e1fe4740e5fd7d8b1a69545d63c",
+      "successful": 94
+    },
+    {
+      "bytes": 2551141,
+      "empty": 0,
+      "errors": 10,
+      "path": "fundamental/cash-flow.jsonl.gz",
+      "records": 100,
+      "sha256": "1017422a2ad006ae30096b0cfe3979608bda5c7f0719625aff51eab9cac008d0",
+      "successful": 90
+    },
+    {
+      "bytes": 538579,
+      "empty": 0,
+      "errors": 3,
+      "path": "market/proprietary-flow.jsonl",
+      "records": 100,
+      "sha256": "79dd21906d2b20171f07ab3a0348897f0b361a669900398ed837e4776de204e7",
+      "successful": 97
+    },
+    {
+      "bytes": 652095,
+      "empty": 25,
+      "errors": 2,
+      "path": "market/insider-deal.jsonl",
+      "records": 100,
+      "sha256": "f02162de219c58ee4b6609a71c17c0bbe5facb23ba9f160d71f27c170d3023e5",
+      "successful": 73
+    }
+  ],
+  "equity_rows": 82986,
+  "equity_symbols": 135,
+  "historical_only": true,
+  "immutable": true,
+  "index_rows": 548,
+  "migration_origin": "legacy_gen6_raw_cache",
+  "migration_policy": "copy_once_rows_strictly_before_cutoff",
+  "namespace": "ssi-independent-history-bootstrap",
+  "runtime_gen6_dependency": false,
+  "schema_version": 1,
+  "slow_data_origin": "historical_ssi_fhsc_provider_raw",
+  "slow_source_release_id": "20261129T001625Z-5435e39f"
+}

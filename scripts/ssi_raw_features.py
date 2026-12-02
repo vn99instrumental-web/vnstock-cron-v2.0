@@ -16,8 +16,8 @@ from scripts.ssi_raw_store import (
     read_dataset, read_endpoint_with_fallback, resolve_market_session, verify_release,
 )
 from scripts.ssi_normalization import (
-    POLICY_VERSION, canonical_fundamental_features, select_ohlcv_history,
-    select_preferred_foreign_rows,
+    POLICY_VERSION, canonical_fundamental_features, net_value as canonical_net_value,
+    select_ohlcv_history, select_preferred_foreign_rows,
 )
 
 
@@ -358,12 +358,7 @@ def technical_features(rows: list[dict[str, Any]], index_return20: float | None,
     }
 
 def _net_value(row: dict[str, Any], prefix: str = "foreign") -> float | None:
-    net = finite(_value(row, f"{prefix}_net_value", "net_value", "net_val"))
-    if net is not None:
-        return net
-    buy = finite(_value(row, f"{prefix}_buy_value", "buy_value", "buy_val"))
-    sell = finite(_value(row, f"{prefix}_sell_value", "sell_value", "sell_val"))
-    return buy - sell if buy is not None and sell is not None else None
+    return canonical_net_value(row, prefix)
 
 
 def _sum_net(rows: list[dict[str, Any]], count: int, *, prefix: str = "foreign") -> float | None:
@@ -374,13 +369,28 @@ def _sum_net(rows: list[dict[str, Any]], count: int, *, prefix: str = "foreign")
     return sum(values) if values else None
 
 
-def _sum_field(rows: list[dict[str, Any]], count: int, *names: str) -> float | None:
-    values = [
-        value for row in sorted(rows, key=_date_text)[-count:]
-        if (value := finite(_value(row, *names))) is not None
-    ]
-    return sum(values) if values else None
+def _nested_total_value(row: dict[str, Any], side: str) -> float | None:
+    payload = _value(row, side)
+    if not isinstance(payload, dict):
+        return None
+    total = payload.get("total")
+    if isinstance(total, dict):
+        nested = finite(total.get("value"))
+        if nested is not None:
+            return nested
+    return finite(payload.get("value"))
 
+
+def _sum_field(rows: list[dict[str, Any]], count: int, *names: str) -> float | None:
+    side = "buy" if any("buy" in name for name in names) else "sell" if any("sell" in name for name in names) else None
+    values = []
+    for row in sorted(rows, key=_date_text)[-count:]:
+        number = finite(_value(row, *names))
+        if number is None and side:
+            number = _nested_total_value(row, side)
+        if number is not None:
+            values.append(number)
+    return sum(values) if values else None
 
 def flow_features(
     foreign: list[dict[str, Any]], proprietary: list[dict[str, Any]],
@@ -418,8 +428,14 @@ def flow_features(
     ]
     if average is None and current_active:
         row = current_active[-1]
-        volume_value = (finite(_value(row, "active_buy_volume")) or 0) + (finite(_value(row, "active_sell_volume")) or 0)
-        count = (finite(_value(row, "buy_order_count")) or 0) + (finite(_value(row, "sell_order_count")) or 0)
+        buy_payload = _value(row, "buy") if isinstance(_value(row, "buy"), dict) else {}
+        sell_payload = _value(row, "sell") if isinstance(_value(row, "sell"), dict) else {}
+        buy_volume = finite(_value(row, "active_buy_volume"))
+        sell_volume = finite(_value(row, "active_sell_volume"))
+        buy_count = finite(_value(row, "buy_order_count"))
+        sell_count = finite(_value(row, "sell_order_count"))
+        volume_value = (buy_volume if buy_volume is not None else finite(buy_payload.get("volume")) or 0) + (sell_volume if sell_volume is not None else finite(sell_payload.get("volume")) or 0)
+        count = (buy_count if buy_count is not None else finite(buy_payload.get("order_count")) or 0) + (sell_count if sell_count is not None else finite(sell_payload.get("order_count")) or 0)
         average = volume_value / count if count else None
         trade_size_source = "FHSC_ACTIVE_SESSION" if average else None
 
@@ -430,20 +446,29 @@ def flow_features(
     price = finite(current_price)
     if order_book:
         row = order_book[-1]
-        observed_bid_volume = finite(_value(row, "bid_volume_1", "bid_vol_1"))
-        observed_ask_volume = finite(_value(row, "ask_volume_1", "ask_vol_1"))
-        observed_bid_price = finite(_value(row, "bid_price_1"))
-        observed_ask_price = finite(_value(row, "ask_price_1"))
+        bids = _value(row, "bids") if isinstance(_value(row, "bids"), list) else []
+        asks = _value(row, "asks") if isinstance(_value(row, "asks"), list) else []
+
+        def book_value(side: str, level: int, field: str) -> float | None:
+            flat = finite(_value(row, f"{side}_{field}_{level}", f"{side}_{'vol' if field == 'volume' else field}_{level}"))
+            levels = bids if side == "bid" else asks
+            nested = levels[level - 1] if len(levels) >= level and isinstance(levels[level - 1], dict) else {}
+            return flat if flat is not None else finite(nested.get(field))
+
+        observed_bid_volume = book_value("bid", 1, "volume")
+        observed_ask_volume = book_value("ask", 1, "volume")
+        observed_bid_price = book_value("bid", 1, "price")
+        observed_ask_price = book_value("ask", 1, "price")
         if observed_bid_price and price and observed_bid_price > price * 10:
             observed_bid_price /= 1000
         if observed_ask_price and price and observed_ask_price > price * 10:
             observed_ask_price /= 1000
         if price:
             for level in (1, 2, 3):
-                level_bid_price = finite(_value(row, f"bid_price_{level}"))
-                level_ask_price = finite(_value(row, f"ask_price_{level}"))
-                level_bid_volume = finite(_value(row, f"bid_volume_{level}", f"bid_vol_{level}"))
-                level_ask_volume = finite(_value(row, f"ask_volume_{level}", f"ask_vol_{level}"))
+                level_bid_price = book_value("bid", level, "price")
+                level_ask_price = book_value("ask", level, "price")
+                level_bid_volume = book_value("bid", level, "volume")
+                level_ask_volume = book_value("ask", level, "volume")
                 if level_bid_price and level_bid_price > price * 10:
                     level_bid_price /= 1000
                 if level_ask_price and level_ask_price > price * 10:
