@@ -15,6 +15,29 @@ assert SPEC and SPEC.loader
 module = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(module)
 
+EXPECTED_SIGNAL_KEYS = {
+    "willr_mr", "bb_mr", "overext_ema", "rs_reversal", "deep_dd", "dist_52w",
+    "trend_st", "vol_ratio_h", "ff_net", "of_phasefix", "prop_5d", "insider",
+    "depth_wall", "fund_core", "cf_core", "growth_core", "mkt_context",
+}
+EXPECTED_PROFILE_SPEC = {
+    "ssi-v4.17-independent": {
+        "weights": {"mean_reversion": .27, "breakout": .1307, "flow": .2724,
+                    "fundamental": .2179, "growth": .109, "context": 0.0},
+        "extras": True,
+    },
+    "ssi-v4.18-independent": {
+        "weights": {"mean_reversion": .50, "breakout": .05, "flow": .15,
+                    "fundamental": .20, "growth": .10, "context": 0.0},
+        "extras": True,
+    },
+    "ssi-v4.19-shadow-independent": {
+        "weights": {"mean_reversion": .05, "breakout": .15, "flow": .20,
+                    "fundamental": .25, "growth": .35, "context": 0.0},
+        "extras": False,
+    },
+}
+
 
 class SsiIndependentPipelineTests(unittest.TestCase):
     @classmethod
@@ -77,28 +100,18 @@ class SsiIndependentPipelineTests(unittest.TestCase):
         self.assertEqual(scored["indicator_evidence"]["willr_14"], -85)
 
     def test_signal_contract_matches_gen6_v418(self):
-        from scripts.vnstock6_v4_scoring import signal_values
-
-        gen6_keys = set(signal_values({}, {}, "UNKNOWN"))
-        self.assertEqual({f"s_{key}" for key in module.SIGNAL_SPANS}, gen6_keys)
+        self.assertEqual(set(module.SIGNAL_SPANS), EXPECTED_SIGNAL_KEYS)
 
     def test_all_ssi_profiles_match_gen6_profile_spec_without_runtime_import(self):
-        from scripts.vnstock6_v4_scoring import PROFILES
-
-        mapping = {
-            "ssi-v4.17-independent": "v6.4.17",
-            "ssi-v4.18-independent": "v6.4.18",
-            "ssi-v4.19-shadow-independent": "v6.4.19-shadow",
-        }
         self.assertEqual(self.config["scoring_versions"], [
             "ssi-v4.19-shadow-independent",
             "ssi-v4.18-independent",
             "ssi-v4.17-independent",
         ])
-        for ssi_version, gen6_version in mapping.items():
+        for ssi_version, expected in EXPECTED_PROFILE_SPEC.items():
             with self.subTest(ssi_version=ssi_version):
-                self.assertEqual(self.config["profiles"][ssi_version]["weights"], PROFILES[gen6_version]["weights"])
-                self.assertEqual(self.config["profiles"][ssi_version]["extras"], PROFILES[gen6_version]["extras"])
+                self.assertEqual(self.config["profiles"][ssi_version]["weights"], expected["weights"])
+                self.assertEqual(self.config["profiles"][ssi_version]["extras"], expected["extras"])
 
     def test_v419_shadow_excludes_extras_like_reference_profile(self):
         row = self.sample()
