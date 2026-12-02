@@ -1,56 +1,56 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-02T02:35:54.314211+00:00",
+  "generated_at": "2026-12-02T03:36:00.212479+00:00",
   "status": "PASS",
-  "rows": 297,
-  "total_serving_rows": 297,
+  "rows": 300,
+  "total_serving_rows": 597,
   "minimum_required_rows": 240,
   "field_coverage": {
-    "price": 297,
-    "adtv_bil": 297,
-    "adtv_20d_bil": 297,
-    "ff_intra_net": 297,
-    "ff_intra_ratio": 297,
-    "ema20": 297,
-    "ema50": 297,
-    "ema200": 297,
-    "rsi_14": 297,
-    "atr_14": 297,
-    "obv": 297,
-    "position_52w": 297,
-    "s_depth_wall": 252,
-    "depth_average_trade_size": 252,
-    "order_book_bid_price": 297,
-    "order_book_bid_volume": 297,
-    "order_book_ask_price": 297,
-    "order_book_ask_volume": 297,
-    "growth_input_count": 297
+    "price": 300,
+    "adtv_bil": 300,
+    "adtv_20d_bil": 300,
+    "ff_intra_net": 300,
+    "ff_intra_ratio": 300,
+    "ema20": 300,
+    "ema50": 300,
+    "ema200": 300,
+    "rsi_14": 300,
+    "atr_14": 300,
+    "obv": 300,
+    "position_52w": 300,
+    "s_depth_wall": 255,
+    "depth_average_trade_size": 255,
+    "order_book_bid_price": 300,
+    "order_book_bid_volume": 300,
+    "order_book_ask_price": 300,
+    "order_book_ask_volume": 300,
+    "growth_input_count": 300
   },
   "metadata_coverage": {
-    "growth_period": 297,
-    "cash_flow_period": 297
+    "growth_period": 300,
+    "cash_flow_period": 300
   },
   "low_coverage": {},
   "warnings": {
-    "stale_proprietary_symbols": 99,
-    "missing_insider_as_of_symbols": 73,
-    "estimated_turnover_symbols": 99,
+    "stale_proprietary_symbols": 100,
+    "missing_insider_as_of_symbols": 74,
+    "estimated_turnover_symbols": 100,
     "single_input_growth_symbols": 0,
     "missing_same_session_depth_symbols": 15,
     "missing_cash_flow_overlay_symbols": 0
   },
   "optional_source_coverage": {
-    "ff_intra_net": 297,
-    "ff_intra_ratio": 297,
-    "s_depth_wall": 252,
-    "depth_average_trade_size": 252
+    "ff_intra_net": 300,
+    "ff_intra_ratio": 300,
+    "s_depth_wall": 255,
+    "depth_average_trade_size": 255
   },
   "optional_indicator_coverage": {
-    "s_depth_wall": 252,
-    "s_cf_core": 297
+    "s_depth_wall": 255,
+    "s_cf_core": 300
   },
   "optional_metadata_coverage": {
-    "cash_flow_period": 297
+    "cash_flow_period": 300
   },
   "invalid_values": [],
   "contracts": {
