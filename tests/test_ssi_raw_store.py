@@ -52,6 +52,40 @@ class SsiRawStoreTests(unittest.TestCase):
         self.assertTrue(all(store.row_date(row) < cutoff for rows in equity.values() for row in rows))
         self.assertTrue(all(store.row_date(row) < cutoff for row in index))
 
+    def test_slow_endpoint_falls_back_to_ssi_owned_history_bootstrap(self):
+        with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:
+            root = Path(temp)
+            manifest = collector.collect_release(
+                config(), FakeTransport(), root, cadence="intraday",
+                signal_date=date(2026, 12, 2),
+                created_at=datetime(2026, 12, 2, 7, 30, tzinfo=timezone.utc),
+            )
+            bootstrap_id = "history-20261201-12345678"
+            bootstrap = root / "history-bootstrap" / bootstrap_id
+            values = [{
+                "schema_version": 1, "source": "SSI_HISTORY_BOOTSTRAP",
+                "endpoint": "balance_sheet", "symbol": "FPT", "status": "success",
+                "row_count": 1,
+                "rows": [{"report_period": "2026Q3", "item_id": "BS_TOTAL_ASSETS", "item_value": 1}],
+            }]
+            metadata = store.write_jsonl(bootstrap / store.ENDPOINTS["balance_sheet"][1], values)
+            metadata["path"] = store.ENDPOINTS["balance_sheet"][1]
+            bootstrap_manifest = {
+                "schema_version": 1, "namespace": "ssi-independent-history-bootstrap",
+                "bootstrap_id": bootstrap_id, "cutoff_date": "2026-12-01",
+                "historical_only": True, "immutable": True, "runtime_gen6_dependency": False,
+                "datasets": [metadata],
+            }
+            (bootstrap / "manifest.json").write_text(json.dumps(bootstrap_manifest), encoding="utf-8")
+            (root / "history-bootstrap" / "current.json").write_text(
+                json.dumps({"bootstrap_id": bootstrap_id}), encoding="utf-8",
+            )
+            release = root / "releases" / manifest["release_id"]
+            resolved, source_id = store.read_endpoint_with_fallback(release, "balance_sheet")
+            self.assertEqual(source_id, bootstrap_id)
+            self.assertEqual(resolved[0]["symbol"], "FPT")
+            self.assertEqual(resolved[0]["resolution_policy"], "historical_ssi_bootstrap")
+            self.assertEqual(resolved[0]["resolved_from_release_id"], bootstrap_id)
 
 if __name__ == "__main__":
     unittest.main()

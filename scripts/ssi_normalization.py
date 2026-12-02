@@ -40,14 +40,29 @@ def row_date(row: dict[str, Any]) -> str:
     return str(value(row, "time", "date", "trading_date", "transaction_date") or "")[:10]
 
 
+def _nested_total_value(row: dict[str, Any], side: str) -> float | None:
+    payload = value(row, side)
+    if not isinstance(payload, dict):
+        return None
+    total = payload.get("total")
+    if isinstance(total, dict):
+        nested = finite(total.get("value"))
+        if nested is not None:
+            return nested
+    return finite(payload.get("value"))
+
+
 def net_value(row: dict[str, Any], prefix: str = "foreign") -> float | None:
     net = finite(value(row, f"{prefix}_net_value", "net_value", "net_val"))
+    if net is None:
+        net = _nested_total_value(row, "net")
     if net is not None:
         return net
     buy = finite(value(row, f"{prefix}_buy_value", "buy_value", "buy_val"))
     sell = finite(value(row, f"{prefix}_sell_value", "sell_value", "sell_val"))
+    buy = buy if buy is not None else _nested_total_value(row, "buy")
+    sell = sell if sell is not None else _nested_total_value(row, "sell")
     return buy - sell if buy is not None and sell is not None else None
-
 
 def select_preferred_foreign_rows(ssi_rows: list[dict[str, Any]], fhsc_rows: list[dict[str, Any]], signal_date: str) -> tuple[list[dict[str, Any]], str | None]:
     current_ssi = [row for row in ssi_rows if row_date(row) == signal_date]

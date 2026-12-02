@@ -131,6 +131,36 @@ class SsiRawFeatureTests(unittest.TestCase):
         self.assertEqual(result["depth_bid_volume"], 1000)
         self.assertEqual(result["depth_ask_volume"], 200)
 
+    def test_nested_fhsc_payloads_are_normalized(self):
+        foreign = [{
+            "time": "2026-12-02",
+            "net": {"total": {"value": 30}},
+            "buy": {"total": {"value": 100}},
+            "sell": {"total": {"value": 70}},
+        }]
+        order_book = [{
+            "bids": [{"price": 99, "volume": 1000}, {"price": 98.5, "volume": 800}],
+            "asks": [{"price": 101, "volume": 200}, {"price": 101.5, "volume": 150}],
+        }]
+        active_session = [{
+            "time": "2026-12-02",
+            "buy": {"volume": 5000, "order_count": 50},
+            "sell": {"volume": 5000, "order_count": 50},
+        }]
+        selected, source = normalization.select_preferred_foreign_rows([], foreign, "2026-12-02")
+        self.assertEqual(source, "FHSC")
+        result = features.flow_features(
+            selected, [], [], order_book, [], active_session,
+            signal_date="2026-12-02", current_price=100,
+        )
+        self.assertEqual(result["foreign_net_5d"], 30)
+        self.assertEqual(result["foreign_buy_5d"], 100)
+        self.assertEqual(result["foreign_sell_5d"], 70)
+        self.assertEqual(result["order_book_bid_price"], 99)
+        self.assertEqual(result["order_book_ask_price"], 101)
+        self.assertEqual(result["depth_average_trade_size"], 100)
+        self.assertIsNotNone(result["depth_wall_score"])
+        self.assertEqual(result["depth_trade_size_source"], "FHSC_ACTIVE_SESSION")
     def test_stale_active_session_cannot_supply_depth_trade_size(self):
         result = features.flow_features(
             [], [], [],
