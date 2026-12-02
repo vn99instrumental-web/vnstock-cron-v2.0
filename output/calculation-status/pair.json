@@ -1,11 +1,25 @@
 {
-  "schema_version": 1,
-  "status": "INCOMPLETE",
-  "raw_release_id": "20261201T080627Z-f0219bc4",
-  "gen6_status": "success",
-  "ssi_status": "failure",
-  "parity_status": "skipped",
-  "run_id": "46603753322",
-  "run_url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/46603753322",
-  "updated_at": "2026-12-01T08:23:35.133125+00:00"
+  "schema_version": 2,
+  "mode": "independent",
+  "status": "PASS",
+  "blocking": false,
+  "engines": {
+    "gen6": {
+      "published": true,
+      "signal_date": "2026-12-02",
+      "input_release_id": "20261202T081028Z",
+      "last_run_status": "success"
+    },
+    "ssi": {
+      "published": true,
+      "signal_date": "2026-12-01",
+      "input_release_id": "20261202T080625Z-a48473f9",
+      "last_run_status": "success"
+    }
+  },
+  "comparison_status": "INPUT_DRIFT",
+  "comparison_blocking": false,
+  "run_id": "46838100653",
+  "run_url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/46838100653",
+  "updated_at": "2026-12-02T08:20:53.538294+00:00"
 }

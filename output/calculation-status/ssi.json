@@ -1,15 +1,15 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
+  "mode": "independent",
   "engine": "ssi",
-  "status": "failure",
-  "raw_release_id": "20261201T080627Z-f0219bc4",
+  "status": "success",
+  "input_release_id": "20261202T080625Z-a48473f9",
+  "raw_release_id": "20261202T080625Z-a48473f9",
   "cadence": "daily",
-  "requested_engine": "both",
-  "run_id": "46603753322",
-  "run_url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/46603753322",
-  "updated_at": "2026-12-01T08:23:35.093904+00:00",
-  "last_success_at": "2026-12-01T07:40:56.799220+00:00",
-  "last_success_raw_release_id": "20261201T072642Z-0f31fcb7",
-  "failed_step": "ssi_calculation",
-  "error_summary": "SSI calculation or validation failed; inspect the linked run"
+  "signal_date": "2026-12-01",
+  "run_id": "46838100653",
+  "run_url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/46838100653",
+  "updated_at": "2026-12-02T08:20:53.499287+00:00",
+  "last_success_at": "2026-12-02T08:20:53.499287+00:00",
+  "last_success_input_release_id": "20261202T080625Z-a48473f9"
 }
