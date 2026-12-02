@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "candidate_status": "PASS",
+  "generated_at": "2026-12-02T02:35:54.314648+00:00",
+  "run": {
+    "id": "46794877987",
+    "url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/46794877987"
+  },
+  "sources": {
+    "reference": "SSI",
+    "market_counts": {
+      "SSI": 99
+    },
+    "fundamental": "FHSC"
+  },
+  "scoring_version": "v6.4.18",
+  "scoring_versions": [
+    "v6.4.19-shadow",
+    "v6.4.18",
+    "v6.4.17"
+  ],
+  "cutover_date": "2026-11-10",
+  "universe_size": 100,
+  "successful_symbols": 99,
+  "serving_rows": 297,
+  "serving_rows_by_version": {
+    "v6.4.19-shadow": 99,
+    "v6.4.18": 99,
+    "v6.4.17": 99
+  },
+  "failed_symbol_count": 1,
+  "excluded_factor_counts": {},
+  "fundamental_scored_rows": 297,
+  "growth_scored_rows": 297,
+  "indicator_coverage": {
+    "adx": 297,
+    "supertrend": 297,
+    "s_trend_st": 297,
+    "s_ff_net": 297,
+    "s_of_phasefix": 297,
+    "s_prop_5d": 297,
+    "s_insider": 219,
+    "s_depth_wall": 252,
+    "s_cf_core": 297
+  },
+  "data_quality": {
+    "schema_version": 1,
+    "generated_at": "2026-12-02T02:35:54.314211+00:00",
+    "status": "PASS",
+    "rows": 297,
+    "total_serving_rows": 297,
+    "minimum_required_rows": 240,
+    "field_coverage": {
+      "price": 297,
+      "adtv_bil": 297,
+      "adtv_20d_bil": 297,
+      "ff_intra_net": 297,
+      "ff_intra_ratio": 297,
+      "ema20": 297,
+      "ema50": 297,
+      "ema200": 297,
+      "rsi_14": 297,
+      "atr_14": 297,
+      "obv": 297,
+      "position_52w": 297,
+      "s_depth_wall": 252,
+      "depth_average_trade_size": 252,
+      "order_book_bid_price": 297,
+      "order_book_bid_volume": 297,
+      "order_book_ask_price": 297,
+      "order_book_ask_volume": 297,
+      "growth_input_count": 297
+    },
+    "metadata_coverage": {
+      "growth_period": 297,
+      "cash_flow_period": 297
+    },
+    "low_coverage": {},
+    "warnings": {
+      "stale_proprietary_symbols": 99,
+      "missing_insider_as_of_symbols": 73,
+      "estimated_turnover_symbols": 99,
+      "single_input_growth_symbols": 0,
+      "missing_same_session_depth_symbols": 15,
+      "missing_cash_flow_overlay_symbols": 0
+    },
+    "optional_source_coverage": {
+      "ff_intra_net": 297,
+      "ff_intra_ratio": 297,
+      "s_depth_wall": 252,
+      "depth_average_trade_size": 252
+    },
+    "optional_indicator_coverage": {
+      "s_depth_wall": 252,
+      "s_cf_core": 297
+    },
+    "optional_metadata_coverage": {
+      "cash_flow_period": 297
+    },
+    "invalid_values": [],
+    "contracts": {
+      "adtv_bil": "current_or_last_session_turnover_bil_vnd",
+      "adtv_20d_bil": "mean_20_session_turnover_bil_vnd",
+      "ff_intra_net": "same_session_foreign_net_vnd",
+      "temporal_alignment": "latest_snapshot_only_and_source_date_equals_signal_date",
+      "optional_source_fields": "missing_is_null_and_excluded_from_scoring",
+      "depth": "score_requires_atomic_same_session_book_and_average_trade_size",
+      "fundamental_periods": "growth_period_required; cash_flow_period_and_source_required_only_when_scored"
+    }
+  },
+  "fundamental_refresh": {
+    "status": "cache_reused",
+    "counts": {
+      "updated": 0,
+      "unchanged": 0,
+      "failed": 0,
+      "failed_preserved": 0,
+      "material_changed": 0,
+      "skipped_fresh": 0
+    },
+    "update_detection": "cache_reused",
+    "source_run_id": "46586962447",
+    "generated_at": "2026-12-01T06:01:29.699631+00:00",
+    "last_refresh_counts": {
+      "updated": 100,
+      "unchanged": 0,
+      "failed": 0,
+      "failed_preserved": 0,
+      "material_changed": 100
+    }
+  },
+  "stages": {
+    "authenticate": "success",
+    "reference": "success",
+    "market_ingest": "success",
+    "scoring": "success",
+    "serving": "success"
+  }
+}
