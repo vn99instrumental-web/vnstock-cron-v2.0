@@ -23,13 +23,13 @@ QUALITY_FIELDS = (
 # exact-date alignment whenever present, but missing values follow the
 # pipeline's exclude-and-renormalize policy instead of blocking the release.
 REQUIRED_QUALITY_COVERAGE = (
-    "price", "adtv_bil", "adtv_20d_bil",
-    "order_book_bid_price", "order_book_bid_volume",
-    "order_book_ask_price", "order_book_ask_volume", "growth_input_count",
+    "price", "adtv_bil", "adtv_20d_bil", "growth_input_count",
     "ema20", "ema50", "ema200", "rsi_14", "atr_14", "obv",
 )
 OPTIONAL_SOURCE_COVERAGE = (
     "ff_intra_net", "ff_intra_ratio", "s_depth_wall", "depth_average_trade_size",
+    "order_book_bid_price", "order_book_bid_volume",
+    "order_book_ask_price", "order_book_ask_volume",
 )
 OPTIONAL_INDICATOR_COVERAGE = ("s_depth_wall", "s_cf_core")
 OPTIONAL_METADATA_COVERAGE = ("cash_flow_period",)
@@ -309,6 +309,13 @@ def main() -> None:
         str(row.get("symbol")) for row in rows
         if finite(dashboard_value(row, "s_cf_core")) is None
     }
+    missing_order_book = {
+        str(row.get("symbol")) for row in rows
+        if any(finite(dashboard_value(row, key)) is None for key in (
+            "order_book_bid_price", "order_book_bid_volume",
+            "order_book_ask_price", "order_book_ask_volume",
+        ))
+    }
     warnings = {
         "stale_proprietary_symbols": len(stale_proprietary),
         "missing_insider_as_of_symbols": len(missing_insider_as_of),
@@ -316,10 +323,14 @@ def main() -> None:
         "single_input_growth_symbols": len(partial_growth),
         "missing_same_session_depth_symbols": len(missing_same_session_depth),
         "missing_cash_flow_overlay_symbols": len(missing_cash_flow_overlay),
+        "missing_order_book_symbols": len(missing_order_book),
     }
+    optional_coverage_degraded = any(
+        field_coverage[key] < minimum_rows for key in OPTIONAL_SOURCE_COVERAGE
+    )
     quality = {
         "schema_version": 1, "generated_at": datetime.now(timezone.utc).isoformat(),
-        "status": "FAIL" if low_quality_coverage or invalid_values else "PASS",
+        "status": "FAIL" if low_quality_coverage or invalid_values else "WARN" if optional_coverage_degraded else "PASS",
         "rows": len(rows), "total_serving_rows": len(all_rows), "minimum_required_rows": minimum_rows,
         "field_coverage": field_coverage, "metadata_coverage": metadata_coverage,
         "low_coverage": low_quality_coverage, "warnings": warnings,
@@ -361,7 +372,7 @@ def main() -> None:
         for factor in row.get("excluded_factors", []):
             excluded_counts[factor] = excluded_counts.get(factor, 0) + 1
     summary = {
-        "schema_version": 1, "candidate_status": "PASS_DEGRADED" if degraded else "PASS", "generated_at": datetime.now(timezone.utc).isoformat(),
+        "schema_version": 1, "candidate_status": "PASS_DEGRADED" if degraded or optional_coverage_degraded else "PASS", "generated_at": datetime.now(timezone.utc).isoformat(),
         "run": {"id": args.run_id, "url": args.run_url}, "sources": status["sources"], "scoring_version": version,
         "scoring_versions": versions,
         "cutover_date": config["cutover_date"], "universe_size": status["universe_size"],

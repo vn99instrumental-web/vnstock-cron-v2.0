@@ -27,8 +27,10 @@ class FundamentalRefreshSummaryTest(unittest.TestCase):
         self.assertIn("depth_average_trade_size", OPTIONAL_SOURCE_COVERAGE)
         self.assertNotIn("s_depth_wall", REQUIRED_QUALITY_COVERAGE)
         self.assertNotIn("depth_average_trade_size", REQUIRED_QUALITY_COVERAGE)
-        self.assertIn("order_book_bid_price", REQUIRED_QUALITY_COVERAGE)
-        self.assertIn("order_book_ask_price", REQUIRED_QUALITY_COVERAGE)
+        self.assertIn("order_book_bid_price", OPTIONAL_SOURCE_COVERAGE)
+        self.assertIn("order_book_ask_price", OPTIONAL_SOURCE_COVERAGE)
+        self.assertNotIn("order_book_bid_price", REQUIRED_QUALITY_COVERAGE)
+        self.assertNotIn("order_book_ask_price", REQUIRED_QUALITY_COVERAGE)
 
     def test_cash_flow_gap_is_optional_but_scored_value_requires_provenance(self):
         self.assertIn("s_cf_core", OPTIONAL_INDICATOR_COVERAGE)
