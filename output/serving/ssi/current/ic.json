@@ -1,6 +1,6 @@
 {
   "primary_version": "ssi-v4.19-shadow-independent",
-  "generated_at": "2026-12-01T07:40:44.220221+00:00",
+  "generated_at": "2026-12-02T07:43:15.693037+00:00",
   "versions": {
     "ssi-v4.19-shadow-independent": {
       "ret_3d": {
@@ -18,16 +18,16 @@
     },
     "ssi-v4.18-independent": {
       "ret_3d": {
-        "n": 700,
-        "pearson": -0.037226
+        "n": 800,
+        "pearson": 0.068481
       },
       "ret_5d": {
-        "n": 600,
-        "pearson": -0.032059
+        "n": 700,
+        "pearson": -0.008839
       },
       "ret_10d": {
-        "n": 100,
-        "pearson": 0.019553
+        "n": 200,
+        "pearson": -0.00344
       }
     },
     "ssi-v4.17-independent": {
