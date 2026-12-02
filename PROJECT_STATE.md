@@ -1,4 +1,29 @@
 # Project state — Gen6 và SSI tách biệt end-to-end
+> Current handoff note: repository tests now total 64 focused PASS plus SSI standalone boundary PASS. The live n8n workflow ID is still the existing `RPjyobbCgj9dcOLM`; retarget/import and one current-session production run remain required before marking the new orchestration LIVE.
+## Update 2026-12-02 - canonical raw, independent calculators
+
+- n8n export now dispatches `.github/workflows/unified_raw_gen6_ssi.yml` for intraday/daily/weekly. The orchestrator collects direct SSI/FHSC provider raw exactly once, persists it, then runs Gen 6 before SSI with the same `raw_release_id`.
+- Canonical provider raw remains in the SSI-owned immutable namespace `output/ssi/raw`. This is provider payload only: no Gen 6 feature, signal, score or decision is stored there.
+- Gen 6 remains an independent vnstock/vnstock_quant calculator. It can still run natively without `raw_release_id`; when the unified flow supplies one, `scripts/vnstock6_raw_adapter.py` reads the canonical raw and performs Gen 6 calculation without a second provider collection.
+- SSI remains standalone end to end: direct collector, raw/bootstrap, normalization, feature/scoring code and serving do not import vnstock or consume Gen 6 calculated artifacts. Running SSI alone keeps working when Gen 6 is disabled.
+- SSI publication can be gated on exact current-release parity only in the `engine=both` flow. Standalone SSI retry/run keeps this gate disabled. A Gen 6 failure does not prevent SSI calculation from running.
+- Price contract is now kVND in both calculators and dashboards. Direct SSI OHLCV is converted once from VND; turnover remains VND billion. Intraday bars are sorted chronologically before daily collapse so the latest bar supplies close.
+- SSI `securitiesSummary` now uses slash-formatted dates; this addresses provider error `400213` for foreign flow/session stats and restores the same-session trade-size input required by liquidity-wall scoring.
+- Existing 90-day incremental collection is retained for speed. Older SSI history continues to come from the immutable one-time bootstrap; no recurring backfill is introduced.
+- Dashboard adapter uses the same Gen 6 components/format, normalizes legacy VND display values defensively, preserves the real depth missing reason, and keeps missing metrics amber.
+
+### Verification completed locally
+
+- 25 collector/raw-feature tests passed.
+- 17 orchestration/raw-adapter/parity tests passed under the required Gen 6 venv.
+- Offline calculation replay from raw `20261202T080625Z-a48473f9` produced 100/100 Gen 6 rows and 100/100 SSI rows without provider collection.
+- Exact serving parity was not evaluated on that replay because its market date was 2026-12-01 while current serving was already 2026-12-02; the monotonic gate correctly prevented using the stale release as current serving.
+
+### Pending production evidence
+
+- Import/activate the updated n8n export or point the existing live nodes to `unified_raw_gen6_ssi.yml`.
+- Run one new current-session unified workflow, require the current-release parity report to pass, then verify both Vercel views.
+- Confirm live `securitiesSummary` coverage; if SSI still rejects the endpoint, keep depth/flow null and amber with the provider error recorded.
 
 Cập nhật: 2026-12-02. Repository canonical duy nhất: `vn99instrumental-web/vnstock-cron-v2.0`.
 

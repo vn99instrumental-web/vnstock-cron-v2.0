@@ -1,4 +1,19 @@
 # SSI standalone — task list và trạng thái production
+## Update 2026-12-02 - parity remediation
+
+| Task | Status | Evidence / remaining proof |
+|---|---|---|
+| One provider-raw collection for both engines | DONE IN CODE | `unified_raw_gen6_ssi.yml`; one collector invocation; same `raw_release_id` passed sequentially |
+| SSI standalone when Gen 6 is off | DONE | SSI workflow/parity input defaults to false; no vnstock/Gen 6 runtime import |
+| Canonical VND/kVND contract | DONE IN CODE | independent normalization in `ssi_raw_features.py` and `vnstock6_raw_adapter.py` |
+| Correct newest-first SSI intraday aggregation | DONE IN CODE | chronological collapse test covers open/latest close |
+| Restore SSI foreign/session summary endpoint | DONE IN CODE | slash-date contract; live provider proof pending |
+| Liquidity-wall display and missing state | DONE IN CODE | real `depth_status` preserved; null stays amber |
+| Strict same-release score/decision parity | DONE IN CODE | SSI publish gate uses `validate_gen6_ssi_parity.py`; current-session production proof pending |
+| n8n live workflow update | PENDING LIVE APPLY | import updated export or retarget three live dispatch nodes |
+| GitHub/Vercel production proof | PENDING | merge, current-session unified run, parity PASS, Vercel visual/data comparison |
+
+No recurring historical backfill is pending. The 90-day collector window plus the one-time SSI-owned bootstrap is the approved policy.
 
 Cập nhật: 2026-12-02.
 

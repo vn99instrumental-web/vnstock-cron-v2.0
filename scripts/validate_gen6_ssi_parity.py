@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from scripts.shared_raw_collector import RAW_ROOT, RELEASE_RE, resolve_market_session, verify_release
+from scripts.ssi_raw_store import RAW_ROOT, RELEASE_RE, resolve_market_session, verify_release
 
 ROOT = Path(__file__).resolve().parents[1]
 GEN6_ROOT = ROOT / "output" / "serving" / "vnstock6" / "current" / "today"
@@ -53,7 +53,7 @@ def unique_by_symbol(rows: list[dict[str, Any]], label: str) -> dict[str, dict[s
 def validate(raw_release_id: str, *, root: Path = ROOT) -> dict[str, Any]:
     if not RELEASE_RE.fullmatch(raw_release_id):
         raise ValueError("PARITY_RAW_RELEASE_ID_INVALID")
-    raw_root = root / "output" / "shared-raw" / "ssi-fhsc"
+    raw_root = root / "output" / "ssi" / "raw"
     release_dir = raw_root / "releases" / raw_release_id
     manifest = verify_release(release_dir)
     session = resolve_market_session(release_dir, manifest)

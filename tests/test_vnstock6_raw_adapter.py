@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import pandas as pd
 
-from scripts import shared_raw_collector as collector
+from scripts import ssi_direct_collector as collector
 from scripts.vnstock6_quant import fundamental_factors_from_frames
 from scripts.vnstock6_raw_adapter import RawRelease, fundamental_frames, market_factors_from_raw
 from tests.test_shared_raw_collector import FakeTransport, config
@@ -47,6 +47,15 @@ class Gen6RawAdapterTests(unittest.TestCase):
             release_id, Path("."), {"created_at": "2026-11-30T07:29:57Z"},
             datasets, {name: release_id for name in datasets},
         )
+
+    def test_direct_ssi_market_frame_is_converted_from_vnd_to_kvnd(self):
+        raw = self._market_raw({
+            "ohlcv": {"FPT": {"rows": [{
+                "time": "2026-11-30", "open": 100_000, "high": 103_000,
+                "low": 99_000, "close": 102_000, "volume": 1_000,
+            }]}},
+        })
+        self.assertEqual(raw.frame("ohlcv", "FPT").iloc[0]["close"], 102.0)
 
     def test_stale_active_session_cannot_supply_current_depth_denominator(self):
         raw = self._market_raw({

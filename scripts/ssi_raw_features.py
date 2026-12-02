@@ -217,13 +217,27 @@ def _adx_supertrend(rows: list[dict[str, Any]], length: int = 14, st_length: int
     return finite(adx), finite(trend[-1])
 
 
-def _normalized_ohlcv(rows: list[dict[str, Any]], signal_date: str) -> list[dict[str, Any]]:
+def _row_time_text(row: dict[str, Any]) -> str:
+    """Return a stable chronological key for daily or intraday provider rows."""
+    value = _value(row, "time", "datetime", "timestamp", "date", "trading_date")
+    return str(value or "").replace("/", "-")
+
+
+def _normalized_ohlcv(
+    rows: list[dict[str, Any]], signal_date: str, *, price_divisor: float = 1.0,
+) -> list[dict[str, Any]]:
+    if not math.isfinite(price_divisor) or price_divisor <= 0:
+        raise ValueError("SSI_OHLCV_PRICE_DIVISOR_INVALID")
     normalized: dict[str, dict[str, Any]] = {}
-    for row in rows:
+    # SSI returns intraday bars newest-first. Always collapse oldest to newest
+    # so the session open and latest close retain their market meaning.
+    for row in sorted(rows, key=_row_time_text):
         values = {key: finite(_value(row, key)) for key in ("open", "high", "low", "close", "volume")}
         day = _date_text(row)
         if not day or day > signal_date or any(values[key] is None for key in values):
             continue
+        for key in ("open", "high", "low", "close"):
+            values[key] = float(values[key]) / price_divisor
         current = normalized.get(day)
         if current is None:
             normalized[day] = {"date": day, **values}
@@ -237,10 +251,16 @@ def _normalized_ohlcv(rows: list[dict[str, Any]], signal_date: str) -> list[dict
 
 def merge_ohlcv_rows(
     daily_rows: list[dict[str, Any]], intraday_rows: list[dict[str, Any]], signal_date: str,
+    *, intraday_price_divisor: float = 1.0,
 ) -> list[dict[str, Any]]:
     """Collapse raw bars to daily sessions; live bars replace any same-day daily row."""
     merged = {row["date"]: row for row in _normalized_ohlcv(daily_rows, signal_date)}
-    merged.update({row["date"]: row for row in _normalized_ohlcv(intraday_rows, signal_date)})
+    merged.update({
+        row["date"]: row
+        for row in _normalized_ohlcv(
+            intraday_rows, signal_date, price_divisor=intraday_price_divisor,
+        )
+    })
     return [merged[key] for key in sorted(merged)]
 
 
@@ -570,12 +590,16 @@ def load_ssi_market_history_through(release_dir: Path) -> tuple[dict[str, list[d
         if equity_path.exists():
             for envelope in read_dataset(candidate, ENDPOINTS["ohlcv"][1]):
                 symbol = str(envelope.get("symbol") or "").upper()
-                for row in _normalized_ohlcv(list(envelope.get("rows") or []), "9999-12-31"):
+                for row in _normalized_ohlcv(
+                    list(envelope.get("rows") or []), "9999-12-31", price_divisor=1000.0,
+                ):
                     equity.setdefault(symbol, {})[row["date"]] = row
         index_path = candidate / ENDPOINTS["index_ohlcv"][1]
         if index_path.exists():
             for envelope in read_dataset(candidate, ENDPOINTS["index_ohlcv"][1]):
-                for row in _normalized_ohlcv(list(envelope.get("rows") or []), "9999-12-31"):
+                for row in _normalized_ohlcv(
+                    list(envelope.get("rows") or []), "9999-12-31", price_divisor=1000.0,
+                ):
                     index[row["date"]] = row
     return (
         {symbol: [dated[day] for day in sorted(dated)] for symbol, dated in equity.items()},
@@ -613,6 +637,7 @@ def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str
             accumulated_ohlcv.get(symbol, []),
             _rows(maps.get("ohlcv_intraday", {}), symbol),
             signal_date,
+            intraday_price_divisor=1000.0,
         )
         fallback_ohlcv = _normalized_ohlcv(bootstrap_by_symbol.get(symbol, []), signal_date) if len(primary_ohlcv) < 252 else []
         ohlcv, history_metadata = select_ohlcv_history(
@@ -646,6 +671,7 @@ def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str
             "collected_at": manifest["created_at"],
             "collection_cadence": manifest["cadence"],
             "market_source": "SSI", "fundamental_source": "FHSC",
+            "price_unit": "kVND", "turnover_unit": "VND_billion",
             "raw_release_id": manifest["release_id"], "input_layer": "ssi_independent_raw",
             "raw_input_release_ids": dict(raw_input_release_ids),
             "ssi_input_policy_version": POLICY_VERSION,
@@ -689,7 +715,9 @@ def load_release_ohlc(release_dir: Path, *, verified: bool = False) -> dict[str,
     result: dict[str, list[dict[str, Any]]] = {}
     for envelope in read_dataset(release_dir, ENDPOINTS["ohlcv"][1]):
         symbol = str(envelope.get("symbol") or "")
-        result[symbol] = _normalized_ohlcv(list(envelope.get("rows") or []), "9999-12-31")
+        result[symbol] = _normalized_ohlcv(
+            list(envelope.get("rows") or []), "9999-12-31", price_divisor=1000.0,
+        )
     return result
 
 

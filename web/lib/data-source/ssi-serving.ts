@@ -56,12 +56,25 @@ function run(data: Awaited<ReturnType<typeof dashboard>>) {
 function breakdown(row: SsiLatestRow): Record<string, unknown> {
   const signalFields = Object.fromEntries(Object.entries(row.signals).map(([key, value]) => [`s_${key}`, value]));
   const tradeFactors = Object.fromEntries(Object.entries(row.factors).map(([key, value]) => [`trade_${key}_norm`, value]));
+  const unit = row.indicator_evidence.price_unit;
+  const canonicalPrice = kvndPrice(row.price, unit);
+  const canonicalPrevious = kvndPrice(row.previous_close, unit);
+  const evidenceDepthStatus = typeof row.indicator_evidence.depth_status === "string"
+    ? row.indicator_evidence.depth_status
+    : null;
   return {
     ...row,
     ...row.indicator_evidence,
     ...signalFields,
     ...tradeFactors,
     total_score: row.score_trade,
+    price: canonicalPrice,
+    previous_close: canonicalPrevious,
+    entry: kvndPrice(row.indicator_evidence.entry, unit) ?? canonicalPrice,
+    stop: kvndPrice(row.indicator_evidence.stop, unit),
+    tp1: kvndPrice(row.indicator_evidence.tp1, unit),
+    tp2: kvndPrice(row.indicator_evidence.tp2, unit),
+    price_unit: "kVND",
     score_hold: row.score_hold,
     missing_data_policy: "exclude_and_renormalize",
     excluded_factors: row.missing_signals,
@@ -69,7 +82,7 @@ function breakdown(row: SsiLatestRow): Record<string, unknown> {
     calculation_version: row.calculation_version,
     proprietary_flow_status: row.signals.prop_5d == null ? "not_available" : "available",
     insider_deal_status: row.signals.insider == null ? "not_available" : "available",
-    depth_status: row.signals.depth_wall == null ? "missing_order_book" : "available",
+    depth_status: evidenceDepthStatus ?? (row.signals.depth_wall == null ? "not_available" : "available"),
   };
 }
 
@@ -82,11 +95,21 @@ function numeric(value: unknown): number | null {
   return null;
 }
 
+function kvndPrice(value: unknown, declaredUnit?: unknown): number | null {
+  const amount = numeric(value);
+  if (amount == null) return null;
+  if (declaredUnit === "kVND") return amount;
+  if (declaredUnit === "VND" || amount >= 1000) return amount / 1000;
+  return amount;
+}
+
 function todaySignal(row: SsiLatestRow, version: SsiScoringVersion): Record<string, unknown> {
+
   const detail = breakdown(row);
   const evidence = row.indicator_evidence;
-  const previousClose = numeric(row.previous_close ?? evidence.previous_close);
-  const price = numeric(row.price);
+  const unit = evidence.price_unit;
+  const previousClose = kvndPrice(row.previous_close ?? evidence.previous_close, unit);
+  const price = kvndPrice(row.price, unit);
   const changePct = price != null && previousClose
     ? (price / previousClose - 1) * 100
     : null;
@@ -99,16 +122,16 @@ function todaySignal(row: SsiLatestRow, version: SsiScoringVersion): Record<stri
     decision: row.decision,
     score_trade: row.score_trade,
     snap_time: row.snap_time,
-    price: row.price,
+    price,
     confidence: row.confidence,
     ff_intra_net: numeric(evidence.ff_intra_net),
     ff_intra_ratio: numeric(evidence.ff_intra_ratio),
     n_aligned: row.n_supergroups_aligned,
     ff_score: row.signals.ff_net,
     fundamental_score: row.signals.fund_core,
-    entry: numeric(evidence.entry) ?? row.price,
-    stop: numeric(evidence.stop),
-    tp1: numeric(evidence.tp1),
+    entry: kvndPrice(evidence.entry, unit) ?? price,
+    stop: kvndPrice(evidence.stop, unit),
+    tp1: kvndPrice(evidence.tp1, unit),
     previous_close: previousClose,
     changePct,
     breakdown: detail,

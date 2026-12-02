@@ -4,13 +4,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 N8N_EXPORT = ROOT / "n8n" / "shared-raw-ssi-fhsc-schedule.json"
-DISPATCHER = ROOT / ".github" / "workflows" / "shared_raw_ssi_fhsc.yml"
+DISPATCHER = ROOT / ".github" / "workflows" / "unified_raw_gen6_ssi.yml"
 GEN6 = ROOT / ".github" / "workflows" / "gen6_e2e_production.yml"
 SSI = ROOT / ".github" / "workflows" / "ssi_e2e_production.yml"
 
 
 class N8nScheduleContractTests(unittest.TestCase):
-    def test_cadences_dispatch_only_compatibility_entry_point(self):
+    def test_cadences_dispatch_only_canonical_orchestrator(self):
         value = json.loads(N8N_EXPORT.read_text(encoding="utf-8"))
         self.assertFalse(value["active"])
         self.assertEqual(value["settings"]["timezone"], "Asia/Ho_Chi_Minh")
@@ -29,7 +29,7 @@ class N8nScheduleContractTests(unittest.TestCase):
         for cadence in ("intraday", "daily", "weekly"):
             params = nodes[f"Dispatch unified {cadence}"]["parameters"]
             self.assertEqual(params["method"], "POST")
-            self.assertTrue(params["url"].endswith("/shared_raw_ssi_fhsc.yml/dispatches"))
+            self.assertTrue(params["url"].endswith("/unified_raw_gen6_ssi.yml/dispatches"))
             self.assertEqual(json.loads(params["body"]), {
                 "ref": "main", "inputs": {"cadence": cadence, "engine": "both"},
             })
@@ -37,15 +37,17 @@ class N8nScheduleContractTests(unittest.TestCase):
             self.assertEqual(params["nodeCredentialType"], "githubApi")
             self.assertNotIn("token", json.dumps(params).lower())
 
-    def test_dispatcher_only_fans_out_to_canonical_independent_workflows(self):
+    def test_orchestrator_collects_once_then_runs_gen6_before_ssi(self):
         text = DISPATCHER.read_text(encoding="utf-8")
-        self.assertIn("name: Legacy unified compatibility dispatcher", text)
+        self.assertIn("name: Canonical raw then Gen 6 and SSI", text)
         self.assertIn("options: [both, gen6, ssi]", text)
-        self.assertIn("gh workflow run gen6_e2e_production.yml", text)
-        self.assertIn("workflow run ssi_e2e_production.yml", text)
+        self.assertIn("dispatch_and_wait gen6_e2e_production.yml", text)
+        self.assertIn("ssi_e2e_production.yml", text)
         self.assertIn("actions: write", text)
-        self.assertNotIn("ssi_direct_collector collect", text)
-        self.assertNotIn("vnstock6_native_pipeline.py", text)
+        self.assertIn('python -m scripts.ssi_direct_collector collect --cadence "$CADENCE"', text)
+        self.assertEqual(text.count("scripts.ssi_direct_collector collect"), 1)
+        self.assertLess(text.index("gen6_result=$(dispatch_and_wait"), text.index("ssi_result=$(dispatch_and_wait"))
+        self.assertIn('-f "raw_release_id=$RAW_RELEASE_ID"', text)
         self.assertNotIn("\n  schedule:", text)
 
     def test_canonical_workflows_have_independent_concurrency_and_storage(self):
@@ -54,7 +56,9 @@ class N8nScheduleContractTests(unittest.TestCase):
         self.assertIn("group: gen6-e2e-production", gen6)
         self.assertIn("group: ssi-e2e-production", ssi)
         self.assertIn("scripts/vnstock6_native_pipeline.py", gen6)
-        self.assertNotIn("scripts/ssi_direct_collector", gen6)
+        self.assertIn("scripts.ssi_direct_collector verify", gen6)
+        self.assertIn('      REQUESTED_RAW_RELEASE_ID: ${{ inputs.raw_release_id }}\n    steps:', gen6)
+        self.assertIn('--raw-release-id "$REQUESTED_RAW_RELEASE_ID"', gen6)
         self.assertIn("scripts.ssi_direct_collector collect", ssi)
         self.assertIn("scripts.ssi_independent_pipeline build", ssi)
         self.assertNotIn("vnstock6_native_pipeline.py", ssi)
@@ -81,15 +85,15 @@ class N8nScheduleContractTests(unittest.TestCase):
         self.assertIn("scripts.calculation_status independent-pair", ssi)
         self.assertIn("output/calculation-status", gen6)
         self.assertIn("output/calculation-status", ssi)
-        self.assertNotIn("Calculate Gen 6 from stored raw", DISPATCHER.read_text(encoding="utf-8"))
-        self.assertNotIn("same raw snapshot", DISPATCHER.read_text(encoding="utf-8").lower())
+        self.assertIn("scripts.calculation_status standalone", gen6)
+        self.assertIn("scripts.calculation_status standalone", ssi)
 
     def test_ssi_stores_stale_raw_but_never_regresses_serving_date(self):
         text = SSI.read_text(encoding="utf-8")
         self.assertIn("Enforce monotonic SSI serving date", text)
         self.assertIn('[[ "$candidate_date" < "$current_date" ]]', text)
         self.assertIn("SSI_STALE_RAW_STORED_NOT_PUBLISHED", text)
-        self.assertEqual(text.count("if: steps.freshness.outputs.publish == 'true'"), 5)
+        self.assertEqual(text.count("if: steps.freshness.outputs.publish == 'true'"), 6)
         self.assertLess(
             text.index("Persist SSI raw before calculation"),
             text.index("Enforce monotonic SSI serving date"),

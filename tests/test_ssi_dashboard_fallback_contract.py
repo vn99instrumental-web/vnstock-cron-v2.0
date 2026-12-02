@@ -44,6 +44,12 @@ class SsiDashboardFallbackContractTests(unittest.TestCase):
         self.assertNotIn("gen6HistoryFallback", source[source.index("async today("):source.index("async history(")])
         self.assertNotIn("gen6HistoryFallback", source[source.index("async analysis("):])
 
+    def test_current_dashboard_normalizes_price_units_and_preserves_depth_reason(self):
+        source = SSI_SOURCE.read_text(encoding="utf-8")
+        self.assertIn("function kvndPrice", source)
+        self.assertIn('price_unit: "kVND"', source)
+        self.assertIn("evidenceDepthStatus", source)
+
     def test_ui_labels_fallback_and_does_not_claim_ssi_ic(self):
         ui = SSI_UI.read_text(encoding="utf-8")
         table = TABLE.read_text(encoding="utf-8")

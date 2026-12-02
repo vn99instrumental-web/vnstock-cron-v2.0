@@ -1,4 +1,18 @@
 > **SUPERSEDED (2026-12-01):** tài liệu này chỉ mô tả kiến trúc lịch sử. SSI production không còn đọc shared raw/Gen6/vnstock. Xem docs/SSI_STANDALONE_SOURCE_BOUNDARY_20261125.md và docs/SSI_STANDALONE_PENDING_TASKS_20261125.md. Workflow legacy hiện chỉ fan-out sang hai workflow độc lập.
+## Canonical production contract - 2026-12-02
+
+This section supersedes the older `output/shared-raw/ssi-fhsc` and legacy-dispatcher descriptions below.
+
+- Canonical immutable provider raw is `output/ssi/raw/releases/<release_id>` with pointer `output/ssi/raw/current.json`.
+- `scripts.ssi_direct_collector` is the only collector in the unified run. It calls SSI first and FHSC only for configured fallback/slow endpoints, then persists provider rows before any calculation.
+- `.github/workflows/unified_raw_gen6_ssi.yml` is the n8n entry point. It collects once, dispatches Gen 6 first, waits, then dispatches SSI with the same `raw_release_id`.
+- Gen 6 and SSI calculate independently. Gen 6 reads raw through `vnstock6_raw_adapter`; SSI reads raw through its own raw store/features. Neither consumes the other's calculated artifact.
+- Gen 6 may still run its native vnstock collector when manually dispatched without `raw_release_id`. SSI never imports or requires vnstock.
+- Calculation retry reuses an existing release and never recollects. SSI stays runnable if Gen 6 is disabled or fails.
+- Direct SSI OHLC is VND at rest and normalized to kVND independently by both consumers. Intraday aggregation is chronological. BCTC, money values and turnover retain their declared units.
+- The recurring market window stays 90 days. Earlier history is owned by the immutable SSI bootstrap copied once from Gen 6; no recurring backfill is allowed.
+- When both engines succeed, SSI publication is gated by exact parity of 17 signals, trade/hold scores and decisions for the current release. Missing provider data remains null and amber.
+- Canonical n8n export: `n8n/shared-raw-ssi-fhsc-schedule.json`; workflow target: `unified_raw_gen6_ssi.yml`.
 
 # Shared raw SSI/FHSC contract
 
