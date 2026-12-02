@@ -89,13 +89,26 @@ jobs:
       - name: Monitor independent Gen6/SSI drift
         continue-on-error: true
         run: python -m scripts.monitor_gen6_ssi_drift
+      - name: Record SSI independent run health
+        env:
+          RAW_RELEASE_ID: ${{ steps.raw.outputs.release_id }}
+        run: |
+          signal_date=$(python -c "import json; print(json.load(open('output/serving/ssi/current/metadata.json'))['signal_date'])")
+          python -m scripts.calculation_status standalone \
+            --engine ssi --status success --input-release-id "$RAW_RELEASE_ID" \
+            --cadence "$RAW_CADENCE" --signal-date "$signal_date" \
+            --run-id "${{ github.run_id }}" \
+            --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          python -m scripts.calculation_status independent-pair \
+            --run-id "${{ github.run_id }}" \
+            --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
       - name: Publish only SSI calculation storage
         env:
           RAW_RELEASE_ID: ${{ steps.raw.outputs.release_id }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- output/history/ssi-independent output/serving/ssi web/data/ssi-independent-dashboard.json
+          git add -- output/history/ssi-independent output/serving/ssi web/data/ssi-independent-dashboard.json output/calculation-status comparison
           git diff --cached --quiet && exit 0
           git commit -m "data: publish SSI standalone scores from $RAW_RELEASE_ID"
           for attempt in 1 2 3 4 5; do
