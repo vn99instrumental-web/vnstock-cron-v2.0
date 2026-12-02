@@ -237,9 +237,8 @@ class DirectTransport:
         timeframe = "5m" if interval == "5m" else "1d"
         start = str(parameters.get("start") or "").replace("-", "/")
         end = str(parameters.get("end") or "").replace("-", "/")
-        if timeframe != "1d":
-            start = f"{start} 00:00:00" if len(start) == 10 else start
-            end = f"{end} 23:59:59" if len(end) == 10 else end
+        start = f"{start} 00:00:00" if len(start) == 10 else start
+        end = f"{end} 23:59:59" if len(end) == 10 else end
         return {"symbol": symbol, "from": start, "to": end, "timeFrame": timeframe, "pageIndex": 1, "pageSize": 1000}
 
     def fetch(self, endpoint: str, source: str, symbol: str | None, parameters: dict[str, Any]) -> list[dict[str, Any]]:

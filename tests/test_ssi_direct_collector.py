@@ -65,8 +65,8 @@ class SsiDirectCollectorTests(unittest.TestCase):
         rows = self.transport.fetch("ohlcv", "SSI", "FPT", {"start":"2026-01-01","end":"2026-11-25","interval":"1D"})
         self.assertEqual(self.ssi.calls[-1][0], "/api/v3/data/ohlc")
         self.assertEqual(self.ssi.calls[-1][1]["symbol"], "FPT")
-        self.assertEqual(self.ssi.calls[-1][1]["from"], "2026/01/01")
-        self.assertEqual(self.ssi.calls[-1][1]["to"], "2026/11/25")
+        self.assertEqual(self.ssi.calls[-1][1]["from"], "2026/01/01 00:00:00")
+        self.assertEqual(self.ssi.calls[-1][1]["to"], "2026/11/25 23:59:59")
         self.assertEqual(rows[0]["close"], 102)
 
     def test_ssi_v3_auth_uses_api_key_contract(self):
