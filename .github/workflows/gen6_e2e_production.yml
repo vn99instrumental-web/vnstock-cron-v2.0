@@ -71,11 +71,20 @@ jobs:
       - name: Monitor independent Gen6/SSI drift
         continue-on-error: true
         run: ~/.venv_6x/bin/python -m scripts.monitor_gen6_ssi_drift
+      - name: Record Gen6 independent run health
+        run: |
+          input_release_id=$(~/.venv_6x/bin/python -c "import json; print(json.load(open('output/serving/vnstock6/current/metadata.json'))['release_id'])")
+          signal_date=$(~/.venv_6x/bin/python -c "import json; x=json.load(open('output/serving/vnstock6/current/metadata.json')); print(max(v['max'] for v in x['coverage'].values()))")
+          ~/.venv_6x/bin/python -m scripts.calculation_status standalone \
+            --engine gen6 --status success --input-release-id "$input_release_id" \
+            --cadence "$RUN_CADENCE" --signal-date "$signal_date" \
+            --run-id "${{ github.run_id }}" \
+            --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
       - name: Publish only Gen6 storage
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- output/history/vnstock6 output/ohlc output/market/vnindex.json output/vnstock6 output/vnstock6-preview/dashboard.json output/serving/vnstock6 comparison
+          git add -- output/history/vnstock6 output/ohlc output/market/vnindex.json output/vnstock6 output/vnstock6-preview/dashboard.json output/serving/vnstock6 output/calculation-status comparison
           git diff --cached --quiet && exit 0
           git commit -m "data: publish Gen6 vnstock $RUN_CADENCE"
           for attempt in 1 2 3 4 5; do

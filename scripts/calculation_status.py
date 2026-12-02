@@ -9,6 +9,7 @@ from typing import Any
 
 
 RELEASE_RE = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$")
+GEN6_RELEASE_RE = re.compile(r"^[0-9]{8}T[0-9]{6}Z$")
 ENGINES = ("gen6", "ssi")
 ENGINE_STATES = ("success", "failure")
 PARITY_STATES = ("success", "failure", "skipped")
@@ -137,6 +138,101 @@ def write_pair_status(
     return value
 
 
+def write_standalone_engine_status(
+    root: Path,
+    *,
+    engine: str,
+    status: str,
+    input_release_id: str,
+    cadence: str,
+    signal_date: str,
+    run_id: str,
+    run_url: str,
+    updated_at: str | None = None,
+) -> dict[str, Any]:
+    """Record one independently published engine without assuming shared raw."""
+    if engine not in ENGINES or status not in ENGINE_STATES:
+        raise ValueError("invalid standalone engine status")
+    release_pattern = RELEASE_RE if engine == "ssi" else GEN6_RELEASE_RE
+    if not release_pattern.fullmatch(input_release_id):
+        raise ValueError("invalid standalone input_release_id")
+    if cadence not in {"intraday", "daily", "weekly"}:
+        raise ValueError("invalid cadence")
+    datetime.strptime(signal_date, "%Y-%m-%d")
+    path = root / "output" / "calculation-status" / f"{engine}.json"
+    previous = _read_json(path)
+    current_time = _timestamp(updated_at)
+    value = {
+        "schema_version": 2,
+        "mode": "independent",
+        "engine": engine,
+        "status": status,
+        "input_release_id": input_release_id,
+        "raw_release_id": input_release_id if engine == "ssi" else None,
+        "cadence": cadence,
+        "signal_date": signal_date,
+        "run_id": str(run_id),
+        "run_url": _run_url(run_url),
+        "updated_at": current_time,
+        "last_success_at": current_time if status == "success" else previous.get("last_success_at"),
+        "last_success_input_release_id": (
+            input_release_id if status == "success" else previous.get("last_success_input_release_id")
+        ),
+    }
+    _write_json(path, value)
+    return value
+
+
+def write_independent_pair_status(
+    root: Path,
+    *,
+    run_id: str,
+    run_url: str,
+    updated_at: str | None = None,
+) -> dict[str, Any]:
+    """Summarize published serving health; score parity remains non-blocking."""
+    gen6_status = _read_json(root / "output" / "calculation-status" / "gen6.json")
+    ssi_status = _read_json(root / "output" / "calculation-status" / "ssi.json")
+    gen6_meta = _read_json(root / "output" / "serving" / "vnstock6" / "current" / "metadata.json")
+    ssi_meta = _read_json(root / "output" / "serving" / "ssi" / "current" / "metadata.json")
+    drift = _read_json(root / "comparison" / "gen6-ssi-drift.json")
+    gen6_dates = [
+        str(value.get("max") or "") for value in (gen6_meta.get("coverage") or {}).values()
+        if isinstance(value, dict) and value.get("max")
+    ]
+    gen6_signal_date = max(gen6_dates) if gen6_dates else None
+    ssi_signal_date = str(ssi_meta.get("signal_date") or "") or None
+    gen6_available = bool(gen6_meta.get("release_id") and gen6_signal_date)
+    ssi_available = bool(ssi_meta.get("primary_version") and ssi_signal_date)
+    value = {
+        "schema_version": 2,
+        "mode": "independent",
+        "status": "PASS" if gen6_available and ssi_available else "DEGRADED",
+        "blocking": False,
+        "engines": {
+            "gen6": {
+                "published": gen6_available,
+                "signal_date": gen6_signal_date,
+                "input_release_id": gen6_meta.get("release_id"),
+                "last_run_status": gen6_status.get("status"),
+            },
+            "ssi": {
+                "published": ssi_available,
+                "signal_date": ssi_signal_date,
+                "input_release_id": (ssi_meta.get("source_provenance") or {}).get("raw_release_id"),
+                "last_run_status": ssi_status.get("status"),
+            },
+        },
+        "comparison_status": drift.get("status") or "UNAVAILABLE",
+        "comparison_blocking": False,
+        "run_id": str(run_id),
+        "run_url": _run_url(run_url),
+        "updated_at": _timestamp(updated_at),
+    }
+    _write_json(root / "output" / "calculation-status" / "pair.json", value)
+    return value
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Write safe calculation health metadata")
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
@@ -163,6 +259,21 @@ def main() -> int:
     pair_parser.add_argument("--run-url", required=True)
     pair_parser.add_argument("--updated-at")
 
+    standalone_parser = subparsers.add_parser("standalone")
+    standalone_parser.add_argument("--engine", choices=ENGINES, required=True)
+    standalone_parser.add_argument("--status", choices=ENGINE_STATES, required=True)
+    standalone_parser.add_argument("--input-release-id", required=True)
+    standalone_parser.add_argument("--cadence", choices=("intraday", "daily", "weekly"), required=True)
+    standalone_parser.add_argument("--signal-date", required=True)
+    standalone_parser.add_argument("--run-id", required=True)
+    standalone_parser.add_argument("--run-url", required=True)
+    standalone_parser.add_argument("--updated-at")
+
+    independent_pair_parser = subparsers.add_parser("independent-pair")
+    independent_pair_parser.add_argument("--run-id", required=True)
+    independent_pair_parser.add_argument("--run-url", required=True)
+    independent_pair_parser.add_argument("--updated-at")
+
     args = parser.parse_args()
     if args.command == "engine":
         value = write_engine_status(
@@ -178,13 +289,32 @@ def main() -> int:
             failed_step=args.failed_step,
             error_summary=args.error_summary,
         )
-    else:
+    elif args.command == "pair":
         value = write_pair_status(
             args.root,
             raw_release_id=args.raw_release_id,
             gen6_status=args.gen6_status,
             ssi_status=args.ssi_status,
             parity_status=args.parity_status,
+            run_id=args.run_id,
+            run_url=args.run_url,
+            updated_at=args.updated_at,
+        )
+    elif args.command == "standalone":
+        value = write_standalone_engine_status(
+            args.root,
+            engine=args.engine,
+            status=args.status,
+            input_release_id=args.input_release_id,
+            cadence=args.cadence,
+            signal_date=args.signal_date,
+            run_id=args.run_id,
+            run_url=args.run_url,
+            updated_at=args.updated_at,
+        )
+    else:
+        value = write_independent_pair_status(
+            args.root,
             run_id=args.run_id,
             run_url=args.run_url,
             updated_at=args.updated_at,

@@ -2,7 +2,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.calculation_status import write_engine_status, write_pair_status
+from scripts.calculation_status import (
+    write_engine_status, write_independent_pair_status, write_pair_status,
+    write_standalone_engine_status,
+)
 
 
 RELEASE = "20261130T154022Z-a1b2c3d4"
@@ -69,6 +72,52 @@ class CalculationStatusTests(unittest.TestCase):
                 cadence="daily", requested_engine="ssi", run_id="123",
                 run_url="https://example.com/run/123",
             )
+
+    @patch("scripts.calculation_status._write_json")
+    @patch("scripts.calculation_status._read_json", return_value={})
+    def test_standalone_engines_keep_distinct_input_release_contracts(self, _read_json, _write_json):
+        gen6 = write_standalone_engine_status(
+            Path("unused"), engine="gen6", status="success",
+            input_release_id="20261202T073557Z", cadence="intraday",
+            signal_date="2026-12-02", run_id="123", run_url=RUN_URL,
+        )
+        ssi = write_standalone_engine_status(
+            Path("unused"), engine="ssi", status="success",
+            input_release_id="20261202T073115Z-b51a5a2e", cadence="intraday",
+            signal_date="2026-12-02", run_id="124", run_url=RUN_URL,
+        )
+        self.assertEqual(gen6["mode"], "independent")
+        self.assertIsNone(gen6["raw_release_id"])
+        self.assertEqual(ssi["raw_release_id"], "20261202T073115Z-b51a5a2e")
+
+    @patch("scripts.calculation_status._write_json")
+    @patch("scripts.calculation_status._read_json")
+    def test_independent_pair_uses_published_serving_and_nonblocking_drift(self, read_json, _write_json):
+        def value(path):
+            text = path.as_posix()
+            if "vnstock6/current/metadata.json" in text:
+                return {"release_id": "20261202T073557Z", "coverage": {"v6": {"max": "2026-12-02"}}}
+            if "serving/ssi/current/metadata.json" in text:
+                return {
+                    "primary_version": "ssi-v4.19-shadow-independent", "signal_date": "2026-12-02",
+                    "source_provenance": {"raw_release_id": "20261202T073115Z-b51a5a2e"},
+                }
+            if "gen6-ssi-drift.json" in text:
+                return {"status": "INPUT_DRIFT"}
+            return {"status": "success"}
+        read_json.side_effect = value
+        pair = write_independent_pair_status(
+            Path("unused"), run_id="124", run_url=RUN_URL,
+            updated_at="2026-12-02T08:00:00Z",
+        )
+        self.assertEqual(pair["status"], "PASS")
+        self.assertFalse(pair["blocking"])
+        self.assertEqual(pair["comparison_status"], "INPUT_DRIFT")
+        self.assertFalse(pair["comparison_blocking"])
+        self.assertNotEqual(
+            pair["engines"]["gen6"]["input_release_id"],
+            pair["engines"]["ssi"]["input_release_id"],
+        )
 
 
 if __name__ == "__main__":
