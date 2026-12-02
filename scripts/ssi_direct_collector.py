@@ -107,7 +107,13 @@ class JsonClient:
         query = {key: value for key, value in (params or {}).items() if value is not None}
         if query:
             url += "?" + urlencode(query)
-        merged = {"Accept": "application/json", "User-Agent": "vn99instrumental-ssi-direct/1.0", **self.default_headers, **(headers or {})}
+        merged = {
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+            "User-Agent": "vn99instrumental-ssi-direct/1.0",
+            **self.default_headers,
+            **(headers or {}),
+        }
         data = None
         if body is not None:
             data = json.dumps(body, separators=(",", ":")).encode("utf-8")
@@ -144,7 +150,11 @@ class SsiClient:
         if not self.token:
             with self.lock:
                 if not self.token:
-                    payload = self.http.request("POST", "/api/v3/auth/token", body={"consumerID": self.key, "consumerSecret": self.secret})
+                    payload = self.http.request(
+                        "POST",
+                        "/api/v3/auth/token",
+                        body={"apiKey": self.key, "apiSecret": self.secret},
+                    )
                     token = payload.get("accessToken") or payload.get("access_token") or (payload.get("data") or {}).get("accessToken")
                     if not token:
                         raise RuntimeError("SSI_TOKEN_MISSING")
@@ -205,7 +215,12 @@ class DirectTransport:
     def _ssi_params(symbol: str, parameters: dict[str, Any]) -> dict[str, Any]:
         interval = str(parameters.get("interval") or "1D").lower()
         timeframe = "5m" if interval == "5m" else "1d"
-        return {"symbol": symbol, "from": parameters.get("start"), "to": parameters.get("end"), "timeFrame": timeframe, "pageIndex": 1, "pageSize": 1000}
+        start = str(parameters.get("start") or "").replace("-", "/")
+        end = str(parameters.get("end") or "").replace("-", "/")
+        if timeframe != "1d":
+            start = f"{start} 00:00:00" if len(start) == 10 else start
+            end = f"{end} 23:59:59" if len(end) == 10 else end
+        return {"symbol": symbol, "from": start, "to": end, "timeFrame": timeframe, "pageIndex": 1, "pageSize": 1000}
 
     def fetch(self, endpoint: str, source: str, symbol: str | None, parameters: dict[str, Any]) -> list[dict[str, Any]]:
         if endpoint == "reference":
@@ -304,7 +319,15 @@ def collect_release(config: dict[str, Any], transport: DirectTransport, output_r
         minimum = min(len(symbols), int(config["minimum_ohlcv_symbols"]))
         ohlcv, index = by_path[ENDPOINTS["ohlcv"][1]], by_path[ENDPOINTS["index_ohlcv"][1]]
         if ohlcv["successful"] < minimum:
-            raise RuntimeError(f"SSI_RAW_OHLCV_COVERAGE_BELOW_MINIMUM:{ohlcv['successful']}:{minimum}")
+            examples = [
+                f"{item.get('symbol')}={item.get('status')}:{(item.get('error') or {}).get('code', 'no_rows')}"
+                for item in values_by_endpoint["ohlcv"]
+                if item.get("status") != "success"
+            ][:5]
+            detail = "|".join(examples) or "no_failure_examples"
+            raise RuntimeError(
+                f"SSI_RAW_OHLCV_COVERAGE_BELOW_MINIMUM:{ohlcv['successful']}:{minimum}:{detail}"
+            )
         if index["successful"] != 1:
             raise RuntimeError("SSI_RAW_VNINDEX_MISSING")
         session = derive_market_session(values_by_endpoint, query_end_date=query_end, cadence=cadence, collected_at=created_at, minimum_symbols=minimum)
