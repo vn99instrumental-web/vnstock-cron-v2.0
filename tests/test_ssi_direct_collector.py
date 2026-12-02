@@ -1,8 +1,17 @@
 from __future__ import annotations
 
+import io
+import tempfile
 import unittest
+from unittest import mock
+from datetime import date, datetime, timezone
+from pathlib import Path
+from urllib.error import HTTPError
 
-from scripts.ssi_direct_collector import DirectTransport, SsiClient, extract_rows, normalize_row
+from scripts.ssi_direct_collector import (
+    DirectTransport, JsonClient, SsiClient, _specs, collect_release,
+    extract_rows, normalize_row,
+)
 
 
 class FakeSsi:
@@ -26,6 +35,20 @@ class FakeAuthHttp:
     def request(self, method, path, **kwargs):
         self.calls.append((method, path, kwargs))
         return {"accessToken": "test-token"}
+
+
+class MissingOhlcvTransport:
+    def __init__(self): self.endpoints = []
+
+    def fetch(self, endpoint, source, symbol, parameters):
+        self.endpoints.append(endpoint)
+        if endpoint == "reference":
+            return [{"symbol": "FPT"}, {"symbol": "SSI"}]
+        if endpoint == "index_ohlcv":
+            return [{"time": "2026-12-01", "open": 1, "high": 1, "low": 1, "close": 1, "volume": 1}]
+        if endpoint == "ohlcv":
+            return []
+        raise AssertionError(f"slow endpoint called after OHLC failure: {endpoint}")
 
 
 class SsiDirectCollectorTests(unittest.TestCase):
@@ -75,6 +98,40 @@ class SsiDirectCollectorTests(unittest.TestCase):
 
     def test_nested_provider_data_extracts_rows_without_metadata(self):
         self.assertEqual(extract_rows({"data":{"items":[{"netValue":"12"}]}}), [{"net_value":12}])
+
+    def test_runtime_ohlcv_window_is_incremental(self):
+        config = {
+            "market_history_calendar_days": 90, "flow_history_calendar_days": 45,
+            "universe": ["FPT"],
+        }
+        calls = _specs(config, date(2026, 12, 2), "daily")
+        self.assertEqual(calls["ohlcv"][0][1]["start"], "2026-09-03")
+        self.assertEqual(calls["ohlcv"][0][1]["end"], "2026-12-02")
+
+    def test_http_error_detail_is_sanitized_and_has_no_request_context(self):
+        client = JsonClient("https://example.invalid", timeout=1, attempts=1, rate=100)
+        error = HTTPError(
+            "https://example.invalid/path?apiKey=secret", 400, "bad request", {},
+            io.BytesIO(b'{"code":"INVALID_RANGE","message":"from/to exceeds limit"}'),
+        )
+        with mock.patch("scripts.ssi_direct_collector.urlopen", side_effect=error):
+            with self.assertRaisesRegex(RuntimeError, r"PROVIDER_HTTP_400:INVALID_RANGE") as raised:
+                client.request("GET", "/path", params={"apiKey": "secret"})
+        self.assertNotIn("secret", str(raised.exception))
+
+    def test_ohlcv_failure_stops_before_slow_fhsc_endpoints(self):
+        config = {
+            "market_history_calendar_days": 90, "flow_history_calendar_days": 45,
+            "minimum_ohlcv_symbols": 2, "max_workers": 1, "universe": ["FPT", "SSI"],
+        }
+        transport = MissingOhlcvTransport()
+        with tempfile.TemporaryDirectory() as temp:
+            with self.assertRaisesRegex(RuntimeError, "SSI_RAW_OHLCV_COVERAGE_BELOW_MINIMUM"):
+                collect_release(
+                    config, transport, Path(temp), cadence="daily", signal_date=date(2026, 12, 2),
+                    created_at=datetime(2026, 12, 2, 3, 0, tzinfo=timezone.utc),
+                )
+        self.assertEqual(set(transport.endpoints), {"reference", "index_ohlcv", "ohlcv"})
 
 
 if __name__ == "__main__":

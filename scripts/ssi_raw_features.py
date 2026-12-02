@@ -527,6 +527,37 @@ def prior_index_context(rows: list[dict[str, Any]], signal_date: str) -> tuple[d
         "vnindex_as_of": data[-1]["date"] if data else None,
     }, return20
 
+
+def load_ssi_market_history_through(release_dir: Path) -> tuple[dict[str, list[dict[str, Any]]], list[dict[str, Any]]]:
+    """Accumulate only SSI-owned releases through the requested immutable release.
+
+    Releases are ordered by timestamp-based IDs, so a newer observation wins
+    when the same symbol/date is present more than once.
+    """
+    equity: dict[str, dict[str, dict[str, Any]]] = {}
+    index: dict[str, dict[str, Any]] = {}
+    for manifest_path in sorted(release_dir.parent.glob("*/manifest.json")):
+        candidate = manifest_path.parent
+        if candidate.name > release_dir.name:
+            continue
+        verify_release(candidate)
+        equity_path = candidate / ENDPOINTS["ohlcv"][1]
+        if equity_path.exists():
+            for envelope in read_dataset(candidate, ENDPOINTS["ohlcv"][1]):
+                symbol = str(envelope.get("symbol") or "").upper()
+                for row in _normalized_ohlcv(list(envelope.get("rows") or []), "9999-12-31"):
+                    equity.setdefault(symbol, {})[row["date"]] = row
+        index_path = candidate / ENDPOINTS["index_ohlcv"][1]
+        if index_path.exists():
+            for envelope in read_dataset(candidate, ENDPOINTS["index_ohlcv"][1]):
+                for row in _normalized_ohlcv(list(envelope.get("rows") or []), "9999-12-31"):
+                    index[row["date"]] = row
+    return (
+        {symbol: [dated[day] for day in sorted(dated)] for symbol, dated in equity.items()},
+        [index[day] for day in sorted(index)],
+    )
+
+
 def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     manifest = verify_release(release_dir)
     market_session = resolve_market_session(release_dir, manifest)
@@ -543,10 +574,9 @@ def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str
     reference_values = read_dataset(release_dir, ENDPOINTS["reference"][1])
     reference_rows = list(reference_values[0].get("rows") or []) if reference_values else []
     industry_map = industry_map_from_reference(reference_rows)
-    index_values = read_dataset(release_dir, ENDPOINTS["index_ohlcv"][1])
-    index_raw = list(index_values[0].get("rows") or []) if index_values else []
+    accumulated_ohlcv, accumulated_index = load_ssi_market_history_through(release_dir)
     bootstrap_by_symbol, bootstrap_index, bootstrap_manifest = load_history_bootstrap(release_dir.parents[1])
-    primary_index = _normalized_ohlcv(index_raw, signal_date)
+    primary_index = _normalized_ohlcv(accumulated_index, signal_date)
     fallback_index = _normalized_ohlcv(bootstrap_index, signal_date) if len(primary_index) < 252 else []
     index_history, index_history_metadata = select_ohlcv_history(
         primary_index, fallback_index, signal_date,
@@ -555,7 +585,7 @@ def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str
     rows = []
     for symbol in manifest["universe"]:
         primary_ohlcv = merge_ohlcv_rows(
-            _rows(maps["ohlcv"], symbol),
+            accumulated_ohlcv.get(symbol, []),
             _rows(maps.get("ohlcv_intraday", {}), symbol),
             signal_date,
         )

@@ -80,6 +80,24 @@ def extract_rows(payload: Any) -> list[dict[str, Any]]:
     return []
 
 
+def _http_error_detail(exc: HTTPError) -> str:
+    """Return a short provider message without echoing request headers or secrets."""
+    try:
+        payload = json.loads(exc.read(2048).decode("utf-8", errors="replace"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return ""
+    if not isinstance(payload, dict):
+        return ""
+    candidates: list[Any] = [payload.get(key) for key in ("code", "message", "msg")]
+    error = payload.get("error")
+    if isinstance(error, str):
+        candidates.append(error)
+    elif isinstance(error, dict):
+        candidates.extend(error.get(key) for key in ("code", "message", "msg"))
+    text = next((str(value) for value in candidates if value not in (None, "", {})), "")
+    return re.sub(r"[^a-zA-Z0-9_.:/ -]+", "_", text)[:120]
+
+
 class RateLimiter:
     def __init__(self, rate: float) -> None:
         self.interval = 1.0 / max(rate, 0.01)
@@ -125,7 +143,9 @@ class JsonClient:
                 with urlopen(Request(url, data=data, headers=merged, method=method), timeout=self.timeout) as response:
                     return json.loads(response.read().decode("utf-8"))
             except HTTPError as exc:
-                last = RuntimeError(f"PROVIDER_HTTP_{exc.code}")
+                detail = _http_error_detail(exc)
+                suffix = f":{detail}" if detail else ""
+                last = RuntimeError(f"PROVIDER_HTTP_{exc.code}{suffix}")
                 if exc.code not in {408, 429, 500, 502, 503, 504}:
                     raise last from None
                 retry_after = exc.headers.get("Retry-After")
@@ -303,6 +323,7 @@ def collect_release(config: dict[str, Any], transport: DirectTransport, output_r
         raise FileExistsError(f"SSI_RAW_IMMUTABLE_RELEASE_EXISTS:{release_id}")
     staging.mkdir(parents=True)
     fetched_at, datasets, values_by_endpoint = created_at.isoformat(), [], {}
+    minimum = min(len(symbols), int(config["minimum_ohlcv_symbols"]))
     try:
         for endpoint, calls in _specs(config, query_end, cadence).items():
             source, relative = ENDPOINTS[endpoint]
@@ -315,8 +336,20 @@ def collect_release(config: dict[str, Any], transport: DirectTransport, output_r
             metadata = write_jsonl(staging / relative, values)
             metadata["path"] = relative
             datasets.append(metadata)
+            if endpoint == "index_ohlcv" and metadata["successful"] != 1:
+                item = values[0] if values else {}
+                detail = (item.get("error") or {}).get("code", "no_rows")
+                raise RuntimeError(f"SSI_RAW_VNINDEX_MISSING:{detail}")
+            if endpoint == "ohlcv" and metadata["successful"] < minimum:
+                examples = [
+                    f"{item.get('symbol')}={item.get('status')}:{(item.get('error') or {}).get('code', 'no_rows')}"
+                    for item in values if item.get("status") != "success"
+                ][:5]
+                detail = "|".join(examples) or "no_failure_examples"
+                raise RuntimeError(
+                    f"SSI_RAW_OHLCV_COVERAGE_BELOW_MINIMUM:{metadata['successful']}:{minimum}:{detail}"
+                )
         by_path = {item["path"]: item for item in datasets}
-        minimum = min(len(symbols), int(config["minimum_ohlcv_symbols"]))
         ohlcv, index = by_path[ENDPOINTS["ohlcv"][1]], by_path[ENDPOINTS["index_ohlcv"][1]]
         if ohlcv["successful"] < minimum:
             examples = [

@@ -248,6 +248,31 @@ class SsiRawFeatureTests(unittest.TestCase):
         self.assertNotIn("vnstock6", text)
         self.assertNotIn("output/serving", text)
 
+    def test_accumulated_ssi_history_uses_newest_release_and_ignores_future(self):
+        with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:
+            releases = Path(temp) / "releases"
+            older = releases / "20261201T030000Z-11111111"
+            current = releases / "20261202T030000Z-22222222"
+            future = releases / "20261203T030000Z-33333333"
+            for release, close in ((older, 10), (current, 20), (future, 30)):
+                envelope = {
+                    "schema_version": 1, "source": "SSI", "endpoint": "ohlcv", "symbol": "FPT",
+                    "parameters": {}, "fetched_at": "2026-12-02T03:00:00+00:00",
+                    "status": "success", "row_count": 1,
+                    "rows": [{"time": "2026-12-01", "open": close, "high": close, "low": close, "close": close, "volume": 1}],
+                    "error": None,
+                }
+                envelope["raw_sha256"] = raw.content_hash(envelope["rows"])
+                index_envelope = dict(envelope, endpoint="index_ohlcv", symbol="VNINDEX")
+                index_envelope["raw_sha256"] = raw.content_hash(index_envelope["rows"])
+                raw.write_jsonl(release / raw.ENDPOINTS["ohlcv"][1], [envelope])
+                raw.write_jsonl(release / raw.ENDPOINTS["index_ohlcv"][1], [index_envelope])
+                (release / "manifest.json").write_text("{}", encoding="utf-8")
+            with patch.object(features, "verify_release", return_value={}):
+                equity, index = features.load_ssi_market_history_through(current)
+        self.assertEqual(equity["FPT"][0]["close"], 20)
+        self.assertEqual(index[0]["close"], 20)
+
 
 if __name__ == "__main__":
     unittest.main()
