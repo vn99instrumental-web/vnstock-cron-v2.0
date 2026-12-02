@@ -1,41 +1,41 @@
-# SSI standalone — task list và thứ tự triển khai
+# SSI standalone — task list và trạng thái production
 
-Cập nhật 2026-12-01. Tài liệu này thay thế kiến trúc shared-raw cũ.
+Cập nhật: 2026-12-02.
 
-## Mục tiêu
+Mục tiêu: Gen6 vẫn chạy với vnstock; SSI chạy đầy đủ khi Gen6 bị tắt/lỗi. Hai version chỉ đồng bộ provider preference, signal/scoring contract và dashboard format; collector, cache, raw namespace, calculator và serving tách biệt.
 
-Gen6 vẫn chạy bằng vnstock. SSI phải chạy đầy đủ khi Gen6 bị tắt, bị lỗi hoặc toàn bộ module/artifact Gen6 không tồn tại. Hai version chỉ giống nhau về provider preference, signal contract, scoring profiles và dashboard format; không dùng collector, cache, raw namespace hay calculated output của nhau.
-
-## Task đã triển khai
-
-| Thứ tự | Task | Trạng thái | Evidence |
+| # | Task | Trạng thái | Evidence |
 |---:|---|---|---|
-| 1 | Raw namespace/schema/cache SSI riêng | DONE | `config/ssi_raw.json`, `scripts/ssi_raw_store.py`, `schemas/ssi_raw_release.schema.json` |
-| 2 | Direct collector SSI/FHSC | DONE | `scripts/ssi_direct_collector.py`; không import vnstock/Gen6 |
-| 3 | Copy lịch sử quá khứ một lần | DONE | bootstrap `history-20261201-9c9c6724`, cutoff strict `< 2026-12-01` |
-| 4 | Normalization/EMA/BCTC SSI riêng | DONE | `scripts/ssi_normalization.py`, `scripts/ssi_raw_features.py` |
-| 5 | Scoring/serving SSI độc lập | DONE | `scripts/ssi_independent_pipeline.py`, 4.19 mặc định + 4.18/4.17 |
-| 6 | Workflow Gen6 và SSI độc lập | DONE CODE | `gen6_e2e_production.yml`, `ssi_e2e_production.yml` |
-| 7 | n8n fan-out song song | DONE CODE | `n8n/parallel-gen6-ssi-schedule.json` |
-| 8 | Standalone/security/integration tests | DONE SSI | 38 test SSI/parity-validator PASS; boundary validator PASS; Gen6 modules chờ GitHub runner xác nhận |
-| 9 | Merge/push/deploy | PENDING LIVE | thực hiện sau review diff |
-| 10 | Activate n8n mới, disable unified cũ | PENDING LIVE | cần evidence workflow ID/trạng thái active |
-| 11 | First direct SSI run + Vercel smoke | PENDING LIVE | cần GitHub run URL, release ID và HTTP/UI evidence |
+| 1 | Raw namespace/schema/cache SSI riêng | DONE | `config/ssi_raw.json`, `scripts/ssi_raw_store.py`, `output/ssi/raw` |
+| 2 | Direct collector SSI/FHSC, không vnstock | DONE LIVE | PR #79–#81; run `46833139581` collect 100/100 OHLC |
+| 3 | Copy lịch sử quá khứ một lần | DONE | Bootstrap `history-20261201-41d73d1c`, cutoff strict trước 01/12 |
+| 4 | Copy slow-data lịch sử vào SSI-owned namespace | DONE | PR #84; BCTC/proprietary/insider provider raw, không runtime source path cũ |
+| 5 | Normalization EMA/BCTC/PIT SSI riêng | DONE | `scripts/ssi_normalization.py`, `scripts/ssi_raw_features.py` |
+| 6 | Chuẩn hóa nested FHSC payload | DONE | foreign net/buy/sell, active-session buy/sell, order-book bids/asks; PR #84 |
+| 7 | Scoring/serving SSI độc lập | DONE LIVE | 4.17/4.18/4.19; default 4.19; 100 symbols |
+| 8 | Workflow Gen6 và SSI độc lập | DONE LIVE | workflow/concurrency/storage/health riêng; pair health schema 2 |
+| 9 | Collect một lần, calculation retry không recollect | DONE LIVE | Run `46923007982`: raw persist skipped, calculate/publish success |
+| 10 | Monotonic serving, raw cũ không ghi đè dữ liệu mới | DONE LIVE | PR #83; stale raw vẫn lưu nhưng calculate/publish được gate |
+| 11 | n8n intraday/daily/weekly | DONE FUNCTIONAL | `RPjyobbCgj9dcOLM` active, ba trigger, compatibility dispatcher fan-out |
+| 12 | Standalone/security/unit tests | DONE | 59 tests PASS; boundary PASS; security review no finding |
+| 13 | Gen6 live proof | DONE | Run `46838096324`, signal date 02/12, success |
+| 14 | SSI direct scoring/publish/Vercel revalidate proof | DONE | Run `46923007982`, signal date 02/12, success |
+| 15 | Bỏ compatibility hop trong n8n | P2 EXTERNAL | `availableInMCP=false`; không ảnh hưởng isolation, chỉ thêm dispatcher run |
+| 16 | Full 17/17 live depth coverage | P2 PROVIDER | `depth_wall` thiếu 100/100 vì session trade-size không cùng phiên; giữ null/vàng |
 
-## Thứ tự production
+## Coverage sau task 1–14
 
-1. Merge code đã review vào `main`.
-2. Đợi Vercel Git deployment READY và smoke `/today`, `/ssi`, `/ssi/today`.
-3. Import/publish `parallel-gen6-ssi-schedule.json`, gắn GitHub credential hiện hữu.
-4. Disable `Unified SSI FHSC data cadence` để tránh duplicate runs.
-5. Dispatch SSI `daily` một lần. Xác nhận direct raw manifest có `gen6_dependency=false`, `vnstock_dependency=false`.
-6. Dispatch Gen6 cùng cadence độc lập. Xác nhận lỗi/stop một version không ảnh hưởng version kia.
-7. Chỉ sau các bước trên mới đánh dấu LIVE DONE.
+- Minimum signal coverage: 13/17 (trước bootstrap là 10/17).
+- 45/100 mã đạt 16/17; không mã nào đạt 17/17 vì `depth_wall` fail-closed.
+- Missing theo provider: `cf_core` 36, insider 28, growth 6, proprietary 3, foreign 2, fundamental 2.
+- Công thức/contract đủ 17 signal đã có; các missing trên là raw coverage, không phải task implementation còn thiếu.
 
-## Quy tắc vận hành
+## Quy tắc vận hành bắt buộc
 
-- Collect once per pipeline run, calculate many from its stored release.
-- Calculation-only retry SSI phải truyền `raw_release_id`; không gọi provider lại.
-- Gen6 failure không được chặn SSI; SSI failure không được chặn Gen6.
-- History bootstrap không được cập nhật từ Gen6 trong runtime. Dữ liệu mới sau cutoff chỉ do SSI direct collector tạo.
-- Missing SSI data được giữ null và dashboard highlight vàng; không bí mật thay bằng calculated output Gen6.
+- Collect đúng một lần cho mỗi pipeline run; ba scoring profile đọc cùng raw release SSI.
+- Calculation-only retry phải truyền existing `raw_release_id`.
+- Không backfill runtime từ Gen6. Bootstrap là snapshot one-time thuộc SSI namespace.
+- Gen6 failure không chặn SSI; SSI failure không chặn Gen6.
+- Không dùng order-book/active-session khác phiên cho depth.
+- Không activate workflow n8n thứ hai khi workflow hiện tại còn active.
+- Missing data giữ `null` và highlight vàng trên dashboard.
