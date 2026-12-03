@@ -1,70 +1,62 @@
-# n8n schedule — Gen6 + SSI độc lập
-## Canonical collect-once schedule - 2026-12-02
+# n8n schedule — collect once, calculate Gen6 và SSI độc lập
 
-This section supersedes the legacy fan-out instructions below.
+Cập nhật: 2026-12-03.
 
-- Export to apply on live workflow `RPjyobbCgj9dcOLM`: `n8n/shared-raw-ssi-fhsc-schedule.json`.
-- Each of the three trigger nodes dispatches `.github/workflows/unified_raw_gen6_ssi.yml` with `engine=both`.
-- For an emergency/manual production run without n8n, create a uniquely named `unified-run-*` branch. This path is intentionally fixed to `daily + both`; n8n remains the normal cadence owner.
-- The GitHub orchestrator collects SSI/FHSC raw once, persists the release, waits for Gen 6, then runs SSI with the same `raw_release_id`.
-- Do not activate a second scheduled n8n workflow. Update the existing workflow in place, preserve its GitHub credential, then publish once.
-- Manual calculator retry supplies an existing `raw_release_id`; it must not call the collector again.
+## Canonical live definition
 
-Canonical direct fan-out definition: `n8n/parallel-gen6-ssi-schedule.json`.
+- Existing live workflow ID: `RPjyobbCgj9dcOLM`.
+- Canonical export to apply in place: `n8n/shared-raw-ssi-fhsc-schedule.json`.
+- All three schedule triggers dispatch only `.github/workflows/unified_raw_gen6_ssi.yml` with `engine=both` and the matching cadence.
+- Preserve the existing n8n GitHub credential when replacing nodes.
+- Never activate a second scheduled workflow.
+- `n8n/parallel-gen6-ssi-schedule.json` is a legacy export and must not be activated: direct fan-out would let both child workflows collect separately when no `raw_release_id` is supplied.
 
-## Lịch live
+Last verified live metadata: workflow active, three triggers, timezone `Asia/Ho_Chi_Minh`, `availableInMCP=false`. When direct live editing is unavailable, the existing compatibility dispatcher remains functional but adds one GitHub dispatcher run.
 
-Workflow hiện tại:
+## Schedule
 
-- ID: `RPjyobbCgj9dcOLM`
-- Name: `Unified SSI FHSC data cadence`
-- State: active
-- Trigger count: 3
-- Timezone: `Asia/Ho_Chi_Minh`
-- `availableInMCP=false`
+- Intraday Monday–Friday: 09:25, 10:25, 11:25, 13:25, 14:25.
+- Daily Monday–Friday: 15:05.
+- Weekly Sunday: 07:15.
 
-Lịch:
+GitHub production workflows are dispatch-only executors; n8n is the schedule owner.
 
-- Intraday thứ Hai–Sáu: 09:25, 10:25, 11:25, 13:25, 14:25.
-- Daily thứ Hai–Sáu: 15:05.
-- Weekly Chủ nhật: 07:15.
-
-## Luồng production hiện tại
+## Production flow
 
 ```text
 n8n trigger
-  -> legacy compatibility dispatcher (GitHub, không collect)
-     -> gen6_e2e_production.yml (vnstock collector + Gen6 calculator/storage)
-     -> ssi_e2e_production.yml (SSI/FHSC direct collector + SSI calculator/storage)
+  -> unified_raw_gen6_ssi.yml
+     -> collect SSI/FHSC provider raw once
+     -> verify and persist immutable raw_release_id
+     -> run Gen6 calculation-only(raw_release_id)
+     -> run SSI calculation-only(raw_release_id)
+     -> exact parity gate when Gen6 succeeded
+     -> publish separate namespaces and revalidate Vercel
 ```
 
-Hai workflow đích có concurrency, raw namespace, calculated storage, health và failure boundary riêng. Compatibility hop không chia sẻ calculated output và không làm scorer phụ thuộc nhau; nó chỉ thêm một dispatcher run.
+Gen6 runs before SSI to serialize Git writers. Calculation and failure boundaries remain separate: each engine has its own workflow, storage, health and retry. SSI does not consume Gen6 calculations and can run standalone if Gen6 fails or is disabled.
 
-SSI workflow:
+## Retry rules
 
-1. Collect một release mới khi `raw_release_id` trống.
-2. Verify và persist immutable raw trước calculation.
-3. Monotonic gate chặn candidate cũ hơn current serving date.
-4. Tính 4.19, 4.18, 4.17 từ cùng raw release.
-5. Ghi health/publish/revalidate độc lập.
+- Gen6 retry: dispatch `gen6_e2e_production.yml` with the existing `raw_release_id` and cadence.
+- SSI retry: dispatch `ssi_e2e_production.yml` with the same existing `raw_release_id`; use `enforce_parity=true` only when a matching successful Gen6 publication exists.
+- Never leave `raw_release_id` blank for a calculator retry, because blank means collect a new release.
+- A stale raw release may be verified/stored but must not overwrite a newer serving date.
 
-Run `46923007982` chứng minh calculation-only dùng raw `20261202T073115Z-b51a5a2e`: persist skipped, không provider call, calculate/publish/revalidate PASS.
+## Live apply checklist
 
-## Retry
+When n8n MCP/UI access is available:
 
-- SSI calculation retry: dispatch `ssi_e2e_production.yml` với existing `raw_release_id`.
-- Để trống `raw_release_id` chỉ khi cần collect release mới.
-- Gen6 retry dùng workflow Gen6 riêng.
-- Nếu candidate raw cũ hơn serving, workflow kết thúc success sau khi lưu raw và skip calculate/publish.
+1. Open the existing workflow `RPjyobbCgj9dcOLM`.
+2. Replace its definition with `n8n/shared-raw-ssi-fhsc-schedule.json`.
+3. Rebind the existing GitHub credential to the three HTTP Request nodes.
+4. Confirm timezone and all seven cron expressions.
+5. Publish on the same workflow ID.
+6. Confirm only one scheduled workflow is active.
+7. Trigger one cadence and verify exactly one collector/unified run is created.
 
-## P2: direct fan-out
+Do not import the export as a second active schedule.
 
-Khi workflow live được bật “Available in MCP” hoặc có quyền UI/API sửa definition:
+## Production evidence
 
-1. Thay definition bằng `n8n/parallel-gen6-ssi-schedule.json`.
-2. Gắn GitHub credential hiện hữu cho sáu HTTP Request nodes.
-3. Publish trên cùng workflow ID nếu có thể.
-4. Xác nhận chỉ một workflow schedule active.
-5. Dispatch thử từng cadence và kiểm tra hai workflow đích.
-
-Không import/publish thêm một workflow active khi `RPjyobbCgj9dcOLM` còn active, vì sẽ duplicate provider calls.
+Raw `20261203T072638Z-8c664685` was reused without recollection by Gen6 run `47062545691` and SSI run `47063018606`. Both published and revalidated Vercel; the exact parity gate passed 100/100 symbols for 4.17, 4.18 and 4.19.
