@@ -103,16 +103,22 @@ function kvndPrice(value: unknown, declaredUnit?: unknown): number | null {
   return amount;
 }
 
-function todaySignal(row: SsiLatestRow, version: SsiScoringVersion): Record<string, unknown> {
+function normalizedPriceSnapshot(row: SsiLatestRow) {
+  const unit = row.indicator_evidence.price_unit;
+  const previousClose = kvndPrice(row.previous_close ?? row.indicator_evidence.previous_close, unit);
+  const price = kvndPrice(row.price, unit);
+  return {
+    price,
+    previousClose,
+    changePct: price != null && previousClose ? (price / previousClose - 1) * 100 : null,
+  };
+}
 
+function todaySignal(row: SsiLatestRow, version: SsiScoringVersion): Record<string, unknown> {
   const detail = breakdown(row);
   const evidence = row.indicator_evidence;
   const unit = evidence.price_unit;
-  const previousClose = kvndPrice(row.previous_close ?? evidence.previous_close, unit);
-  const price = kvndPrice(row.price, unit);
-  const changePct = price != null && previousClose
-    ? (price / previousClose - 1) * 100
-    : null;
+  const { previousClose, price, changePct } = normalizedPriceSnapshot(row);
   return {
     symbol: row.symbol,
     scoring_version: version,
@@ -255,7 +261,7 @@ export const ssiServing = {
         score_trade: row.score_trade,
         signal_date: row.signal_date,
         breakdown: breakdown(row),
-        changePct: null,
+        changePct: normalizedPriceSnapshot(row).changePct,
       })),
       runRow: { started_at: data.generated_at },
       expectancy: [],

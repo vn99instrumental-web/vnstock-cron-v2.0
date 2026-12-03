@@ -173,7 +173,14 @@ def _latest_runs(predictions: list[dict[str, Any]], versions: list[str]) -> tupl
 
 
 def _latest_day_rows(predictions: list[dict[str, Any]], versions: list[str]) -> dict[str, list[dict[str, Any]]]:
-    """Keep every intraday snapshot from the newest signal date per version."""
+    """Keep dashboard rows from the newest signal date per version.
+
+    Unified Gen6/SSI calculations carry a ``raw_release_id``. When such rows
+    exist, they are the canonical dashboard batch and must not be mixed with a
+    later legacy/native Gen6 snapshot that used a different input collection.
+    Keeping one raw release here also makes Today, Buy and metadata select the
+    same underlying observation.
+    """
     newest_dates = {
         version: max(
             (str(row.get("signal_date")) for row in predictions
@@ -194,12 +201,23 @@ def _latest_day_rows(predictions: list[dict[str, Any]], versions: list[str]) -> 
         # Once timestamped runs exist, hide old synthetic 23:59 rows for that day.
         if any(row.get("snapshot_at") for row in rows):
             rows = [row for row in rows if row.get("snapshot_at")]
+        canonical = [row for row in rows if row.get("raw_release_id")]
+        if canonical:
+            latest_release = max(str(row["raw_release_id"]) for row in canonical)
+            rows = [row for row in canonical if str(row["raw_release_id"]) == latest_release]
         output[version] = rows
     return output
 
 
 def _breakdown(row: dict[str, Any]) -> dict[str, Any]:
-    return build_signal_row(row)["breakdown"]
+    breakdown = dict(build_signal_row(row)["breakdown"])
+    # A cached daily foreign row is valid for the 5/20-day signal but is not a
+    # same-session flow observation. Older Gen6 ledgers incorrectly relabelled
+    # that cache as current; never expose it as intraday money flow.
+    if str(breakdown.get("foreign_source") or "").endswith("_CACHE"):
+        breakdown["ff_intra_net"] = None
+        breakdown["ff_intra_ratio"] = None
+    return breakdown
 
 
 def _today_signal(row: dict[str, Any], previous_close: float | None) -> dict[str, Any]:
@@ -216,7 +234,7 @@ def _today_signal(row: dict[str, Any], previous_close: float | None) -> dict[str
         "snap_time": row.get("snap_time"), "price": price,
         "confidence": breakdown.get("confidence"), "ff_intra_net": breakdown.get("ff_intra_net"),
         "ff_intra_ratio": breakdown.get("ff_intra_ratio"),
-        "n_aligned": breakdown.get("n_supergroups_aligned"), "ff_score": breakdown.get("ff_score"),
+        "n_aligned": breakdown.get("n_supergroups_aligned"), "ff_score": breakdown.get("s_ff_net"),
         "fundamental_score": breakdown.get("fundamental_score"), "entry": breakdown.get("entry"),
         "stop": breakdown.get("stop", breakdown.get("stop_loss")), "tp1": breakdown.get("tp1"),
         "previous_close": previous_close, "changePct": change, "breakdown": breakdown,
@@ -322,6 +340,7 @@ def _buy_snapshot(
     signals = []
     for row in sorted(selected, key=lambda item: float(item.get("score_trade") or item.get("total_score") or 0), reverse=True):
         signal = build_signal_row(row)
+        signal["breakdown"] = _breakdown(row)
         previous = _previous_close(version, str(row.get("symbol")), str(row.get("signal_date")))
         signals.append({
             "id": row.get("pred_id"), "symbol": row.get("symbol"), "decision": row.get("decision"),
@@ -708,8 +727,9 @@ def build(versions: list[str], full: bool, dry_run: bool) -> Path:
 
     predictions = _recent_predictions(set(versions))
     outcomes = _recent_outcomes(set(versions))
-    runs, latest = _latest_runs(predictions, versions)
     latest_day = _latest_day_rows(predictions, versions)
+    serving_predictions = [row for version_rows in latest_day.values() for row in version_rows]
+    runs, latest = _latest_runs(serving_predictions, versions)
     if not runs:
         raise RuntimeError("No local review-version run found")
 
@@ -733,7 +753,7 @@ def build(versions: list[str], full: bool, dry_run: bool) -> Path:
         if dates:
             coverage[version] = {"min": min(dates), "max": max(dates)}
         _write(staging / "history" / f"{version}.json", history)
-        buy = _buy_snapshot(version, predictions, recompute=full,
+        buy = _buy_snapshot(version, serving_predictions, recompute=full,
                             full_predictions=full_predictions, full_outcomes=full_outcomes,
                             industry_rows=industry_rows)
         _write(staging / "buy" / f"{version}.json", buy)

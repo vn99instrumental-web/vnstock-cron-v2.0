@@ -21,7 +21,7 @@ from scripts.ssi_normalization import (
 )
 
 
-FORMULA_VERSION = "ssi-raw-features-3.0.0"
+FORMULA_VERSION = "ssi-raw-features-3.1.0"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -264,6 +264,19 @@ def merge_ohlcv_rows(
     return [merged[key] for key in sorted(merged)]
 
 
+def _intraday_turnover_bil(rows: list[dict[str, Any]], signal_date: str) -> float | None:
+    """Sum bar close x volume from SSI raw, returning billions of VND."""
+    values = []
+    for row in rows:
+        if _date_text(row) != signal_date:
+            continue
+        close = finite(_value(row, "close"))
+        volume = finite(_value(row, "volume"))
+        if close is not None and volume is not None:
+            values.append(close * volume)
+    return sum(values) / 1_000_000_000 if values else None
+
+
 def _ema_series(values: list[float], span: int) -> list[float]:
     if not values:
         return []
@@ -305,7 +318,7 @@ def _atr(high: list[float], low: list[float], close: list[float], length: int = 
 def _obv(close: list[float], volume: list[float]) -> float | None:
     if not close:
         return None
-    result = 0.0
+    result = float(volume[0]) if volume else 0.0
     for index in range(1, len(close)):
         if close[index] > close[index - 1]:
             result += volume[index]
@@ -331,7 +344,8 @@ def technical_features(rows: list[dict[str, Any]], index_return20: float | None,
     mid = sum(close[-20:]) / 20 if len(close) >= 20 else None
     std = math.sqrt(sum((value - mid) ** 2 for value in close[-20:]) / 20) if mid is not None else None
     lower, upper = (mid - 2 * std, mid + 2 * std) if mid is not None and std is not None else (None, None)
-    bb = (price - lower) / (upper - lower) if lower is not None and upper != lower else None
+    bb_raw = (price - lower) / (upper - lower) if lower is not None and upper != lower else None
+    bb = max(0.0, min(1.0, bb_raw)) if bb_raw is not None else None
     high52, low52 = max(high[-252:]), min(low[-252:])
     vol_mean = sum(volume[-20:]) / min(20, len(volume))
     previous_volume = sum(volume[-5:-1]) / 4 if len(volume) >= 5 else None
@@ -633,10 +647,9 @@ def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str
     market_context, index_return20 = prior_index_context(index_history, signal_date)
     rows = []
     for symbol in manifest["universe"]:
+        intraday_rows = _rows(maps.get("ohlcv_intraday", {}), symbol)
         primary_ohlcv = merge_ohlcv_rows(
-            accumulated_ohlcv.get(symbol, []),
-            _rows(maps.get("ohlcv_intraday", {}), symbol),
-            signal_date,
+            accumulated_ohlcv.get(symbol, []), intraday_rows, signal_date,
             intraday_price_divisor=1000.0,
         )
         fallback_ohlcv = _normalized_ohlcv(bootstrap_by_symbol.get(symbol, []), signal_date) if len(primary_ohlcv) < 252 else []
@@ -646,6 +659,15 @@ def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str
         technical = technical_features(ohlcv, index_return20, signal_date)
         if not technical or technical.get("ohlcv_as_of") != signal_date:
             continue
+        intraday_turnover = _intraday_turnover_bil(intraday_rows, signal_date)
+        if intraday_turnover is not None:
+            technical.update({
+                "adtv_bil": intraday_turnover,
+                "session_turnover_bil": intraday_turnover,
+                "liquidity_source": "SSI_OHLCV_ESTIMATE",
+                "turnover_quality": "estimated",
+                "turnover_as_of": signal_date,
+            })
         fundamentals = fundamental_features(
             _rows(maps["balance_sheet"], symbol), _rows(maps["income_statement"], symbol),
             _rows(maps["cash_flow"], symbol), signal_date, industry_map.get(symbol),

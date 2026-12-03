@@ -200,7 +200,6 @@ def market_factors_from_raw(
             if score is not None:
                 result["s_ff_net"] = score
                 result["raw"].update(metrics)
-                result["raw"]["foreign_as_of"] = signal_date.isoformat()
                 result["endpoint_sources"]["foreign_flow"] = foreign_source
         else:
             result["errors"]["foreign_flow"] = {

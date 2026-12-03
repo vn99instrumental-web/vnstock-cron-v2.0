@@ -25,6 +25,12 @@ SIGNALS = {
     "trend_st", "vol_ratio_h", "ff_net", "of_phasefix", "prop_5d", "insider",
     "depth_wall", "fund_core", "cf_core", "growth_core", "mkt_context",
 }
+DISPLAY_METRICS = {
+    "rsi_14", "atr_14", "atr_pct", "macd", "macd_signal", "macd_histogram",
+    "willr_14", "stoch_k", "cmf", "bb_position", "vol_ma_ratio", "adtv_bil",
+    "adtv_20d_bil", "obv", "ratio_roe", "ratio_roa", "ratio_gross_margin",
+    "ratio_net_margin", "ratio_current", "ratio_debt_equity",
+}
 
 
 def read(path: Path) -> dict[str, Any]:
@@ -69,16 +75,28 @@ def validate(raw_release_id: str, *, root: Path = ROOT) -> dict[str, Any]:
     for gen6_version, ssi_version in VERSION_MAP.items():
         gen6_payload = read(root / "output" / "serving" / "vnstock6" / "current" / "today" / f"{gen6_version}.json")
         ssi_payload = read(root / "output" / "serving" / "ssi" / "current" / "today" / f"{ssi_version}.json")
+        gen6_all_rows = list(gen6_payload.get("signals", []))
+        ssi_all_rows = list(ssi_payload.get("signals", []))
         gen6_rows = [
-            row for row in gen6_payload.get("signals", [])
+            row for row in gen6_all_rows
             if (row.get("breakdown") or {}).get("raw_release_id") == raw_release_id
             and str(row.get("signal_date") or "") == expected_date
         ]
         ssi_rows = [
-            row for row in ssi_payload.get("signals", [])
+            row for row in ssi_all_rows
             if row.get("raw_release_id") == raw_release_id
             and str(row.get("signal_date") or "") == expected_date
         ]
+        if len(gen6_all_rows) != len(gen6_rows):
+            failures.append(
+                f"GEN6_DASHBOARD_CONTAINS_NONCANONICAL_ROWS:{gen6_version}:"
+                f"{len(gen6_all_rows)}:{len(gen6_rows)}"
+            )
+        if len(ssi_all_rows) != len(ssi_rows):
+            failures.append(
+                f"SSI_DASHBOARD_CONTAINS_NONCANONICAL_ROWS:{ssi_version}:"
+                f"{len(ssi_all_rows)}:{len(ssi_rows)}"
+            )
         try:
             gen6_by_symbol = unique_by_symbol(gen6_rows, gen6_version)
             ssi_by_symbol = unique_by_symbol(ssi_rows, ssi_version)
@@ -97,6 +115,7 @@ def validate(raw_release_id: str, *, root: Path = ROOT) -> dict[str, Any]:
         signal_value_mismatches = 0
         score_mismatches = 0
         decision_mismatches = 0
+        display_value_mismatches = 0
         compared_symbols = sorted(set(gen6_by_symbol) & set(ssi_by_symbol))
         for symbol in compared_symbols:
             gen6 = gen6_by_symbol[symbol]
@@ -149,6 +168,33 @@ def validate(raw_release_id: str, *, root: Path = ROOT) -> dict[str, Any]:
                     f"DECISION_MISMATCH:{gen6_version}:{ssi_version}:{symbol}:"
                     f"{gen6_decision!r}:{ssi.get('decision')!r}"
                 )
+            evidence = ssi.get("indicator_evidence") or {}
+            display_pairs = [
+                ("price", gen6.get("price"), ssi.get("price")),
+                ("previous_close", gen6.get("previous_close"), ssi.get("previous_close")),
+                ("confidence", gen6.get("confidence"), ssi.get("confidence")),
+                ("ff_intra_net", gen6.get("ff_intra_net"), evidence.get("ff_intra_net")),
+                ("ff_intra_ratio", gen6.get("ff_intra_ratio"), evidence.get("ff_intra_ratio")),
+                ("n_aligned", gen6.get("n_aligned"), ssi.get("n_supergroups_aligned")),
+                ("ff_score", gen6.get("ff_score"), (ssi.get("signals") or {}).get("ff_net")),
+                ("fundamental_score", gen6.get("fundamental_score"), (ssi.get("signals") or {}).get("fund_core")),
+            ]
+            if gen6_decision in {"BUY", "STRONG BUY"}:
+                display_pairs.extend(
+                    (field, gen6.get(field), evidence.get(field))
+                    for field in ("entry", "stop", "tp1")
+                )
+            display_pairs.extend(
+                (field, breakdown.get(field), evidence.get(field))
+                for field in sorted(DISPLAY_METRICS)
+            )
+            for field, gen6_value, ssi_value in display_pairs:
+                if not same_value(gen6_value, ssi_value, tolerance=1e-6):
+                    display_value_mismatches += 1
+                    failures.append(
+                        f"DISPLAY_VALUE_MISMATCH:{gen6_version}:{ssi_version}:{symbol}:{field}:"
+                        f"{gen6_value!r}:{ssi_value!r}"
+                    )
         versions[gen6_version] = {
             "ssi_version": ssi_version,
             "gen6_rows": len(gen6_rows), "ssi_rows": len(ssi_rows),
@@ -163,9 +209,12 @@ def validate(raw_release_id: str, *, root: Path = ROOT) -> dict[str, Any]:
             "signal_values_equal": signal_value_mismatches == 0,
             "scores_equal": score_mismatches == 0,
             "decisions_equal": decision_mismatches == 0,
+            "display_values_equal": display_value_mismatches == 0,
             "signal_value_mismatch_count": signal_value_mismatches,
             "score_mismatch_count": score_mismatches,
-            "decision_mismatch_count": decision_mismatches,        }
+            "decision_mismatch_count": decision_mismatches,
+            "display_value_mismatch_count": display_value_mismatches,
+        }
 
     report = {
         "schema_version": 2, "generated_at": datetime.now(timezone.utc).isoformat(),

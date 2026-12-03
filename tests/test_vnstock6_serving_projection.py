@@ -103,5 +103,30 @@ class ServingProjectionTests(unittest.TestCase):
         day = _latest_day_rows(rows, ["v6.4.18"])
         self.assertEqual([row["snap_time"] for row in day["v6.4.18"]], ["16:54"])
 
+    def test_canonical_raw_release_replaces_later_native_snapshot(self):
+        rows = [
+            {
+                "symbol": symbol, "signal_date": "2026-12-03", "snap_time": snap_time,
+                "scoring_version": "v6.4.19-shadow", "decision": decision,
+                "snapshot_at": f"2026-12-03T{snap_time}:00+07:00",
+                **({"raw_release_id": "20261203T072638Z-8c664685"} if canonical else {}),
+            }
+            for symbol, snap_time, decision, canonical in (
+                ("FPT", "14:25", "BUY", True),
+                ("ACB", "14:25", "NEUTRAL", True),
+                ("FPT", "14:35", "SELL", False),
+                ("ACB", "14:35", "BUY", False),
+            )
+        ]
+
+        day = _latest_day_rows(rows, ["v6.4.19-shadow"])
+        selected = day["v6.4.19-shadow"]
+        self.assertEqual({row["snap_time"] for row in selected}, {"14:25"})
+        self.assertEqual({row["symbol"] for row in selected}, {"FPT", "ACB"})
+        self.assertEqual(
+            {row["raw_release_id"] for row in selected},
+            {"20261203T072638Z-8c664685"},
+        )
+
 if __name__ == "__main__":
     unittest.main()
