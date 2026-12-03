@@ -5,6 +5,7 @@ This section supersedes the legacy fan-out instructions below.
 
 - Export to apply on live workflow `RPjyobbCgj9dcOLM`: `n8n/shared-raw-ssi-fhsc-schedule.json`.
 - Each of the three trigger nodes dispatches `.github/workflows/unified_raw_gen6_ssi.yml` with `engine=both`.
+- For an emergency/manual production run without n8n, push a uniquely named `unified-run-*` tag. This path is intentionally fixed to `daily + both`; n8n remains the normal cadence owner.
 - The GitHub orchestrator collects SSI/FHSC raw once, persists the release, waits for Gen 6, then runs SSI with the same `raw_release_id`.
 - Do not activate a second scheduled n8n workflow. Update the existing workflow in place, preserve its GitHub credential, then publish once.
 - Manual calculator retry supplies an existing `raw_release_id`; it must not call the collector again.
