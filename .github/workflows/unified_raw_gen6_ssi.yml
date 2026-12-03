@@ -1,5 +1,5 @@
 name: Canonical raw then Gen 6 and SSI
-run-name: Unified ${{ inputs.cadence }} ${{ inputs.raw_release_id || 'collect-once' }}
+run-name: Unified ${{ inputs.cadence || 'daily' }} ${{ inputs.raw_release_id || 'collect-once' }}
 
 on:
   workflow_dispatch:
@@ -19,6 +19,9 @@ on:
         type: choice
         options: [both, gen6, ssi]
         default: both
+  push:
+    tags:
+      - "unified-run-*"
 
 concurrency:
   group: unified-raw-gen6-ssi
@@ -33,9 +36,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:
-      CADENCE: ${{ inputs.cadence }}
+      CADENCE: ${{ inputs.cadence || 'daily' }}
       REQUESTED_RAW_RELEASE_ID: ${{ inputs.raw_release_id }}
-      ENGINE: ${{ inputs.engine }}
+      ENGINE: ${{ inputs.engine || 'both' }}
       GH_TOKEN: ${{ github.token }}
       SSI_API_KEY: ${{ secrets.SSI_API_KEY }}
       SSI_API_SECRET: ${{ secrets.SSI_API_SECRET }}
