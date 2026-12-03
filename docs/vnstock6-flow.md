@@ -1,56 +1,67 @@
 # Gen6 và SSI production flow
-## Production flow update - 2026-12-02
 
-- n8n dispatches only `.github/workflows/unified_raw_gen6_ssi.yml` per cadence.
-- The orchestrator collects SSI/FHSC raw once into `output/ssi/raw`, persists it, and passes one immutable `raw_release_id` to both calculators.
-- Gen 6 runs first using its own vnstock_quant/profile implementation through a provider-raw adapter; SSI runs second using its independent Python normalizer/scorer.
-- The two engines share source rows and cache selection, not features, signals, scores or decisions.
-- If Gen 6 fails, SSI is still dispatched and may publish independently. If Gen 6 succeeds, the unified run enables the strict parity gate before SSI publication.
-- Manual Gen 6 without `raw_release_id` still uses its native vnstock collector. Manual SSI remains direct SSI/FHSC and never requires vnstock.
-- Direct SSI prices are normalized VND -> kVND for both consumers; dashboard formatting is shared and missing values are amber.
-- Historical data before the SSI cutoff remains the one-time SSI-owned bootstrap; each recurring collector run keeps the 90-day correction window.
+Cập nhật: 2026-12-03. Repository canonical: `vn99instrumental-web/vnstock-cron-v2.0`.
 
-The older independent-fan-out description below is retained only as historical context and is superseded by this section.
+## Canonical architecture
 
-Cập nhật 2026-12-01. Repository canonical: `vn99instrumental-web/vnstock-cron-v2.0`.
+```text
+n8n intraday / daily / weekly
+  -> unified_raw_gen6_ssi.yml
+     -> SSI-first/FHSC-fallback collector (one invocation)
+     -> output/ssi/raw/releases/<raw_release_id>
+     -> Gen6 calculator and storage
+     -> SSI calculator and storage
+     -> parity gate + Vercel revalidation
+```
 
-## Kiến trúc canonical
+- n8n dispatches only `.github/workflows/unified_raw_gen6_ssi.yml` for scheduled cadences.
+- The orchestrator collects and persists provider raw once, then passes one immutable `raw_release_id` to both calculators.
+- Gen6 runs first through `scripts/vnstock6_raw_adapter.py` and its own vnstock_quant/profile implementation.
+- SSI runs second through its own raw store, features, BCTC formulas and scorer.
+- The engines share provider facts and selection/cache policy only. They never share calculated features, signals, factors, scores, decisions or ledgers.
+- Gen6 may still use native vnstock collection for a manual run without `raw_release_id`. SSI never requires vnstock.
 
-- Gen6: `.github/workflows/gen6_e2e_production.yml`; dùng venv vnstock Gen6, collector/cache/raw/calculation/serving của Gen6.
-- SSI: `.github/workflows/ssi_e2e_production.yml`; gọi trực tiếp SSI FastConnect v3 và FHSC Open API, raw tại `output/ssi/raw`, không import/đọc vnstock hoặc Gen6 trong runtime.
-- n8n là scheduler duy nhất. `n8n/parallel-gen6-ssi-schedule.json` fan-out mỗi cadence thành hai GitHub Actions run độc lập.
-- Hai workflow dùng concurrency group khác nhau. Một version lỗi không chặn, rollback hoặc kích hoạt recollect cho version còn lại.
-- `.github/workflows/shared_raw_ssi_fhsc.yml` và `.github/workflows/ssi_independent_production.yml` chỉ còn là compatibility dispatcher; không còn collect/calculate shared raw.
+## Failure and retry behavior
 
-## Lịch n8n (Asia/Ho_Chi_Minh)
+- Raw collect failure prevents both calculators from consuming an unverified release.
+- Gen6 failure does not make SSI depend on Gen6; SSI can run/publish standalone with parity disabled.
+- When Gen6 succeeds for the same release, SSI unified publication enables exact parity validation.
+- Retry one calculator with the existing `raw_release_id`; this must not call providers or republish the other engine.
+- Gen6 executes before SSI to avoid Git writer conflicts, not because SSI requires Gen6 output.
 
-| Cadence | Lịch | Gen6 | SSI |
-|---|---|---|---|
-| intraday | Thứ 2-6: 09:25, 10:25, 11:25, 13:25, 14:25 | native vnstock intraday | direct SSI/FHSC intraday |
-| daily | Thứ 2-6: 15:05 | native vnstock daily | direct SSI/FHSC daily |
-| weekly | Chủ nhật: 07:15 | native fundamentals/weekly | direct slow data/BCTC weekly |
+## Cadence ownership
 
-GitHub workflows không có `schedule:`. n8n dispatch với `cadence`; secret GitHub nằm trong credential n8n, không nằm trong JSON export.
+| Cadence | Schedule (Asia/Ho_Chi_Minh) | Raw scope |
+|---|---|---|
+| intraday | Weekdays 09:25, 10:25, 11:25, 13:25, 14:25 | current market/flow; slow endpoints read verified raw cache |
+| daily | Weekdays 15:05 | post-market market/flow and configured daily slow endpoints |
+| weekly | Sunday 07:15 | full configured BCTC/slow refresh |
 
-## Collect, cache và retry
+n8n is the only scheduler. GitHub production workflows must not add competing cron schedules.
 
-Mỗi workflow collect đúng một lần rồi persist raw trước khi tính. SSI calculation-only retry phải truyền một `raw_release_id` đã lưu và chỉ verify/read release đó; không gọi provider lại. Gen6 và SSI không chia sẻ runtime `raw_release_id`.
+## Storage
 
-SSI có một bootstrap quá khứ bất biến tại `output/ssi/raw/history-bootstrap`. Đây là bản sao một lần của raw history Gen6 với cutoff nghiêm ngặt; sau migration, SSI sở hữu bản sao và không đọc Gen6. Dữ liệu mới chỉ do direct collector SSI tạo.
+- Canonical raw: `output/ssi/raw`.
+- Gen6 calculated history/serving: `output/history/vnstock6`, `output/serving/vnstock6`.
+- SSI calculated history/serving: `output/history/ssi-independent`, `output/serving/ssi`.
+- Historical pre-cutoff raw is a one-time immutable SSI-owned bootstrap. There is no recurring Gen6 backfill.
+- Missing provider data stays null and is highlighted amber.
 
-## Output và dashboard
+## n8n files
 
-- Gen6: `output/history/vnstock6`, `output/serving/vnstock6`.
-- SSI: `output/history/ssi-independent`, `output/serving/ssi`, `web/data/ssi-independent-dashboard.json`.
-- Dashboard giữ cùng format/nội dung indicator; SSI mặc định `ssi-v4.19-shadow-independent`. Giá trị thiếu giữ `null` và highlight vàng.
-- `scripts/monitor_gen6_ssi_drift.py` phân biệt input drift và calculation drift; chỉ monitor, không truyền score/feature giữa hai version.
+- Canonical live export: `n8n/shared-raw-ssi-fhsc-schedule.json`.
+- Legacy `n8n/parallel-gen6-ssi-schedule.json`: do not activate; it can duplicate provider collection.
+- Existing live workflow: `RPjyobbCgj9dcOLM`. Update it in place when n8n definition access is available; do not create a second active workflow.
 
-## Runbook
+## Verification runbook
 
-1. Kiểm tra `python -m scripts.validate_ssi_standalone --no-release`.
-2. Dispatch workflow SSI/Gen6 riêng bằng n8n hoặc GitHub manual.
-3. Với retry SSI formula/build/publish, dùng đúng `raw_release_id` đã persist.
-4. Xác nhận commit raw xuất hiện trước commit calculated output.
-5. Kiểm tra `/today`, `/ssi`, `/ssi/today` và drift report.
+1. Check `python -m scripts.validate_ssi_standalone --no-release`.
+2. Confirm one unified run creates exactly one new raw release.
+3. Confirm Gen6 child run completes before SSI child run begins.
+4. Confirm both child runs record the same `raw_release_id`.
+5. Confirm `comparison/gen6-ssi-parity.json` is PASS when both succeed.
+6. Confirm `/today`, `/ssi`, `/ssi/today` and amber missing-data states.
 
-Chi tiết boundary và task: `docs/SSI_STANDALONE_SOURCE_BOUNDARY_20261125.md`, `docs/SSI_STANDALONE_PENDING_TASKS_20261125.md`.
+Production proof on raw `20261203T072638Z-8c664685`: Gen6 run `47062545691`, SSI run `47063018606`, 100/100 symbols and zero mismatches for 4.17/4.18/4.19.
+
+See also `docs/SHARED_RAW_SSI_FHSC_CONTRACT.md`, `docs/SSI_STANDALONE_SOURCE_BOUNDARY_20261125.md` and `docs/SSI_STANDALONE_PENDING_TASKS_20261125.md`.
