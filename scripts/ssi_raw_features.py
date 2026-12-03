@@ -431,15 +431,15 @@ def flow_features(
     current_foreign = [row for row in foreign if not signal_date or _date_text(row) == signal_date]
     ff_intra_net = _net_value(current_foreign[-1]) if current_foreign else None
     current_session = [row for row in session if not signal_date or _date_text(row) == signal_date]
-    session_turnover = finite(_value(current_session[-1], "total_value", "total_trading_value")) if current_session else None
+    session_turnover = finite(_value(current_session[-1], "total_value", "total_trading_value", "total_match_value", "total_deal_value")) if current_session else None
     ff_intra_ratio = ff_intra_net / session_turnover if ff_intra_net is not None and session_turnover else None
 
     average = None
     trade_size_source = None
     if current_session:
         row = current_session[-1]
-        volume_value = (finite(_value(row, "total_buy_trade_volume")) or 0) + (finite(_value(row, "total_sell_trade_volume")) or 0)
-        count = (finite(_value(row, "total_buy_trade")) or 0) + (finite(_value(row, "total_sell_trade")) or 0)
+        volume_value = (finite(_value(row, "total_buy_trade_volume", "total_trade_buy")) or 0) + (finite(_value(row, "total_sell_trade_volume", "total_trade_sell")) or 0)
+        count = (finite(_value(row, "total_buy_trade", "total_buy")) or 0) + (finite(_value(row, "total_sell_trade", "total_sell")) or 0)
         average = volume_value / count if count else None
         trade_size_source = "SSI_SESSION_STATS" if average else None
     current_active = [
@@ -509,8 +509,8 @@ def flow_features(
     ]
     return {
         "foreign_net_5d": _sum_net(foreign, 5), "foreign_net_20d": _sum_net(foreign, 20),
-        "foreign_buy_5d": _sum_field(foreign, 5, "foreign_buy_value", "buy_val", "buy_value"),
-        "foreign_sell_5d": _sum_field(foreign, 5, "foreign_sell_value", "sell_val", "sell_value"),
+        "foreign_buy_5d": _sum_field(foreign, 5, "foreign_buy_value", "buy_val", "buy_value", "total_foreign_buy_value", "fr_buy_value_total"),
+        "foreign_sell_5d": _sum_field(foreign, 5, "foreign_sell_value", "sell_val", "sell_value", "total_foreign_sell_value", "fr_sell_value_total"),
         "foreign_as_of": _date_text(current_foreign[-1]) if current_foreign else None,
         "ff_intra_net": ff_intra_net, "ff_intra_ratio": ff_intra_ratio,
         "proprietary_net_5d": sum(proprietary_nets[-5:]) if proprietary_nets else None,
