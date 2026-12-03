@@ -139,11 +139,11 @@ class Gen6RawAdapterTests(unittest.TestCase):
             older = releases / "20261201T030000Z-11111111"
             current = releases / "20261202T030000Z-22222222"
             payloads = (
-                (older, [(
+                (older, [
                     {"time": "2026-11-30", "open": 9_000, "high": 9_000, "low": 9_000, "close": 9_000, "volume": 1},
                     {"time": "2026-12-01", "open": 10_000, "high": 10_000, "low": 10_000, "close": 10_000, "volume": 1},
                 ]),
-                (current, [(
+                (current, [
                     {"time": "2026-12-01", "open": 20_000, "high": 20_000, "low": 20_000, "close": 20_000, "volume": 2},
                     {"time": "2026-12-02", "open": 30_000, "high": 30_000, "low": 30_000, "close": 30_000, "volume": 3},
                 ]),
