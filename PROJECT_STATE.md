@@ -24,13 +24,14 @@ Cập nhật: 2026-12-03. Repository canonical: `vn99instrumental-web/vnstock-cr
 - Gen6 không còn gắn ngày hiện tại cho foreign-flow cache cũ. Cache vẫn được phép tính signal 5/20 phiên nhưng không được hiển thị như dòng tiền trong phiên.
 - Gate `validate_gen6_ssi_parity.py` nay fail nếu Today còn row ngoài canonical batch hoặc nếu 20 chỉ báo/đơn vị hiển thị lệch.
 - SSI Buy adapter nay tính `% thay đổi` từ cùng giá/giá tham chiếu đã chuẩn hóa như Today; trước bản sửa, trường này luôn `null` trong SSI dù Gen6 có dữ liệu.
+- Gen6 native raw URL trên Vercel được pin theo `VERCEL_GIT_COMMIT_SHA`; Next Data Cache của deployment cũ không còn có thể trộn Buy/Today cũ với SSI được bundle từ commit mới.
 
 ## Production evidence
 
 - Canonical raw: `20261203T072638Z-8c664685`, cadence `intraday`, signal date `2026-12-03`.
 - Gen6 calculation-only run `47062545691` và SSI calculation-only run `47063018606` trước đó đều SUCCESS, không recollect.
 - Local rebuilt artifacts: 100/100 symbol cho 4.17, 4.18, 4.19; BUY lần lượt 35/67/42; 0 signal mismatch, 0 score mismatch, 0 decision mismatch, 0 display mismatch; Buy `% thay đổi` khớp từng mã.
-- Production Vercel verification của bản sửa này: PENDING cho đến khi commit được merge, deployment READY và `/api/dashboard-parity` trả PASS.
+- Production Vercel: merge SHA `1f5d8cd2c6fbd2c16f6ba8411fe7f84997daa69d`, deployment `dpl_DNdXQ2NfNuedCH7T4qEdHS7XWYVJ` READY. Lúc `2026-12-03T16:01:57.996Z`, `https://trading-snapshot-dl.vercel.app/api/dashboard-parity` trả HTTP 200/PASS: Today 100/100 cho cả 3 profile, Buy 35/67/42, mọi signal/score/decision/display mismatch bằng 0.
 
 ## Provider coverage
 
@@ -42,10 +43,9 @@ SSI 4.19 có 100 rows. Missing hiện tại được giữ null giống Gen6: `d
 - TypeScript `tsc --noEmit` PASS. Next.js production build compile/typecheck/static generation PASS và tạo route parity; ESLint local cảnh báo thiếu symlink `eslint-plugin-react-hooks` trong `node_modules` hiện hữu, không đổi dependency/lockfile.
 - `python -m scripts.validate_gen6_ssi_parity --raw-release-id 20261203T072638Z-8c664685`: PASS với display parity mở rộng.
 - Security review: API parity chỉ đọc, không nhận input, chỉ trả aggregate/count; không trả row, secret hay credential; không có dependency mới.
-- Browser production bị policy chặn; production sẽ được kiểm qua Vercel connector và endpoint parity cùng adapter dashboard.
+- Browser production bị policy chặn; Vercel connector đã kiểm production bằng endpoint parity chạy đúng adapter Today/Buy của hai dashboard.
 
 ## Remaining work
 
-- P0 hiện tại: merge/publish bản sửa, chờ Vercel production READY và xác nhận `/api/dashboard-parity` PASS. Không kết luận parity trước bước này.
 - P0 external: thay live n8n workflow `RPjyobbCgj9dcOLM` bằng `n8n/shared-raw-ssi-fhsc-schedule.json`. Bằng chứng 2026-12-03 15:05 cho thấy live vẫn direct fan-out hai workflow, có thể collect hai lần. Phiên hiện tại không có n8n MCP/API/CLI nên chưa áp definition live; không tạo scheduler thứ hai.
 - P2 monitoring: theo dõi same-session provider cho depth/insider/BCTC; không backfill định kỳ và không đổi missing thành 0.
