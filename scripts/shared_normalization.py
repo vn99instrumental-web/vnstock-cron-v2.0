@@ -46,12 +46,38 @@ def row_date(row: dict[str, Any]) -> str:
     return str(value(row, "time", "date", "trading_date", "transaction_date") or "")[:10]
 
 
+def nested_total_value(row: dict[str, Any], side: str) -> float | None:
+    """Read FHSC's ``side.total.value`` payload without changing raw rows."""
+    payload = value(row, side)
+    if not isinstance(payload, dict):
+        return None
+    total = payload.get("total")
+    if isinstance(total, dict):
+        nested = finite(total.get("value"))
+        if nested is not None:
+            return nested
+    return finite(payload.get("value"))
+
+
 def net_value(row: dict[str, Any], prefix: str = "foreign") -> float | None:
-    net = finite(value(row, f"{prefix}_net_value", "net_value", "net_val"))
+    net = finite(value(
+        row, f"{prefix}_net_value", "net_value", "net_val",
+        "total_foreign_net_value", "fr_net_value_total",
+    ))
+    if net is None:
+        net = nested_total_value(row, "net")
     if net is not None:
         return net
-    buy = finite(value(row, f"{prefix}_buy_value", "buy_value", "buy_val"))
-    sell = finite(value(row, f"{prefix}_sell_value", "sell_value", "sell_val"))
+    buy = finite(value(
+        row, f"{prefix}_buy_value", "buy_value", "buy_val",
+        "total_foreign_buy_value", "fr_buy_value_total",
+    ))
+    sell = finite(value(
+        row, f"{prefix}_sell_value", "sell_value", "sell_val",
+        "total_foreign_sell_value", "fr_sell_value_total",
+    ))
+    buy = buy if buy is not None else nested_total_value(row, "buy")
+    sell = sell if sell is not None else nested_total_value(row, "sell")
     return buy - sell if buy is not None and sell is not None else None
 
 
