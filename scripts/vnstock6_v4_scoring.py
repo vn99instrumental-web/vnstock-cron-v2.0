@@ -175,10 +175,19 @@ def depth_wall_metrics(market: dict[str,Any], price: float | None) -> dict[str, 
     def normalized_row(book_rows):
         if not book_rows:
             return {}
-        return {
+        normalized = {
             str(key).lower().replace(" ","_"):value
             for key,value in book_rows[-1].items()
         }
+        bids = normalized.get("bids") if isinstance(normalized.get("bids"), list) else []
+        asks = normalized.get("asks") if isinstance(normalized.get("asks"), list) else []
+        for side, levels in (("bid", bids), ("ask", asks)):
+            for level, payload in enumerate(levels[:3], start=1):
+                if not isinstance(payload, dict):
+                    continue
+                normalized.setdefault(f"{side}_price_{level}", payload.get("price"))
+                normalized.setdefault(f"{side}_volume_{level}", payload.get("volume"))
+        return normalized
     observed=normalized_row(observed_rows)
     def normalized_price(value):
         number=finite(value)
