@@ -43,6 +43,12 @@ ICT = timezone(timedelta(hours=7))
 MAX_FILE_BYTES = 20 * 1024 * 1024
 BUY_DECISIONS = {"BUY", "STRONG BUY"}
 RECENT_MONTHS = 2
+BENCHMARK_SIGNAL_KEYS = (
+    "s_willr_mr", "s_bb_mr", "s_overext_ema", "s_rs_reversal", "s_deep_dd",
+    "s_dist_52w", "s_trend_st", "s_vol_ratio_h", "s_ff_net", "s_of_phasefix",
+    "s_prop_5d", "s_insider", "s_depth_wall", "s_fund_core", "s_cf_core",
+    "s_growth_core", "s_mkt_context",
+)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("dashboard_serving_local")
@@ -173,13 +179,13 @@ def _latest_runs(predictions: list[dict[str, Any]], versions: list[str]) -> tupl
 
 
 def _latest_day_rows(predictions: list[dict[str, Any]], versions: list[str]) -> dict[str, list[dict[str, Any]]]:
-    """Keep dashboard rows from the newest signal date per version.
+    """Select one best Gen6 benchmark batch from the newest signal date.
 
-    Unified Gen6/SSI calculations carry a ``raw_release_id``. When such rows
-    exist, they are the canonical dashboard batch and must not be mixed with a
-    later legacy/native Gen6 snapshot that used a different input collection.
-    Keeping one raw release here also makes Today, Buy and metadata select the
-    same underlying observation.
+    SSI parity is not allowed to make Gen6 discard a richer native batch. We
+    first require the widest symbol set, then maximize available indicator
+    coverage, and only then prefer the latest observation. A shared-raw batch
+    wins when it is at least as complete; it never wins merely because SSI used
+    the same release.
     """
     newest_dates = {
         version: max(
@@ -201,11 +207,53 @@ def _latest_day_rows(predictions: list[dict[str, Any]], versions: list[str]) -> 
         # Once timestamped runs exist, hide old synthetic 23:59 rows for that day.
         if any(row.get("snapshot_at") for row in rows):
             rows = [row for row in rows if row.get("snapshot_at")]
-        canonical = [row for row in rows if row.get("raw_release_id")]
-        if canonical:
-            latest_release = max(str(row["raw_release_id"]) for row in canonical)
-            rows = [row for row in canonical if str(row["raw_release_id"]) == latest_release]
-        output[version] = rows
+        batches: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
+        for row in rows:
+            batches[(
+                str(row.get("snap_time") or ""),
+                str(row.get("snapshot_at") or ""),
+                str(row.get("raw_release_id") or "native"),
+            )].append(row)
+        if not batches:
+            continue
+
+        def batch_stats(
+            item: tuple[tuple[str, str, str], list[dict[str, Any]]],
+        ) -> tuple[int, tuple[int, ...]]:
+            _, batch = item
+            symbols = {str(row.get("symbol") or "") for row in batch if row.get("symbol")}
+            coverage = tuple(
+                sum(row.get(signal) is not None for row in batch)
+                for signal in BENCHMARK_SIGNAL_KEYS
+            )
+            return len(symbols), coverage
+
+        def batch_quality(
+            item: tuple[tuple[str, str, str], list[dict[str, Any]]],
+        ) -> tuple[Any, ...]:
+            symbol_count, coverage = batch_stats(item)
+            return symbol_count, sum(coverage), _run_sort_key(item[1][0])
+
+        items = list(batches.items())
+        native_items = [item for item in items if item[0][2] == "native"]
+        if native_items:
+            native_benchmark = max(native_items, key=batch_quality)
+            benchmark_symbols, benchmark_coverage = batch_stats(native_benchmark)
+            # Shared-raw may replace native Gen6 only when no indicator loses
+            # coverage. SSI parity can therefore improve Gen6, never downgrade it.
+            eligible = [
+                item for item in items
+                if batch_stats(item)[0] >= benchmark_symbols
+                and all(
+                    candidate >= benchmark
+                    for candidate, benchmark in zip(
+                        batch_stats(item)[1], benchmark_coverage, strict=True
+                    )
+                )
+            ]
+        else:
+            eligible = items
+        output[version] = max(eligible, key=batch_quality)[1]
     return output
 
 

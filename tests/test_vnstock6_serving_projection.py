@@ -103,30 +103,47 @@ class ServingProjectionTests(unittest.TestCase):
         day = _latest_day_rows(rows, ["v6.4.18"])
         self.assertEqual([row["snap_time"] for row in day["v6.4.18"]], ["16:54"])
 
-    def test_canonical_raw_release_replaces_later_native_snapshot(self):
+    def test_richer_gen6_native_batch_is_not_discarded_for_ssi_parity(self):
         rows = [
             {
                 "symbol": symbol, "signal_date": "2026-12-03", "snap_time": snap_time,
                 "scoring_version": "v6.4.19-shadow", "decision": decision,
                 "snapshot_at": f"2026-12-03T{snap_time}:00+07:00",
+                "s_depth_wall": depth,
                 **({"raw_release_id": "20261203T072638Z-8c664685"} if canonical else {}),
             }
-            for symbol, snap_time, decision, canonical in (
-                ("FPT", "14:25", "BUY", True),
-                ("ACB", "14:25", "NEUTRAL", True),
-                ("FPT", "14:35", "SELL", False),
-                ("ACB", "14:35", "BUY", False),
+            for symbol, snap_time, decision, depth, canonical in (
+                ("FPT", "14:25", "BUY", None, True),
+                ("ACB", "14:25", "NEUTRAL", None, True),
+                ("FPT", "14:35", "SELL", 1.0, False),
+                ("ACB", "14:35", "BUY", 0.0, False),
             )
         ]
 
-        day = _latest_day_rows(rows, ["v6.4.19-shadow"])
-        selected = day["v6.4.19-shadow"]
-        self.assertEqual({row["snap_time"] for row in selected}, {"14:25"})
+        selected = _latest_day_rows(rows, ["v6.4.19-shadow"])["v6.4.19-shadow"]
+        self.assertEqual({row["snap_time"] for row in selected}, {"14:35"})
         self.assertEqual({row["symbol"] for row in selected}, {"FPT", "ACB"})
-        self.assertEqual(
-            {row["raw_release_id"] for row in selected},
-            {"20261203T072638Z-8c664685"},
-        )
+        self.assertTrue(all(not row.get("raw_release_id") for row in selected))
+
+    def test_richer_shared_raw_batch_can_replace_native_benchmark(self):
+        rows = [
+            {
+                "symbol": "FPT", "signal_date": "2026-12-03", "snap_time": snap_time,
+                "scoring_version": "v6.4.19-shadow", "decision": "BUY",
+                "snapshot_at": f"2026-12-03T{snap_time}:00+07:00",
+                "s_insider": insider, "s_depth_wall": depth,
+                **({"raw_release_id": "20261203T072638Z-8c664685"} if canonical else {}),
+            }
+            for snap_time, insider, depth, canonical in (
+                ("14:25", 1.0, 0.0, True),
+                ("14:35", None, 0.0, False),
+            )
+        ]
+
+        selected = _latest_day_rows(rows, ["v6.4.19-shadow"])["v6.4.19-shadow"]
+        self.assertEqual(selected[0]["snap_time"], "14:25")
+        self.assertEqual(selected[0]["raw_release_id"], "20261203T072638Z-8c664685")
+
 
 if __name__ == "__main__":
     unittest.main()

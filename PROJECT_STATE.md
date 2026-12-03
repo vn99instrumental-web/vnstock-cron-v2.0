@@ -1,51 +1,78 @@
-# Project state — Gen6 và SSI độc lập, dùng chung provider raw
+# Project state — Gen 6 benchmark, SSI standalone
 
-Cập nhật: 2026-12-03. Repository canonical: `vn99instrumental-web/vnstock-cron-v2.0`.
+Cập nhật: 2026-12-04. Repository canonical: `vn99instrumental-web/vnstock-cron-v2.0`.
 
-## Project summary
+Đọc trước: `docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md`. Đây là contract hiện hành; các tuyên bố parity cũ đã bị hủy vì trước đây bộ chọn serving có thể làm giảm coverage Gen 6.
 
-- Collector lưu provider raw bất biến vào `output/ssi/raw`: ưu tiên SSI; FHSC chỉ dùng cho endpoint fallback/slow đã cấu hình.
-- Gen6 và SSI đọc cùng `raw_release_id` nhưng tính technical, BCTC, 17 signal, factor, score và decision bằng hai engine độc lập. SSI không import `vnstock`, `vnstock_quant` hoặc calculated artifact của Gen6.
-- Dashboard Gen6 và SSI dùng cùng format. Dữ liệu provider thiếu giữ `null` và highlight vàng; không bù bằng score/signal của engine còn lại.
+## Mục tiêu không đổi
 
-## Architecture snapshot
+- Gen 6 tiếp tục chạy với vnstock/Gen 6 cache riêng và là benchmark một chiều.
+- SSI chạy end-to-end bằng SSI/FHSC direct raw, cache, feature, scoring và serving riêng.
+- Shared provider-raw release được phép; calculated artifact truyền ngang giữa hai engine bị cấm.
+- Tắt hoặc lỗi Gen 6 không được làm SSI ngừng chạy.
+- Missing SSI giữ null/highlight vàng; không làm mất dữ liệu Gen 6 để ép parity.
 
-1. Canonical n8n definition sở hữu lịch intraday/daily/weekly và gọi `.github/workflows/unified_raw_gen6_ssi.yml`.
-2. Unified flow collect/persist raw một lần; Gen6 chạy calculation-only trước, SSI chạy calculation-only sau trên cùng release. Retry scorer không recollect.
-3. Gen6 vẫn có native vnstock path khi không truyền `raw_release_id`; SSI vẫn chạy khi Gen6 tắt hoặc lỗi.
-4. Serving Today/Buy chỉ được publish từ một canonical raw release. Parity gate kiểm toàn bộ payload dashboard, không chỉ lọc một subset để so sánh.
-5. Vercel có `/api/dashboard-parity`, dùng đúng `vnstock6Serving` và `ssiServing` như hai dashboard để so cả Today và Buy của 3 profile: 100 mã, tập mã BUY, 17 signal, score, decision và 20 chỉ báo hiển thị.
+## Trạng thái đã xác minh
 
-## Root cause và bản sửa parity dashboard 2026-12-03
+### Gen 6 restore
 
-- Root cause đã xác minh: mỗi file Gen6 Today chứa 599 dòng (09:35–14:35); chỉ 100 dòng 14:25 thuộc raw `20261203T072638Z-8c664685`. UI chọn snapshot 14:35, trong khi gate cũ chỉ lọc 100 dòng 14:25 nên báo PASS dù Vercel hiển thị khác.
-- Builder mới ưu tiên batch có `raw_release_id`, dùng cùng batch cho metadata, Today và Buy. Materialized Gen6 hiện có đúng 100 dòng/profile tại 14:25; BUY 4.17/4.18/4.19 lần lượt 35/67/42, bằng SSI.
-- SSI feature formula `3.1.0` đồng bộ convention hiển thị với Gen6: turnover là tổng `close × volume` của bar 5 phút, OBV khởi tạo bằng volume đầu tiên, Bollinger %B clip 0–1.
-- Gen6 không còn gắn ngày hiện tại cho foreign-flow cache cũ. Cache vẫn được phép tính signal 5/20 phiên nhưng không được hiển thị như dòng tiền trong phiên.
-- Gate `validate_gen6_ssi_parity.py` nay fail nếu Today còn row ngoài canonical batch hoặc nếu 20 chỉ báo/đơn vị hiển thị lệch.
-- SSI Buy adapter nay tính `% thay đổi` từ cùng giá/giá tham chiếu đã chuẩn hóa như Today; trước bản sửa, trường này luôn `null` trong SSI dù Gen6 có dữ liệu.
-- Gen6 native raw URL trên Vercel được pin theo `VERCEL_GIT_COMMIT_SHA`; Next Data Cache của deployment cũ không còn có thể trộn Buy/Today cũ với SSI được bundle từ commit mới.
+Local candidate đã được khôi phục từ raw release `20261203T072638Z-8c664685` và Gen 6-owned historical BCTC fallback:
 
-## Production evidence
+- Candidate validation PASS.
+- 100 symbols x 3 profiles = 300 serving rows; 0 failed symbols.
+- Coverage: cash-flow 300/300 rows, insider 222/300, liquidity wall 249/300.
+- Data quality PASS; `missing_cash_flow_overlay_symbols=0`.
+- Serving selector chỉ cho shared-raw batch thay native benchmark khi symbol count không thấp hơn và không signal nào giảm coverage.
 
-- Canonical raw: `20261203T072638Z-8c664685`, cadence `intraday`, signal date `2026-12-03`.
-- Gen6 calculation-only run `47062545691` và SSI calculation-only run `47063018606` trước đó đều SUCCESS, không recollect.
-- Local rebuilt artifacts: 100/100 symbol cho 4.17, 4.18, 4.19; BUY lần lượt 35/67/42; 0 signal mismatch, 0 score mismatch, 0 decision mismatch, 0 display mismatch; Buy `% thay đổi` khớp từng mã.
-- Production Vercel: merge SHA `1f5d8cd2c6fbd2c16f6ba8411fe7f84997daa69d`, deployment `dpl_DNdXQ2NfNuedCH7T4qEdHS7XWYVJ` READY. Lúc `2026-12-03T16:01:57.996Z`, `https://trading-snapshot-dl.vercel.app/api/dashboard-parity` trả HTTP 200/PASS: Today 100/100 cho cả 3 profile, Buy 35/67/42, mọi signal/score/decision/display mismatch bằng 0.
+Chưa được gọi là production cho đến khi branch được merge và Vercel deployment được kiểm tra.
 
-## Provider coverage
+### SSI boundary
 
-SSI 4.19 có 100 rows. Missing hiện tại được giữ null giống Gen6: `depth_wall` 100, `insider` 100, `cf_core` 36, `growth_core` 6, `fund_core` 2. `ff_net` và `prop_5d` có 100/100. Đây là coverage/cadence provider, không phải thiếu công thức SSI.
+- SSI runtime dùng `output/ssi/raw`, `scripts/ssi_*` và config SSI riêng.
+- Boundary validator kiểm tra cả SSI workflow và unified orchestrator.
+- Migration tool lịch sử bị cấm trong runtime/scheduled workflow.
+- History bootstrap là immutable past-only copy; runtime không đọc lại Gen 6.
 
-## Verification status
+### BCTC gap
 
-- 187/187 Python tests PASS.
-- TypeScript `tsc --noEmit` PASS. Next.js production build compile/typecheck/static generation PASS và tạo route parity; ESLint local cảnh báo thiếu symlink `eslint-plugin-react-hooks` trong `node_modules` hiện hữu, không đổi dependency/lockfile.
-- `python -m scripts.validate_gen6_ssi_parity --raw-release-id 20261203T072638Z-8c664685`: PASS với display parity mở rộng.
-- Security review: API parity chỉ đọc, không nhận input, chỉ trả aggregate/count; không trả row, secret hay credential; không có dependency mới.
-- Browser production bị policy chặn; Vercel connector đã kiểm production bằng endpoint parity chạy đúng adapter Today/Buy của hai dashboard.
+SSI chưa đạt BCTC/scoring parity:
 
-## Remaining work
+- Current audit có cash-flow signal 64/100.
+- Bootstrap usable: balance 93, income 94, cash-flow 90.
+- 10 mã thiếu cash-flow raw usable: BWE, CTS, MBB, MSB, PC1, PLX, VIC, VND, VPB, VRE.
+- Ngay cả khi bỏ sector exclusion, FHSC-derived cash-flow signal còn lệch Gen 6 ở 25 mã.
+- Nguyên nhân phải được phân loại theo raw source, period selection, alias/unit và formula; không được bù bằng calculated Gen 6.
 
-- P0 external: thay live n8n workflow `RPjyobbCgj9dcOLM` bằng `n8n/shared-raw-ssi-fhsc-schedule.json`. Bằng chứng 2026-12-03 15:05 cho thấy live vẫn direct fan-out hai workflow, có thể collect hai lần. Phiên hiện tại không có n8n MCP/API/CLI nên chưa áp definition live; không tạo scheduler thứ hai.
-- P2 monitoring: theo dõi same-session provider cho depth/insider/BCTC; không backfill định kỳ và không đổi missing thành 0.
+## Runtime architecture
+
+1. n8n giữ cadence intraday/daily/weekly và gọi `.github/workflows/unified_raw_gen6_ssi.yml`.
+2. Unified collector lưu đúng một immutable SSI-first/FHSC provider-raw release.
+3. Gen 6 calculation-only chạy trước trên release đó.
+4. SSI calculation-only vẫn chạy nếu Gen 6 lỗi; parity enforcement chỉ bật khi benchmark thành công.
+5. Retry scorer truyền lại `raw_release_id`, không recollect.
+6. Hai serving namespace được publish/revalidate độc lập.
+
+## BCTC lifecycle của SSI
+
+- Historical dates trước cutoff: đọc immutable SSI history bootstrap; không đọc Gen 6.
+- Weekly: SSI collector gọi FHSC direct cho balance/income/cash-flow và lưu release SSI.
+- Intraday/daily: dùng latest eligible last-known-good trong SSI namespace.
+- Provider failure giữ nguyên last-known-good và provenance; retry ở weekly/repair tiếp theo.
+- SSI normalization và feature engine tự chọn point-in-time period, alias, sign và unit.
+- Không fallback sang `output/finance/cache`, `output/vnstock6` hoặc module Gen 6.
+
+## Pending work theo thứ tự
+
+1. P0 — merge/deploy Gen 6 restore; kiểm tra Vercel giữ coverage benchmark.
+2. P0 — hoàn tất audit BCTC symbol-period-item giữa Gen 6 benchmark và FHSC raw.
+3. P0 — sửa SSI point-in-time selection, alias/sign/unit và retry/last-known-good theo kết quả audit.
+4. P0 — chạy một weekly direct SSI collection để thay bootstrap bằng SSI-owned current BCTC; không recollect lặp lại.
+5. P0 — chạy gate 17 signal/score/decision/display; chỉ tuyên bố parity khi mọi mismatch bằng 0 và Gen 6 không giảm coverage.
+6. P1 — xác minh live n8n workflow giữ một scheduler, collect-once và SSI vẫn dispatch khi Gen 6 lỗi.
+7. P2 — monitoring coverage/provenance và cảnh báo regression.
+
+## Verification hiện tại
+
+- Gen 6 candidate validator PASS.
+- Unit suite liên quan trước thay đổi docs/boundary: 53/53 PASS.
+- Cần chạy lại tests, standalone validator, security review, GitHub checks và Vercel endpoint sau khi hoàn tất commit/deploy.

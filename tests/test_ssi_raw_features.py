@@ -203,6 +203,28 @@ class SsiRawFeatureTests(unittest.TestCase):
         self.assertEqual(result["depth_average_trade_size"], 100)
         self.assertIsNotNone(result["depth_wall_score"])
         self.assertEqual(result["depth_trade_size_source"], "FHSC_ACTIVE_SESSION")
+    def test_current_endpoint_update_allows_previous_labelled_active_session(self):
+        result = features.flow_features(
+            [], [],
+            [
+                {"side": "TRADE_BUY", "execution": {"date": "2026-06-12"}},
+                {"side": "TRADE_SELL", "execution": {"date": "2026-06-01"}},
+            ],
+            [{"bid_price_1": 99, "bid_volume_1": 1000,
+              "ask_price_1": 101, "ask_volume_1": 200}],
+            [],
+            [{"time": "2026-12-02", "updated_at": "2026-12-03T14:25:00+07:00",
+              "active_buy_volume": 5000, "active_sell_volume": 5000,
+              "buy_order_count": 50, "sell_order_count": 50}],
+            signal_date="2026-12-03", current_price=100,
+        )
+        self.assertEqual(result["insider_buy_count"], 1)
+        self.assertEqual(result["insider_sell_count"], 1)
+        self.assertEqual(result["insider_as_of"], "2026-06-12")
+        self.assertEqual(result["depth_average_trade_size"], 100)
+        self.assertIsNotNone(result["depth_wall_score"])
+        self.assertEqual(result["depth_trade_size_source"], "FHSC_ACTIVE_SESSION")
+
     def test_stale_active_session_cannot_supply_depth_trade_size(self):
         result = features.flow_features(
             [], [], [],

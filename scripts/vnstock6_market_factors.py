@@ -92,16 +92,14 @@ def _net_value(row: dict[str, Any]) -> float | None:
 
 def _as_of(rows: list[dict[str, Any]]) -> str | None:
     """Return source-provided date text without guessing endpoint semantics."""
-    if not rows:
-        return None
-    value = _value(
-        rows[-1], "time", "date", "trading_date", "deal_date",
-        "transaction_date", "public_date", "report_date",
-    )
-    return str(value)[:10] if value not in (None, "") else None
+    dates = [value for row in rows if (value := _row_date(row))]
+    return max(dates) if dates else None
 
 
 def _row_date(row: dict[str, Any]) -> str | None:
+    execution = _value(row, "execution")
+    if isinstance(execution, dict) and execution.get("date") not in (None, ""):
+        return str(execution["date"])[:10]
     value = _value(
         row, "time", "date", "trading_date", "deal_date",
         "transaction_date", "public_date", "report_date",
@@ -180,7 +178,10 @@ def insider_score(rows: list[dict[str, Any]]) -> tuple[float | None, dict[str, A
         return None, {}
     buy = sell = unclassified = 0
     for row in rows:
-        kind = str(_value(row, "transaction_type", "deal_type", "type") or "").lower()
+        # FHSC's current v6 payload names the direction "side" while older
+        # cache/bootstrap rows use "transaction_type". Both are provider raw
+        # aliases for the same field and must produce the same Gen6 score.
+        kind = str(_value(row, "transaction_type", "deal_type", "type", "side") or "").lower()
         if any(word in kind for word in ("mua", "buy", "purchase", "acqui")):
             buy += 1
         elif any(word in kind for word in ("b\u00e1n", "ban", "sell", "dispos")):

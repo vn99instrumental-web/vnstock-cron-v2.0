@@ -90,6 +90,30 @@ class Gen6RawAdapterTests(unittest.TestCase):
         self.assertNotIn("order_book", result["endpoint_sources"])
         self.assertEqual(result["endpoint_sources"]["observed_order_book"], "FHSC")
 
+    def test_current_endpoint_update_allows_previous_labelled_active_session(self):
+        raw = self._market_raw({
+            "active_session": {"FPT": {"rows": [{
+                "time": "2026-11-29T00:00:00+07:00",
+                "updated_at": "2026-11-30T14:25:00+07:00",
+                "active_buy_volume": 1_000, "active_sell_volume": 1_000,
+                "buy_order_count": 10, "sell_order_count": 10,
+            }]}},
+            "order_book": {"FPT": {"rows": [{
+                "bid_price_1": 100, "bid_volume_1": 5_000,
+                "ask_price_1": 101, "ask_volume_1": 4_000,
+            }]}},
+            "insider_deal": {"FPT": {"rows": [
+                {"side": "TRADE_BUY", "execution": {"date": "2026-06-12"}},
+                {"side": "TRADE_SELL", "execution": {"date": "2026-06-01"}},
+            ]}},
+        })
+        result = market_factors_from_raw(raw, ["FPT"], date(2026, 11, 30))["FPT"]
+        self.assertEqual(result["raw"]["average_trade_size"], 100)
+        self.assertEqual(result["endpoint_sources"]["trade_size"], "FHSC")
+        self.assertEqual(result["endpoint_sources"]["order_book"], "FHSC")
+        self.assertEqual(result["s_insider"], 0)
+        self.assertEqual(result["raw"]["insider_as_of"], "2026-06-12")
+
     def test_private_calculated_depth_cache_is_never_used_by_raw_run(self):
         raw = self._market_raw({})
         base_cache = {
