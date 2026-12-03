@@ -328,5 +328,35 @@ class SsiRawFeatureTests(unittest.TestCase):
         self.assertEqual(index[0]["close"], 20)
 
 
+    def test_direct_ssi_aliases_and_zero_debt_are_preserved(self):
+        flow = features.flow_features(
+            [{
+                "time": "2026-12-02", "total_foreign_buy_value": 100,
+                "total_foreign_sell_value": 70, "total_foreign_net_value": 30,
+            }], [], [],
+            [{
+                "bid_price_1": 99, "bid_volume_1": 1_000,
+                "ask_price_1": 101, "ask_volume_1": 200,
+            }],
+            [{
+                "time": "2026-12-02", "total_trade_buy": 800,
+                "total_trade_sell": 200, "total_buy": 8, "total_sell": 2,
+            }],
+            signal_date="2026-12-02", current_price=100,
+        )
+        self.assertEqual(flow["ff_intra_net"], 30)
+        self.assertEqual(flow["depth_average_trade_size"], 100)
+        balance = (
+            statement("BS_TOTAL_ASSETS", [500, 520, 540, 560, 600])
+            + statement("BS_EQUITY", [200, 210, 220, 230, 240])
+            + statement("BS_TOTAL_LIABILITIES", [300, 310, 320, 330, 360])
+            + statement("BS_TOTAL_BORROWINGS", [0, 0, 0, 0, 0])
+        )
+        result = features.fundamental_features(
+            balance, statement("IS_NET_PROFIT_AFTER_TAX", [10, 11, 12, 13, 15]),
+            [], "2026-11-25", "Technology",
+        )
+        self.assertEqual(result["ratio_debt_equity"], 0)
+
 if __name__ == "__main__":
     unittest.main()
