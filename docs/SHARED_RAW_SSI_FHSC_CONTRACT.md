@@ -1,91 +1,64 @@
-> **SUPERSEDED (2026-12-01):** tài liệu này chỉ mô tả kiến trúc lịch sử. SSI production không còn đọc shared raw/Gen6/vnstock. Xem docs/SSI_STANDALONE_SOURCE_BOUNDARY_20261125.md và docs/SSI_STANDALONE_PENDING_TASKS_20261125.md. Workflow legacy hiện chỉ fan-out sang hai workflow độc lập.
-## Canonical production contract - 2026-12-02
+# Canonical SSI/FHSC raw contract
 
-This section supersedes the older `output/shared-raw/ssi-fhsc` and legacy-dispatcher descriptions below.
+Cập nhật: 2026-12-03. Tài liệu này thay thế các mô tả cũ về `output/shared-raw/ssi-fhsc` và dispatcher legacy.
 
-- Canonical immutable provider raw is `output/ssi/raw/releases/<release_id>` with pointer `output/ssi/raw/current.json`.
-- `scripts.ssi_direct_collector` is the only collector in the unified run. It calls SSI first and FHSC only for configured fallback/slow endpoints, then persists provider rows before any calculation.
-- `.github/workflows/unified_raw_gen6_ssi.yml` is the n8n entry point. It collects once, dispatches Gen 6 first, waits, then dispatches SSI with the same `raw_release_id`.
-- Gen 6 and SSI calculate independently. Gen 6 reads raw through `vnstock6_raw_adapter`; SSI reads raw through its own raw store/features. Neither consumes the other's calculated artifact.
-- Gen 6 may still run its native vnstock collector when manually dispatched without `raw_release_id`. SSI never imports or requires vnstock.
-- Calculation retry reuses an existing release and never recollects. SSI stays runnable if Gen 6 is disabled or fails.
-- Direct SSI OHLC is VND at rest and normalized to kVND independently by both consumers. Intraday aggregation is chronological. BCTC, money values and turnover retain their declared units.
-- The recurring market window stays 90 days. Earlier history is owned by the immutable SSI bootstrap copied once from Gen 6; no recurring backfill is allowed.
-- When both engines succeed, SSI publication is gated by exact parity of 17 signals, trade/hold scores and decisions for the current release. Missing provider data remains null and amber.
-- Canonical n8n export: `n8n/shared-raw-ssi-fhsc-schedule.json`; workflow target: `unified_raw_gen6_ssi.yml`.
+## Boundary
 
-# Shared raw SSI/FHSC contract
+- Raw pointer: `output/ssi/raw/current.json`.
+- Immutable release: `output/ssi/raw/releases/<release_id>`.
+- Raw chỉ chứa provider payload và transport metadata; `contract.calculated_fields=[]`, `gen6_dependency=false`, `vnstock_dependency=false`.
+- Collector canonical: `scripts.ssi_direct_collector`.
+- Gen6 consumer: `scripts/vnstock6_raw_adapter.py` + calculator Gen6.
+- SSI consumer: `scripts/ssi_raw_store.py`, `scripts/ssi_raw_features.py` + calculator SSI.
+- Hai calculator không đọc feature/signal/factor/score/decision/ledger của nhau.
 
-## Shared selection, normalization and cache policy - 2026-12-01
+## Source and cache policy
 
-This section supersedes older text that allowed the two calculators to choose different private caches.
+1. Current-session SSI là nguồn ưu tiên cho reference, OHLCV, foreign/session data.
+2. FHSC chỉ dùng cho fallback/slow endpoint đã cấu hình: BCTC, foreign fallback, proprietary, insider, active-session và order book.
+3. Dữ liệu real/current thắng cache. Slow data có thể resolve từ immutable raw release cũ gần nhất khi cadence hiện tại không collect endpoint đó.
+4. Order book/active session chỉ dùng cùng market session; khác phiên phải trả null.
+5. Raw-history technical được tích lũy qua các verified immutable release tới đúng release được yêu cầu; cùng ngày thì quan sát mới nhất thắng.
+6. Lịch sử trước cutoff bootstrap được copy một lần vào SSI-owned immutable bootstrap. Không có recurring backfill từ Gen6.
+7. Price provider SSI lưu VND; mỗi calculator tự normalize sang kVND đúng một lần. Turnover giữ VND billion theo contract hiển thị.
+8. Missing giữ `null`; không đổi thành 0.
 
-1. Source order is deterministic and shared: current-session SSI first, current FHSC second, then the latest usable verified raw cache. A stale SSI snapshot never wins over a current FHSC snapshot.
-2. The raw resolver fills missing symbols, not only a completely missing dataset. BCTC/proprietary/insider may use the latest usable older raw envelope. Order book may use older raw only when `market_signal_date` is identical.
-3. OHLC/EMA input is SSI raw. When the current immutable release contains fewer than 252 sessions, both calculators may read the existing `output/ohlc/<symbol>.json` and `output/market/vnindex.json` raw-history cache. Current release rows override cached dates; at most 900 sessions are retained. No calculated Gen 6 field is shared.
-4. BCTC line aliases, point-in-time quarter filtering, TTM/average balance semantics and financial-sector cash-flow exclusion are normalized once in `scripts/shared_normalization.py`. Gen 6 and SSI then calculate their own 17 signals, factors, scores and decisions from the same canonical inputs.
-5. Raw runs must not read Gen 6 calculated market-factor or legacy finance overlays as fallback. Cache identity includes the shared normalization policy version and raw lineage.
-6. The shared resolver caches immutable-manifest verification in-process, so retry/calculation does not repeatedly hash the same release for every endpoint.
-7. Publication requires numeric parity when both engines succeed: all 17 signal values, `score_trade`, `score_hold` and decision must match. A one-engine success may still publish if the other engine failed; a two-engine parity failure blocks both new calculated publications.
+## Orchestration
 
-Ngày hiệu lực: 2026-11-27
-Schema: `shared-raw-release-v1`
-
-## Bổ sung contract phiên thị trường và incremental consumer - 2026-11-30
-
-- `collected_at`/`created_at` là thời điểm collector chạy; không được dùng làm ngày tín hiệu.
-- `market_signal_date` là phiên giao dịch hợp lệ mới nhất có cả VNINDEX và equity OHLC coverage; `market_observed_at` và `market_snap_time` là thời điểm quan sát của phiên đó. `signal_date` được giữ tương thích và phải bằng `market_signal_date`.
-- Release cũ chưa có ba field market-session được consumer suy ra từ raw OHLC bất biến; không sửa manifest/raw đã publish.
-- Mỗi consumer chỉ tính release được truyền vào. Gen 6 và SSI lưu calculated history riêng; retry/formula rebuild tái sử dụng raw release, không gọi collector và không quét tính lại mọi release lịch sử.
-- Unified GitHub workflow nhận `workflow_dispatch` từ n8n. Nhánh giới hạn `unified-run-*` là đường chạy khẩn cấp/manual, luôn dùng `daily + both`; các nhánh khác không kích hoạt. n8n live vẫn là scheduler chính: intraday 09:25/10:25/11:25/13:25/14:25 ngày làm việc, daily 15:05 ngày làm việc, weekly 07:15 Chủ nhật (ICT).
-
-## Mục đích
-
-Đây là lớp dùng chung duy nhất giữa Gen 6 và SSI. Collector chỉ lưu payload nguyên bản từ SSI/FHSC cùng metadata vận chuyển; không tính ratio, indicator, feature, signal, score hay decision. Hai calculator đọc cùng một `release_id` nhưng tự chuẩn hóa và tính toán độc lập:
-
-- Gen 6 dùng `vnstock_quant.fa` và các profile Gen 6.
-- SSI dùng normalizer, BCTC calculator và scoring riêng của SSI; không import `vnstock_quant.fa` hay artifact Gen 6.
-
-## Namespace và tính bất biến
-
-- Pointer: `output/shared-raw/ssi-fhsc/current.json`.
-- Release: `output/shared-raw/ssi-fhsc/releases/<release_id>/`.
-- `release_id`: `YYYYMMDDTHHMMSSZ-<8 hex>`.
-- Release đã tồn tại không được ghi đè. Pointer chỉ publish sau khi coverage, manifest và toàn bộ SHA-256 pass.
-- Schema: `schemas/shared_raw_release.schema.json`.
-- Mỗi consumer bắt buộc nhận đúng `raw_release_id`; không được tự suy ra release mới nhất trong lúc chạy production.
-- Retry calculator phải tái sử dụng đúng release đó. Chỉ cadence collector mới được gọi provider và tạo release mới; lỗi tính toán, build hoặc publish không được phép kích hoạt recollect.
-
-## Cadence và dataset
-
-Mỗi dòng JSONL là một envelope gồm `source`, `endpoint`, `symbol`, `parameters`, `fetched_at`, `status`, `row_count`, `raw_sha256`, `rows` và lỗi đã loại message nhạy cảm. `rows` giữ nguyên các cột provider trả về. Ba dataset BCTC được lưu dưới dạng deterministic gzip (`*.jsonl.gz`) để giữ nguyên toàn bộ provider rows mà vẫn nằm dưới giới hạn blob của GitHub; hash trong manifest áp dụng trên bytes đã nén và verifier giải nén trước khi kiểm tra envelope.
-
-| Cadence | SSI | FHSC | Không gọi |
-|---|---|---|---|
-| `intraday` | reference, VNINDEX/equity daily OHLCV, 5m OHLCV, foreign flow, session stats | foreign fallback, active-session fallback, order book | BCTC, proprietary, insider |
-| `daily` | reference, VNINDEX/equity daily OHLCV, foreign flow, session stats | foreign/active-session fallback, proprietary, insider | intraday 5m, 3 BCTC statements, order book mới |
-| `weekly` | reference, VNINDEX/equity daily OHLCV, foreign flow, session stats | foreign/active-session fallback, 3 BCTC statements, proprietary, insider, order book | intraday 5m |
-
-SSI có thể dùng dataset chậm từ raw release gần nhất trước đó khi cadence hiện tại cố ý không thu endpoint đó. Gen 6 dùng cache đã tính của chính Gen 6 cho cùng mục đích. Không consumer nào được fallback sang artifact đã tính của calculator còn lại.
-
-## Quality gate
-
-- Ít nhất 80 mã có daily OHLCV thành công, hoặc toàn bộ universe nếu nhỏ hơn 80.
-- VNINDEX OHLCV phải thành công.
-- Mọi dataset và payload envelope phải khớp SHA-256.
-- `cadence` phải là `intraday`, `daily` hoặc `weekly`.
-- `contract.calculated_fields=[]` và `gen6_dependency=false`.
-- Empty/error giữ nguyên null và provenance; không đổi thành 0.
-
-## CLI và orchestration
-
-```bash
-~/.venv_6x/bin/python scripts/shared_raw_collector.py collect --cadence intraday
-~/.venv_6x/bin/python scripts/shared_raw_collector.py collect --cadence daily
-~/.venv_6x/bin/python scripts/shared_raw_collector.py collect --cadence weekly
-~/.venv_6x/bin/python scripts/shared_raw_collector.py verify
+```text
+n8n intraday/daily/weekly
+  -> unified_raw_gen6_ssi.yml
+     -> collect + verify + persist raw once
+     -> Gen6 calculation-only(raw_release_id)
+     -> SSI calculation-only(raw_release_id)
+     -> exact parity gate when both succeeded
+     -> publish two namespaces + Vercel revalidate
 ```
 
-n8n chỉ dispatch `.github/workflows/shared_raw_ssi_fhsc.yml` với `engine=both`. Mỗi trigger tạo đúng một GitHub Actions run. Run này publish raw trước, sau đó chạy tuần tự Gen 6 và SSI từ cùng `raw_release_id`, ghi vào hai namespace riêng và revalidate dashboard một lần. Không dispatch workflow con.
+- Canonical n8n export: `n8n/shared-raw-ssi-fhsc-schedule.json`.
+- Gen6 chạy trước để tránh writer conflict; SSI vẫn có failure boundary và retry riêng.
+- Gen6 failure không cấm SSI standalone publish. Khi Gen6 thành công, SSI unified run bật exact parity gate.
+- Retry calculator không gọi provider và không tạo raw release mới.
+- Không bật thêm GitHub schedule hoặc n8n workflow thứ hai.
 
-Daily chỉ cập nhật market/flow sau đóng cửa; không tải lại BCTC. Weekly mới tải ba báo cáo FHSC và order book làm safety refresh. Calculator-only retry truyền `raw_release_id` đã có và chọn `engine=gen6|ssi|both`, nên không gọi provider lần nữa. File import n8n canonical: `n8n/shared-raw-ssi-fhsc-schedule.json`.
+## Cadence
+
+| Cadence | Market/realtime | Slow data |
+|---|---|---|
+| intraday | SSI OHLCV/intraday/foreign/session; FHSC current fallback/order book | đọc last-known verified raw; không gọi BCTC/proprietary/insider chậm |
+| daily | market/foreign/session; proprietary/insider theo cấu hình post-market | không tải lại toàn bộ BCTC |
+| weekly | market + full configured FHSC slow endpoints | BCTC/proprietary/insider refresh |
+
+## Quality and parity gates
+
+- Release ID, manifest, dataset path, envelope hash và SHA-256 phải pass.
+- Universe market coverage tối thiểu theo config; VNINDEX phải hợp lệ.
+- Parity so sánh nullable values của đủ 17 signal, `score_trade`, `score_hold`, decision, universe, signal date, raw lineage và profile mapping.
+- Production proof raw `20261203T072638Z-8c664685`: 100/100 symbols, ba profile, 0 mismatch.
+
+## Failure handling
+
+- Raw collect fail: không calculate từ release chưa verified.
+- Một calculator fail: giữ last-known-good của engine đó; engine còn lại có thể retry/publish độc lập.
+- Parity fail khi cả hai thành công: chặn SSI publication của release đó và giữ report chi tiết.
+- Provider missing: giữ null/vàng, không fallback calculated artifact.
