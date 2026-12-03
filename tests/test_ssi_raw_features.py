@@ -111,6 +111,24 @@ class SsiRawFeatureTests(unittest.TestCase):
             "low": 19.5, "close": 20.35, "volume": 500.0,
         })
 
+    def test_intraday_turnover_and_indicator_conventions_match_gen6_contract(self):
+        bars = [
+            {"time": "2026-12-03T09:15:00+07:00", "close": 20_000, "volume": 100},
+            {"time": "2026-12-03T09:20:00+07:00", "close": 21_000, "volume": 200},
+            {"time": "2026-12-02T14:25:00+07:00", "close": 99_000, "volume": 999},
+        ]
+        self.assertAlmostEqual(features._intraday_turnover_bil(bars, "2026-12-03"), 0.0062)
+        self.assertEqual(features._obv([10, 11, 10], [100, 200, 50]), 250)
+
+        closes = [10.0] * 19 + [100.0]
+        rows = [
+            {"date": f"2026-11-{index + 1:02d}", "open": close, "high": close,
+             "low": close, "close": close, "volume": 100}
+            for index, close in enumerate(closes)
+        ]
+        result = features.technical_features(rows, None, rows[-1]["date"])
+        self.assertEqual(result["bb_position"], 1.0)
+
     def test_ssi_vnd_and_bootstrap_kvnd_share_one_price_contract(self):
         direct = features._normalized_ohlcv([
             {"time": "2026-12-02", "open": 20000, "high": 21000, "low": 19000, "close": 20500, "volume": 1_000_000},

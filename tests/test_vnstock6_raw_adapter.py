@@ -60,6 +60,16 @@ class Gen6RawAdapterTests(unittest.TestCase):
         })
         self.assertEqual(raw.frame("ohlcv", "FPT").iloc[0]["close"], 102.0)
 
+    def test_cached_foreign_flow_keeps_its_actual_as_of_date(self):
+        raw = self._market_raw({
+            "foreign_flow": {"FPT": {"rows": [{
+                "time": "2026-11-29", "foreign_net_value": 10,
+            }]}},
+        })
+        result = market_factors_from_raw(raw, ["FPT"], date(2026, 11, 30))["FPT"]
+        self.assertEqual(result["endpoint_sources"]["foreign_flow"], "SSI_RAW_CACHE")
+        self.assertEqual(result["raw"]["foreign_as_of"], "2026-11-29")
+
     def test_stale_active_session_cannot_supply_current_depth_denominator(self):
         raw = self._market_raw({
             "active_session": {"FPT": {"rows": [{

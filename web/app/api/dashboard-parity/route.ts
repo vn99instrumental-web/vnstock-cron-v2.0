@@ -1,0 +1,208 @@
+import { NextResponse } from "next/server";
+import { ssiServing } from "@/lib/data-source/ssi-serving";
+import { vnstock6Serving } from "@/lib/data-source/vnstock6-serving";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+const PROFILES = [
+  ["v6.4.17", "ssi-v4.17-independent"],
+  ["v6.4.18", "ssi-v4.18-independent"],
+  ["v6.4.19-shadow", "ssi-v4.19-shadow-independent"],
+] as const;
+
+const SIGNALS = [
+  "willr_mr", "bb_mr", "overext_ema", "rs_reversal", "deep_dd", "dist_52w",
+  "trend_st", "vol_ratio_h", "ff_net", "of_phasefix", "prop_5d", "insider",
+  "depth_wall", "fund_core", "cf_core", "growth_core", "mkt_context",
+] as const;
+
+const DISPLAY_METRICS = [
+  "rsi_14", "atr_14", "atr_pct", "macd", "macd_signal", "macd_histogram",
+  "willr_14", "stoch_k", "cmf", "bb_position", "vol_ma_ratio", "adtv_bil",
+  "adtv_20d_bil", "obv", "ratio_roe", "ratio_roa", "ratio_gross_margin",
+  "ratio_net_margin", "ratio_current", "ratio_debt_equity",
+] as const;
+
+const DISPLAY_FIELDS = [
+  "signal_date", "snap_time", "decision", "score_trade", "price", "previous_close",
+  "confidence", "ff_intra_net", "ff_intra_ratio", "n_aligned", "ff_score",
+  "fundamental_score", "changePct",
+] as const;
+
+function record(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" ? value as Record<string, unknown> : {};
+}
+
+function sameValue(left: unknown, right: unknown, tolerance = 1e-6): boolean {
+  if (left == null || right == null) return left == null && right == null;
+  if (typeof left === "number" && typeof right === "number") {
+    return Number.isFinite(left) && Number.isFinite(right) && Math.abs(left - right) <= tolerance;
+  }
+  return left === right;
+}
+
+function rowsBySymbol(rows: Array<Record<string, unknown>>) {
+  const values = new Map<string, Record<string, unknown>>();
+  const duplicates: string[] = [];
+  for (const row of rows) {
+    const symbol = typeof row.symbol === "string" ? row.symbol.toUpperCase() : "";
+    if (!/^[A-Z0-9]{2,12}$/.test(symbol) || values.has(symbol)) {
+      duplicates.push(symbol || "<empty>");
+      continue;
+    }
+    values.set(symbol, row);
+  }
+  return { values, duplicates };
+}
+
+export async function GET() {
+  const failures: string[] = [];
+  const profiles: Record<string, unknown> = {};
+
+  try {
+    for (const [gen6Version, ssiVersion] of PROFILES) {
+      const [gen6Snapshot, ssiSnapshot, gen6BuySnapshot, ssiBuySnapshot] = await Promise.all([
+        vnstock6Serving.today(gen6Version),
+        ssiServing.today(ssiVersion),
+        vnstock6Serving.buy(gen6Version),
+        ssiServing.buy(ssiVersion),
+      ]);
+      const gen6 = rowsBySymbol(gen6Snapshot.signals);
+      const ssi = rowsBySymbol(ssiSnapshot.signals);
+      const gen6Buy = rowsBySymbol(gen6BuySnapshot.signals);
+      const ssiBuy = rowsBySymbol(ssiBuySnapshot.signals);
+      const symbols = [...gen6.values.keys()].filter((symbol) => ssi.values.has(symbol)).sort();
+      const buySymbols = [...gen6Buy.values.keys()].filter((symbol) => ssiBuy.values.has(symbol)).sort();
+      const profileFailures: string[] = [];
+      let signalMismatches = 0;
+      let scoreMismatches = 0;
+      let decisionMismatches = 0;
+      let displayMismatches = 0;
+      let buySignalMismatches = 0;
+      let buyScoreMismatches = 0;
+      let buyDecisionMismatches = 0;
+      let buyDisplayMismatches = 0;
+      const rawReleaseIds = new Set<string>();
+
+      if (gen6.duplicates.length || ssi.duplicates.length) profileFailures.push("duplicate_or_empty_symbol");
+      if (gen6.values.size !== ssi.values.size || symbols.length !== gen6.values.size) {
+        profileFailures.push("symbol_set_mismatch");
+      }
+      if (gen6Buy.duplicates.length || ssiBuy.duplicates.length) profileFailures.push("buy_duplicate_or_empty_symbol");
+      if (gen6Buy.values.size !== ssiBuy.values.size || buySymbols.length !== gen6Buy.values.size) {
+        profileFailures.push("buy_symbol_set_mismatch");
+      }
+
+      for (const symbol of symbols) {
+        const gen6Row = gen6.values.get(symbol)!;
+        const ssiRow = ssi.values.get(symbol)!;
+        const gen6Breakdown = record(gen6Row.breakdown);
+        const ssiBreakdown = record(ssiRow.breakdown);
+        const gen6Release = String(gen6Breakdown.raw_release_id ?? "");
+        const ssiRelease = String(ssiBreakdown.raw_release_id ?? "");
+        if (gen6Release && gen6Release === ssiRelease) rawReleaseIds.add(gen6Release);
+        else profileFailures.push(`raw_release:${symbol}`);
+
+        for (const signal of SIGNALS) {
+          if (!sameValue(gen6Breakdown[`s_${signal}`], ssiBreakdown[`s_${signal}`])) {
+            signalMismatches += 1;
+          }
+        }
+        for (const score of ["score_trade", "score_hold"] as const) {
+          const gen6Value = score === "score_trade" ? gen6Row[score] : gen6Breakdown[score];
+          const ssiValue = score === "score_trade" ? ssiRow[score] : ssiBreakdown[score];
+          if (!sameValue(gen6Value, ssiValue)) scoreMismatches += 1;
+        }
+        if (gen6Row.decision !== ssiRow.decision) decisionMismatches += 1;
+
+        for (const field of DISPLAY_FIELDS) {
+          if (!sameValue(gen6Row[field], ssiRow[field])) displayMismatches += 1;
+        }
+        if (gen6Row.decision === "BUY" || gen6Row.decision === "STRONG BUY") {
+          for (const field of ["entry", "stop", "tp1"] as const) {
+            if (!sameValue(gen6Row[field], ssiRow[field])) displayMismatches += 1;
+          }
+        }
+        for (const field of DISPLAY_METRICS) {
+          if (!sameValue(gen6Breakdown[field], ssiBreakdown[field])) displayMismatches += 1;
+        }
+      }
+
+      for (const symbol of buySymbols) {
+        const gen6Row = gen6Buy.values.get(symbol)!;
+        const ssiRow = ssiBuy.values.get(symbol)!;
+        const gen6Breakdown = record(gen6Row.breakdown);
+        const ssiBreakdown = record(ssiRow.breakdown);
+        if (!sameValue(gen6Breakdown.raw_release_id, ssiBreakdown.raw_release_id)) {
+          buyDisplayMismatches += 1;
+        }
+        for (const signal of SIGNALS) {
+          if (!sameValue(gen6Breakdown[`s_${signal}`], ssiBreakdown[`s_${signal}`])) {
+            buySignalMismatches += 1;
+          }
+        }
+        for (const score of ["score_trade", "score_hold"] as const) {
+          const gen6Value = score === "score_trade" ? gen6Row[score] : gen6Breakdown[score];
+          const ssiValue = score === "score_trade" ? ssiRow[score] : ssiBreakdown[score];
+          if (!sameValue(gen6Value, ssiValue)) buyScoreMismatches += 1;
+        }
+        if (gen6Row.decision !== ssiRow.decision) buyDecisionMismatches += 1;
+        for (const field of ["signal_date", "changePct"] as const) {
+          if (!sameValue(gen6Row[field], ssiRow[field])) buyDisplayMismatches += 1;
+        }
+        for (const field of ["entry", "stop", "tp1", "ff_intra_net", "ff_intra_ratio", ...DISPLAY_METRICS]) {
+          if (!sameValue(gen6Breakdown[field], ssiBreakdown[field])) buyDisplayMismatches += 1;
+        }
+      }
+
+      if (signalMismatches) profileFailures.push(`signals:${signalMismatches}`);
+      if (scoreMismatches) profileFailures.push(`scores:${scoreMismatches}`);
+      if (decisionMismatches) profileFailures.push(`decisions:${decisionMismatches}`);
+      if (displayMismatches) profileFailures.push(`display:${displayMismatches}`);
+      if (buySignalMismatches) profileFailures.push(`buy_signals:${buySignalMismatches}`);
+      if (buyScoreMismatches) profileFailures.push(`buy_scores:${buyScoreMismatches}`);
+      if (buyDecisionMismatches) profileFailures.push(`buy_decisions:${buyDecisionMismatches}`);
+      if (buyDisplayMismatches) profileFailures.push(`buy_display:${buyDisplayMismatches}`);
+      if (rawReleaseIds.size !== 1) profileFailures.push(`raw_release_count:${rawReleaseIds.size}`);
+      failures.push(...profileFailures.map((failure) => `${gen6Version}:${failure}`));
+      profiles[gen6Version] = {
+        ssi_version: ssiVersion,
+        gen6_rows: gen6.values.size,
+        ssi_rows: ssi.values.size,
+        compared_symbols: symbols.length,
+        gen6_buy_rows: gen6Buy.values.size,
+        ssi_buy_rows: ssiBuy.values.size,
+        compared_buy_symbols: buySymbols.length,
+        raw_release_id: rawReleaseIds.size === 1 ? [...rawReleaseIds][0] : null,
+        signal_count: SIGNALS.length,
+        signal_mismatch_count: signalMismatches,
+        score_mismatch_count: scoreMismatches,
+        decision_mismatch_count: decisionMismatches,
+        display_mismatch_count: displayMismatches,
+        buy_signal_mismatch_count: buySignalMismatches,
+        buy_score_mismatch_count: buyScoreMismatches,
+        buy_decision_mismatch_count: buyDecisionMismatches,
+        buy_display_mismatch_count: buyDisplayMismatches,
+        status: profileFailures.length ? "FAIL" : "PASS",
+      };
+    }
+  } catch (error) {
+    failures.push(`runtime:${error instanceof Error ? error.message : "unknown"}`);
+  }
+
+  const payload = {
+    schema_version: 1,
+    checked_at: new Date().toISOString(),
+    status: failures.length ? "FAIL" : "PASS",
+    contract: "vercel-dashboard-adapters-v1",
+    profiles,
+    failure_count: failures.length,
+    failures: failures.slice(0, 20),
+  };
+  return NextResponse.json(payload, {
+    status: failures.length ? 409 : 200,
+    headers: { "Cache-Control": "no-store, max-age=0" },
+  });
+}
