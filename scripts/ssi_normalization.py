@@ -170,7 +170,9 @@ def canonical_fundamental_features(balance: list[dict[str, Any]], income: list[d
     revenue, gross, profit = _ttm(income, "revenue"), _ttm(income, "gross_profit"), _ttm(income, "net_profit")
     latest_profit = _latest(income, "net_profit")
     assets, equity = _year_average(balance, "total_assets"), _year_average(balance, "equity")
-    debt = _latest(balance, "debt") or _latest(balance, "liabilities")
+    debt = _latest(balance, "debt")
+    if debt is None:
+        debt = _latest(balance, "liabilities")
     cfo = _latest(cash, "cfo")
     periods = [period_key(value(row, "report_period", "period")) for row in balance + income + cash]
     periods = [period for period in periods if period]
