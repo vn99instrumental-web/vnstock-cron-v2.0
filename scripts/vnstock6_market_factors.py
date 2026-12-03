@@ -154,6 +154,7 @@ def foreign_score(rows: list[dict[str, Any]]) -> tuple[float | None, dict[str, A
 def proprietary_score(rows: list[dict[str, Any]]) -> tuple[float | None, dict[str, Any]]:
     if not rows:
         return None, {}
+    rows = _sort_by_date(rows)
     nets: list[float] = []
     for row in rows[-20:]:
         net = _net_value(row)
