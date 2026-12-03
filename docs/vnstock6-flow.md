@@ -1,4 +1,16 @@
 # Gen6 và SSI production flow
+## Production flow update - 2026-12-02
+
+- n8n dispatches only `.github/workflows/unified_raw_gen6_ssi.yml` per cadence.
+- The orchestrator collects SSI/FHSC raw once into `output/ssi/raw`, persists it, and passes one immutable `raw_release_id` to both calculators.
+- Gen 6 runs first using its own vnstock_quant/profile implementation through a provider-raw adapter; SSI runs second using its independent Python normalizer/scorer.
+- The two engines share source rows and cache selection, not features, signals, scores or decisions.
+- If Gen 6 fails, SSI is still dispatched and may publish independently. If Gen 6 succeeds, the unified run enables the strict parity gate before SSI publication.
+- Manual Gen 6 without `raw_release_id` still uses its native vnstock collector. Manual SSI remains direct SSI/FHSC and never requires vnstock.
+- Direct SSI prices are normalized VND -> kVND for both consumers; dashboard formatting is shared and missing values are amber.
+- Historical data before the SSI cutoff remains the one-time SSI-owned bootstrap; each recurring collector run keeps the 90-day correction window.
+
+The older independent-fan-out description below is retained only as historical context and is superseded by this section.
 
 Cập nhật 2026-12-01. Repository canonical: `vn99instrumental-web/vnstock-cron-v2.0`.
 

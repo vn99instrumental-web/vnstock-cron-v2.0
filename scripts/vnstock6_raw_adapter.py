@@ -14,14 +14,14 @@ from typing import Any
 import pandas as pd
 
 try:
-    from shared_raw_collector import ENDPOINTS, RAW_ROOT, RELEASE_RE, read_dataset, read_endpoint_with_fallback, resolve_market_session, verify_release
+    from ssi_raw_store import ENDPOINTS, RAW_ROOT, RELEASE_RE, read_dataset, read_endpoint_with_fallback, resolve_market_session, verify_release
     from shared_normalization import POLICY_VERSION, select_preferred_foreign_rows
     from vnstock6_market_factors import (
         average_trade_size, foreign_score, insider_score, proprietary_score,
         rows_for_date, session_turnover_value,
     )
 except ModuleNotFoundError:  # package import used by unit tests
-    from scripts.shared_raw_collector import ENDPOINTS, RAW_ROOT, RELEASE_RE, read_dataset, read_endpoint_with_fallback, resolve_market_session, verify_release
+    from scripts.ssi_raw_store import ENDPOINTS, RAW_ROOT, RELEASE_RE, read_dataset, read_endpoint_with_fallback, resolve_market_session, verify_release
     from scripts.shared_normalization import POLICY_VERSION, select_preferred_foreign_rows
     from scripts.vnstock6_market_factors import (
         average_trade_size, foreign_score, insider_score, proprietary_score,
@@ -40,7 +40,7 @@ class RawRelease:
     @classmethod
     def load(cls, release_id: str, raw_root: Path = RAW_ROOT) -> "RawRelease":
         if not RELEASE_RE.fullmatch(str(release_id)):
-            raise ValueError("INVALID_SHARED_RAW_RELEASE_ID")
+            raise ValueError("INVALID_PROVIDER_RAW_RELEASE_ID")
         release_dir = raw_root / "releases" / release_id
         manifest = verify_release(release_dir)
         datasets: dict[str, dict[str, dict[str, Any]]] = {}
@@ -63,7 +63,16 @@ class RawRelease:
         return [dict(row) for row in envelope.get("rows") or [] if isinstance(row, dict)]
 
     def frame(self, endpoint: str, symbol: str | None = None) -> pd.DataFrame:
-        return pd.DataFrame(self.rows(endpoint, symbol))
+        frame = pd.DataFrame(self.rows(endpoint, symbol))
+        if endpoint in {"index_ohlcv", "ohlcv", "ohlcv_intraday"}:
+            # Direct SSI stores official prices in VND. Gen6's indicator and
+            # turnover contracts use kVND, identical to vnstock compat=v6.
+            lowered = {str(column).lower(): column for column in frame.columns}
+            for name in ("open", "high", "low", "close"):
+                column = lowered.get(name)
+                if column is not None:
+                    frame[column] = pd.to_numeric(frame[column], errors="coerce") / 1000.0
+        return frame
 
     def market_session(self) -> dict[str, Any]:
         return resolve_market_session(self.release_dir, self.manifest)

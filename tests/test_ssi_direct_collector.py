@@ -89,6 +89,8 @@ class SsiDirectCollectorTests(unittest.TestCase):
         self.transport.fetch("session_stats", "SSI", "FPT", params)
         summary_calls = [call for call in self.ssi.calls if call[0] == "/api/v3/data/securitiesSummary"]
         self.assertEqual(len(summary_calls), 1)
+        self.assertEqual(summary_calls[0][1]["from"], "2026/11/01")
+        self.assertEqual(summary_calls[0][1]["to"], "2026/11/25")
     def test_fhsc_fundamental_uses_direct_statement_endpoint(self):
         self.transport.fetch("balance_sheet", "FHSC", "FPT", {})
         _, path, params = self.fhsc.calls[-1]

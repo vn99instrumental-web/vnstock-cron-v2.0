@@ -1,4 +1,6 @@
 name: SSI standalone end-to-end production
+run-name: SSI ${{ inputs.cadence }} ${{ inputs.raw_release_id || 'collect' }}
+
 
 on:
   workflow_dispatch:
@@ -14,6 +16,11 @@ on:
         type: string
         default: ""
 
+      enforce_parity:
+        description: Require exact Gen6 parity before publishing this SSI release
+        required: false
+        type: boolean
+        default: false
 concurrency:
   group: ssi-e2e-production
   cancel-in-progress: false
@@ -102,6 +109,13 @@ jobs:
           python -m scripts.validate_ssi_standalone
           python -m scripts.ssi_raw_features --raw-release-id "$RAW_RELEASE_ID"
           python -m scripts.ssi_independent_pipeline build --raw-release-id "$RAW_RELEASE_ID"
+      - name: Gate SSI publication on exact current-release parity
+        if: steps.freshness.outputs.publish == 'true' && inputs.enforce_parity == true
+        env:
+          RAW_RELEASE_ID: ${{ steps.raw.outputs.release_id }}
+        run: |
+          python -m scripts.validate_gen6_ssi_parity --raw-release-id "$RAW_RELEASE_ID"
+
       - name: Monitor independent Gen6/SSI drift
         if: steps.freshness.outputs.publish == 'true'
         continue-on-error: true

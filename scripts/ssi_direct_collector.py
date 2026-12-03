@@ -241,6 +241,18 @@ class DirectTransport:
         end = f"{end} 23:59:59" if len(end) == 10 else end
         return {"symbol": symbol, "from": start, "to": end, "timeFrame": timeframe, "pageIndex": 1, "pageSize": 1000}
 
+    @staticmethod
+    def _ssi_summary_params(symbol: str, parameters: dict[str, Any]) -> dict[str, Any]:
+        # securitiesSummary follows SSI's slash-date contract. Hyphenated dates
+        # return provider error 400213 and remove foreign flow plus the average
+        # trade-size denominator required by the liquidity-wall signal.
+        start = str(parameters.get("start") or "").replace("-", "/")
+        end = str(parameters.get("end") or "").replace("-", "/")
+        return {
+            "symbol": symbol, "from": start, "to": end,
+            "pageIndex": 1, "pageSize": 1000,
+        }
+
     def fetch(self, endpoint: str, source: str, symbol: str | None, parameters: dict[str, Any]) -> list[dict[str, Any]]:
         if endpoint == "reference":
             rows = []
@@ -250,7 +262,11 @@ class DirectTransport:
         if source == "SSI":
             if not symbol:
                 raise ValueError("SSI_SYMBOL_REQUIRED")
-            params = self._ssi_params(symbol, parameters) if endpoint in {"index_ohlcv", "ohlcv", "ohlcv_intraday"} else {"symbol": symbol, "from": parameters.get("start"), "to": parameters.get("end"), "pageIndex": 1, "pageSize": 1000}
+            params = (
+                self._ssi_params(symbol, parameters)
+                if endpoint in {"index_ohlcv", "ohlcv", "ohlcv_intraday"}
+                else self._ssi_summary_params(symbol, parameters)
+            )
             return extract_rows(self._cached("SSI", self.SSI_PATHS[endpoint], params))
         if not symbol:
             raise ValueError("FHSC_SYMBOL_REQUIRED")

@@ -98,6 +98,30 @@ class SsiRawFeatureTests(unittest.TestCase):
         })
         self.assertEqual(features.technical_features(merged, None, "2026-11-30")["ohlcv_as_of"], "2026-11-30")
 
+    def test_newest_first_ssi_bars_keep_market_open_and_latest_close(self):
+        bars = [
+            {"time": "2026-12-02T14:25:00+07:00", "open": 20300, "high": 20400, "low": 20200, "close": 20350, "volume": 300},
+            {"time": "2026-12-02T09:15:00+07:00", "open": 19600, "high": 19800, "low": 19500, "close": 19700, "volume": 200},
+        ]
+        merged = features.merge_ohlcv_rows(
+            [], bars, "2026-12-02", intraday_price_divisor=1000.0,
+        )
+        self.assertEqual(merged[0], {
+            "date": "2026-12-02", "open": 19.6, "high": 20.4,
+            "low": 19.5, "close": 20.35, "volume": 500.0,
+        })
+
+    def test_ssi_vnd_and_bootstrap_kvnd_share_one_price_contract(self):
+        direct = features._normalized_ohlcv([
+            {"time": "2026-12-02", "open": 20000, "high": 21000, "low": 19000, "close": 20500, "volume": 1_000_000},
+        ], "2026-12-02", price_divisor=1000.0)
+        bootstrap = features._normalized_ohlcv([
+            {"time": "2026-12-01", "open": 19, "high": 20, "low": 18, "close": 19.5, "volume": 900_000},
+        ], "2026-12-02")
+        technical = features.technical_features(bootstrap + direct, None, "2026-12-02")
+        self.assertEqual(technical["price"], 20.5)
+        self.assertAlmostEqual(technical["session_turnover_bil"], 20.5)
+
     def test_bctc_formulas_and_pit_guard_are_ssi_owned(self):
         transport = FeatureTransport()
         income = transport.fetch("income_statement", "FHSC", "FPT", {})
@@ -284,7 +308,7 @@ class SsiRawFeatureTests(unittest.TestCase):
             older = releases / "20261201T030000Z-11111111"
             current = releases / "20261202T030000Z-22222222"
             future = releases / "20261203T030000Z-33333333"
-            for release, close in ((older, 10), (current, 20), (future, 30)):
+            for release, close in ((older, 10_000), (current, 20_000), (future, 30_000)):
                 envelope = {
                     "schema_version": 1, "source": "SSI", "endpoint": "ohlcv", "symbol": "FPT",
                     "parameters": {}, "fetched_at": "2026-12-02T03:00:00+00:00",
