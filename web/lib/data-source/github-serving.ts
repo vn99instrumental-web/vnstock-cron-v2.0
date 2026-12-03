@@ -6,8 +6,12 @@ function baseUrl(): string {
     .replace(/\/+$/, "");
 }
 function repositoryRawBaseUrl(): string {
+  const deploymentSha = process.env.VERCEL_GIT_COMMIT_SHA;
+  const deploymentRef = deploymentSha && /^[a-f0-9]{40}$/i.test(deploymentSha)
+    ? deploymentSha
+    : "main";
   return (process.env.GITHUB_REPOSITORY_RAW_BASE_URL
-    ?? "https://raw.githubusercontent.com/vn99instrumental-web/vnstock-cron-v2.0/main")
+    ?? `https://raw.githubusercontent.com/vn99instrumental-web/vnstock-cron-v2.0/${deploymentRef}`)
     .replace(/\/+$/, "");
 }
 
