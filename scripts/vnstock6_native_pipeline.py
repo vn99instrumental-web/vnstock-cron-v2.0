@@ -26,7 +26,10 @@ from vnstock6_scoring import availability_score
 from vnstock6_quant import fundamental_factors, fundamental_factors_from_frames, technical_indicators
 from vnstock6_fundamental_probe import STATEMENT_TYPES, latest_statement_probe
 from vnstock6_market_factors import collect_market_factors
-from vnstock6_raw_adapter import RawRelease, fundamental_frames, market_factors_from_raw, reference_industries
+from vnstock6_raw_adapter import (
+    RawRelease, accumulated_market_frames, fundamental_frames,
+    market_factors_from_raw, reference_industries,
+)
 from vnstock6_json_safe import dumps_json
 from vnstock6_v4_scoring import (
     PROFILES, SIGNAL_CONTRACT_VERSION, classify_regime, depth_wall_metrics, factor_values, indicator_snapshot, score_profile, signal_values,
@@ -951,6 +954,8 @@ def run_native(
     source_counts: dict[str, int] = {source.upper(): 0 for source in market_sources}
     factor_cache = load_fundamental_cache(fundamental_source)
     raw = RawRelease.load(raw_release_id) if raw_release_id else None
+    raw_equity_frames = accumulated_market_frames(raw, "ohlcv") if raw else {}
+    raw_index_frames = accumulated_market_frames(raw, "index_ohlcv") if raw else {}
     if raw:
         # Raw runs may only use the shared BCTC release/cache contract. Never
         # mix legacy Gen6 calculated finance fields into one-version scoring.
@@ -974,7 +979,9 @@ def run_native(
         factor_cache = load_fundamental_cache(fundamental_source)
         restored_cash_flow = 0
     if raw:
-        index_frame = raw.frame("index_ohlcv", "VNINDEX")
+        index_frame = raw_index_frames.get("VNINDEX")
+        if index_frame is None or index_frame.empty:
+            index_frame = raw.frame("index_ohlcv", "VNINDEX")
         index_incoming = normalize_ohlcv(index_frame, "VNINDEX", reference_source)
         existing_index = json.loads(VNINDEX_PATH.read_text(encoding="utf-8")) if VNINDEX_PATH.exists() else []
         index_rows, _ = select_ohlcv_history(
@@ -1050,7 +1057,9 @@ def run_native(
         for market_source in market_sources:
             try:
                 if raw:
-                    frame = raw.frame("ohlcv", symbol)
+                    frame = raw_equity_frames.get(symbol)
+                    if frame is None or frame.empty:
+                        frame = raw.frame("ohlcv", symbol)
                     incoming = normalize_ohlcv(frame, symbol, market_source)
                     intraday_turnover = None
                     if intraday:
