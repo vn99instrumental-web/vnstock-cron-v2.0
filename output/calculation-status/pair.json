@@ -6,20 +6,20 @@
   "engines": {
     "gen6": {
       "published": true,
-      "signal_date": "2026-12-02",
-      "input_release_id": "20261202T081028Z",
+      "signal_date": "2026-12-03",
+      "input_release_id": "20261203T023609Z",
       "last_run_status": "success"
     },
     "ssi": {
       "published": true,
-      "signal_date": "2026-12-02",
-      "input_release_id": "20261203T012130Z-6370b07f",
+      "signal_date": "2026-12-03",
+      "input_release_id": "20261203T022626Z-b4d6219a",
       "last_run_status": "success"
     }
   },
-  "comparison_status": "INPUT_DRIFT",
+  "comparison_status": "CALCULATION_DRIFT",
   "comparison_blocking": false,
-  "run_id": "47013148963",
-  "run_url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/47013148963",
-  "updated_at": "2026-12-03T01:40:23.222976+00:00"
+  "run_id": "47019529074",
+  "run_url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/47019529074",
+  "updated_at": "2026-12-03T02:41:22.575292+00:00"
 }
