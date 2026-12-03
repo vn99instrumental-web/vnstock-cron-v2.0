@@ -153,8 +153,9 @@ def write_standalone_engine_status(
     """Record one independently published engine without assuming shared raw."""
     if engine not in ENGINES or status not in ENGINE_STATES:
         raise ValueError("invalid standalone engine status")
-    release_pattern = RELEASE_RE if engine == "ssi" else GEN6_RELEASE_RE
-    if not release_pattern.fullmatch(input_release_id):
+    is_canonical_raw = bool(RELEASE_RE.fullmatch(input_release_id))
+    is_native_gen6 = engine == "gen6" and bool(GEN6_RELEASE_RE.fullmatch(input_release_id))
+    if not (is_canonical_raw or is_native_gen6):
         raise ValueError("invalid standalone input_release_id")
     if cadence not in {"intraday", "daily", "weekly"}:
         raise ValueError("invalid cadence")
@@ -168,7 +169,7 @@ def write_standalone_engine_status(
         "engine": engine,
         "status": status,
         "input_release_id": input_release_id,
-        "raw_release_id": input_release_id if engine == "ssi" else None,
+        "raw_release_id": input_release_id if is_canonical_raw else None,
         "cadence": cadence,
         "signal_date": signal_date,
         "run_id": str(run_id),
