@@ -24,10 +24,10 @@ Cập nhật: 2026-12-03.
 - 4.17, 4.18, 4.19: 100/100 symbols, 0 signal/score/decision mismatch.
 - 183/183 Python tests PASS; SSI standalone boundary PASS.
 
-## Remaining non-blocking operations
+## Remaining operations
 
-- [ ] P2 external: remove the live n8n compatibility hop only when workflow `RPjyobbCgj9dcOLM` can be edited through MCP/UI. Do not create a duplicate scheduler.
+- [ ] P0 external: replace live n8n workflow `RPjyobbCgj9dcOLM` in place with `n8n/shared-raw-ssi-fhsc-schedule.json`. Live evidence at 2026-12-03 15:05 shows direct fan-out to Gen6 run `47063369453` and SSI run `47063373815`, not collect-once. Do not create a duplicate scheduler.
 - [ ] P2 manual: inspect authenticated Gen6/SSI tabs visually when a signed-in browser can be attached.
 - [ ] Monitor provider coverage; keep missing values null/amber. Current missing: depth 100, insider 100, cash-flow core 36, growth 6, fundamental 2.
 
-There is no remaining P0/P1 implementation task for same data contract, scoring or decision.
+There is no remaining P0/P1 code/data task for same data contract, scoring or decision. The remaining P0 is an operational live-n8n definition change outside the repository.

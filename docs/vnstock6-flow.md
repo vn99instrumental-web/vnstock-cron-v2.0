@@ -14,7 +14,7 @@ n8n intraday / daily / weekly
      -> parity gate + Vercel revalidation
 ```
 
-- n8n dispatches only `.github/workflows/unified_raw_gen6_ssi.yml` for scheduled cadences.
+- The canonical n8n export dispatches only `.github/workflows/unified_raw_gen6_ssi.yml` for scheduled cadences.
 - The orchestrator collects and persists provider raw once, then passes one immutable `raw_release_id` to both calculators.
 - Gen6 runs first through `scripts/vnstock6_raw_adapter.py` and its own vnstock_quant/profile implementation.
 - SSI runs second through its own raw store, features, BCTC formulas and scorer.
@@ -39,6 +39,10 @@ n8n intraday / daily / weekly
 
 n8n is the only scheduler. GitHub production workflows must not add competing cron schedules.
 
+### Current live deviation
+
+The repository architecture above is ready, but live workflow `RPjyobbCgj9dcOLM` still uses direct fan-out. The 2026-12-03 15:05 trigger created Gen6 run `47063369453` and SSI run `47063373815` almost simultaneously, so scheduled collection is not yet guaranteed to happen once. Replace that workflow in place with `n8n/shared-raw-ssi-fhsc-schedule.json`; keep the same workflow ID and never activate a second scheduler.
+
 ## Storage
 
 - Canonical raw: `output/ssi/raw`.
@@ -51,7 +55,7 @@ n8n is the only scheduler. GitHub production workflows must not add competing cr
 
 - Canonical live export: `n8n/shared-raw-ssi-fhsc-schedule.json`.
 - Legacy `n8n/parallel-gen6-ssi-schedule.json`: do not activate; it can duplicate provider collection.
-- Existing live workflow: `RPjyobbCgj9dcOLM`. Update it in place when n8n definition access is available; do not create a second active workflow.
+- Existing live workflow: `RPjyobbCgj9dcOLM`. Its direct fan-out is a P0 operational deviation. Update it in place when n8n definition access is available; do not create a second active workflow.
 
 ## Verification runbook
 

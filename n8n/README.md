@@ -2,7 +2,7 @@
 
 Cập nhật: 2026-12-03.
 
-## Canonical live definition
+## Canonical target definition
 
 - Existing live workflow ID: `RPjyobbCgj9dcOLM`.
 - Canonical export to apply in place: `n8n/shared-raw-ssi-fhsc-schedule.json`.
@@ -11,7 +11,11 @@ Cập nhật: 2026-12-03.
 - Never activate a second scheduled workflow.
 - `n8n/parallel-gen6-ssi-schedule.json` is a legacy export and must not be activated: direct fan-out would let both child workflows collect separately when no `raw_release_id` is supplied.
 
-Last verified live metadata: workflow active, three triggers, timezone `Asia/Ho_Chi_Minh`, `availableInMCP=false`. When direct live editing is unavailable, the existing compatibility dispatcher remains functional but adds one GitHub dispatcher run.
+## Current live status
+
+Workflow `RPjyobbCgj9dcOLM` is active with three cadence groups and timezone `Asia/Ho_Chi_Minh`, but its live definition has not been replaced by the canonical export. At 15:05 on 2026-12-03 it dispatched Gen6 native daily run `47063369453` and SSI daily collection run `47063373815` almost simultaneously. This is direct fan-out, not collect-once, and can call providers twice.
+
+Applying the canonical export in place is therefore a P0 operational task. It cannot be completed from a session without n8n MCP/API/UI access; `availableInMCP=false` was last observed. Do not describe the current live workflow as a compatibility dispatcher and do not activate an additional workflow.
 
 ## Schedule
 
