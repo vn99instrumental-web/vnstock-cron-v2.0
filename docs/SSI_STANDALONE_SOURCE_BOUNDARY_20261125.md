@@ -1,47 +1,52 @@
 # Ranh giới kiến trúc SSI standalone
 
-Cập nhật 2026-12-01. SSI độc lập end-to-end; Gen6 tiếp tục chạy song song bằng vnstock.
+Cập nhật: 2026-12-04. Quy tắc đầy đủ: `GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md`.
 
-## Production boundary
+## Quyết định chuẩn
+
+Gen 6 và SSI chạy song song nhưng không có calculated dependency. Gen 6 là benchmark một chiều; SSI follow format/công thức mà không đọc feature, signal, factor, score, decision hoặc serving của Gen 6.
 
 ```text
 n8n cadence
-  ├─> Gen6 workflow -> vnstock collector/cache -> Gen6 calculate -> Gen6 serving
-  └─> SSI workflow  -> SSI/FHSC direct raw     -> SSI calculate  -> SSI serving
+  -> collect/persist một provider-raw release SSI-first/FHSC
+  -> Gen 6 calculator/cache/serving riêng
+  -> SSI calculator/cache/serving riêng
 ```
 
-Hai nhánh có concurrency, raw release, cache, calculation status và failure domain riêng. Git chỉ được rebase/retry khi publish để xử lý concurrent writer; không có dữ liệu tính toán truyền ngang.
+Shared provider-raw được phép. Một Gen 6 run thành công không phải điều kiện để SSI collect hoặc calculate.
 
 ## SSI được phép đọc
 
 - `output/ssi/raw/releases/<release_id>` đã verify hash/QC.
 - `output/ssi/raw/history-bootstrap/<bootstrap_id>` immutable, past-only.
-- Config và formula SSI trong `config/ssi_*.json`, `scripts/ssi_*.py`.
+- SSI last-known-good raw releases trước đó.
+- Config và formula trong `config/ssi_*.json`, `scripts/ssi_*.py`.
 
-## SSI bị cấm đọc/import
+## SSI bị cấm đọc hoặc import
 
 - `vnstock`, `vnstock-oapi`, `vnstock_quant`.
-- `scripts/shared_raw_collector.py`, `scripts/shared_normalization.py`.
-- `scripts/vnstock6_*`, `output/ohlc`, `output/market/vnindex.json`.
-- `output/history/vnstock6`, `output/serving/vnstock6`, Gen6 factor/signal/score/decision.
+- `scripts/shared_raw_collector.py`, `scripts/shared_normalization.py`, `scripts/vnstock6_*`.
+- `output/finance/cache`, `output/ohlc`, `output/market/vnindex.json`.
+- `output/history/vnstock6`, `output/serving/vnstock6`, `output/vnstock6`.
+- Bất kỳ calculated Gen 6 feature/signal/factor/score/decision/ledger.
 
-Ngoại lệ duy nhất là migration tool `scripts/migrate_ssi_history_bootstrap.py`, chạy một lần để sao chép raw history trước cutoff vào namespace SSI. Tool này không được gọi bởi SSI production workflow.
+## Ngoại lệ migration một lần
+
+`scripts/migrate_ssi_history_bootstrap.py` chỉ được chạy thủ công cho raw history trước cutoff. Sau khi copy:
+
+- SSI đọc bản immutable trong namespace SSI.
+- Runtime không đọc lại nguồn Gen 6.
+- Tool migration bị cấm trong SSI workflow và unified scheduled workflow.
+- Không update bootstrap theo mỗi lần Gen 6 thay đổi.
+- Dữ liệu sau cutoff do SSI/FHSC direct collector sở hữu.
 
 ## Source policy
 
-- Market/reference/OHLC/foreign/session: SSI direct API trước.
-- BCTC/order book/proprietary/insider và endpoint SSI không cung cấp: FHSC direct.
-- Cache fallback chỉ tìm trong các immutable SSI raw releases.
-- Missing data giữ null/excluded theo scoring policy và hiển thị vàng; không lấy calculated Gen6 làm fallback.
+- SSI direct: reference, OHLCV, intraday, foreign/session data trước.
+- FHSC direct: BCTC, order book, proprietary, insider và endpoint SSI không có.
+- BCTC current refresh weekly; intraday/daily dùng SSI-owned last-known-good.
+- Missing giữ null/excluded và highlight vàng; không dùng calculated Gen 6 để bù.
 
-## Standalone acceptance
+## Acceptance
 
-SSI chỉ được coi là standalone khi:
-
-1. Boundary validator không tìm thấy import/path cấm.
-2. Direct collector tạo manifest `ssi-independent-raw` với hai dependency flags bằng false.
-3. Feature/scoring build từ exact SSI release và bootstrap SSI.
-4. Tắt Gen6 workflow không ảnh hưởng SSI collect/calculate/publish/revalidate.
-5. Lỗi SSI không rollback Gen6 và ngược lại.
-
-Code/test acceptance đã PASS. Live acceptance chờ first direct SSI run sau merge.
+SSI chỉ được coi là standalone khi boundary validator PASS, raw manifest có `gen6_dependency=false` và `vnstock_dependency=false`, tắt Gen 6 không ảnh hưởng SSI, và production workflow không gọi migration/Gen 6 namespace.

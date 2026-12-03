@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-03T08:30:26.773844+00:00",
-  "status": "WARN",
+  "generated_at": "2026-12-03T17:24:36.649275+00:00",
+  "status": "PASS",
   "rows": 300,
-  "total_serving_rows": 1797,
+  "total_serving_rows": 300,
   "minimum_required_rows": 240,
   "field_coverage": {
     "price": 300,
     "adtv_bil": 300,
     "adtv_20d_bil": 300,
-    "ff_intra_net": 204,
-    "ff_intra_ratio": 204,
+    "ff_intra_net": 285,
+    "ff_intra_ratio": 285,
     "ema20": 300,
     "ema50": 300,
     "ema200": 300,
@@ -18,12 +18,12 @@
     "atr_14": 300,
     "obv": 300,
     "position_52w": 300,
-    "s_depth_wall": 225,
-    "depth_average_trade_size": 225,
-    "order_book_bid_price": 267,
-    "order_book_bid_volume": 267,
-    "order_book_ask_price": 267,
-    "order_book_ask_volume": 267,
+    "s_depth_wall": 249,
+    "depth_average_trade_size": 249,
+    "order_book_bid_price": 300,
+    "order_book_bid_volume": 300,
+    "order_book_ask_price": 297,
+    "order_book_ask_volume": 297,
     "growth_input_count": 300
   },
   "metadata_coverage": {
@@ -33,25 +33,25 @@
   "low_coverage": {},
   "warnings": {
     "stale_proprietary_symbols": 0,
-    "missing_insider_as_of_symbols": 0,
+    "missing_insider_as_of_symbols": 1,
     "estimated_turnover_symbols": 100,
     "single_input_growth_symbols": 0,
-    "missing_same_session_depth_symbols": 25,
+    "missing_same_session_depth_symbols": 17,
     "missing_cash_flow_overlay_symbols": 0,
-    "missing_order_book_symbols": 11
+    "missing_order_book_symbols": 1
   },
   "optional_source_coverage": {
-    "ff_intra_net": 204,
-    "ff_intra_ratio": 204,
-    "s_depth_wall": 225,
-    "depth_average_trade_size": 225,
-    "order_book_bid_price": 267,
-    "order_book_bid_volume": 267,
-    "order_book_ask_price": 267,
-    "order_book_ask_volume": 267
+    "ff_intra_net": 285,
+    "ff_intra_ratio": 285,
+    "s_depth_wall": 249,
+    "depth_average_trade_size": 249,
+    "order_book_bid_price": 300,
+    "order_book_bid_volume": 300,
+    "order_book_ask_price": 297,
+    "order_book_ask_volume": 297
   },
   "optional_indicator_coverage": {
-    "s_depth_wall": 225,
+    "s_depth_wall": 249,
     "s_cf_core": 300
   },
   "optional_metadata_coverage": {

@@ -1,45 +1,36 @@
-# SSI standalone — task list và trạng thái production
+# SSI standalone — task list hiện hành
 
-Cập nhật: 2026-12-03.
+Cập nhật: 2026-12-04. Không dùng các tuyên bố “parity DONE” trước ngày này; audit mới xác minh BCTC/scoring vẫn còn gap.
 
-Mục tiêu code/data đã đạt: Gen6 tiếp tục chạy với vnstock; SSI chạy độc lập khi Gen6 tắt/lỗi; unified workflow thu raw một lần và hai calculator dùng cùng `raw_release_id` nhưng lưu/tính riêng. Definition live n8n vẫn cần được thay in-place để scheduled cadence thực sự đi qua unified workflow.
+## Trạng thái
 
-## P0–P2 status
-
-| Priority | Task | Status | Evidence |
+| Priority | Task | Status | Evidence/next gate |
 |---|---|---|---|
-| P0 | Canonical raw SSI-first/FHSC fallback, persist trước calculate | DONE LIVE | `output/ssi/raw`; raw `20261203T072638Z-8c664685`, QC PASS |
-| P0 | Gen6 và SSI calculate độc lập từ cùng raw | DONE LIVE | Gen6 run `47062545691`; SSI run `47063018606` |
-| P0 | Retry scorer không recollect | DONE LIVE | SSI raw persist SKIPPED; cả hai run nhận explicit `raw_release_id` |
-| P0 | Đồng bộ nested FHSC/SSI aliases, zero debt, session order | DONE | PR #90; regression tests |
-| P0 | Đồng bộ EMA/history từ canonical real raw | DONE | Gen6 accumulated immutable raw; SSI loader riêng; latest observation wins |
-| P0 | Exact 17-signal/score/decision + dashboard display parity | DONE LIVE | Vercel HTTP 200/PASS; Today 100/100, BUY 35/67/42; mọi mismatch bằng 0 |
-| P1 | SSI standalone khi Gen6 off | DONE | boundary validator PASS; SSI không import/read calculated Gen6 |
-| P1 | Dashboard format/default 4.19/amber missing state | DONE | SSI primary `ssi-v4.19-shadow-independent`; null được giữ nguyên |
-| P1 | Vercel revalidate sau từng scorer | DONE LIVE | Hai workflow step revalidate SUCCESS |
-| P0 | Gen6 Today/Buy chỉ serve canonical raw batch | DONE LIVE | SHA `1f5d8cd2`; deployment `dpl_DNdXQ2NfNuedCH7T4qEdHS7XWYVJ` READY; raw commit-pinned; API kiểm Today + Buy |
-| P1 | Unit/architecture/security gates | DONE | 187/187 PASS; standalone PASS; security review no finding |
-| P0 | Live n8n scheduled collect-once | PENDING EXTERNAL | Daily 15:05 ngày 2026-12-03 dispatch song song Gen6 `47063369453` và SSI `47063373815`; live vẫn direct fan-out |
-| P1 | Canonical n8n export intraday/daily/weekly | DONE IN REPO | `n8n/shared-raw-ssi-fhsc-schedule.json` chỉ dispatch `unified_raw_gen6_ssi.yml` |
-| P2 | Production adapter/content comparison | DONE LIVE | `/api/dashboard-parity` dùng đúng adapter hai dashboard và trả HTTP 200/PASS; browser pixel review vẫn manual do policy |
-| P2 | Provider coverage monitoring | ONGOING | Missing giữ null/vàng; không backfill định kỳ |
+| P0 | Khôi phục Gen 6 làm benchmark, không hạ coverage để ép parity | DONE LOCAL | Candidate PASS; 300 rows; cash-flow 300/300, insider 222/300, depth 249/300 |
+| P0 | Publish/merge Gen 6 restore và verify Vercel | IN PROGRESS | Cần GitHub checks + production endpoint |
+| P0 | Khóa SSI runtime khỏi migration và namespace/cache Gen 6 | DONE CODE | Validator kiểm tra SSI workflow + unified workflow; test migration rejection |
+| P0 | Cập nhật invariant/docs | DONE CODE | Canonical rules, source boundary, project state |
+| P0 | Audit BCTC Gen 6 vs FHSC theo symbol-period-item | IN PROGRESS | Cash-flow SSI 64/100; 10 raw gaps; 25 signal mismatches sau bỏ exclusion |
+| P0 | Sửa SSI period/alias/sign/unit/formula từ audit | PENDING | Không được đoán hoặc copy calculated Gen 6 |
+| P0 | Weekly direct SSI BCTC refresh, retry failed và last-known-good | PENDING LIVE | Chỉ chạy một collection; không recollect cho mỗi calculator |
+| P0 | Gate 17 signal/score/decision/display không giảm Gen 6 | PENDING | Chỉ PASS khi mismatch = 0 và benchmark coverage không giảm |
+| P1 | Verify n8n collect-once, Gen 6 trước SSI, failure độc lập | PENDING LIVE | SSI vẫn phải dispatch nếu Gen 6 lỗi |
+| P2 | Coverage/provenance regression monitoring | PENDING | Cảnh báo theo endpoint/symbol/period/source |
 
-## Current data coverage
+## Thứ tự triển khai bắt buộc
 
-- 100 rows cho mỗi profile và mỗi engine.
-- `ff_net` và `prop_5d`: đủ 100/100.
-- Missing giống nhau ở cả hai engine: `depth_wall` 100, `insider` 100, `cf_core` 36, `growth_core` 6, `fund_core` 2.
-- Coverage distribution SSI 4.19: 60 mã 15/17, 37 mã 14/17, 2 mã 13/17, 1 mã 12/17.
-- Đây là provider/cadence gap, không phải thiếu indicator formula. Dashboard phải highlight vàng.
+1. Restore và deploy Gen 6 benchmark.
+2. Khóa invariant/boundary.
+3. Audit raw BCTC và công thức.
+4. Sửa SSI độc lập.
+5. Chạy đúng một weekly direct collection để cập nhật BCTC.
+6. Calculate hai engine riêng từ release đã lưu.
+7. Verify dashboard/Vercel; không tuyên bố hoàn thành khi còn mismatch.
 
-## Operating rules
+## BCTC standalone target
 
-- n8n là scheduler duy nhất; GitHub workflow không có cron cạnh tranh.
-- Mỗi cadence chỉ collect một lần; Gen6 chạy trước rồi SSI nhưng failure boundary tách riêng.
-- Calculation-only retry luôn truyền raw release đã có.
-- Không dùng calculated signal/score của Gen6 để bù SSI; không dùng calculated SSI để bù Gen6.
-- Chỉ historical bootstrap one-time được phép copy dữ liệu quá khứ vào SSI-owned namespace.
-- Order book/active session không fallback khác market session.
-- Không activate workflow n8n thứ hai.
-
-Không còn pending code/data/Vercel để đạt same data contract, decision, scoring và nội dung hiển thị. Pending vận hành còn lại là áp canonical export lên workflow live `RPjyobbCgj9dcOLM` bằng n8n MCP/API/UI có credential, giữ nguyên workflow ID và chỉ một scheduler active.
+- Bootstrap chỉ chứa lịch sử trước cutoff và không bao giờ tự refresh từ Gen 6.
+- Sau cutoff, balance/income/cash-flow chỉ đến từ FHSC direct raw do SSI collector lưu.
+- Intraday/daily dùng SSI-owned last-known-good; weekly refresh current statements.
+- Lỗi provider không xóa cache tốt; retry riêng failed symbol/endpoint.
+- SSI tự chuẩn hóa point-in-time period, alias, sign, unit và tự tính signal/score.

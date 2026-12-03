@@ -56,7 +56,16 @@ def _value(row: dict[str, Any], *names: str) -> Any:
 
 
 def _date_text(row: dict[str, Any]) -> str:
+    execution = _value(row, "execution")
+    if isinstance(execution, dict) and execution.get("date") not in (None, ""):
+        return str(execution["date"])[:10]
     value = _value(row, "time", "date", "trading_date", "transaction_date", "report_period", "period")
+    return str(value or "")[:10]
+
+
+def _updated_date(row: dict[str, Any]) -> str:
+    """Return the provider observation date for current-endpoint snapshots."""
+    value = _value(row, "updated_at", "captured_at", "fetched_at")
     return str(value or "")[:10]
 
 
@@ -431,10 +440,11 @@ def flow_features(
     insider: list[dict[str, Any]], order_book: list[dict[str, Any]],
     session: list[dict[str, Any]], active_session: list[dict[str, Any]] | None = None,
     signal_date: str | None = None, current_price: float | None = None,
+    active_session_observed_at: str | None = None,
 ) -> dict[str, Any]:
     buy = sell = unclassified = 0
     for row in insider:
-        kind = str(_value(row, "transaction_type", "deal_type", "type") or "").lower()
+        kind = str(_value(row, "transaction_type", "deal_type", "type", "side") or "").lower()
         if any(word in kind for word in ("mua", "buy", "purchase", "acqui")):
             buy += 1
         elif any(word in kind for word in ("ban", "sell", "dispos")):
@@ -456,9 +466,15 @@ def flow_features(
         count = (finite(_value(row, "total_buy_trade", "total_buy")) or 0) + (finite(_value(row, "total_sell_trade", "total_sell")) or 0)
         average = volume_value / count if count else None
         trade_size_source = "SSI_SESSION_STATS" if average else None
+    active_endpoint_is_current = bool(
+        signal_date and str(active_session_observed_at or "")[:10] == signal_date
+    )
     current_active = [
         row for row in (active_session or [])
-        if not signal_date or _date_text(row) in ("", signal_date)
+        if not signal_date
+        or active_endpoint_is_current
+        or _date_text(row) in ("", signal_date)
+        or _updated_date(row) == signal_date
     ]
     if average is None and current_active:
         row = current_active[-1]
@@ -681,6 +697,9 @@ def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str
             _rows(maps.get("insider_deal", {}), symbol), _rows(maps.get("order_book", {}), symbol),
             _rows(maps["session_stats"], symbol), _rows(maps["active_session"], symbol),
             signal_date, technical.get("price"),
+            active_session_observed_at=str(
+                (maps.get("active_session", {}).get(symbol) or {}).get("fetched_at") or ""
+            ),
         )
         flow["foreign_selected_source"] = foreign_source
         if flow.get("ff_intra_ratio") is None and flow.get("ff_intra_net") is not None and technical.get("adtv_bil"):

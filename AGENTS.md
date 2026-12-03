@@ -16,17 +16,20 @@ This project uses the Python library `vnstock` generation 6 final (`vnstock==6.0
 - Errors are typed exceptions with a Vietnamese and English message; read `error.code` and `error.action`.
 <!-- vnstock-guide:end -->
 
-## SSI standalone architecture boundary (effective 2026-11-25)
+## Gen 6 benchmark và SSI standalone (effective 2026-12-04)
 
-Gen 6 and SSI are independent calculators. They may share immutable/raw provider data from SSI and FHSC plus provider-neutral input normalization (source selection, raw-history selection, EMA warm-up semantics, and BCTC aliases/period selection). They must not consume each other's calculated features, signals, factors, scores, decisions or ledgers for calculation.
+Đây là invariant bắt buộc khi sửa pipeline hoặc dashboard:
 
-- SSI calculation/runtime must not read `output/serving/vnstock6`, `output/history/vnstock6`, `output/vnstock6/*-factors.json` or import `scripts/vnstock6_*` calculation modules.
-- `scripts/shared_normalization.py` owns the provider-neutral BCTC input contract. SSI and Gen 6 independently transform those canonical inputs into their own signals/factors/scores. SSI must not call `vnstock_quant` or consume Gen 6 calculated cache.
-- A shared collector/transport layer is allowed only when it publishes a provider-neutral raw contract. A successful Gen 6 run must not be required for SSI to run.
-- SSI may use `output/ohlc` and `output/market/vnindex.json` only as raw historical observations when the current SSI release has fewer than 252 sessions. This temporary bridge is not permission to read Gen 6 features, factors, signals or scores.
-- The SSI scorer and feature builder are standalone. The only explicit exception is the `/ssi/history` presentation adapter: when an SSI symbol-date does not exist, it may show the corresponding Gen 6 historical row with an amber `Gen 6 lịch sử` label and preserved Gen 6 provenance. This display-only row must never enter SSI score, outcome, IC, today, buy or analysis calculations.
-- Canonical decision and backlog: [docs/SSI_STANDALONE_SOURCE_BOUNDARY_20261125.md](docs/SSI_STANDALONE_SOURCE_BOUNDARY_20261125.md) and [docs/SSI_STANDALONE_PENDING_TASKS_20261125.md](docs/SSI_STANDALONE_PENDING_TASKS_20261125.md).
-
+- Gen 6 tiếp tục chạy với vnstock và cache riêng; là benchmark một chiều về coverage, format, chỉ báo và scoring.
+- Không được làm giảm hoặc null dữ liệu Gen 6 để ép parity với SSI.
+- SSI runtime phải chạy khi Gen 6 tắt/lỗi. SSI chỉ đọc `output/ssi/raw`, SSI-owned last-known-good/history bootstrap, config và module SSI.
+- Shared immutable provider-raw SSI/FHSC được phép. Feature, signal, factor, score, decision, ledger và serving artifact không được truyền giữa hai engine.
+- `scripts/migrate_ssi_history_bootstrap.py` chỉ là migration thủ công một lần trước cutoff. Scheduled workflow bị cấm gọi tool này; runtime SSI không đọc lại Gen 6 sau migration.
+- Sau cutoff, BCTC SSI chỉ cập nhật từ FHSC direct raw do SSI collector lưu. Intraday/daily dùng SSI-owned last-known-good; weekly refresh balance/income/cash-flow.
+- Retry calculation dùng lại `raw_release_id`, không recollect. Missing SSI giữ null/highlight vàng.
+- Không tuyên bố parity nếu 17 signal, score, decision, display chưa khớp hoặc nếu Gen 6 bị giảm coverage.
+- Canonical contract: [docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md).
+- Current task list: [docs/SSI_STANDALONE_PENDING_TASKS_20261125.md](docs/SSI_STANDALONE_PENDING_TASKS_20261125.md).
 ## Stock-research technical source (effective 2026-11-17)
 
 For an end-user request to **analyze a Vietnamese stock ticker**, use the latest **Gen6** signals in this repository as the **technical reference**, not the old `output/v2f_signals_v4.json` or `output/v2f_trade_levels_v4.json`.

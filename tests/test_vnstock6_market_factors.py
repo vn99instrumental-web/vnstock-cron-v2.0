@@ -78,6 +78,19 @@ class MarketFactorTest(unittest.TestCase):
     def test_unclassified_insider_rows_are_not_assumed_neutral(self):
         self.assertIsNone(insider_score([{"transaction_type": "unknown"}])[0])
 
+    def test_insider_flow_supports_current_fhsc_side_schema(self):
+        score, raw = insider_score([
+            {"side": "TRADE_BUY", "execution": {"date": "2026-06-12"}},
+            {"side": "TRADE_BUY", "execution": {"date": "2026-06-05"}},
+            {"side": "TRADE_SELL", "execution": {"date": "2026-06-01"}},
+            {"side": "TRANSFER_OUT", "execution": {"date": "2026-05-20"}},
+        ])
+        self.assertEqual(score, 1)
+        self.assertEqual(raw["insider_buy_count"], 2)
+        self.assertEqual(raw["insider_sell_count"], 1)
+        self.assertEqual(raw["insider_unclassified_count"], 1)
+        self.assertEqual(raw["insider_as_of"], "2026-06-12")
+
 
     def test_average_trade_size_uses_ssi_session_totals(self):
         rows = [{

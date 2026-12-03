@@ -957,8 +957,6 @@ def run_native(
     raw_equity_frames = accumulated_market_frames(raw, "ohlcv") if raw else {}
     raw_index_frames = accumulated_market_frames(raw, "index_ohlcv") if raw else {}
     if raw:
-        # Raw runs may only use the shared BCTC release/cache contract. Never
-        # mix legacy Gen6 calculated finance fields into one-version scoring.
         restored_cash_flow = 0
     else:
         factor_cache, restored_cash_flow = overlay_legacy_cash_flow(factor_cache, universe)
@@ -978,6 +976,12 @@ def run_native(
         refresh_fundamental_cache_from_raw(config, raw)
         factor_cache = load_fundamental_cache(fundamental_source)
         restored_cash_flow = 0
+    if raw:
+        # Gen6 remains the benchmark and may use its own audited historical
+        # BCTC cache to fill gaps in a provider-raw release. This is Gen6-owned
+        # fallback only: SSI must collect/cache FHSC fundamentals independently
+        # and must never read this calculated Gen6 overlay at runtime.
+        factor_cache, restored_cash_flow = overlay_legacy_cash_flow(factor_cache, universe)
     if raw:
         index_frame = raw_index_frames.get("VNINDEX")
         if index_frame is None or index_frame.empty:

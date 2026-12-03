@@ -208,11 +208,20 @@ def market_factors_from_raw(
 
         stats_rows = rows_for_date(raw.rows("session_stats", symbol), signal_date)
         all_active_rows = raw.rows("active_session", symbol)
+        active_envelope = raw.envelope("active_session", symbol)
+        active_endpoint_is_current = (
+            str(active_envelope.get("fetched_at") or "")[:10] == signal_date.isoformat()
+        )
         active_rows = rows_for_date(all_active_rows, signal_date)
         if not active_rows:
             active_rows = [
                 row for row in all_active_rows
-                if not str(row.get("time") or row.get("date") or row.get("trading_date") or "")[:10]
+                if (
+                    active_endpoint_is_current
+                    or not str(row.get("time") or row.get("date") or row.get("trading_date") or "")[:10]
+                    or str(row.get("updated_at") or row.get("captured_at") or "")[:10]
+                    == signal_date.isoformat()
+                )
             ]
         average = average_trade_size(stats_rows)
         if stats_rows:
