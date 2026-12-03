@@ -91,6 +91,18 @@ class CalculationStatusTests(unittest.TestCase):
         self.assertEqual(ssi["raw_release_id"], "20261202T073115Z-b51a5a2e")
 
     @patch("scripts.calculation_status._write_json")
+    @patch("scripts.calculation_status._read_json", return_value={})
+    def test_gen6_accepts_canonical_shared_raw_lineage(self, _read_json, _write_json):
+        shared_release = "20261203T012130Z-6370b07f"
+        gen6 = write_standalone_engine_status(
+            Path("unused"), engine="gen6", status="success",
+            input_release_id=shared_release, cadence="daily",
+            signal_date="2026-12-02", run_id="125", run_url=RUN_URL,
+        )
+        self.assertEqual(gen6["input_release_id"], shared_release)
+        self.assertEqual(gen6["raw_release_id"], shared_release)
+
+    @patch("scripts.calculation_status._write_json")
     @patch("scripts.calculation_status._read_json")
     def test_independent_pair_uses_published_serving_and_nonblocking_drift(self, read_json, _write_json):
         def value(path):
