@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-03T02:41:22.460561+00:00",
-  "status": "CALCULATION_DRIFT",
+  "generated_at": "2026-12-03T03:35:56.196956+00:00",
+  "status": "INPUT_DRIFT",
   "blocking": false,
   "versions": {
     "v6.4.17": {
@@ -13,16 +13,16 @@
         "2026-12-03"
       ],
       "gen6_snaps": [
-        "09:35"
+        "10:34"
       ],
       "ssi_snaps": [
         "09:35"
       ],
-      "input_comparable": true,
-      "compared_symbols": 99,
-      "signal_mismatches": 406,
-      "score_mismatches": 198,
-      "decision_mismatches": 34
+      "input_comparable": false,
+      "compared_symbols": 0,
+      "signal_mismatches": 0,
+      "score_mismatches": 0,
+      "decision_mismatches": 0
     },
     "v6.4.18": {
       "ssi_version": "ssi-v4.18-independent",
@@ -33,16 +33,16 @@
         "2026-12-03"
       ],
       "gen6_snaps": [
-        "09:35"
+        "10:34"
       ],
       "ssi_snaps": [
         "09:35"
       ],
-      "input_comparable": true,
-      "compared_symbols": 99,
-      "signal_mismatches": 406,
-      "score_mismatches": 198,
-      "decision_mismatches": 34
+      "input_comparable": false,
+      "compared_symbols": 0,
+      "signal_mismatches": 0,
+      "score_mismatches": 0,
+      "decision_mismatches": 0
     },
     "v6.4.19-shadow": {
       "ssi_version": "ssi-v4.19-shadow-independent",
@@ -53,21 +53,21 @@
         "2026-12-03"
       ],
       "gen6_snaps": [
-        "09:35"
+        "10:34"
       ],
       "ssi_snaps": [
         "09:35"
       ],
-      "input_comparable": true,
-      "compared_symbols": 99,
-      "signal_mismatches": 406,
-      "score_mismatches": 198,
-      "decision_mismatches": 27
+      "input_comparable": false,
+      "compared_symbols": 0,
+      "signal_mismatches": 0,
+      "score_mismatches": 0,
+      "decision_mismatches": 0
     }
   },
   "totals": {
-    "signal_mismatches": 1218,
-    "score_mismatches": 594,
-    "decision_mismatches": 95
+    "signal_mismatches": 0,
+    "score_mismatches": 0,
+    "decision_mismatches": 0
   }
 }
