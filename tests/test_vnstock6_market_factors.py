@@ -356,5 +356,27 @@ class MarketFactorTest(unittest.TestCase):
         self.assertEqual(result["raw"]["observed_order_book"][0]["bid_price_1"], 101)
         self.assertEqual(result["endpoint_sources"]["observed_order_book"], "FHSC")
 
+    def test_nested_fhsc_values_and_sorted_sessions_are_supported(self):
+        foreign = [{
+            "time": "2026-12-02",
+            "net": {"total": {"value": 30}},
+            "buy": {"total": {"value": 100}},
+            "sell": {"total": {"value": 70}},
+        }]
+        _, foreign_raw = foreign_score(foreign)
+        self.assertEqual(foreign_raw["foreign_net_1d"], 30)
+        self.assertEqual(foreign_raw["foreign_net_5d"], 30)
+        rows = [
+            {"time": f"2026-12-{day:02d}", "net": {"total": {"value": day * 1_000_000_000}}}
+            for day in (6, 1, 5, 2, 4, 3)
+        ]
+        _, proprietary_raw = proprietary_score(rows)
+        self.assertEqual(proprietary_raw["proprietary_net_5d"], 20_000_000_000)
+        self.assertEqual(proprietary_raw["proprietary_as_of"], "2026-12-06")
+        self.assertEqual(average_trade_size([{
+            "buy": {"volume": 800, "order_count": 8},
+            "sell": {"volume": 200, "order_count": 2},
+        }]), 100)
+
 if __name__ == "__main__":
     unittest.main()
