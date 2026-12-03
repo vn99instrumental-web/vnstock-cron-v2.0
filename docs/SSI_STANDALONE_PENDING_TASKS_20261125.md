@@ -7,7 +7,9 @@ Cập nhật: 2026-12-04. Không dùng các tuyên bố “parity DONE” trư�
 | Priority | Task | Status | Evidence/next gate |
 |---|---|---|---|
 | P0 | Khôi phục Gen 6 làm benchmark, không hạ coverage để ép parity | DONE LOCAL | Candidate PASS; 300 rows; cash-flow 300/300, insider 222/300, depth 249/300 |
-| P0 | Publish/merge Gen 6 restore và verify Vercel | IN PROGRESS | Cần GitHub checks + production endpoint |
+| P0 | Publish/merge Gen 6 restore | DONE GITHUB | PR #97, merge SHA `4b8de79d`; candidate PASS |
+| P0 | Force Vercel build và verify production | IN PROGRESS | Deployment marker under `web/data`; cần production endpoint |
+| P1 | Không auto-collect candidate khi merge code | DONE CODE | `vnstock6_native_candidate.yml` manual-only; duplicate run đã hủy trước collector |
 | P0 | Khóa SSI runtime khỏi migration và namespace/cache Gen 6 | DONE CODE | Validator kiểm tra SSI workflow + unified workflow; test migration rejection |
 | P0 | Cập nhật invariant/docs | DONE CODE | Canonical rules, source boundary, project state |
 | P0 | Audit BCTC Gen 6 vs FHSC theo symbol-period-item | IN PROGRESS | Cash-flow SSI 64/100; 10 raw gaps; 25 signal mismatches sau bỏ exclusion |

@@ -1,96 +1,98 @@
-# Quy t?c chu?n: Gen 6 benchmark, SSI standalone
+# Quy tắc chuẩn: Gen 6 benchmark, SSI standalone
 
-C?p nh?t: 2026-12-04. Repository duy nh?t: `vn99instrumental-web/vnstock-cron-v2.0`.
+Cập nhật: 2026-12-04. Repository duy nhất: `vn99instrumental-web/vnstock-cron-v2.0`.
 
-T?i li?u n?y l? ngu?n quy?t ??nh ?u ti?n cao nh?t cho ki?n tr?c Gen 6/SSI. N?u t?i li?u c? m?u thu?n, ?p d?ng t?i li?u n?y.
+Tài liệu này là nguồn quyết định ưu tiên cao nhất cho kiến trúc Gen 6/SSI. Nếu tài liệu cũ mâu thuẫn, áp dụng tài liệu này.
 
-## 1. Invariant kh?ng ???c vi ph?m
+## 1. Invariant không được vi phạm
 
-1. Gen 6 l? benchmark m?t chi?u v? ?? ph? d? li?u, format hi?n th?, c?ng th?c ch? b?o v? scoring.
-2. Kh?ng ???c l?m m?t d? li?u Gen 6, ??i d? li?u Gen 6 th?nh null, ho?c ch?n batch Gen 6 k?m h?n ch? ?? t?o parity v?i SSI.
-3. SSI l? engine ??c l?p end-to-end. T?t ho?c l?m l?i Gen 6 kh?ng ???c l?m SSI ng?ng collect, calculate, publish ho?c revalidate.
-4. Hai engine c? th? nh?n c?ng m?t release provider-raw SSI/FHSC. Chia s? raw kh?ng ph?i l? ph? thu?c Gen 6.
-5. Hai engine kh?ng ???c ??c feature, signal, factor, score, decision, ledger hay serving artifact c?a nhau ?? t?nh to?n.
-6. Missing ? SSI ph?i gi? null v? highlight v?ng. Kh?ng ???c gi?m benchmark Gen 6 ?? kh?p missing.
-7. Retry calculation ph?i d?ng l?i `raw_release_id` ?? l?u; kh?ng recollect n?u raw release c?n h?p l?.
+1. Gen 6 là benchmark một chiều về độ phủ dữ liệu, format hiển thị, công thức chỉ báo và scoring.
+2. Không được làm mất dữ liệu Gen 6, đổi dữ liệu Gen 6 thành null, hoặc chọn batch Gen 6 kém hơn chỉ để tạo parity với SSI.
+3. SSI là engine độc lập end-to-end. Tắt hoặc làm lỗi Gen 6 không được làm SSI ngừng collect, calculate, publish hoặc revalidate.
+4. Hai engine có thể nhận cùng một release provider-raw SSI/FHSC. Chia sẻ raw không phải là phụ thuộc Gen 6.
+5. Hai engine không được đọc feature, signal, factor, score, decision, ledger hay serving artifact của nhau để tính toán.
+6. Missing ở SSI phải giữ null và highlight vàng. Không được giảm benchmark Gen 6 để khớp missing.
+7. Retry calculation phải dùng lại `raw_release_id` đã lưu; không recollect nếu raw release còn hợp lệ.
 
-## 2. Snapshot l?ch s? ch? l? migration m?t l?n
+## 2. Snapshot lịch sử chỉ là migration một lần
 
-`scripts/migrate_ssi_history_bootstrap.py` ch? ???c ch?y th? c?ng m?t l?n cho d? li?u provider-raw c? ng?y tr??c `cutoff_date`.
+`scripts/migrate_ssi_history_bootstrap.py` chỉ được chạy thủ công một lần cho dữ liệu provider-raw có ngày trước `cutoff_date`.
 
-Sau khi t?o bootstrap:
+Sau khi tạo bootstrap:
 
-- D? li?u n?m trong `output/ssi/raw/history-bootstrap/<bootstrap_id>`.
-- Manifest ph?i c? `historical_only=true`, `immutable=true` v? `runtime_gen6_dependency=false`.
-- SSI ch? ??c b?n copy thu?c namespace SSI; kh?ng ??c l?i Gen 6.
-- Scheduled workflow, collector, scorer v? serving c?a SSI b? c?m g?i migration tool.
-- Kh?ng refresh bootstrap khi Gen 6 c?p nh?t. D? li?u sau cutoff ph?i do SSI/FHSC collector c?p nh?t.
+- Dữ liệu nằm trong `output/ssi/raw/history-bootstrap/<bootstrap_id>`.
+- Manifest phải có `historical_only=true`, `immutable=true` và `runtime_gen6_dependency=false`.
+- SSI chỉ đọc bản copy thuộc namespace SSI; không đọc lại Gen 6.
+- Scheduled workflow, collector, scorer và serving của SSI bị cấm gọi migration tool.
+- Không refresh bootstrap khi Gen 6 cập nhật. Dữ liệu sau cutoff phải do SSI/FHSC collector cập nhật.
 
-V? v?y, ?copy m?t l?n? kh?ng c? ngh?a l? m?i l?n update cash flow l?i ??c Gen 6. ?? ch? l? ?i?m kh?i t?o l?ch s? ?? ??ng b?ng.
+Vì vậy, “copy một lần” không có nghĩa là mỗi lần update cash flow lại đọc Gen 6. Đó chỉ là điểm khởi tạo lịch sử đã đóng băng.
 
-## 3. Lu?ng runtime chu?n
+## 3. Luồng runtime chuẩn
 
 ```text
 n8n intraday/daily/weekly
-  -> unified collector: persist m?t provider-raw release SSI-first/FHSC fallback
+  -> unified collector: persist một provider-raw release SSI-first/FHSC fallback
   -> Gen 6 calculator: namespace/cache/serving Gen 6
   -> SSI calculator: namespace/cache/serving SSI
 ```
 
-Gen 6 ch?y tr??c ?? gi?m xung ??t publish, nh?ng SSI v?n ph?i ???c dispatch n?u Gen 6 l?i. Parity gate l? ki?m tra ch?t l??ng, kh?ng ph?i dependency ?? SSI t?nh ?i?m.
+Gen 6 chạy trước để giảm xung đột publish, nhưng SSI vẫn phải được dispatch nếu Gen 6 lỗi. Parity gate là kiểm tra chất lượng, không phải dependency để SSI tính điểm.
 
-## 4. H?p ??ng BCTC cho SSI standalone
+`vnstock6_native_candidate.yml` là manual-only. Merge code/docs không được tự chạy collector; collect chỉ đến từ cadence n8n/unified hoặc thao tác manual có chủ đích.
 
-### Thu th?p
+## 4. Hợp đồng BCTC cho SSI standalone
 
-- Ngu?n runtime c?a SSI: FHSC direct cho balance sheet, income statement v? cash flow.
-- Cadence refresh ??y ??: weekly. Intraday/daily d?ng last-known-good thu?c namespace SSI.
-- M?i response ph?i l?u raw envelope, source, endpoint, symbol, parameters, fetched_at, status, row_count v? hash.
-- L?i t?ng m? kh?ng ???c x?a d? li?u t?t tr??c ??. M? l?i ???c retry ? l?n weekly ti?p theo ho?c repair run d?ng c?ng collector SSI.
-- Kh?ng d?ng `output/finance/cache`, `output/vnstock6`, `output/history/vnstock6` hay module `scripts/vnstock6_*` l?m fallback SSI.
+### Thu thập
 
-### Chu?n h?a v? t?nh to?n
+- Nguồn runtime của SSI: FHSC direct cho balance sheet, income statement và cash flow.
+- Cadence refresh đầy đủ: weekly. Intraday/daily dùng last-known-good thuộc namespace SSI.
+- Mỗi response phải lưu raw envelope, source, endpoint, symbol, parameters, fetched_at, status, row_count và hash.
+- Lỗi từng mã không được xóa dữ liệu tốt trước đó. Mã lỗi được retry ở lần weekly tiếp theo hoặc repair run dùng cùng collector SSI.
+- Không dùng `output/finance/cache`, `output/vnstock6`, `output/history/vnstock6` hay module `scripts/vnstock6_*` làm fallback SSI.
 
-- Ch?n k? b?o c?o theo ng?y t?n hi?u; kh?ng d?ng b?o c?o c?ng b? sau ng?y ch?m ?i?m.
-- Chu?n h?a alias, d?u, ??n v? v? k? qu?/n?m trong SSI normalization/feature engine.
-- C?ng th?c signal/factor/score ph?i benchmark theo Gen 6 nh?ng ???c tri?n khai v? test trong module SSI.
-- Provenance c?a t?ng ch? b?o ph?i ch? ra current SSI release, SSI last-known-good ho?c immutable SSI history bootstrap.
+### Chuẩn hóa và tính toán
 
-### ?i?u ki?n cutover parity BCTC
+- Chọn kỳ báo cáo theo ngày tín hiệu; không dùng báo cáo công bố sau ngày chấm điểm.
+- Chuẩn hóa alias, dấu, đơn vị và kỳ quý/năm trong SSI normalization/feature engine.
+- Công thức signal/factor/score phải benchmark theo Gen 6 nhưng được triển khai và test trong module SSI.
+- Provenance của từng chỉ báo phải chỉ ra current SSI release, SSI last-known-good hoặc immutable SSI history bootstrap.
 
-Kh?ng ???c tuy?n b? ?same data & scoring? ch? v? c?ng field name. Tr??c khi parity BCTC ???c b?t b?t bu?c:
+### Điều kiện cutover parity BCTC
 
-1. ?? raw FHSC h?p l? theo ng??ng coverage cho c? ba b?o c?o.
-2. So kh?p symbol-period-item sau alias v? unit normalization.
-3. So kh?p cash-flow/fundamental/growth signal v?i benchmark Gen 6.
-4. M?i mismatch ph?i ph?n lo?i th?nh source difference, period selection, alias/unit ho?c formula.
-5. Ch? publish parity khi gate 17 signal, score, decision v? display ??u pass; Gen 6 kh?ng b? gi?m coverage.
+Không được tuyên bố “same data & scoring” chỉ vì cùng field name. Trước khi parity BCTC được bật bắt buộc:
 
-## 5. Audit x?c minh ng?y 2026-12-04
+1. Đủ raw FHSC hợp lệ theo ngưỡng coverage cho cả ba báo cáo.
+2. So khớp symbol-period-item sau alias và unit normalization.
+3. So khớp cash-flow/fundamental/growth signal với benchmark Gen 6.
+4. Mọi mismatch phải phân loại thành source difference, period selection, alias/unit hoặc formula.
+5. Chỉ publish parity khi gate 17 signal, score, decision và display đều pass; Gen 6 không bị giảm coverage.
 
-Gen 6 ?? ???c kh?i ph?c c?c b? t? raw release `20261203T072638Z-8c664685` k?t h?p fallback BCTC l?ch s? do Gen 6 s? h?u:
+## 5. Audit xác minh ngày 2026-12-04
 
-- 100 m? cho m?i profile 4.17, 4.18 v? 4.19.
-- `s_cf_core`: 100/100 m?.
-- `s_insider`: 74/100 m?.
-- `s_depth_wall`: 83/100 m?.
+Gen 6 đã được khôi phục cục bộ từ raw release `20261203T072638Z-8c664685` kết hợp fallback BCTC lịch sử do Gen 6 sở hữu:
+
+- 100 mã cho mỗi profile 4.17, 4.18 và 4.19.
+- `s_cf_core`: 100/100 mã.
+- `s_insider`: 74/100 mã.
+- `s_depth_wall`: 83/100 mã.
 - Candidate validation: PASS, 300 serving rows, 0 failed symbol.
 
-SSI hi?n ch?a ??t parity BCTC:
+SSI hiện chưa đạt parity BCTC:
 
-- Cash-flow signal kh? d?ng 64/100 trong raw audit hi?n t?i.
-- History bootstrap c? balance 93, income 94 v? cash-flow 90 envelope usable.
-- 10 m? kh?ng c? cash-flow raw usable trong bootstrap: BWE, CTS, MBB, MSB, PC1, PLX, VIC, VND, VPB, VRE.
-- Khi b? sector exclusion v? t?nh tr?c ti?p t? FHSC hi?n t?i, v?n c? 25 m? l?ch cash-flow signal so v?i Gen 6. ??y l? kh?c bi?t raw/k?/chu?n h?a c?n x? l?, kh?ng ???c che b?ng c?ch h? Gen 6.
+- Cash-flow signal khả dụng 64/100 trong raw audit hiện tại.
+- History bootstrap có balance 93, income 94 và cash-flow 90 envelope usable.
+- 10 mã không có cash-flow raw usable trong bootstrap: BWE, CTS, MBB, MSB, PC1, PLX, VIC, VND, VPB, VRE.
+- Khi bỏ sector exclusion và tính trực tiếp từ FHSC hiện tại, vẫn có 25 mã lệch cash-flow signal so với Gen 6. Đây là khác biệt raw/kỳ/chuẩn hóa cần xử lý, không được che bằng cách hạ Gen 6.
 
 ## 6. Acceptance gates
 
-SSI ch? ???c g?i l? standalone v? parity khi ??ng th?i ??t:
+SSI chỉ được gọi là standalone và parity khi đồng thời đạt:
 
 - `python -m scripts.validate_ssi_standalone` PASS.
-- Workflow runtime kh?ng g?i migration tool ho?c namespace Gen 6.
-- T?t Gen 6 v?n collect/calculate/publish SSI th?nh c?ng t? SSI/FHSC raw.
-- Gen 6 benchmark coverage kh?ng gi?m.
-- BCTC provenance v? point-in-time selection h?p l?.
-- Today/Buy c?a ba scoring profile c? c?ng schema, format, ??n v? v? adapter.
-- Gate so s?nh 17 signal, score, decision, display PASS tr?n c?ng market observation.
+- Workflow runtime không gọi migration tool hoặc namespace Gen 6.
+- Tắt Gen 6 vẫn collect/calculate/publish SSI thành công từ SSI/FHSC raw.
+- Gen 6 benchmark coverage không giảm.
+- BCTC provenance và point-in-time selection hợp lệ.
+- Today/Buy của ba scoring profile có cùng schema, format, đơn vị và adapter.
+- Gate so sánh 17 signal, score, decision, display PASS trên cùng market observation.

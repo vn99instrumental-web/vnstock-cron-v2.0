@@ -24,7 +24,7 @@ Local candidate đã được khôi phục từ raw release `20261203T072638Z-8c
 - Data quality PASS; `missing_cash_flow_overlay_symbols=0`.
 - Serving selector chỉ cho shared-raw batch thay native benchmark khi symbol count không thấp hơn và không signal nào giảm coverage.
 
-Chưa được gọi là production cho đến khi branch được merge và Vercel deployment được kiểm tra.
+GitHub restore đã merge qua PR #97 tại SHA `4b8de79d5ffb8e7fe5ecb98520f62dbb2350b795`. Vercel bỏ qua build đầu vì không có thay đổi dưới `web/`; deployment marker nằm trong thay đổi kế tiếp để buộc production build pin đúng commit có serving đã restore.
 
 ### SSI boundary
 
@@ -63,13 +63,14 @@ SSI chưa đạt BCTC/scoring parity:
 
 ## Pending work theo thứ tự
 
-1. P0 — merge/deploy Gen 6 restore; kiểm tra Vercel giữ coverage benchmark.
+1. P0 — Gen 6 restore đã merge; merge deployment marker và kiểm tra Vercel giữ coverage benchmark.
 2. P0 — hoàn tất audit BCTC symbol-period-item giữa Gen 6 benchmark và FHSC raw.
 3. P0 — sửa SSI point-in-time selection, alias/sign/unit và retry/last-known-good theo kết quả audit.
 4. P0 — chạy một weekly direct SSI collection để thay bootstrap bằng SSI-owned current BCTC; không recollect lặp lại.
 5. P0 — chạy gate 17 signal/score/decision/display; chỉ tuyên bố parity khi mọi mismatch bằng 0 và Gen 6 không giảm coverage.
 6. P1 — xác minh live n8n workflow giữ một scheduler, collect-once và SSI vẫn dispatch khi Gen 6 lỗi.
-7. P2 — monitoring coverage/provenance và cảnh báo regression.
+7. P1 — giữ `vnstock6_native_candidate.yml` manual-only; code merge không được tự collect lại nguồn.
+8. P2 — monitoring coverage/provenance và cảnh báo regression.
 
 ## Verification hiện tại
 
