@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-03T04:36:22.546472+00:00",
+  "generated_at": "2026-12-03T06:36:19.878274+00:00",
   "status": "WARN",
   "rows": 300,
-  "total_serving_rows": 897,
+  "total_serving_rows": 1197,
   "minimum_required_rows": 240,
   "field_coverage": {
     "price": 300,
     "adtv_bil": 300,
     "adtv_20d_bil": 300,
-    "ff_intra_net": 216,
-    "ff_intra_ratio": 216,
+    "ff_intra_net": 177,
+    "ff_intra_ratio": 177,
     "ema20": 300,
     "ema50": 300,
     "ema200": 300,
@@ -18,12 +18,12 @@
     "atr_14": 300,
     "obv": 300,
     "position_52w": 300,
-    "s_depth_wall": 201,
-    "depth_average_trade_size": 201,
-    "order_book_bid_price": 243,
-    "order_book_bid_volume": 243,
-    "order_book_ask_price": 243,
-    "order_book_ask_volume": 243,
+    "s_depth_wall": 225,
+    "depth_average_trade_size": 225,
+    "order_book_bid_price": 267,
+    "order_book_bid_volume": 267,
+    "order_book_ask_price": 267,
+    "order_book_ask_volume": 267,
     "growth_input_count": 300
   },
   "metadata_coverage": {
@@ -36,22 +36,22 @@
     "missing_insider_as_of_symbols": 0,
     "estimated_turnover_symbols": 100,
     "single_input_growth_symbols": 0,
-    "missing_same_session_depth_symbols": 33,
+    "missing_same_session_depth_symbols": 25,
     "missing_cash_flow_overlay_symbols": 0,
-    "missing_order_book_symbols": 19
+    "missing_order_book_symbols": 11
   },
   "optional_source_coverage": {
-    "ff_intra_net": 216,
-    "ff_intra_ratio": 216,
-    "s_depth_wall": 201,
-    "depth_average_trade_size": 201,
-    "order_book_bid_price": 243,
-    "order_book_bid_volume": 243,
-    "order_book_ask_price": 243,
-    "order_book_ask_volume": 243
+    "ff_intra_net": 177,
+    "ff_intra_ratio": 177,
+    "s_depth_wall": 225,
+    "depth_average_trade_size": 225,
+    "order_book_bid_price": 267,
+    "order_book_bid_volume": 267,
+    "order_book_ask_price": 267,
+    "order_book_ask_volume": 267
   },
   "optional_indicator_coverage": {
-    "s_depth_wall": 201,
+    "s_depth_wall": 225,
     "s_cf_core": 300
   },
   "optional_metadata_coverage": {
