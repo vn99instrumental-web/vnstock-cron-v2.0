@@ -11,7 +11,9 @@ Cập nhật: 2026-12-03. Repository canonical: `vn99instrumental-web/vnstock-cr
 
 ## Architecture snapshot
 
-1. n8n sở hữu lịch intraday/daily/weekly và gọi `.github/workflows/unified_raw_gen6_ssi.yml`.
+Đây là kiến trúc canonical đã triển khai trong GitHub và export n8n. Live n8n chưa được thay definition: trigger daily 15:05 ngày 2026-12-03 vẫn fan-out trực tiếp hai workflow, vì vậy collect-once theo lịch còn là P0 vận hành.
+
+1. Canonical n8n definition sở hữu lịch intraday/daily/weekly và gọi `.github/workflows/unified_raw_gen6_ssi.yml`.
 2. Unified flow collect/persist raw một lần.
 3. Gen6 calculation-only chạy trước từ raw đó và publish namespace Gen6.
 4. SSI calculation-only chạy độc lập từ cùng raw; khi Gen6 thành công, parity gate kiểm đủ 17 signal, `score_trade`, `score_hold` và decision trước publish.
@@ -45,8 +47,8 @@ Missing hiện tại: `depth_wall` 100, `insider` 100, `cf_core` 36, `growth_cor
 
 ## Remaining work
 
-Không còn P0/P1 code hoặc data task để đạt cùng decision/scoring.
+Không còn P0/P1 code hoặc data task để đạt cùng decision/scoring. Còn một P0 vận hành ngoài repository:
 
-- P2 external: workflow n8n live `RPjyobbCgj9dcOLM` đang functional qua compatibility dispatcher. Chỉ bỏ hop trung gian khi live n8n definition có thể sửa qua MCP/UI; không tạo workflow schedule thứ hai.
+- P0 external: thay definition của workflow n8n live `RPjyobbCgj9dcOLM` bằng `n8n/shared-raw-ssi-fhsc-schedule.json` trên chính workflow ID đó. Bằng chứng live 2026-12-03 15:05: Gen6 run `47063369453` và SSI run `47063373815` được dispatch gần như đồng thời, tức vẫn là direct fan-out và có thể collect hai lần. Phiên Codex hiện tại không có n8n MCP/API/CLI và Chrome attachment bị network policy chặn, nên chưa thể áp dụng definition live. Không tạo workflow schedule thứ hai.
 - P2 monitoring: theo dõi provider same-session cho depth/insider/BCTC. Không backfill định kỳ và không đổi missing thành 0.
 - Manual UX check: đăng nhập Vercel và đối chiếu visual/amber state khi browser session cho phép.

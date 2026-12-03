@@ -2,7 +2,7 @@
 
 Cập nhật: 2026-12-03.
 
-Mục tiêu đã đạt: Gen6 tiếp tục chạy với vnstock; SSI chạy độc lập khi Gen6 tắt/lỗi; unified cadence thu raw một lần và hai calculator dùng cùng `raw_release_id` nhưng lưu/tính riêng.
+Mục tiêu code/data đã đạt: Gen6 tiếp tục chạy với vnstock; SSI chạy độc lập khi Gen6 tắt/lỗi; unified workflow thu raw một lần và hai calculator dùng cùng `raw_release_id` nhưng lưu/tính riêng. Definition live n8n vẫn cần được thay in-place để scheduled cadence thực sự đi qua unified workflow.
 
 ## P0–P2 status
 
@@ -18,8 +18,8 @@ Mục tiêu đã đạt: Gen6 tiếp tục chạy với vnstock; SSI chạy đ�
 | P1 | Dashboard format/default 4.19/amber missing state | DONE | SSI primary `ssi-v4.19-shadow-independent`; null được giữ nguyên |
 | P1 | Vercel revalidate sau từng scorer | DONE LIVE | Hai workflow step revalidate SUCCESS |
 | P1 | Unit/architecture/security gates | DONE | 183/183 PASS; standalone PASS; security review no finding |
-| P2 | n8n intraday/daily/weekly | DONE FUNCTIONAL | Live workflow `RPjyobbCgj9dcOLM`; canonical export dispatch `unified_raw_gen6_ssi.yml` |
-| P2 | Bỏ compatibility hop trong live n8n | EXTERNAL / NON-BLOCKING | Cần quyền sửa live definition; không ảnh hưởng collect-once hoặc isolation |
+| P0 | Live n8n scheduled collect-once | PENDING EXTERNAL | Daily 15:05 ngày 2026-12-03 dispatch song song Gen6 `47063369453` và SSI `47063373815`; live vẫn direct fan-out |
+| P1 | Canonical n8n export intraday/daily/weekly | DONE IN REPO | `n8n/shared-raw-ssi-fhsc-schedule.json` chỉ dispatch `unified_raw_gen6_ssi.yml` |
 | P2 | Authenticated visual comparison | MANUAL | Production routes/auth/revalidate PASS; Codex Chrome attachment bị network policy chặn |
 | P2 | Provider coverage monitoring | ONGOING | Missing giữ null/vàng; không backfill định kỳ |
 
@@ -41,4 +41,4 @@ Mục tiêu đã đạt: Gen6 tiếp tục chạy với vnstock; SSI chạy đ�
 - Order book/active session không fallback khác market session.
 - Không activate workflow n8n thứ hai.
 
-Không còn pending task P0/P1 để đạt same data contract, decision và scoring.
+Không còn pending task code/data để đạt same data contract, decision và scoring. Pending P0 duy nhất là áp canonical export lên workflow live `RPjyobbCgj9dcOLM` bằng n8n MCP/API/UI có credential, giữ nguyên workflow ID và chỉ một scheduler active.
