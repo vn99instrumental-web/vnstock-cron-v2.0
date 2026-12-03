@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-01T06:01:29.691004+00:00",
+  "generated_at": "2026-12-03T01:43:40.909998+00:00",
   "source": "FHSC",
   "calculation_engine": "vnstock_quant+shared_input_normalization",
   "calculation_version": "2.0.0",
@@ -58,14 +58,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "ANV": {
@@ -122,14 +122,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "BAF": {
@@ -186,14 +186,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "BCM": {
@@ -250,18 +250,18 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "BID": {
-      "fundamental": 0.12205442968261582,
+      "fundamental": 1.0,
       "growth": 0.7482671085504164,
       "growth_revenue_yoy": 0.12413355427520822,
       "growth_profit_yoy": 0.39204276061252763,
@@ -274,16 +274,13 @@
       "growth_reason": null,
       "cash_flow_reason": "sector_cash_flow_excluded",
       "ratios": {
-        "RT_PRT_ROE": 0.18941291479802064,
-        "RT_PRT_ROA": 0.01070386293949273,
-        "RT_PRT_NET_MARGIN": 0.5035414853447151,
-        "RT_LEV_DE": 17.736886621141224
+        "RT_PRT_NET_MARGIN": 0.5035414853447151
       },
       "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
-          "status": "success",
-          "rows": 4602,
+          "status": "empty",
+          "rows": 0,
           "schema_changes": [],
           "identity_issue_count": 0
         },
@@ -300,10 +297,10 @@
           "identity_issue_count": 0
         }
       },
-      "statement_signature": "cf21f1f5bcc75d7c9167330bb43dd913c1199fd7ebd01a2fdba0e3be854cdd00",
+      "statement_signature": "57bb08c8c1cb5795fbd824fb54d533106d5c56a62456bb575ac2c4cf1ab6823b",
       "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
-        "balance-sheet": "2026-Q3",
+        "balance-sheet": null,
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
@@ -312,14 +309,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
+      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "BMP": {
@@ -376,14 +373,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "BSI": {
@@ -440,14 +437,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "BSR": {
@@ -504,14 +501,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "BVH": {
@@ -568,14 +565,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "BWE": {
@@ -583,14 +580,14 @@
       "growth": 1.0,
       "growth_revenue_yoy": 0.40414707462667376,
       "growth_profit_yoy": 0.4542724374629863,
-      "cash_flow": 0.5,
-      "cash_flow_score": 5,
-      "cash_flow_operating": 354891781489.0,
-      "cash_flow_quality": 0.8698062926695193,
+      "cash_flow": null,
+      "cash_flow_score": null,
+      "cash_flow_operating": null,
+      "cash_flow_quality": null,
       "industry": "Nước",
       "fundamental_reason": null,
       "growth_reason": null,
-      "cash_flow_reason": null,
+      "cash_flow_reason": "shared_normalization_no_usable_cash_flow",
       "ratios": {
         "RT_PRT_ROE": 0.17652066115893195,
         "RT_PRT_ROA": 0.07696323370424059,
@@ -614,32 +611,32 @@
           "identity_issue_count": 0
         },
         "cash_flow": {
-          "status": "success",
-          "rows": 1872,
+          "status": "empty",
+          "rows": 0,
           "schema_changes": [],
           "identity_issue_count": 0
         }
       },
-      "statement_signature": "27d0a419cbad946344ed2125fe3c55da010b47c375552e2b899258c2406cfd69",
+      "statement_signature": "c76beef1a22429e0febca5ffe64636d2c70879c4f7df4db37c4ac301be778010",
       "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
-        "cash-flow": "2026-Q3"
+        "cash-flow": null
       },
       "latest_income_period": "2026-Q3",
-      "cash_flow_period": "2026-Q3",
+      "cash_flow_period": null,
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
+      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "CII": {
@@ -696,14 +693,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "CMG": {
@@ -760,14 +757,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "CTD": {
@@ -824,14 +821,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "CTG": {
@@ -886,14 +883,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "CTR": {
@@ -950,14 +947,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "CTS": {
@@ -967,7 +964,7 @@
       "growth_profit_yoy": -0.981600650201663,
       "cash_flow": null,
       "cash_flow_score": null,
-      "cash_flow_operating": 379619477893.0,
+      "cash_flow_operating": null,
       "cash_flow_quality": null,
       "industry": "Môi giới chứng khoán",
       "fundamental_reason": null,
@@ -996,32 +993,32 @@
           "identity_issue_count": 0
         },
         "cash_flow": {
-          "status": "success",
-          "rows": 6018,
+          "status": "empty",
+          "rows": 0,
           "schema_changes": [],
           "identity_issue_count": 0
         }
       },
-      "statement_signature": "b59748c413a723601a0e7cf7b40f317d3484b5fb050483d6f5691027a1eb4b2c",
+      "statement_signature": "002e56062c5bf46e48e51964cd2bdbdc9653d87cbcbef19356b0753503534f9d",
       "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
-        "cash-flow": "2026-Q3"
+        "cash-flow": null
       },
       "latest_income_period": "2026-Q3",
-      "cash_flow_period": "2026-Q3",
+      "cash_flow_period": null,
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
+      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "DBC": {
@@ -1078,14 +1075,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "DCM": {
@@ -1142,18 +1139,18 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "DGW": {
-      "fundamental": 0.32235996561087515,
+      "fundamental": -0.1888959526081388,
       "growth": 1.0,
       "growth_revenue_yoy": 0.48426997113792214,
       "growth_profit_yoy": 0.6509011507060611,
@@ -1166,18 +1163,14 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.28478911496226844,
-        "RT_PRT_ROA": 0.09011997337617629,
         "RT_PRT_GROSS_MARGIN": 0.09438556193338785,
-        "RT_PRT_NET_MARGIN": 0.02669987705752565,
-        "RT_LQD_CR": 1.3326371970314135,
-        "RT_LEV_DE": 1.158277748028133
+        "RT_PRT_NET_MARGIN": 0.02669987705752565
       },
       "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
-          "status": "success",
-          "rows": 6392,
+          "status": "empty",
+          "rows": 0,
           "schema_changes": [],
           "identity_issue_count": 0
         },
@@ -1194,10 +1187,10 @@
           "identity_issue_count": 0
         }
       },
-      "statement_signature": "2f312374b7d758227d2aefb0abbe1df4b066ff9017b73951bbfb948a214a7754",
+      "statement_signature": "75a465813fa813387f1e37ae60ff814ec1a0821f6ca8c9d00c19c747b7516716",
       "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
-        "balance-sheet": "2026-Q3",
+        "balance-sheet": null,
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
@@ -1206,14 +1199,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
+      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "DIG": {
@@ -1270,14 +1263,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "DPM": {
@@ -1334,14 +1327,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "DSE": {
@@ -1398,14 +1391,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "DXG": {
@@ -1462,14 +1455,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "EIB": {
@@ -1524,14 +1517,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "EVF": {
@@ -1586,14 +1579,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "FPT": {
@@ -1650,14 +1643,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "FRT": {
@@ -1714,14 +1707,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "FTS": {
@@ -1778,14 +1771,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "GAS": {
@@ -1842,14 +1835,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "GEE": {
@@ -1906,14 +1899,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "GEX": {
@@ -1970,14 +1963,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "GMD": {
@@ -2034,14 +2027,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "GVR": {
@@ -2098,14 +2091,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "HAG": {
@@ -2162,18 +2155,18 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "HCM": {
-      "fundamental": 0.3754064639086376,
+      "fundamental": 0.9438610283628435,
       "growth": -1.0,
       "growth_revenue_yoy": -0.2530565888237567,
       "growth_profit_yoy": -0.3253182618573782,
@@ -2186,18 +2179,14 @@
       "growth_reason": null,
       "cash_flow_reason": "sector_cash_flow_excluded",
       "ratios": {
-        "RT_PRT_ROE": 0.09392159128339266,
-        "RT_PRT_ROA": 0.02687968357176815,
         "RT_PRT_GROSS_MARGIN": 0.3719305141814217,
-        "RT_PRT_NET_MARGIN": 0.2208452578639571,
-        "RT_LQD_CR": 1.502361462922739,
-        "RT_LEV_DE": 1.7871770840994796
+        "RT_PRT_NET_MARGIN": 0.2208452578639571
       },
       "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
-          "status": "success",
-          "rows": 10650,
+          "status": "empty",
+          "rows": 0,
           "schema_changes": [],
           "identity_issue_count": 0
         },
@@ -2214,10 +2203,10 @@
           "identity_issue_count": 0
         }
       },
-      "statement_signature": "b7ccbff2c332053f8ba3e9e6546e12d7c41d49006b0eb57b7f60f1b4e5c886b9",
+      "statement_signature": "1127e7cee6d79439bee5be3f5b104c84b04fddd825c3f09b19855a503a50a2bc",
       "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
-        "balance-sheet": "2026-Q3",
+        "balance-sheet": null,
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
@@ -2226,14 +2215,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
+      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "HDB": {
@@ -2288,14 +2277,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "HDG": {
@@ -2352,14 +2341,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "HHV": {
@@ -2416,14 +2405,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "HPG": {
@@ -2480,34 +2469,30 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "HSG": {
-      "fundamental": 0.05423791038391305,
-      "growth": -0.018166666217034333,
-      "growth_revenue_yoy": 0.24091666689148283,
-      "growth_profit_yoy": -0.369349440683837,
-      "cash_flow": 1.0,
-      "cash_flow_score": 10,
+      "fundamental": 0.4183398577303464,
+      "growth": null,
+      "growth_revenue_yoy": null,
+      "growth_profit_yoy": null,
+      "cash_flow": 0.5,
+      "cash_flow_score": 5,
       "cash_flow_operating": 731737878603.0,
-      "cash_flow_quality": 13.160666243003758,
+      "cash_flow_quality": null,
       "industry": "Thép và sản phẩm thép",
       "fundamental_reason": null,
-      "growth_reason": null,
+      "growth_reason": "insufficient_quarterly_growth_history",
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.053419786766085275,
-        "RT_PRT_ROA": 0.029877674166479615,
-        "RT_PRT_GROSS_MARGIN": 0.12330873004078542,
-        "RT_PRT_NET_MARGIN": 0.016136498173712033,
         "RT_LQD_CR": 1.2553796689888832,
         "RT_LEV_DE": 0.6280499302922856
       },
@@ -2520,8 +2505,8 @@
           "identity_issue_count": 0
         },
         "income_statement": {
-          "status": "success",
-          "rows": 1700,
+          "status": "empty",
+          "rows": 0,
           "schema_changes": [],
           "identity_issue_count": 0
         },
@@ -2532,26 +2517,26 @@
           "identity_issue_count": 0
         }
       },
-      "statement_signature": "c369ee38eaeac7a370e4b81a34b4f0d7ffe3820135513ded2351ca6f1b6db168",
+      "statement_signature": "3fde0cee48aaa9e9ee41c35fe5c13f6160720781591ff1784ff181eabba063cf",
       "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
-        "income-statement": "2026-Q3",
+        "income-statement": null,
         "cash-flow": "2026-Q3"
       },
-      "latest_income_period": "2026-Q3",
+      "latest_income_period": null,
       "cash_flow_period": "2026-Q3",
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
+      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "HT1": {
@@ -2608,14 +2593,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "KBC": {
@@ -2672,14 +2657,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "KDC": {
@@ -2736,14 +2721,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "KDH": {
@@ -2800,14 +2785,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "KOS": {
@@ -2864,14 +2849,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "LPB": {
@@ -2926,14 +2911,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "MBB": {
@@ -2943,7 +2928,7 @@
       "growth_profit_yoy": 0.4226285553115703,
       "cash_flow": null,
       "cash_flow_score": null,
-      "cash_flow_operating": -12063094000000.0,
+      "cash_flow_operating": null,
       "cash_flow_quality": null,
       "industry": "Ngân hàng",
       "fundamental_reason": null,
@@ -2970,32 +2955,32 @@
           "identity_issue_count": 0
         },
         "cash_flow": {
-          "status": "success",
-          "rows": 3087,
+          "status": "empty",
+          "rows": 0,
           "schema_changes": [],
           "identity_issue_count": 0
         }
       },
-      "statement_signature": "564bc2888e3a82498bff2ce2017ea38a052565a09f5edfbcb43b441df01f3583",
+      "statement_signature": "6b6f923bf73aca29e8f87197bcdf0636c013bac477bc39b1b7a98c7940d6dc06",
       "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
-        "cash-flow": "2026-Q3"
+        "cash-flow": null
       },
       "latest_income_period": "2026-Q3",
-      "cash_flow_period": "2026-Q3",
+      "cash_flow_period": null,
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
+      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "MCH": {
@@ -3052,14 +3037,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "MSB": {
@@ -3069,7 +3054,7 @@
       "growth_profit_yoy": 0.2943239618233202,
       "cash_flow": null,
       "cash_flow_score": null,
-      "cash_flow_operating": -1634602000000.0,
+      "cash_flow_operating": null,
       "cash_flow_quality": null,
       "industry": "Ngân hàng",
       "fundamental_reason": null,
@@ -3096,52 +3081,48 @@
           "identity_issue_count": 0
         },
         "cash_flow": {
-          "status": "success",
-          "rows": 2009,
+          "status": "empty",
+          "rows": 0,
           "schema_changes": [],
           "identity_issue_count": 0
         }
       },
-      "statement_signature": "8990afcdc5d00d85625f255b4dbdadeb8c2075d1bfa3b5fa0daf4c82e5f0d7b1",
+      "statement_signature": "4273e0d182d6a6639220388950b976d61ac077f8144d8cdb2e79b0c5f50d03a2",
       "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
-        "cash-flow": "2026-Q3"
+        "cash-flow": null
       },
       "latest_income_period": "2026-Q3",
-      "cash_flow_period": "2026-Q3",
+      "cash_flow_period": null,
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
+      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "MSN": {
-      "fundamental": 0.5230562457435248,
-      "growth": 1.0,
-      "growth_revenue_yoy": 0.744432577802913,
-      "growth_profit_yoy": 1.439751371028947,
+      "fundamental": 0.15659824888640633,
+      "growth": null,
+      "growth_revenue_yoy": null,
+      "growth_profit_yoy": null,
       "cash_flow": -1.0,
       "cash_flow_score": -10,
       "cash_flow_operating": -756971000000.0,
-      "cash_flow_quality": -0.16629521585264934,
+      "cash_flow_quality": null,
       "industry": "Thực phẩm",
       "fundamental_reason": null,
-      "growth_reason": null,
+      "growth_reason": "insufficient_quarterly_growth_history",
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.261289239041829,
-        "RT_PRT_ROA": 0.0929453925270206,
-        "RT_PRT_GROSS_MARGIN": 0.3061901931292406,
-        "RT_PRT_NET_MARGIN": 0.11203441963754246,
         "RT_LQD_CR": 0.8089610714079848,
         "RT_LEV_DE": 0.7436468604527582
       },
@@ -3154,8 +3135,8 @@
           "identity_issue_count": 0
         },
         "income_statement": {
-          "status": "success",
-          "rows": 1375,
+          "status": "empty",
+          "rows": 0,
           "schema_changes": [],
           "identity_issue_count": 0
         },
@@ -3166,26 +3147,26 @@
           "identity_issue_count": 0
         }
       },
-      "statement_signature": "8130bdb75d0a96dadddb3181bb594ebd776fd281c52dc184067a5f1fb951ae2e",
+      "statement_signature": "3071015b533cc0795ca725857424c7e3a0236aba7c46ee311e423ad0070b480e",
       "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
-        "income-statement": "2026-Q3",
+        "income-statement": null,
         "cash-flow": "2026-Q3"
       },
-      "latest_income_period": "2026-Q3",
+      "latest_income_period": null,
       "cash_flow_period": "2026-Q3",
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
+      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "MWG": {
@@ -3242,18 +3223,18 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "NAB": {
-      "fundamental": 0.13546219972326679,
+      "fundamental": 1.0,
       "growth": 0.19115103475580764,
       "growth_revenue_yoy": -0.134794386146603,
       "growth_profit_yoy": 0.2303699035245068,
@@ -3266,16 +3247,13 @@
       "growth_reason": null,
       "cash_flow_reason": "sector_cash_flow_excluded",
       "ratios": {
-        "RT_PRT_ROE": 0.19551575329533974,
-        "RT_PRT_ROA": 0.011739502153930848,
-        "RT_PRT_NET_MARGIN": 0.5865424794234864,
-        "RT_LEV_DE": 17.236631854826083
+        "RT_PRT_NET_MARGIN": 0.5865424794234864
       },
       "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
-          "status": "success",
-          "rows": 4602,
+          "status": "empty",
+          "rows": 0,
           "schema_changes": [],
           "identity_issue_count": 0
         },
@@ -3292,10 +3270,10 @@
           "identity_issue_count": 0
         }
       },
-      "statement_signature": "d26ab2de2a34b5473cd0db1dc6d99b376b98bc8c131abef7a515e80255c76504",
+      "statement_signature": "0dbeacf6db344b7120eb4d25a54bde76875155efd7e6605783e748b0879d029b",
       "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
-        "balance-sheet": "2026-Q3",
+        "balance-sheet": null,
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
@@ -3304,14 +3282,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
+      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "NKG": {
@@ -3368,14 +3346,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "NLG": {
@@ -3432,14 +3410,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "NT2": {
@@ -3496,14 +3474,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "NVL": {
@@ -3560,14 +3538,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "OCB": {
@@ -3622,48 +3600,41 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "PAN": {
-      "fundamental": 0.6613412279263886,
-      "growth": 0.07758690549445868,
-      "growth_revenue_yoy": -0.21120654725277066,
-      "growth_profit_yoy": 0.2603724231388611,
-      "cash_flow": 1.0,
-      "cash_flow_score": 10,
+      "fundamental": null,
+      "growth": null,
+      "growth_revenue_yoy": null,
+      "growth_profit_yoy": null,
+      "cash_flow": 0.5,
+      "cash_flow_score": 5,
       "cash_flow_operating": 640227851723.0,
-      "cash_flow_quality": 1.9069348455816446,
+      "cash_flow_quality": null,
       "industry": "Thực phẩm",
-      "fundamental_reason": null,
-      "growth_reason": null,
+      "fundamental_reason": "shared_normalization_no_usable_ratios",
+      "growth_reason": "insufficient_quarterly_growth_history",
       "cash_flow_reason": null,
-      "ratios": {
-        "RT_PRT_ROE": 0.1996970583864511,
-        "RT_PRT_ROA": 0.1046352538846405,
-        "RT_PRT_GROSS_MARGIN": 0.20638315810752095,
-        "RT_PRT_NET_MARGIN": 0.11201765219649568,
-        "RT_LQD_CR": 1.9032995301318978,
-        "RT_LEV_DE": 0.4577353086719526
-      },
+      "ratios": {},
       "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
-          "status": "success",
-          "rows": 7480,
+          "status": "empty",
+          "rows": 0,
           "schema_changes": [],
           "identity_issue_count": 0
         },
         "income_statement": {
-          "status": "success",
-          "rows": 1375,
+          "status": "empty",
+          "rows": 0,
           "schema_changes": [],
           "identity_issue_count": 0
         },
@@ -3674,26 +3645,26 @@
           "identity_issue_count": 0
         }
       },
-      "statement_signature": "e39a8d5fd0fb3db2cdaa265a065289ee5a39d0eaaae509f3aef685bfd7476391",
+      "statement_signature": "a531ea1c1e9f33474d383b4239a56962882a2c8090b36ec119932fa8aee36a3d",
       "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
-        "balance-sheet": "2026-Q3",
-        "income-statement": "2026-Q3",
+        "balance-sheet": null,
+        "income-statement": null,
         "cash-flow": "2026-Q3"
       },
-      "latest_income_period": "2026-Q3",
+      "latest_income_period": null,
       "cash_flow_period": "2026-Q3",
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
+      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "PC1": {
@@ -3701,14 +3672,14 @@
       "growth": 0.0,
       "growth_revenue_yoy": -0.3055280785180172,
       "growth_profit_yoy": 0.2624811636942661,
-      "cash_flow": 1.0,
-      "cash_flow_score": 10,
-      "cash_flow_operating": 545789131826.0,
-      "cash_flow_quality": 2.6269033541793703,
+      "cash_flow": null,
+      "cash_flow_score": null,
+      "cash_flow_operating": null,
+      "cash_flow_quality": null,
       "industry": "Xây dựng",
       "fundamental_reason": null,
       "growth_reason": null,
-      "cash_flow_reason": null,
+      "cash_flow_reason": "shared_normalization_no_usable_cash_flow",
       "ratios": {
         "RT_PRT_ROE": 0.17901741542455504,
         "RT_PRT_ROA": 0.0646286958421455,
@@ -3732,52 +3703,48 @@
           "identity_issue_count": 0
         },
         "cash_flow": {
-          "status": "success",
-          "rows": 2592,
+          "status": "empty",
+          "rows": 0,
           "schema_changes": [],
           "identity_issue_count": 0
         }
       },
-      "statement_signature": "244ad880230ffa28224a9279a7883f3ee07fadf3507111586066229db64c6b95",
+      "statement_signature": "4388e2f78e383af3a95c25552ac891d3bd8f6e4b0de5a5957b1f2c9732679cf6",
       "fundamental_period": "2026-Q2",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q2",
         "income-statement": "2026-Q2",
-        "cash-flow": "2026-Q2"
+        "cash-flow": null
       },
       "latest_income_period": "2026-Q2",
-      "cash_flow_period": "2026-Q2",
+      "cash_flow_period": null,
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
+      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "PDR": {
-      "fundamental": 0.5107592072636559,
-      "growth": -1.0,
-      "growth_revenue_yoy": -0.9527419198106452,
-      "growth_profit_yoy": -0.8403592270421225,
-      "cash_flow": 1.0,
-      "cash_flow_score": 10,
+      "fundamental": 0.7294428307734505,
+      "growth": null,
+      "growth_revenue_yoy": null,
+      "growth_profit_yoy": null,
+      "cash_flow": 0.5,
+      "cash_flow_score": 5,
       "cash_flow_operating": 2425052389393.0,
-      "cash_flow_quality": 176.94806389268706,
+      "cash_flow_quality": null,
       "industry": "Bất động sản",
       "fundamental_reason": null,
-      "growth_reason": null,
+      "growth_reason": "insufficient_quarterly_growth_history",
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.04438325030060238,
-        "RT_PRT_ROA": 0.017449166402481463,
-        "RT_PRT_GROSS_MARGIN": 0.731887376141652,
-        "RT_PRT_NET_MARGIN": 1.0049312622771063,
         "RT_LQD_CR": 1.5662829309230168,
         "RT_LEV_DE": 0.1610959040641737
       },
@@ -3790,8 +3757,8 @@
           "identity_issue_count": 0
         },
         "income_statement": {
-          "status": "success",
-          "rows": 1375,
+          "status": "empty",
+          "rows": 0,
           "schema_changes": [],
           "identity_issue_count": 0
         },
@@ -3802,26 +3769,26 @@
           "identity_issue_count": 0
         }
       },
-      "statement_signature": "89f6f3c2549ce6b3d7c959854b0b5e6bd2b8d25edf4b04c0698c2686544b5dfb",
+      "statement_signature": "514cdd15e90f360b16be5f593912f64444dbe5a387eb4683b331b6fd0ce58f38",
       "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
-        "income-statement": "2026-Q3",
+        "income-statement": null,
         "cash-flow": "2026-Q3"
       },
-      "latest_income_period": "2026-Q3",
+      "latest_income_period": null,
       "cash_flow_period": "2026-Q3",
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
+      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "PHR": {
@@ -3878,14 +3845,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "PLX": {
@@ -3893,14 +3860,14 @@
       "growth": 1.0,
       "growth_revenue_yoy": 0.6558952183668711,
       "growth_profit_yoy": 0.9308131796103096,
-      "cash_flow": -1.0,
-      "cash_flow_score": -10,
-      "cash_flow_operating": -3432488607178.0,
-      "cash_flow_quality": -2.5181549895180733,
+      "cash_flow": null,
+      "cash_flow_score": null,
+      "cash_flow_operating": null,
+      "cash_flow_quality": null,
       "industry": "Sản xuất và Khai thác dầu khí",
       "fundamental_reason": null,
       "growth_reason": null,
-      "cash_flow_reason": null,
+      "cash_flow_reason": "shared_normalization_no_usable_cash_flow",
       "ratios": {
         "RT_PRT_ROE": 0.1473136288462527,
         "RT_PRT_ROA": 0.04425548478605943,
@@ -3924,32 +3891,32 @@
           "identity_issue_count": 0
         },
         "cash_flow": {
-          "status": "success",
-          "rows": 2544,
+          "status": "empty",
+          "rows": 0,
           "schema_changes": [],
           "identity_issue_count": 0
         }
       },
-      "statement_signature": "1d5252b72d1cf4375b4f2b315096d954469d9a2aec6191e0b90a56767ae39393",
+      "statement_signature": "689d95f5ed68f4bcbd12a96f83e77a279093a271629f37a72835df2dc7bd6df2",
       "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
-        "cash-flow": "2026-Q3"
+        "cash-flow": null
       },
       "latest_income_period": "2026-Q3",
-      "cash_flow_period": "2026-Q3",
+      "cash_flow_period": null,
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
+      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "PNJ": {
@@ -4006,14 +3973,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "POW": {
@@ -4070,14 +4037,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "PVD": {
@@ -4134,14 +4101,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "PVT": {
@@ -4198,14 +4165,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "REE": {
@@ -4262,14 +4229,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "SAB": {
@@ -4326,14 +4293,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "SBT": {
@@ -4390,14 +4357,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "SHB": {
@@ -4452,14 +4419,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "SIP": {
@@ -4516,14 +4483,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "SJS": {
@@ -4580,14 +4547,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "SSB": {
@@ -4642,14 +4609,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "SSI": {
@@ -4706,46 +4673,41 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "STB": {
-      "fundamental": -0.40419828441012445,
-      "growth": -1.0,
-      "growth_revenue_yoy": -0.3360828033647407,
-      "growth_profit_yoy": -0.5358322507662989,
+      "fundamental": null,
+      "growth": null,
+      "growth_revenue_yoy": null,
+      "growth_profit_yoy": null,
       "cash_flow": null,
       "cash_flow_score": null,
       "cash_flow_operating": 58864230000000.0,
       "cash_flow_quality": null,
       "industry": "Ngân hàng",
-      "fundamental_reason": null,
-      "growth_reason": null,
+      "fundamental_reason": "shared_normalization_no_usable_ratios",
+      "growth_reason": "insufficient_quarterly_growth_history",
       "cash_flow_reason": "sector_cash_flow_excluded",
-      "ratios": {
-        "RT_PRT_ROE": 0.02405073780663985,
-        "RT_PRT_ROA": 0.0016002550353186363,
-        "RT_PRT_NET_MARGIN": 0.06667981335606303,
-        "RT_LEV_DE": 15.6614631854792
-      },
+      "ratios": {},
       "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
-          "status": "success",
-          "rows": 5850,
+          "status": "empty",
+          "rows": 0,
           "schema_changes": [],
           "identity_issue_count": 0
         },
         "income_statement": {
-          "status": "success",
-          "rows": 1800,
+          "status": "empty",
+          "rows": 0,
           "schema_changes": [],
           "identity_issue_count": 0
         },
@@ -4756,26 +4718,26 @@
           "identity_issue_count": 0
         }
       },
-      "statement_signature": "dc64d18073d4d93832c18d48812e6a91841ec89bb3500fcc5917c65a8f19292c",
+      "statement_signature": "310a3c44a99225b89e017dddc7d04bcb1bf7c25da903d1132aabe92e5e9603b4",
       "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
-        "balance-sheet": "2026-Q3",
-        "income-statement": "2026-Q3",
+        "balance-sheet": null,
+        "income-statement": null,
         "cash-flow": "2026-Q3"
       },
-      "latest_income_period": "2026-Q3",
+      "latest_income_period": null,
       "cash_flow_period": "2026-Q3",
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
+      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "TAL": {
@@ -4832,33 +4794,30 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "TCB": {
-      "fundamental": 0.11487438867567623,
-      "growth": 0.8577726674904076,
-      "growth_revenue_yoy": 0.1788863337452038,
-      "growth_profit_yoy": 0.26064179087551653,
+      "fundamental": -1.0,
+      "growth": null,
+      "growth_revenue_yoy": null,
+      "growth_profit_yoy": null,
       "cash_flow": null,
       "cash_flow_score": null,
       "cash_flow_operating": 7494854000000.0,
       "cash_flow_quality": null,
       "industry": "Ngân hàng",
       "fundamental_reason": null,
-      "growth_reason": null,
+      "growth_reason": "insufficient_quarterly_growth_history",
       "cash_flow_reason": "sector_cash_flow_excluded",
       "ratios": {
-        "RT_PRT_ROE": 0.15922292674833977,
-        "RT_PRT_ROA": 0.024507576777101848,
-        "RT_PRT_NET_MARGIN": 0.7012365727399442,
         "RT_LEV_DE": 5.9499668186411165
       },
       "quant_ratios_audit": {},
@@ -4870,8 +4829,8 @@
           "identity_issue_count": 0
         },
         "income_statement": {
-          "status": "success",
-          "rows": 1368,
+          "status": "empty",
+          "rows": 0,
           "schema_changes": [],
           "identity_issue_count": 0
         },
@@ -4882,26 +4841,26 @@
           "identity_issue_count": 0
         }
       },
-      "statement_signature": "2555a9ba2559aa7e6c06fd62ede1d987f9268947a3b32b542d5a9dbbefa78269",
+      "statement_signature": "9dc5e6c0ed6c17fb4ec5b7a3d34f657aa4b012a4e5682d371af0f709e0bcdc74",
       "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
-        "income-statement": "2026-Q3",
+        "income-statement": null,
         "cash-flow": "2026-Q3"
       },
-      "latest_income_period": "2026-Q3",
+      "latest_income_period": null,
       "cash_flow_period": "2026-Q3",
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
+      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "TCH": {
@@ -4958,14 +4917,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "TCX": {
@@ -5022,14 +4981,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "TPB": {
@@ -5084,14 +5043,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "VCB": {
@@ -5146,14 +5105,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "VCG": {
@@ -5210,14 +5169,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "VCI": {
@@ -5274,14 +5233,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "VCK": {
@@ -5338,14 +5297,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "VGC": {
@@ -5402,14 +5361,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "VHC": {
@@ -5466,14 +5425,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "VHM": {
@@ -5530,14 +5489,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "VIB": {
@@ -5592,14 +5551,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "VIC": {
@@ -5607,14 +5566,14 @@
       "growth": 1.0,
       "growth_revenue_yoy": 2.8473157527971202,
       "growth_profit_yoy": 6.523059241645066,
-      "cash_flow": 1.0,
-      "cash_flow_score": 10,
-      "cash_flow_operating": 107499816000000.0,
-      "cash_flow_quality": 4.7232326369167525,
+      "cash_flow": null,
+      "cash_flow_score": null,
+      "cash_flow_operating": null,
+      "cash_flow_quality": null,
       "industry": "Bất động sản",
       "fundamental_reason": null,
       "growth_reason": null,
-      "cash_flow_reason": null,
+      "cash_flow_reason": "shared_normalization_no_usable_cash_flow",
       "ratios": {
         "RT_PRT_ROE": 0.23687434960327974,
         "RT_PRT_ROA": 0.03484521391848484,
@@ -5638,32 +5597,32 @@
           "identity_issue_count": 0
         },
         "cash_flow": {
-          "status": "success",
-          "rows": 2640,
+          "status": "empty",
+          "rows": 0,
           "schema_changes": [],
           "identity_issue_count": 0
         }
       },
-      "statement_signature": "edff241cf34e04da9c329c7528e85511f160ad83b724eb8e6375e2adb65a2e79",
+      "statement_signature": "cf6582356c9b268233590d1fc2f092ed243f98be93ea26457e6f755acf07f5d6",
       "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
-        "cash-flow": "2026-Q3"
+        "cash-flow": null
       },
       "latest_income_period": "2026-Q3",
-      "cash_flow_period": "2026-Q3",
+      "cash_flow_period": null,
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
+      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "VIX": {
@@ -5720,14 +5679,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "VJC": {
@@ -5784,14 +5743,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "VND": {
@@ -5801,7 +5760,7 @@
       "growth_profit_yoy": -0.6453813556674595,
       "cash_flow": null,
       "cash_flow_score": null,
-      "cash_flow_operating": 3756508365596.0,
+      "cash_flow_operating": null,
       "cash_flow_quality": null,
       "industry": "Môi giới chứng khoán",
       "fundamental_reason": null,
@@ -5830,32 +5789,32 @@
           "identity_issue_count": 0
         },
         "cash_flow": {
-          "status": "success",
-          "rows": 6834,
+          "status": "empty",
+          "rows": 0,
           "schema_changes": [],
           "identity_issue_count": 0
         }
       },
-      "statement_signature": "35d704e8d846f65f53f162c84f2a5076e5a421e9c68d778bb2a7b459aeaf3b40",
+      "statement_signature": "9886cf77a7c456a878d432548cf92a714de10a8c04bf19588a1ddf50488b57dc",
       "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
-        "cash-flow": "2026-Q3"
+        "cash-flow": null
       },
       "latest_income_period": "2026-Q3",
-      "cash_flow_period": "2026-Q3",
+      "cash_flow_period": null,
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
+      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "VNM": {
@@ -5912,14 +5871,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "VPB": {
@@ -5929,7 +5888,7 @@
       "growth_profit_yoy": 0.20358861268402162,
       "cash_flow": null,
       "cash_flow_score": null,
-      "cash_flow_operating": 34031625000000.0,
+      "cash_flow_operating": null,
       "cash_flow_quality": null,
       "industry": "Ngân hàng",
       "fundamental_reason": null,
@@ -5956,32 +5915,32 @@
           "identity_issue_count": 0
         },
         "cash_flow": {
-          "status": "success",
-          "rows": 2695,
+          "status": "empty",
+          "rows": 0,
           "schema_changes": [],
           "identity_issue_count": 0
         }
       },
-      "statement_signature": "4375d65df77d86f0a5d6de766316f32bdb3492308c9c01b517bf4f32f619269b",
+      "statement_signature": "6891417733d41cd971f02fa193f20a0fb83d9074812b9c6b5f9ba4921d2e1b43",
       "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
-        "cash-flow": "2026-Q3"
+        "cash-flow": null
       },
       "latest_income_period": "2026-Q3",
-      "cash_flow_period": "2026-Q3",
+      "cash_flow_period": null,
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
+      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "VPI": {
@@ -6038,14 +5997,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "VPL": {
@@ -6102,14 +6061,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "VPX": {
@@ -6166,14 +6125,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "VRE": {
@@ -6181,14 +6140,14 @@
       "growth": 0.3207208427245196,
       "growth_revenue_yoy": 0.05455264326965792,
       "growth_profit_yoy": 0.10580777809260189,
-      "cash_flow": -1.0,
-      "cash_flow_score": -10,
-      "cash_flow_operating": -572012000000.0,
-      "cash_flow_quality": -0.375812628484817,
+      "cash_flow": null,
+      "cash_flow_score": null,
+      "cash_flow_operating": null,
+      "cash_flow_quality": null,
       "industry": "Bất động sản",
       "fundamental_reason": null,
       "growth_reason": null,
-      "cash_flow_reason": null,
+      "cash_flow_reason": "shared_normalization_no_usable_cash_flow",
       "ratios": {
         "RT_PRT_ROE": 0.1532111443432335,
         "RT_PRT_ROA": 0.1195935418761969,
@@ -6212,36 +6171,36 @@
           "identity_issue_count": 0
         },
         "cash_flow": {
-          "status": "success",
-          "rows": 1824,
+          "status": "empty",
+          "rows": 0,
           "schema_changes": [],
           "identity_issue_count": 0
         }
       },
-      "statement_signature": "8128b2f550a90e3d7ffc9d2f1352964f03532edccc977adfedd9328c3153e2cb",
+      "statement_signature": "11181e8b93ad884e00cec334e865b0d55caec9c8f3dbe2d0a6107816f9dbc478",
       "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
-        "cash-flow": "2026-Q3"
+        "cash-flow": null
       },
       "latest_income_period": "2026-Q3",
-      "cash_flow_period": "2026-Q3",
+      "cash_flow_period": null,
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
+      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "VSC": {
-      "fundamental": 0.3958195787938497,
+      "fundamental": 0.8155405653547783,
       "growth": -0.2857537808523434,
       "growth_revenue_yoy": 0.10712310957382831,
       "growth_profit_yoy": -0.6063143907791089,
@@ -6254,18 +6213,14 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.07735951163601103,
-        "RT_PRT_ROA": 0.036192942998019194,
         "RT_PRT_GROSS_MARGIN": 0.40737914692781024,
-        "RT_PRT_NET_MARGIN": 0.14466216960643347,
-        "RT_LQD_CR": 1.0769662356563967,
-        "RT_LEV_DE": 0.5894076379772526
+        "RT_PRT_NET_MARGIN": 0.14466216960643347
       },
       "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
-          "status": "success",
-          "rows": 7480,
+          "status": "empty",
+          "rows": 0,
           "schema_changes": [],
           "identity_issue_count": 0
         },
@@ -6282,10 +6237,10 @@
           "identity_issue_count": 0
         }
       },
-      "statement_signature": "bdbf2bbbc586df1711bd0df4bb33e74c1bc292127a64d89c0b4ddcb75cebd7d3",
+      "statement_signature": "f6f24a8681683ab2d7ee0ba1fefbb0d18c9f21db44e86acb4919cab715b58406",
       "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
-        "balance-sheet": "2026-Q3",
+        "balance-sheet": null,
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
@@ -6294,14 +6249,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
+      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     },
     "VTP": {
@@ -6358,14 +6313,14 @@
       "engine": "gen6_fundamental+shared_input_normalization",
       "version": "2.0.0",
       "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-01T04:26:21.644635+00:00",
+      "checked_at": "2026-12-03T01:21:30.212286+00:00",
       "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261201T042621Z-f505e901",
+      "raw_release_id": "20261203T012130Z-6370b07f",
       "input_layer": "shared_provider_raw",
       "raw_input_release_ids": {
-        "balance_sheet": "20261129T001625Z-5435e39f",
-        "income_statement": "20261129T001625Z-5435e39f",
-        "cash_flow": "20261129T001625Z-5435e39f"
+        "balance_sheet": "history-20261201-41d73d1c",
+        "income_statement": "history-20261201-41d73d1c",
+        "cash_flow": "history-20261201-41d73d1c"
       }
     }
   }

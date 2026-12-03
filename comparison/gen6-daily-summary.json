@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "candidate_status": "PASS",
-  "generated_at": "2026-12-02T08:10:55.208488+00:00",
+  "generated_at": "2026-12-03T01:44:48.018110+00:00",
   "run": {
-    "id": "46838096324",
-    "url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/46838096324"
+    "id": "47013728785",
+    "url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/47013728785"
   },
   "sources": {
     "reference": "SSI",
@@ -24,9 +24,9 @@
   "successful_symbols": 100,
   "serving_rows": 300,
   "serving_rows_by_version": {
-    "v6.4.19-shadow": 599,
-    "v6.4.18": 599,
-    "v6.4.17": 599
+    "v6.4.19-shadow": 699,
+    "v6.4.18": 699,
+    "v6.4.17": 699
   },
   "failed_symbol_count": 0,
   "excluded_factor_counts": {},
@@ -45,10 +45,10 @@
   },
   "data_quality": {
     "schema_version": 1,
-    "generated_at": "2026-12-02T08:10:55.208037+00:00",
+    "generated_at": "2026-12-03T01:44:48.017630+00:00",
     "status": "PASS",
     "rows": 300,
-    "total_serving_rows": 1797,
+    "total_serving_rows": 2097,
     "minimum_required_rows": 240,
     "field_coverage": {
       "price": 300,
@@ -114,24 +114,23 @@
     }
   },
   "fundamental_refresh": {
-    "status": "cache_reused",
+    "status": "success",
     "counts": {
-      "updated": 0,
-      "unchanged": 0,
+      "updated": 21,
+      "unchanged": 79,
       "failed": 0,
       "failed_preserved": 0,
-      "material_changed": 0,
-      "skipped_fresh": 0
+      "material_changed": 21
     },
-    "update_detection": "cache_reused",
-    "source_run_id": "46586962447",
-    "generated_at": "2026-12-01T06:01:29.699631+00:00",
+    "update_detection": null,
+    "source_run_id": "47013728785",
+    "generated_at": "2026-12-03T01:43:40.922629+00:00",
     "last_refresh_counts": {
-      "updated": 100,
-      "unchanged": 0,
+      "updated": 21,
+      "unchanged": 79,
       "failed": 0,
       "failed_preserved": 0,
-      "material_changed": 100
+      "material_changed": 21
     }
   },
   "stages": {
