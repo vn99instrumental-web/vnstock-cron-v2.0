@@ -77,6 +77,44 @@ class RawRelease:
     def market_session(self) -> dict[str, Any]:
         return resolve_market_session(self.release_dir, self.manifest)
 
+
+def accumulated_market_frames(raw: RawRelease, endpoint: str) -> dict[str, pd.DataFrame]:
+    """Accumulate canonical real raw through one release; latest observation wins."""
+    if endpoint not in {"ohlcv", "index_ohlcv"}:
+        raise ValueError(f"UNSUPPORTED_ACCUMULATED_MARKET_ENDPOINT:{endpoint}")
+    relative = ENDPOINTS[endpoint][1]
+    by_symbol: dict[str, dict[str, dict[str, Any]]] = {}
+    for manifest_path in sorted(raw.release_dir.parent.glob("*/manifest.json")):
+        candidate = manifest_path.parent
+        if candidate.name > raw.release_id or not (candidate / relative).is_file():
+            continue
+        verify_release(candidate)
+        for envelope in read_dataset(candidate, relative):
+            symbol = str(
+                envelope.get("symbol") or ("VNINDEX" if endpoint == "index_ohlcv" else "")
+            ).upper()
+            if not symbol:
+                continue
+            for row in envelope.get("rows") or []:
+                if not isinstance(row, dict):
+                    continue
+                observed = str(
+                    row.get("time") or row.get("date") or row.get("trading_date") or ""
+                )[:10]
+                if observed:
+                    by_symbol.setdefault(symbol, {})[observed] = dict(row)
+    output: dict[str, pd.DataFrame] = {}
+    for symbol, dated in by_symbol.items():
+        frame = pd.DataFrame([dated[day] for day in sorted(dated)])
+        lowered = {str(column).lower(): column for column in frame.columns}
+        for name in ("open", "high", "low", "close"):
+            column = lowered.get(name)
+            if column is not None:
+                frame[column] = pd.to_numeric(frame[column], errors="coerce") / 1000.0
+        output[symbol] = frame
+    return output
+
+
 def reference_industries(raw: RawRelease) -> dict[str, str]:
     rows = raw.rows("reference")
     if not rows:

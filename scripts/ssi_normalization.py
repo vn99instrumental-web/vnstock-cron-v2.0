@@ -53,13 +53,13 @@ def _nested_total_value(row: dict[str, Any], side: str) -> float | None:
 
 
 def net_value(row: dict[str, Any], prefix: str = "foreign") -> float | None:
-    net = finite(value(row, f"{prefix}_net_value", "net_value", "net_val"))
+    net = finite(value(row, f"{prefix}_net_value", "net_value", "net_val", "total_foreign_net_value", "fr_net_value_total"))
     if net is None:
         net = _nested_total_value(row, "net")
     if net is not None:
         return net
-    buy = finite(value(row, f"{prefix}_buy_value", "buy_value", "buy_val"))
-    sell = finite(value(row, f"{prefix}_sell_value", "sell_value", "sell_val"))
+    buy = finite(value(row, f"{prefix}_buy_value", "buy_value", "buy_val", "total_foreign_buy_value", "fr_buy_value_total"))
+    sell = finite(value(row, f"{prefix}_sell_value", "sell_value", "sell_val", "total_foreign_sell_value", "fr_sell_value_total"))
     buy = buy if buy is not None else _nested_total_value(row, "buy")
     sell = sell if sell is not None else _nested_total_value(row, "sell")
     return buy - sell if buy is not None and sell is not None else None
@@ -170,7 +170,9 @@ def canonical_fundamental_features(balance: list[dict[str, Any]], income: list[d
     revenue, gross, profit = _ttm(income, "revenue"), _ttm(income, "gross_profit"), _ttm(income, "net_profit")
     latest_profit = _latest(income, "net_profit")
     assets, equity = _year_average(balance, "total_assets"), _year_average(balance, "equity")
-    debt = _latest(balance, "debt") or _latest(balance, "liabilities")
+    debt = _latest(balance, "debt")
+    if debt is None:
+        debt = _latest(balance, "liabilities")
     cfo = _latest(cash, "cfo")
     periods = [period_key(value(row, "report_period", "period")) for row in balance + income + cash]
     periods = [period for period in periods if period]

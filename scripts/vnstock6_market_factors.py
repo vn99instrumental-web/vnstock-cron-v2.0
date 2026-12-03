@@ -39,18 +39,54 @@ def _value(row: dict[str, Any], *names: str) -> Any:
     return None
 
 
+def _nested_value(row: dict[str, Any], side: str, field: str = "value") -> float | None:
+    payload = _value(row, side)
+    if not isinstance(payload, dict):
+        return None
+    total = payload.get("total")
+    if isinstance(total, dict):
+        nested = finite(total.get(field))
+        if nested is not None:
+            return nested
+    return finite(payload.get(field))
+
+
 def _sum(rows: list[dict[str, Any]], *names: str) -> float | None:
-    values = [finite(_value(row, *names)) for row in rows]
+    side = (
+        "buy" if any("buy" in name for name in names)
+        else "sell" if any("sell" in name for name in names)
+        else "net" if any("net" in name for name in names)
+        else None
+    )
+    values = []
+    for row in rows:
+        number = finite(_value(row, *names))
+        if number is None and side:
+            number = _nested_value(row, side)
+        values.append(number)
     values = [value for value in values if value is not None]
     return sum(values) if values else None
 
 
 def _net_value(row: dict[str, Any]) -> float | None:
-    net = finite(_value(row, "foreign_net_value", "net_val", "net_value"))
+    net = finite(_value(
+        row, "foreign_net_value", "net_val", "net_value",
+        "total_foreign_net_value", "fr_net_value_total",
+    ))
+    if net is None:
+        net = _nested_value(row, "net")
     if net is not None:
         return net
-    buy = finite(_value(row, "foreign_buy_value", "buy_val", "buy_value"))
-    sell = finite(_value(row, "foreign_sell_value", "sell_val", "sell_value"))
+    buy = finite(_value(
+        row, "foreign_buy_value", "buy_val", "buy_value",
+        "total_foreign_buy_value", "fr_buy_value_total",
+    ))
+    sell = finite(_value(
+        row, "foreign_sell_value", "sell_val", "sell_value",
+        "total_foreign_sell_value", "fr_sell_value_total",
+    ))
+    buy = buy if buy is not None else _nested_value(row, "buy")
+    sell = sell if sell is not None else _nested_value(row, "sell")
     return buy - sell if buy is not None and sell is not None else None
 
 
@@ -89,15 +125,15 @@ def foreign_score(rows: list[dict[str, Any]]) -> tuple[float | None, dict[str, A
         return None, {}
     rows = _sort_by_date(rows)
     latest, recent = rows[-20:], rows[-5:]
-    buy5 = _sum(recent, "foreign_buy_value", "buy_val", "buy_value")
-    sell5 = _sum(recent, "foreign_sell_value", "sell_val", "sell_value")
-    net5 = _sum(recent, "foreign_net_value", "net_val", "net_value")
+    buy5 = _sum(recent, "foreign_buy_value", "buy_val", "buy_value", "total_foreign_buy_value", "fr_buy_value_total")
+    sell5 = _sum(recent, "foreign_sell_value", "sell_val", "sell_value", "total_foreign_sell_value", "fr_sell_value_total")
+    net5 = _sum(recent, "foreign_net_value", "net_val", "net_value", "total_foreign_net_value", "fr_net_value_total")
     if net5 is None and buy5 is not None and sell5 is not None:
         net5 = buy5 - sell5
-    net20 = _sum(latest, "foreign_net_value", "net_val", "net_value")
+    net20 = _sum(latest, "foreign_net_value", "net_val", "net_value", "total_foreign_net_value", "fr_net_value_total")
     if net20 is None:
-        buy20 = _sum(latest, "foreign_buy_value", "buy_val", "buy_value")
-        sell20 = _sum(latest, "foreign_sell_value", "sell_val", "sell_value")
+        buy20 = _sum(latest, "foreign_buy_value", "buy_val", "buy_value", "total_foreign_buy_value", "fr_buy_value_total")
+        sell20 = _sum(latest, "foreign_sell_value", "sell_val", "sell_value", "total_foreign_sell_value", "fr_sell_value_total")
         if buy20 is not None and sell20 is not None:
             net20 = buy20 - sell20
     if net5 is None:
@@ -118,13 +154,10 @@ def foreign_score(rows: list[dict[str, Any]]) -> tuple[float | None, dict[str, A
 def proprietary_score(rows: list[dict[str, Any]]) -> tuple[float | None, dict[str, Any]]:
     if not rows:
         return None, {}
+    rows = _sort_by_date(rows)
     nets: list[float] = []
     for row in rows[-20:]:
-        net = finite(_value(row, "net_value", "proprietary_net_value", "net_val"))
-        if net is None:
-            buy = finite(_value(row, "buy_value", "proprietary_buy_value"))
-            sell = finite(_value(row, "sell_value", "proprietary_sell_value"))
-            net = buy - sell if buy is not None and sell is not None else None
+        net = _net_value(row)
         if net is not None:
             nets.append(net)
     metadata: dict[str, Any] = {
@@ -171,10 +204,16 @@ def average_trade_size(rows: list[dict[str, Any]]) -> float | None:
     if not rows:
         return None
     row = rows[-1]
-    buy_volume = finite(_value(row, "total_buy_trade_volume", "active_buy_volume")) or 0.0
-    sell_volume = finite(_value(row, "total_sell_trade_volume", "active_sell_volume")) or 0.0
-    buy_count = finite(_value(row, "total_buy_trade", "buy_order_count")) or 0.0
-    sell_count = finite(_value(row, "total_sell_trade", "sell_order_count")) or 0.0
+    buy = _value(row, "buy") if isinstance(_value(row, "buy"), dict) else {}
+    sell = _value(row, "sell") if isinstance(_value(row, "sell"), dict) else {}
+    buy_volume = finite(_value(row, "total_buy_trade_volume", "active_buy_volume", "total_trade_buy"))
+    sell_volume = finite(_value(row, "total_sell_trade_volume", "active_sell_volume", "total_trade_sell"))
+    buy_count = finite(_value(row, "total_buy_trade", "buy_order_count", "total_buy"))
+    sell_count = finite(_value(row, "total_sell_trade", "sell_order_count", "total_sell"))
+    buy_volume = buy_volume if buy_volume is not None else finite(buy.get("volume")) or 0.0
+    sell_volume = sell_volume if sell_volume is not None else finite(sell.get("volume")) or 0.0
+    buy_count = buy_count if buy_count is not None else finite(buy.get("order_count")) or 0.0
+    sell_count = sell_count if sell_count is not None else finite(sell.get("order_count")) or 0.0
     count = buy_count + sell_count
     return (buy_volume + sell_volume) / count if count > 0 else None
 

@@ -9,8 +9,11 @@ from unittest.mock import patch
 import pandas as pd
 
 from scripts import ssi_direct_collector as collector
+from scripts import ssi_raw_store as raw_store
 from scripts.vnstock6_quant import fundamental_factors_from_frames
-from scripts.vnstock6_raw_adapter import RawRelease, fundamental_frames, market_factors_from_raw
+from scripts.vnstock6_raw_adapter import (
+    RawRelease, accumulated_market_frames, fundamental_frames, market_factors_from_raw,
+)
 from tests.test_shared_raw_collector import FakeTransport, config
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -129,6 +132,35 @@ class Gen6RawAdapterTests(unittest.TestCase):
         self.assertEqual(result["quant_ratios_audit"], {})
         self.assertNotIn("error", result)
 
+
+    def test_accumulated_market_history_prefers_latest_real_observation(self):
+        with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:
+            releases = Path(temp) / "releases"
+            older = releases / "20261201T030000Z-11111111"
+            current = releases / "20261202T030000Z-22222222"
+            payloads = (
+                (older, [
+                    {"time": "2026-11-30", "open": 9_000, "high": 9_000, "low": 9_000, "close": 9_000, "volume": 1},
+                    {"time": "2026-12-01", "open": 10_000, "high": 10_000, "low": 10_000, "close": 10_000, "volume": 1},
+                ]),
+                (current, [
+                    {"time": "2026-12-01", "open": 20_000, "high": 20_000, "low": 20_000, "close": 20_000, "volume": 2},
+                    {"time": "2026-12-02", "open": 30_000, "high": 30_000, "low": 30_000, "close": 30_000, "volume": 3},
+                ]),
+            )
+            for release, rows in payloads:
+                release.mkdir(parents=True)
+                envelope = {
+                    "source": "SSI", "endpoint": "ohlcv", "symbol": "FPT",
+                    "status": "success", "row_count": len(rows), "rows": rows,
+                }
+                raw_store.write_jsonl(release / raw_store.ENDPOINTS["ohlcv"][1], [envelope])
+                (release / "manifest.json").write_text("{}", encoding="utf-8")
+            selected = RawRelease(current.name, current, {}, {}, {})
+            with patch("scripts.vnstock6_raw_adapter.verify_release", return_value={}):
+                frame = accumulated_market_frames(selected, "ohlcv")["FPT"]
+        self.assertEqual(frame["time"].tolist(), ["2026-11-30", "2026-12-01", "2026-12-02"])
+        self.assertEqual(frame["close"].tolist(), [9.0, 20.0, 30.0])
 
 if __name__ == "__main__":
     unittest.main()

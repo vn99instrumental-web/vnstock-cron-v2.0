@@ -133,5 +133,19 @@ class Gen6V4ScoringTest(unittest.TestCase):
         )
         self.assertIsNone(values["s_insider"])
 
+    def test_depth_metrics_accept_nested_fhsc_order_book(self):
+        result = depth_wall_metrics({"raw": {
+            "average_trade_size": 100,
+            "order_book": [{
+                "bids": [{"price": 99, "volume": 1_000}],
+                "asks": [{"price": 101, "volume": 200}],
+            }],
+        }}, 100)
+        self.assertEqual(result["order_book_bid_price"], 99)
+        self.assertEqual(result["order_book_bid_volume"], 1_000)
+        self.assertEqual(result["order_book_ask_price"], 101)
+        self.assertEqual(result["order_book_ask_volume"], 200)
+        self.assertIsNotNone(result["score"])
+
 if __name__ == "__main__":
     unittest.main()
