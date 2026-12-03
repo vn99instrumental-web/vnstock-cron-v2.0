@@ -20,7 +20,7 @@ on:
         options: [both, gen6, ssi]
         default: both
   push:
-    tags:
+    branches:
       - "unified-run-*"
 
 concurrency:
