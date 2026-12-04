@@ -72,7 +72,7 @@ Operational rules:
 - An SSI calculation retry receives the valid SSI-owned release ID. A Gen 6 native rerun must keep its own provenance and cannot claim to reuse SSI raw.
 - `vnstock6_native_candidate.yml` remains manual-only so a code/docs merge does not recollect.
 
-On `main`, `unified_raw_gen6_ssi.yml` collects one SSI/FHSC release and passes its ID to Gen 6, and SSI can run a pre-publication parity gate. Draft PR #102 dispatches native Gen 6 and direct SSI as separate jobs and removes the gate. Its source-boundary CI passed before the PR #101 merge; CI must be rerun on the integrated head. Do not claim the target is production-verified until live runs prove it.
+On `main`, `unified_raw_gen6_ssi.yml` collects one SSI/FHSC release and passes its ID to Gen 6, and SSI can run a pre-publication parity gate. Draft PR #102 dispatches native Gen 6 and direct SSI as separate jobs and removes the gate. Its source-boundary CI passed on the integrated head `4c14512a`. Do not claim the target is production-verified until live runs prove it.
 
 ## 4. SSI BCTC collection contract
 
