@@ -16,11 +16,13 @@ RUNTIME_FILES = (
     ROOT / "scripts" / "ssi_independent_pipeline.py",
     ROOT / ".github" / "workflows" / "ssi_e2e_production.yml",
     ROOT / ".github" / "workflows" / "unified_raw_gen6_ssi.yml",
+    ROOT / "web" / "lib" / "ssi-independent.ts",
+    ROOT / "web" / "lib" / "data-source" / "ssi-serving.ts",
 )
 FORBIDDEN = (
     "import vnstock", "from vnstock", "shared_raw_collector", "shared_normalization", "output/serving/vnstock6",
     "output/history/vnstock6", "output/vnstock6", "output/finance/cache", "output/ohlc", "output/market/vnindex",
-    "ssi-fhsc-raw", "migrate_ssi_history_bootstrap",
+    "ssi-fhsc-raw", "migrate_ssi_history_bootstrap", "migrate_ssi_serving_history_bootstrap",
 )
 
 

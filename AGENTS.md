@@ -23,8 +23,9 @@ This project uses the Python library `vnstock` generation 6 final (`vnstock==6.0
 - Gen 6 tiếp tục chạy với vnstock và cache riêng; là benchmark một chiều về coverage, format, chỉ báo và scoring.
 - Không được làm giảm hoặc null dữ liệu Gen 6 để ép parity với SSI.
 - SSI runtime phải chạy khi Gen 6 tắt/lỗi. SSI chỉ đọc `output/ssi/raw`, SSI-owned last-known-good/history bootstrap, config và module SSI.
-- Shared immutable provider-raw SSI/FHSC được phép. Feature, signal, factor, score, decision, ledger và serving artifact không được truyền giữa hai engine.
+- Shared immutable provider-raw SSI/FHSC được phép. Feature, signal, factor, score và decision không được truyền để tính current score; ngoại lệ duy nhất là immutable past-only display-history snapshot nêu dưới đây.
 - `scripts/migrate_ssi_history_bootstrap.py` chỉ là migration thủ công một lần trước cutoff. Scheduled workflow bị cấm gọi tool này; runtime SSI không đọc lại Gen 6 sau migration.
+- `scripts/migrate_ssi_serving_history_bootstrap.py` chỉ tạo một immutable display-history snapshot trong namespace SSI. Snapshot không refresh từ Gen 6, không tham gia current score/IC và scheduled workflow bị cấm gọi tool.
 - Sau cutoff, BCTC SSI chỉ cập nhật từ FHSC direct raw do SSI collector lưu. Intraday/daily dùng SSI-owned last-known-good; weekly refresh balance/income/cash-flow.
 - Retry calculation dùng lại `raw_release_id`, không recollect. Missing SSI giữ null/highlight vàng.
 - Không tuyên bố parity nếu 17 signal, score, decision, display chưa khớp hoặc nếu Gen 6 bị giảm coverage.

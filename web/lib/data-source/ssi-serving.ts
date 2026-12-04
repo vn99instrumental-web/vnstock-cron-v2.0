@@ -1,4 +1,8 @@
+import { createHash } from "node:crypto";
+import { gunzipSync } from "node:zlib";
+
 import {
+  fetchGitHubLedgerBytes,
   fetchGitHubLedgerText,
   type GitHubAnalysisSnapshot,
   type GitHubBuySnapshot,
@@ -18,11 +22,8 @@ import {
 
 export const SSI_SCORING_VERSION = SSI_PRIMARY_SCORING_VERSION;
 export const SSI_SCORING_VERSIONS = SSI_VERSION_LIST;
-const SSI_HISTORY_FALLBACK_VERSIONS: Record<SsiScoringVersion, string> = {
-  "ssi-v4.17-independent": "v6.4.17",
-  "ssi-v4.18-independent": "v6.4.18",
-  "ssi-v4.19-shadow-independent": "v6.4.19-shadow",
-};
+const SSI_HISTORY_BOOTSTRAP_ROOT = "output/serving/ssi/history-bootstrap";
+const SSI_HISTORY_BOOTSTRAP_ID = /^serving-history-[0-9]{8}-[0-9a-f]{8}$/;
 
 function assertSsiVersion(version: string): asserts version is SsiScoringVersion {
   if (!SSI_SCORING_VERSIONS.includes(version as SsiScoringVersion)) {
@@ -168,44 +169,86 @@ function rowKey(row: Record<string, unknown>): string | null {
     : null;
 }
 
-async function gen6HistoryFallback(nativeKeys: Set<string>, version: SsiScoringVersion): Promise<Array<Record<string, unknown>>> {
+async function ssiHistoryBootstrap(nativeKeys: Set<string>, version: SsiScoringVersion): Promise<Array<Record<string, unknown>>> {
   try {
-    const text = await fetchGitHubLedgerText(
-      `output/serving/vnstock6/current/history/${SSI_HISTORY_FALLBACK_VERSIONS[version]}.json`,
+    const pointerValue: unknown = JSON.parse(await fetchGitHubLedgerText(SSI_HISTORY_BOOTSTRAP_ROOT + "/current.json"));
+    if (!isRecord(pointerValue)) return [];
+    const bootstrapId = String(pointerValue.bootstrap_id ?? "");
+    const cutoffDate = String(pointerValue.cutoff_date ?? "");
+    const manifestPath = String(pointerValue.path ?? "");
+    if (!SSI_HISTORY_BOOTSTRAP_ID.test(bootstrapId)
+      || !/^\d{4}-\d{2}-\d{2}$/.test(cutoffDate)
+      || manifestPath !== bootstrapId + "/manifest.json") return [];
+
+    const manifestValue: unknown = JSON.parse(await fetchGitHubLedgerText(
+      SSI_HISTORY_BOOTSTRAP_ROOT + "/" + manifestPath,
+    ));
+    if (!isRecord(manifestValue)
+      || manifestValue.namespace !== "ssi-independent-serving-history-bootstrap"
+      || manifestValue.bootstrap_id !== bootstrapId
+      || manifestValue.cutoff_date !== cutoffDate
+      || manifestValue.historical_only !== true
+      || manifestValue.immutable !== true
+      || manifestValue.runtime_gen6_dependency !== false
+      || !Array.isArray(manifestValue.datasets)) return [];
+
+    const dataset = manifestValue.datasets.find((candidate) => isRecord(candidate) && candidate.version === version);
+    if (!isRecord(dataset)) return [];
+    const datasetPath = String(dataset.path ?? "");
+    const expectedHash = String(dataset.sha256 ?? "");
+    const expectedBytes = Number(dataset.bytes);
+    const expectedRows = Number(dataset.rows);
+    if (datasetPath !== version + ".json.gz"
+      || !/^[0-9a-f]{64}$/.test(expectedHash)
+      || !Number.isSafeInteger(expectedBytes)
+      || expectedBytes <= 0 || expectedBytes > 10_000_000
+      || !Number.isSafeInteger(expectedRows)
+      || expectedRows <= 0 || expectedRows > 1_000_000) return [];
+
+    const compressed = await fetchGitHubLedgerBytes(
+      SSI_HISTORY_BOOTSTRAP_ROOT + "/" + bootstrapId + "/" + datasetPath,
     );
-    const payload: unknown = JSON.parse(text);
-    if (!isRecord(payload) || !Array.isArray(payload.rows)) return [];
+    if (compressed.byteLength !== expectedBytes
+      || createHash("sha256").update(compressed).digest("hex") !== expectedHash) return [];
+    const payloadValue: unknown = JSON.parse(gunzipSync(compressed, { maxOutputLength: 50_000_000 }).toString("utf8"));
+    if (!isRecord(payloadValue)
+      || payloadValue.namespace !== "ssi-independent-serving-history-bootstrap"
+      || payloadValue.bootstrap_id !== bootstrapId
+      || payloadValue.cutoff_date !== cutoffDate
+      || payloadValue.version !== version
+      || payloadValue.historical_only !== true
+      || payloadValue.immutable !== true
+      || payloadValue.runtime_gen6_dependency !== false
+      || !Array.isArray(payloadValue.rows)
+      || payloadValue.rows.length !== expectedRows) return [];
 
     const latestBySymbolDate = new Map<string, Record<string, unknown>>();
-    for (const candidate of payload.rows) {
+    for (const candidate of payloadValue.rows) {
       if (!isRecord(candidate)) continue;
       const key = rowKey(candidate);
-      if (!key || nativeKeys.has(key)) continue;
+      if (!key || nativeKeys.has(key) || String(candidate.signal_date) >= cutoffDate) continue;
       const previous = latestBySymbolDate.get(key);
-      const candidateTime = String(candidate.snap_time ?? "");
-      const previousTime = String(previous?.snap_time ?? "");
-      if (!previous || candidateTime >= previousTime) latestBySymbolDate.set(key, candidate);
+      if (!previous || String(candidate.snap_time ?? "") >= String(previous.snap_time ?? "")) {
+        latestBySymbolDate.set(key, candidate);
+      }
     }
 
     return [...latestBySymbolDate.values()].map((row) => {
       const sourceBreakdown = isRecord(row.breakdown) ? row.breakdown : {};
-      const fallbackId = row.id ?? `6|${row.symbol}|${row.signal_date}|${row.snap_time ?? "close"}|${SSI_HISTORY_FALLBACK_VERSIONS[version]}`;
       return {
         ...row,
-        id: fallbackId,
-        scoring_version: SSI_HISTORY_FALLBACK_VERSIONS[version],
+        scoring_version: version,
         breakdown: {
           ...sourceBreakdown,
-          pred_id: sourceBreakdown.pred_id ?? fallbackId,
-          display_source: "gen6_fallback",
-          calculation_engine: "gen6",
-          calculation_version: SSI_HISTORY_FALLBACK_VERSIONS[version],
+          display_source: "ssi_history_bootstrap",
+          historical_only: true,
+          runtime_gen6_dependency: false,
           is_ssi_native: false,
         },
       };
     });
   } catch {
-    // SSI-native history remains available when the optional Gen 6 history source is unavailable.
+    // SSI-native history remains available when its immutable bootstrap is unavailable.
     return [];
   }
 }
@@ -295,8 +338,8 @@ export const ssiServing = {
       const key = rowKey(row);
       return key ? [key] : [];
     }));
-    const fallbackRows = await gen6HistoryFallback(nativeKeys, version);
-    const rows = [...nativeRows, ...fallbackRows].sort((left, right) => {
+    const bootstrapRows = await ssiHistoryBootstrap(nativeKeys, version);
+    const rows = [...nativeRows, ...bootstrapRows].sort((left, right) => {
       const leftKey = String(left.signal_date ?? "") + "|" + String(left.snap_time ?? "");
       const rightKey = String(right.signal_date ?? "") + "|" + String(right.snap_time ?? "");
       return rightKey.localeCompare(leftKey);
@@ -305,7 +348,7 @@ export const ssiServing = {
       version,
       rows,
       count: rows.length,
-      source_counts: { ssi_native: nativeRows.length, gen6_fallback: fallbackRows.length },
+      source_counts: { ssi_native: nativeRows.length, ssi_history_bootstrap: bootstrapRows.length },
     };
   },
   async analysis(version: string): Promise<GitHubAnalysisSnapshot> {

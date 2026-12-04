@@ -48,12 +48,12 @@ function SourceNotice() {
   );
 }
 
-function HistoryFallbackNotice({ count }: { count: number }) {
+function HistoryBootstrapNotice({ count }: { count: number }) {
   if (!count) return null;
   return (
     <div className="mb-3 rounded-lg border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-900 dark:text-amber-200">
-      <strong>Lịch sử tham chiếu Gen 6.</strong>{" "}
-      {count.toLocaleString("vi-VN")} dòng ở các ngày SSI chưa có được đọc từ Gen 6 profile tương ứng. Các dòng này chỉ dùng để hiển thị, không tham gia score hoặc IC của SSI.
+      <strong>Snapshot lịch sử SSI bất biến.</strong>{" "}
+      {count.toLocaleString("vi-VN")} dòng trước cutoff đã được copy một lần vào namespace SSI. Runtime không đọc lại Gen 6; các dòng này chỉ dùng để hiển thị, không tham gia score hoặc IC của SSI.
     </div>
   );
 }
@@ -115,13 +115,13 @@ export async function SsiAlignedDashboard({
   if (tab === "history") {
     const data = await ssiServing.history(currentVersion);
     const nativeCount = data.source_counts?.ssi_native ?? data.count;
-    const fallbackCount = data.source_counts?.gen6_fallback ?? 0;
+    const bootstrapCount = data.source_counts?.ssi_history_bootstrap ?? 0;
     const rows = (data.rows as unknown as SignalRow[]).slice(0, 200).map((row) => ({ ...row, companyName: getCompanyName(row.symbol) }));
     return (
       <>
-        <PageHeader title="Lịch sử" desc={`${data.count.toLocaleString("vi-VN")} tín hiệu · ${nativeCount.toLocaleString("vi-VN")} SSI · ${fallbackCount.toLocaleString("vi-VN")} Gen 6 tham chiếu`} actions={<VersionAction tab={tab} currentVersion={currentVersion} versions={versions} dates={versionDates} />} />
+        <PageHeader title="Lịch sử" desc={`${data.count.toLocaleString("vi-VN")} tín hiệu · ${nativeCount.toLocaleString("vi-VN")} SSI · ${bootstrapCount.toLocaleString("vi-VN")} SSI bootstrap`} actions={<VersionAction tab={tab} currentVersion={currentVersion} versions={versions} dates={versionDates} />} />
         <MissingDataNotice items={["Regime lịch sử SSI", "MFE/MAE cho các outcome chưa thu thập"]} />
-        <HistoryFallbackNotice count={fallbackCount} />
+        <HistoryBootstrapNotice count={bootstrapCount} />
         <SourceNotice />
         <SignalsTable rows={rows} showDate />
       </>
