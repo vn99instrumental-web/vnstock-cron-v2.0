@@ -68,6 +68,8 @@ export async function GET() {
   const profiles: Record<string, unknown> = {};
 
   try {
+    const gen6Metadata = await vnstock6Serving.metadata();
+    const gen6ServingRelease = String(gen6Metadata.release_id ?? "");
     for (const [gen6Version, ssiVersion] of PROFILES) {
       const [gen6Snapshot, ssiSnapshot, gen6BuySnapshot, ssiBuySnapshot] = await Promise.all([
         vnstock6Serving.today(gen6Version),
@@ -180,7 +182,7 @@ export async function GET() {
         gen6_buy_rows: gen6Buy.values.size,
         ssi_buy_rows: ssiBuy.values.size,
         compared_buy_symbols: buySymbols.length,
-        gen6_release_id: gen6ReleaseIds.size === 1 ? [...gen6ReleaseIds][0] : null,
+        gen6_release_id: gen6ReleaseIds.size === 1 ? [...gen6ReleaseIds][0] : gen6ServingRelease || null,
         ssi_raw_release_id: ssiReleaseIds.size === 1 ? [...ssiReleaseIds][0] : null,
         signal_count: SIGNALS.length,
         signal_mismatch_count: signalMismatches,
