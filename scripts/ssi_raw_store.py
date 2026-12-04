@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import gzip
 import hashlib
+import io
 import json
 import math
 import os
@@ -17,11 +18,16 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = ROOT / "config" / "ssi_raw.json"
 RAW_ROOT = ROOT / "output" / "ssi" / "raw"
 BOOTSTRAP_ROOT = RAW_ROOT / "history-bootstrap"
+BCTC_BOOTSTRAP_ROOT = RAW_ROOT / "bctc-bootstrap"
 UTC = timezone.utc
 ICT = timezone(timedelta(hours=7))
 RELEASE_RE = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$")
 BOOTSTRAP_RE = re.compile(r"^history-[0-9]{8}-[0-9a-f]{8}$")
+BCTC_BOOTSTRAP_RE = re.compile(r"^bctc-[0-9]{8}-[0-9a-f]{8}$")
+BCTC_SEED_PATH = "fundamental/annual-cash-flow-seed.jsonl.gz"
 GIT_BLOB_SAFETY_BYTES = 95 * 1024 * 1024
+BCTC_SEED_MAX_COMPRESSED_BYTES = 1 * 1024 * 1024
+BCTC_SEED_MAX_UNCOMPRESSED_BYTES = 8 * 1024 * 1024
 
 ENDPOINTS = {
     "reference": ("SSI", "reference/equity-list.jsonl"),
@@ -34,14 +40,16 @@ ENDPOINTS = {
     "active_session": ("FHSC", "market/active-session.jsonl"),
     "balance_sheet": ("FHSC", "fundamental/balance-sheet.jsonl.gz"),
     "income_statement": ("FHSC", "fundamental/income-statement.jsonl.gz"),
+    "income_statement_annual": ("FHSC", "fundamental/income-statement-annual.jsonl.gz"),
     "cash_flow": ("FHSC", "fundamental/cash-flow.jsonl.gz"),
+    "cash_flow_annual": ("FHSC", "fundamental/cash-flow-annual.jsonl.gz"),
     "order_book": ("FHSC", "market/order-book.jsonl"),
     "proprietary_flow": ("FHSC", "market/proprietary-flow.jsonl"),
     "insider_deal": ("FHSC", "market/insider-deal.jsonl"),
 }
 
 FALLBACK_RAW_ENDPOINTS = {
-    "balance_sheet", "income_statement", "cash_flow",
+    "balance_sheet", "income_statement", "income_statement_annual", "cash_flow", "cash_flow_annual",
     "proprietary_flow", "insider_deal", "order_book",
 }
 
@@ -66,6 +74,14 @@ def canonical_bytes(value: Any) -> bytes:
 
 def content_hash(value: Any) -> str:
     return hashlib.sha256(canonical_bytes(value)).hexdigest()
+
+
+def finite(value: Any) -> float | None:
+    try:
+        number = float(value)
+        return number if math.isfinite(number) else None
+    except (TypeError, ValueError):
+        return None
 
 
 def row_date(row: dict[str, Any]) -> date | None:
@@ -352,6 +368,164 @@ def read_history_bootstrap_endpoint(raw_root: Path, endpoint: str) -> tuple[list
         return [], None
     return read_dataset(root, relative), str(manifest["bootstrap_id"])
 
+
+def _bctc_period_end(value: Any) -> date | None:
+    match = re.fullmatch(r"(\d{4})-?Q([1-4])", str(value or "").strip().upper())
+    if not match:
+        return None
+    year, quarter = int(match.group(1)), int(match.group(2))
+    month = quarter * 3
+    next_month = date(year + 1, 1, 1) if month == 12 else date(year, month + 1, 1)
+    return next_month - timedelta(days=1)
+
+
+def _read_bctc_seed_dataset(root: Path, item: dict[str, Any]) -> list[dict[str, Any]]:
+    raw_path = root / BCTC_SEED_PATH
+    path = raw_path.resolve(strict=True)
+    if path != raw_path.absolute() or not path.is_relative_to(root.resolve()):
+        raise ValueError("SSI_BCTC_BOOTSTRAP_DATASET_SYMLINK_FORBIDDEN")
+    declared_bytes = int(item.get("bytes") or 0)
+    if declared_bytes <= 0 or declared_bytes > BCTC_SEED_MAX_COMPRESSED_BYTES:
+        raise ValueError("SSI_BCTC_BOOTSTRAP_DATASET_SIZE_INVALID")
+    if path.stat().st_size != declared_bytes:
+        raise ValueError("SSI_BCTC_BOOTSTRAP_DATASET_SIZE_MISMATCH")
+    body = path.read_bytes()
+    if hashlib.sha256(body).hexdigest() != str(item.get("sha256") or ""):
+        raise ValueError("SSI_BCTC_BOOTSTRAP_DATASET_INTEGRITY_MISMATCH")
+    try:
+        with gzip.GzipFile(fileobj=io.BytesIO(body)) as stream:
+            payload = stream.read(BCTC_SEED_MAX_UNCOMPRESSED_BYTES + 1)
+    except (EOFError, OSError) as exc:
+        raise ValueError("SSI_BCTC_BOOTSTRAP_DATASET_GZIP_INVALID") from exc
+    if len(payload) > BCTC_SEED_MAX_UNCOMPRESSED_BYTES:
+        raise ValueError("SSI_BCTC_BOOTSTRAP_DATASET_DECOMPRESSED_SIZE_INVALID")
+    try:
+        return [json.loads(line) for line in payload.splitlines() if line.strip()]
+    except (TypeError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError("SSI_BCTC_BOOTSTRAP_DATASET_JSON_INVALID") from exc
+
+
+@lru_cache(maxsize=8)
+def verify_bctc_history_bootstrap(root: Path) -> dict[str, Any]:
+    """Verify the one-time SSI-owned historical BCTC seed.
+
+    The seed contains only normalized historical statement values. It must not
+    contain a score, signal, decision, or a runtime dependency on Gen6/vnstock.
+    """
+    manifest_path = root / "manifest.json"
+    if root.is_symlink() or manifest_path.is_symlink() or not manifest_path.is_file():
+        raise ValueError("SSI_BCTC_BOOTSTRAP_SYMLINK_FORBIDDEN")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if root.name != manifest.get("bootstrap_id") or not BCTC_BOOTSTRAP_RE.fullmatch(root.name):
+        raise ValueError("SSI_BCTC_BOOTSTRAP_ID_MISMATCH")
+    if manifest.get("schema_version") != 1 or manifest.get("namespace") != "ssi-independent-bctc-history-bootstrap":
+        raise ValueError("SSI_BCTC_BOOTSTRAP_CONTRACT_MISMATCH")
+    if manifest.get("historical_only") is not True or manifest.get("immutable") is not True:
+        raise ValueError("SSI_BCTC_BOOTSTRAP_NOT_IMMUTABLE")
+    if manifest.get("runtime_gen6_dependency") is not False or manifest.get("runtime_vnstock_dependency") is not False:
+        raise ValueError("SSI_BCTC_BOOTSTRAP_RUNTIME_DEPENDENCY_FORBIDDEN")
+    if manifest.get("calculated_fields") != [] or manifest.get("source_scores_copied") is not False:
+        raise ValueError("SSI_BCTC_BOOTSTRAP_CALCULATED_FIELDS_FORBIDDEN")
+    try:
+        cutoff = date.fromisoformat(str(manifest["cutoff_date"]))
+    except (KeyError, ValueError) as exc:
+        raise ValueError("SSI_BCTC_BOOTSTRAP_CUTOFF_INVALID") from exc
+    if root.name[5:13] != cutoff.strftime("%Y%m%d"):
+        raise ValueError("SSI_BCTC_BOOTSTRAP_CUTOFF_ID_MISMATCH")
+    datasets = manifest.get("datasets") or []
+    if len(datasets) != 1 or str(datasets[0].get("path") or "") != BCTC_SEED_PATH:
+        raise ValueError("SSI_BCTC_BOOTSTRAP_DATASET_CONTRACT_MISMATCH")
+    item = datasets[0]
+    envelopes = _read_bctc_seed_dataset(root, item)
+    if int(item.get("records") or -1) != len(envelopes):
+        raise ValueError("SSI_BCTC_BOOTSTRAP_RECORD_COUNT_MISMATCH")
+    symbols: set[str] = set()
+    envelope_keys = {
+        "schema_version", "source", "endpoint", "symbol", "status",
+        "row_count", "observed_at", "raw_sha256", "rows",
+    }
+    row_keys = {"report_period", "item_id", "item_value", "item_unit", "basis"}
+    for envelope in envelopes:
+        symbol = str(envelope.get("symbol") or "")
+        if not re.fullmatch(r"[A-Z0-9]{2,5}", symbol) or symbol in symbols:
+            raise ValueError("SSI_BCTC_BOOTSTRAP_SYMBOL_INVALID")
+        symbols.add(symbol)
+        if set(envelope) != envelope_keys or envelope.get("schema_version") != 1:
+            raise ValueError(f"SSI_BCTC_BOOTSTRAP_ENVELOPE_FIELDS_INVALID:{symbol}")
+        if envelope.get("source") != "SSI_HISTORY_BOOTSTRAP" or envelope.get("endpoint") != "annual_cash_flow_seed":
+            raise ValueError(f"SSI_BCTC_BOOTSTRAP_ENVELOPE_INVALID:{symbol}")
+        if envelope.get("status") != "success" or envelope.get("raw_sha256") != content_hash(envelope.get("rows") or []):
+            raise ValueError(f"SSI_BCTC_BOOTSTRAP_ENVELOPE_HASH_MISMATCH:{symbol}")
+        rows = envelope.get("rows") or []
+        if envelope.get("row_count") != 2 or len(rows) != 2 or any(set(row) != row_keys for row in rows):
+            raise ValueError(f"SSI_BCTC_BOOTSTRAP_ROW_CONTRACT_INVALID:{symbol}")
+        metrics = {str(row.get("item_id") or "") for row in rows}
+        if metrics != {"CF_OPERATING_ANNUAL", "IS_NET_PROFIT_ANNUAL"}:
+            raise ValueError(f"SSI_BCTC_BOOTSTRAP_METRICS_INVALID:{symbol}")
+        periods = {str(row.get("report_period") or "") for row in rows}
+        period_end = _bctc_period_end(next(iter(periods), ""))
+        if len(periods) != 1 or period_end is None or period_end >= cutoff:
+            raise ValueError(f"SSI_BCTC_BOOTSTRAP_PERIOD_INVALID:{symbol}")
+        if any(
+            finite(row.get("item_value")) is None
+            or row.get("item_unit") != "VND"
+            or row.get("basis") != "annual_last_known_good"
+            for row in rows
+        ):
+            raise ValueError(f"SSI_BCTC_BOOTSTRAP_VALUE_INVALID:{symbol}")
+        try:
+            observed = datetime.fromisoformat(str(envelope["observed_at"]).replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError(f"SSI_BCTC_BOOTSTRAP_OBSERVED_AT_INVALID:{symbol}") from exc
+        if observed.date() >= cutoff:
+            raise ValueError(f"SSI_BCTC_BOOTSTRAP_OBSERVED_AT_AFTER_CUTOFF:{symbol}")
+    if (
+        int(manifest.get("symbol_count") or -1) != len(symbols)
+        or int(manifest.get("metric_count") or -1) != len(symbols) * 2
+        or int(item.get("successful") or -1) != len(symbols)
+        or int(item.get("empty", -1)) != 0
+        or int(item.get("errors", -1)) != 0
+    ):
+        raise ValueError("SSI_BCTC_BOOTSTRAP_MANIFEST_COUNTS_INVALID")
+    return manifest
+
+
+def _bctc_history_bootstrap_root(raw_root: Path = RAW_ROOT) -> tuple[Path | None, dict[str, Any] | None]:
+    pointer_path = raw_root / "bctc-bootstrap" / "current.json"
+    if not pointer_path.exists():
+        return None, None
+    if pointer_path.is_symlink() or not pointer_path.is_file():
+        raise ValueError("SSI_BCTC_BOOTSTRAP_POINTER_INVALID")
+    pointer = json.loads(pointer_path.read_text(encoding="utf-8"))
+    bootstrap_id = str(pointer.get("bootstrap_id") or "")
+    if not BCTC_BOOTSTRAP_RE.fullmatch(bootstrap_id):
+        raise ValueError("SSI_BCTC_BOOTSTRAP_ID_INVALID")
+    if pointer.get("schema_version") != 1 or pointer.get("path") != f"{bootstrap_id}/manifest.json":
+        raise ValueError("SSI_BCTC_BOOTSTRAP_POINTER_CONTRACT_INVALID")
+    root = raw_root / "bctc-bootstrap" / bootstrap_id
+    return root, verify_bctc_history_bootstrap(root)
+
+
+def load_bctc_history_seed(
+    raw_root: Path = RAW_ROOT,
+) -> tuple[dict[str, dict[str, Any]], dict[str, Any] | None]:
+    """Load SSI-owned historical CFO/profit values; never read a Gen6 path."""
+    root, manifest = _bctc_history_bootstrap_root(raw_root)
+    if root is None or manifest is None:
+        return {}, None
+    result: dict[str, dict[str, Any]] = {}
+    for envelope in _read_bctc_seed_dataset(root, manifest["datasets"][0]):
+        rows = {str(row.get("item_id") or ""): row for row in envelope.get("rows") or []}
+        cfo = rows["CF_OPERATING_ANNUAL"]
+        profit = rows["IS_NET_PROFIT_ANNUAL"]
+        result[str(envelope["symbol"])] = {
+            "period": str(cfo.get("report_period") or profit.get("report_period") or ""),
+            "cash_flow_operating": finite(cfo.get("item_value")),
+            "net_profit_annual": finite(profit.get("item_value")),
+            "observed_at": envelope.get("observed_at"),
+            "bootstrap_id": manifest["bootstrap_id"],
+        }
+    return result, manifest
 
 def load_history_bootstrap(raw_root: Path = RAW_ROOT) -> tuple[dict[str, list[dict[str, Any]]], list[dict[str, Any]], dict[str, Any] | None]:
     root, manifest = _history_bootstrap_root(raw_root)

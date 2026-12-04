@@ -23,6 +23,7 @@ FORBIDDEN = (
     "import vnstock", "from vnstock", "shared_raw_collector", "shared_normalization", "output/serving/vnstock6",
     "output/history/vnstock6", "output/vnstock6", "output/finance/cache", "output/ohlc", "output/market/vnindex",
     "ssi-fhsc-raw", "migrate_ssi_history_bootstrap", "migrate_ssi_serving_history_bootstrap",
+    "migrate_ssi_bctc_history_bootstrap",
 )
 
 

@@ -14,7 +14,11 @@ class ValidateSsiStandaloneTests(TestCase):
         self.assertEqual(result["runtime_files"], len(boundary.RUNTIME_FILES))
 
     def test_scheduled_migration_reference_is_rejected(self) -> None:
-        for tool in ("migrate_ssi_history_bootstrap", "migrate_ssi_serving_history_bootstrap"):
+        for tool in (
+            "migrate_ssi_history_bootstrap",
+            "migrate_ssi_serving_history_bootstrap",
+            "migrate_ssi_bctc_history_bootstrap",
+        ):
             with self.subTest(tool=tool), TemporaryDirectory(dir=boundary.ROOT) as directory:
                 runtime = Path(directory) / "workflow.yml"
                 runtime.write_text(f"run: python scripts/{tool}.py\n", encoding="utf-8")

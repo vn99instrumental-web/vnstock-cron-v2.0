@@ -206,7 +206,9 @@ class DirectTransport:
         "insider_deal": "/market/stocks/{symbol}/trading/insider",
         "balance_sheet": "/market/v2/financial-statement/statement",
         "income_statement": "/market/v2/financial-statement/statement",
+        "income_statement_annual": "/market/v2/financial-statement/statement",
         "cash_flow": "/market/v2/financial-statement/statement",
+        "cash_flow_annual": "/market/v2/financial-statement/statement",
     }
 
     def __init__(self, config: dict[str, Any], *, ssi: SsiClient | None = None, fhsc: JsonClient | None = None) -> None:
@@ -272,9 +274,15 @@ class DirectTransport:
             raise ValueError("FHSC_SYMBOL_REQUIRED")
         path = self.FHSC_PATHS[endpoint].format(symbol=symbol)
         params: dict[str, Any]
-        if endpoint in {"balance_sheet", "income_statement", "cash_flow"}:
-            statement = {"balance_sheet": "balance-sheet", "income_statement": "income-statement", "cash_flow": "cash-flow"}[endpoint]
-            params = {"symbol": symbol, "type": statement, "period": "quarter", "page": 1}
+        statement_endpoint = endpoint.removesuffix("_annual")
+        if statement_endpoint in {"balance_sheet", "income_statement", "cash_flow"}:
+            statement = {
+                "balance_sheet": "balance-sheet",
+                "income_statement": "income-statement",
+                "cash_flow": "cash-flow",
+            }[statement_endpoint]
+            period = "year" if endpoint.endswith("_annual") else "quarter"
+            params = {"symbol": symbol, "type": statement, "period": period, "page": 1}
         else:
             params = {"from": parameters.get("start"), "to": parameters.get("end"), "resolution": parameters.get("interval", "1D")}
         return extract_rows(self._cached("FHSC", path, params))
@@ -299,6 +307,9 @@ def _specs(config: dict[str, Any], signal_date: date, cadence: str) -> dict[str,
         specs.update({"proprietary_flow": [(symbol, {"start": flow_start, "end": end}) for symbol in symbols], "insider_deal": [(symbol, {}) for symbol in symbols]})
     if cadence == "weekly":
         specs.update({endpoint: [(symbol, {"period": "quarter"}) for symbol in symbols] for endpoint in ("balance_sheet", "income_statement", "cash_flow")})
+        specs.update({endpoint: [(symbol, {"period": "year"}) for symbol in symbols] for endpoint in (
+            "income_statement_annual", "cash_flow_annual",
+        )})
         specs["order_book"] = [(symbol, {}) for symbol in symbols]
     return specs
 

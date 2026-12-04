@@ -1,40 +1,52 @@
-# SSI standalone — task list hiện hành
+# SSI standalone - current task list
 
-Cập nhật: 2026-12-04. Không dùng các tuyên bố “parity DONE” trước ngày này; audit mới xác minh BCTC/scoring vẫn còn gap.
+Updated: 2026-12-04. Canonical repository: vn99instrumental-web/vnstock-cron-v2.0.
 
-## Trạng thái
+Local PASS is not production PASS. Do not declare completion until the merged release, GitHub publication, Vercel deployment, live parity endpoint, and both dashboard views are verified.
 
-| Priority | Task | Status | Evidence/next gate |
+## Status
+
+| Priority | Task | Status | Evidence or next gate |
 |---|---|---|---|
-| P0 | Khôi phục Gen 6 làm benchmark, không hạ coverage để ép parity | DONE PROD | 300 rows; cash-flow 300/300, insider 222/300, depth 249/300 |
-| P0 | Publish/merge Gen 6 restore | DONE GITHUB | PR #97, merge SHA `4b8de79d`; candidate PASS |
-| P0 | Force Vercel build và verify production | DONE PROD | PR #98 merge `87e1a3978`; Vercel + Web quality gate PASS; BUY 38/68/45 |
-| P1 | Không auto-collect candidate khi merge code | DONE PROD | `vnstock6_native_candidate.yml` manual-only; merge #98 chỉ chạy web gate/Vercel |
-| P0 | Khóa SSI Python/workflow khỏi migration và namespace/cache Gen 6 | DONE CODE | Validator kiểm tra SSI workflow + unified workflow; test migration rejection |
-| P0 | Tách dashboard History SSI khỏi runtime Gen 6 | DONE PROD | PR #99 merge `48de06a5c`; Vercel PASS; 1.100 row/profile, hash/bytes/cutoff verified |
-| P0 | Cập nhật invariant/docs | DONE CODE | Canonical rules, source boundary, AGENTS và project state |
-| P0 | Audit BCTC Gen 6 vs FHSC theo symbol-period-item | IN PROGRESS | Cash-flow SSI 64/100; 10 raw gaps; 25 signal mismatches sau bỏ exclusion |
-| P0 | Sửa SSI period/alias/sign/unit/formula từ audit | PENDING | Không được đoán hoặc copy calculated Gen 6 |
-| P0 | Weekly direct SSI BCTC refresh, retry failed và last-known-good | PENDING LIVE | Chỉ chạy một collection; không recollect cho mỗi calculator |
-| P0 | Gate 17 signal/score/decision/display không giảm Gen 6 | PENDING | Chỉ PASS khi mismatch = 0 và benchmark coverage không giảm |
-| P1 | Verify n8n collect-once, Gen 6 trước SSI, failure độc lập | PENDING LIVE | SSI vẫn phải dispatch nếu Gen 6 lỗi |
-| P2 | Coverage/provenance regression monitoring | PENDING | Cảnh báo theo endpoint/symbol/period/source |
+| P0 | Restore Gen 6 as the one-way benchmark without reducing coverage | DONE PROD | 300 rows; cash-flow 300/300, insider 222/300, depth 249/300 |
+| P0 | Merge and deploy Gen 6 restore | DONE PROD | PR #97 and #98; Gen 6 BUY 38/68/45 |
+| P0 | Prevent merge-triggered duplicate collection | DONE PROD | Candidate collector is manual-only |
+| P0 | Remove SSI runtime reads from Gen 6 namespace and calculated artifacts | DONE PROD | PR #99 plus standalone validator |
+| P0 | Move past dashboard history into immutable SSI-owned storage | DONE PROD | 1,100 rows/profile; manifest, cutoff, bytes, and hash verified |
+| P0 | Create one-time SSI-owned annual BCTC history seed | DONE LOCAL | bctc-20261201-db4f32f7; 100 symbols, 200 metrics, no score/signal/decision |
+| P0 | Harden BCTC bootstrap validation | DONE LOCAL | Bounded gzip and manifest/path/hash/size/count/period/cutoff/finite checks |
+| P0 | Add weekly FHSC annual income and cash-flow collection | DONE LOCAL | Weekly only; intraday/daily do not repeat slow calls |
+| P0 | Implement SSI point-in-time annual selection and provenance | DONE LOCAL | Provider wins equal period; historical seed is past-only; SSI computes its own signal |
+| P0 | Reproducible BCTC root-cause audit | DONE LOCAL | 36 seed uses; 31 financial-policy; 10 raw unavailable; 0 cash-flow core mismatches |
+| P0 | Exact local parity gate on existing raw release | DONE LOCAL | 100 symbols x 3 profiles; 0 signal/score/decision/display mismatches; BUY 38/68/45 |
+| P0 | Regression and standalone tests | DONE LOCAL | 53/53 focused, 115/115 broad, compile and standalone validator PASS |
+| P0 | Commit, push, PR review, and merge | PENDING GITHUB | Stage only intended code, tests, docs, seed, and audit |
+| P0 | Production SSI calculation-only publication | PENDING GITHUB | Reuse raw 20261203T072638Z-8c664685; do not recollect |
+| P0 | Vercel production and dashboard parity verification | PENDING PROD | Require live API and UI equality; Gen 6 coverage must remain unchanged |
+| P1 | Apply and verify canonical collect-once n8n definition in place | BLOCKED LIVE ACCESS | Workflow RPjyobbCgj9dcOLM is active with 3 triggers but availableInMCP=false |
+| P2 | Coverage/provenance regression monitoring | PENDING PROD | Enable and observe after production parity |
 
-## Thứ tự triển khai bắt buộc
+## Required execution order
 
-1. Restore và deploy Gen 6 benchmark.
-2. Khóa invariant/boundary và tách dashboard History sang immutable SSI snapshot.
-3. Audit raw BCTC và công thức.
-4. Sửa SSI độc lập.
-5. Chạy đúng một weekly direct collection để cập nhật BCTC.
-6. Calculate hai engine riêng từ release đã lưu.
-7. Verify dashboard/Vercel; không tuyên bố completion/parity khi còn mismatch.
+1. Review the exact diff and commit only the intended standalone BCTC implementation.
+2. Push, create a PR, wait for checks, and merge with a head-SHA guard.
+3. Dispatch SSI calculation-only against raw release 20261203T072638Z-8c664685.
+4. Verify serving publication and Vercel production deployment/revalidation.
+5. Verify live signal, score, decision, units, formatting, cash-flow, insider, and liquidity-wall parity.
+6. Update the live n8n workflow in place when definition access is available. Never create a second active scheduler.
+7. Turn on and observe regression monitoring.
 
-## BCTC standalone target
+## Standalone BCTC rules
 
-- Bootstrap chỉ chứa lịch sử trước cutoff và không bao giờ tự refresh từ Gen 6.
-- Dashboard-history bootstrap chỉ dùng hiển thị quá khứ; runtime đọc namespace SSI và không tham gia current score/IC.
-- Sau cutoff, balance/income/cash-flow chỉ đến từ FHSC direct raw do SSI collector lưu.
-- Intraday/daily dùng SSI-owned last-known-good; weekly refresh current statements.
-- Lỗi provider không xóa cache tốt; retry riêng failed symbol/endpoint.
-- SSI tự chuẩn hóa point-in-time period, alias, sign, unit và tự tính signal/score.
+- The bootstrap contains only history before cutoff and never refreshes from Gen 6.
+- It stores annual CFO and annual net profit only; it contains no calculated Gen 6 score, signal, factor, decision, or serving row.
+- Runtime reads the SSI-owned snapshot once and never reads Gen 6.
+- After cutoff, FHSC annual endpoints refresh on weekly cadence and are persisted in SSI raw.
+- Intraday/daily use SSI-owned last-known-good data.
+- Non-financial usable quarterly data stays first priority.
+- For financial or quarterly-missing symbols, select the newest eligible annual candidate; provider data wins a same-period tie.
+- SSI performs point-in-time selection, normalization, formula, signal, and scoring itself.
+
+## Explicit non-task
+
+Do not run a new SSI/FHSC collector for this release. The production calculation retry must reuse the already stored raw release. Future scheduled weekly collection will populate the new annual endpoints once.

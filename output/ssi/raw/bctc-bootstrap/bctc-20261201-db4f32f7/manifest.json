@@ -1,0 +1,32 @@
+{
+  "bootstrap_id": "bctc-20261201-db4f32f7",
+  "calculated_fields": [],
+  "created_at": "2026-12-04T03:56:21.598425+00:00",
+  "cutoff_date": "2026-12-01",
+  "datasets": [
+    {
+      "bytes": 7559,
+      "empty": 0,
+      "errors": 0,
+      "path": "fundamental/annual-cash-flow-seed.jsonl.gz",
+      "records": 100,
+      "sha256": "47cb652937d766ff723bc14797eaac3d5039e9f851af711df5d73c8f9d75abc5",
+      "successful": 100
+    }
+  ],
+  "historical_only": true,
+  "immutable": true,
+  "metric_count": 200,
+  "migration_policy": "copy_once_historical_statement_values_before_cutoff",
+  "namespace": "ssi-independent-bctc-history-bootstrap",
+  "runtime_gen6_dependency": false,
+  "runtime_vnstock_dependency": false,
+  "schema_version": 1,
+  "source_metadata": {
+    "generated_at": "2026-11-09T08:09:12.389171+07:00",
+    "provider": "VCI",
+    "schema_version": 9
+  },
+  "source_scores_copied": false,
+  "symbol_count": 100
+}
