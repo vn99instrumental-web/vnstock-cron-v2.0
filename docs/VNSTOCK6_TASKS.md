@@ -1,6 +1,6 @@
 # VNStock 6 production task list
 
-Cập nhật: 2026-12-03.
+Cập nhật: 2026-12-05. Tài liệu này lưu bằng chứng của **hợp đồng shared-raw cũ** ngày 2026-12-03; không còn là danh sách task hiện hành. Xem [danh sách pending hiện hành](SSI_STANDALONE_PENDING_TASKS_20261125.md) và [quy tắc nguồn](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md). PR #102 đã merge: Gen 6 production dùng vnstock, SSI dùng SSI/Finhay, hai job độc lập và parity không khóa publish SSI.
 
 ## Completed production contract
 
@@ -24,10 +24,10 @@ Cập nhật: 2026-12-03.
 - 4.17, 4.18, 4.19: 100/100 symbols, 0 signal/score/decision mismatch.
 - 183/183 Python tests PASS; SSI standalone boundary PASS.
 
-## Remaining operations
+## Remaining operations recorded on 2026-12-03
 
 - [ ] P0 external: replace live n8n workflow `RPjyobbCgj9dcOLM` in place with `n8n/shared-raw-ssi-fhsc-schedule.json`. Live evidence at 2026-12-03 15:05 shows direct fan-out to Gen6 run `47063369453` and SSI run `47063373815`, not collect-once. Do not create a duplicate scheduler.
 - [ ] P2 manual: inspect authenticated Gen6/SSI tabs visually when a signed-in browser can be attached.
 - [ ] Monitor provider coverage; keep missing values null/amber. Current missing: depth 100, insider 100, cash-flow core 36, growth 6, fundamental 2.
 
-There is no remaining P0/P1 code/data task for same data contract, scoring or decision. The remaining P0 is an operational live-n8n definition change outside the repository.
+Các mục trên là snapshot lịch sử. Task P0 hiện tại gồm xác minh graph n8n live, thử SSI khi Gen 6 tắt/lỗi, provenance, SSI calculation-only retry và parity cùng market observation; trạng thái chi tiết nằm ở file pending hiện hành.

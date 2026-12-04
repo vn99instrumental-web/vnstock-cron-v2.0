@@ -1,6 +1,6 @@
-# Legacy shared-raw contract: current implementation, not target architecture
+# Legacy shared-raw contract: historical implementation
 
-Cập nhật: 2026-12-05. Tài liệu này mô tả code shared-raw hiện tại để phục vụ migration. Quy tắc đích nằm ở [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md): Gen 6 collect qua `vnstock`, SSI collect trực tiếp SSI/Finhay, hai bộ tính và đầu ra độc lập; parity không chặn SSI.
+Cập nhật: 2026-12-05. Tài liệu này lưu hợp đồng shared-raw trước PR #102; không mô tả đường production hiện tại. Quy tắc hiện hành nằm ở [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md): Gen 6 collect qua `vnstock`, SSI collect trực tiếp SSI/Finhay, hai bộ tính và đầu ra độc lập; parity không chặn SSI.
 
 ## Boundary
 
@@ -8,7 +8,7 @@ Cập nhật: 2026-12-05. Tài liệu này mô tả code shared-raw hiện tại
 - Immutable release: `output/ssi/raw/releases/<release_id>`.
 - Raw chỉ chứa provider payload và transport metadata; `contract.calculated_fields=[]`, `gen6_dependency=false`, `vnstock_dependency=false`.
 - Collector canonical: `scripts.ssi_direct_collector`.
-- Gen6 consumer hiện tại: `scripts/vnstock6_raw_adapter.py` + calculator Gen6. Đây là phần phải bỏ khỏi đường production khi chuyển sang Gen 6 collect qua `vnstock`.
+- Gen6 consumer lịch sử: `scripts/vnstock6_raw_adapter.py` + calculator Gen6. PR #102 đã bỏ adapter SSI raw khỏi đường production, thay bằng native `vnstock`.
 - SSI consumer: `scripts/ssi_raw_store.py`, `scripts/ssi_raw_features.py` + calculator SSI.
 - Hai calculator không đọc feature/signal/factor/score/decision/ledger của nhau.
 
