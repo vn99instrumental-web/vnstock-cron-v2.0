@@ -1,0 +1,42 @@
+name: Gen 6 and SSI source boundary
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/gen6_e2e_production.yml'
+      - '.github/workflows/ssi_e2e_production.yml'
+      - '.github/workflows/unified_raw_gen6_ssi.yml'
+      - '.github/workflows/source_boundary_ci.yml'
+      - 'scripts/validate_ssi_standalone.py'
+      - 'scripts/ssi_*.py'
+      - 'tests/test_n8n_schedule_contract.py'
+      - 'tests/test_validate_ssi_standalone.py'
+      - 'n8n/shared-raw-ssi-fhsc-schedule.json'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/gen6_e2e_production.yml'
+      - '.github/workflows/ssi_e2e_production.yml'
+      - '.github/workflows/unified_raw_gen6_ssi.yml'
+      - '.github/workflows/source_boundary_ci.yml'
+      - 'scripts/validate_ssi_standalone.py'
+      - 'scripts/ssi_*.py'
+      - 'tests/test_n8n_schedule_contract.py'
+      - 'tests/test_validate_ssi_standalone.py'
+      - 'n8n/shared-raw-ssi-fhsc-schedule.json'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest tests.test_n8n_schedule_contract tests.test_validate_ssi_standalone -q
