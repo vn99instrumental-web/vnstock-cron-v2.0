@@ -1,191 +1,161 @@
-# Canonical rules - Gen 6 anchor, SSI standalone
+# Canonical rules - Gen 6 benchmark, SSI standalone
 
-Updated: 2026-12-04. The only repository in scope is `vn99instrumental-web/vnstock-cron-v2.0`.
+Updated: 2026-12-05. The only repository in scope is vn99instrumental-web/vnstock-cron-v2.0.
 
-This file is the highest-priority project contract for the parallel Gen 6 and SSI implementations. If an older note, generated artifact, or chat summary conflicts with this file, this file wins.
+This document is the highest-priority project contract for the Gen 6 and SSI architecture. When an older document or generated artifact conflicts with it, this document wins.
 
-## 1. One-way benchmark rule
+## 1. Non-negotiable invariants
 
-1. Gen 6 continues to run with vnstock, its own cache, calculation, history, and serving namespaces.
-2. Gen 6 is the one-way anchor for coverage, endpoint interpretation, display schema, units, indicator definitions, signals, scoring profiles, and decisions.
-3. SSI may study Gen 6 source and expected outputs as a specification, then implement the same contract in SSI-owned code.
-4. SSI runtime may not import or read Gen 6 features, signals, factors, scores, decisions, ledger, or current serving rows.
-5. Never remove, null, downgrade, or select weaker Gen 6 data to force equality.
-6. If SSI is missing a benchmark field, SSI remains explicit/null/yellow until its independent implementation supplies it.
-7. A parity claim is valid only for the same immutable market observation and raw lineage.
+1. Gen 6 collects its production indicator inputs through the `vnstock` Gen 6 library and calculates indicators through its own `vnstock`/`vnstock_quant` path. It keeps its own cache, calculation, history, and serving namespaces.
+2. Gen 6 is the one-way benchmark for data coverage, display schema and units, indicator definitions, signals, scoring, and decisions.
+3. Never remove, null, downgrade, or select a weaker Gen 6 artifact just to make SSI appear equal.
+4. SSI is end-to-end standalone. Turning off or failing Gen 6 must not stop SSI collection, normalization, calculation, publication, revalidation, or dashboard access. A parity or drift check must not gate SSI publication.
+5. SSI collects current and post-cutoff provider data directly from SSI and Finhay (FHSC). It may use verified SSI-owned last-known-good provider raw. Gen 6 and SSI have separate production collection and calculation paths; a shared observation key for comparison does not make either engine's data an input to the other.
+6. Current calculations stay separate. SSI uses Gen 6 indicator definitions, normalization, interpolation rules where applicable, and expected outputs only as a specification and offline test benchmark. SSI implements the formulas itself and must not import or read Gen 6 runtime modules, features, signals, factors, scores, decisions, ledger, or current serving rows.
+7. Missing SSI data remains explicit and yellow-highlighted until independently supplied. It never causes Gen 6 data to be removed.
+8. SSI calculation retries reuse the stored SSI `raw_release_id`. A same-input native Gen 6 replay is a separate pending capability; until it exists, a Gen 6 rerun may collect again and must be labeled as a new observation, never as an SSI raw retry.
+9. A production parity claim requires live data, schema, format, units, signals, scores, and decisions to match without reducing Gen 6 coverage.
 
-The intended relationship is:
+## 2. Historical migration is one-time only
 
-    Gen 6 anchor/specification
-             |
-             v
-    SSI independent implementation
-
-There is no runtime data arrow from Gen 6 calculated artifacts into SSI current calculation.
-
-## 2. Shared raw does not violate independence
-
-Both engines may consume one immutable provider-raw release because the release contains provider observations, not Gen 6 calculations.
-
-Canonical data precedence:
-
-1. SSI direct market data where available.
-2. FHSC for approved fallback/endpoints, including fundamentals and order book.
-3. SSI-owned last-known-good cache for slow or non-intraday data.
-4. Immutable SSI-owned historical bootstrap only for periods before its cutoff.
-
-Both engines must record the same `raw_release_id` and endpoint lineage when a parity comparison is required.
-
-## 3. Collect once, calculate separately
-
-    n8n intraday / daily / weekly
-      -> unified_raw_gen6_ssi.yml
-         -> collect and persist one immutable provider-raw release
-         -> Gen 6 calculation-only
-         -> SSI calculation-only, even if Gen 6 failed
-         -> separate serving namespaces
-         -> parity quality gate
-         -> independent Vercel revalidation
-
-Operational rules:
-
-- n8n owns cadence. Production GitHub workflows are dispatch-only executors.
-- Gen 6 runs first to serialize Git writers, not because SSI consumes Gen 6 output.
-- SSI must still dispatch when Gen 6 calculation fails.
-- Each calculator can fail, retry, and publish independently.
-- Every retry passes the same `raw_release_id`; blank release IDs are forbidden for calculation retries.
-- A valid release is never recollected merely because a calculation or publication failed.
-
-## 4. Historical bootstrap is one-time only
-
-Historical copy solves a starting-history gap. It is not a runtime fallback.
+Historical bootstrap solves a starting-history gap; it is not a runtime fallback to Gen 6.
 
 ### Provider-raw history
 
-- Manual tool: `scripts/migrate_ssi_history_bootstrap.py`.
-- Destination: `output/ssi/raw/history-bootstrap`.
-- Past-only, immutable, SSI-owned, `runtime_gen6_dependency=false`.
-- Scheduled/runtime code may not invoke the migration.
+scripts/migrate_ssi_history_bootstrap.py may be run manually once for provider observations before its cutoff.
 
-### Display history
+- Destination: output/ssi/raw/history-bootstrap.
+- The manifest is immutable, historical-only, and runtime_gen6_dependency=false.
+- SSI runtime reads only its copied namespace.
+- Scheduled workflows, collectors, scorers, and serving adapters may not invoke the migration.
+- Post-cutoff data comes from direct SSI/FHSC collection.
 
-- Manual tool: `scripts/migrate_ssi_serving_history_bootstrap.py`.
-- Destination: `output/serving/ssi/history-bootstrap`.
-- Display-only and excluded from current scoring and SSI IC.
-- Runtime verifies path, manifest, hash, bytes, row count, and cutoff.
-- Native SSI history overrides duplicate symbol/date bootstrap rows.
+### Dashboard display history
 
-### Annual BCTC seed
+scripts/migrate_ssi_serving_history_bootstrap.py copies past display rows once into output/serving/ssi/history-bootstrap.
 
-- Manual tool: `scripts/migrate_ssi_bctc_history_bootstrap.py`.
-- Snapshot: `output/ssi/raw/bctc-bootstrap/bctc-20261201-db4f32f7`.
+- These rows are display history only.
+- They do not participate in current SSI scoring or IC.
+- The web adapter verifies manifest, hash, compressed bytes, row count, and cutoff.
+- Native SSI history overrides any same-symbol/date bootstrap row.
+- Production PR #99 merged this boundary at 48de06a5c482a5947bec568eb308d146008e3a02.
+
+### Annual BCTC history seed
+
+scripts/migrate_ssi_bctc_history_bootstrap.py creates the annual BCTC seed once.
+
+- Snapshot: output/ssi/raw/bctc-bootstrap/bctc-20261201-db4f32f7.
 - Cutoff: 2026-12-01.
-- Contents: annual operating cash flow and annual net profit for 100 symbols.
-- Forbidden contents: score, signal, factor, decision, recommendation, IC, or serving row.
-- The seed is never refreshed from Gen 6.
+- Contents: annual operating cash flow and annual net profit for 100 symbols, 200 metric rows.
+- Excluded contents: score, signal, factor, decision, IC, recommendation, and serving row.
+- source_scores_copied=false and runtime_gen6_dependency=false.
+- The snapshot is immutable; an attempt to replace it with a different ID is rejected.
+- Runtime verifies pointer, namespace, symlink boundary, manifest, hash, compressed/uncompressed size, record count, unique symbols, metric fields, periods, cutoff, observed time, units, and finite values.
+- Scheduled/runtime files are forbidden from calling this migration tool.
 
-Copy once means exactly once. Future BCTC updates come from direct FHSC raw stored by SSI.
+Copy once means exactly once. Updating cash flow does not reread Gen 6. Future updates come from FHSC and are persisted in the SSI raw namespace.
 
-## 5. SSI BCTC contract
+## 3. Target runtime flow and current gap
 
-Cadence:
+    n8n intraday / daily / weekly (one schedule owner)
+      -> Gen 6: vnstock collection -> Gen 6 indicators/score -> Gen 6 serving
+      -> SSI: direct SSI + Finhay collection -> SSI indicators/score -> SSI serving
+      -> optional read-only parity/drift comparison for matching observations
+      -> independent dashboard revalidation
 
-- weekly: refresh balance sheet, quarterly statements, `income_statement_annual`, and `cash_flow_annual`;
-- annual endpoints use FHSC with `period=year`;
-- intraday/daily: no repeated slow annual calls; reuse SSI-owned last-known-good data;
-- an endpoint error does not erase the previous valid observation.
+Operational rules:
 
-Point-in-time precedence:
+- n8n owns cadence; production GitHub workflows are dispatch-only executors. There must be no duplicate active scheduler.
+- Gen 6 and SSI have separate provider credentials, raw/cache provenance, calculators, and serving namespaces. One may be disabled or fail without suppressing the other.
+- SSI direct collection uses SSI first and approved Finhay/FHSC fallback or slow endpoints, then persists an immutable SSI-owned release.
+- Parity is an observational quality check after independent publication, never an SSI collection, calculation, or publication prerequisite.
+- An SSI calculation retry receives the valid SSI-owned release ID. A Gen 6 native rerun must keep its own provenance and cannot claim to reuse SSI raw.
+- `vnstock6_native_candidate.yml` remains manual-only so a code/docs merge does not recollect.
 
-1. Reject statements after the scoring date.
-2. Prefer usable non-financial quarterly data.
-3. For financial or quarterly-missing symbols, choose the newest eligible annual candidate.
-4. Direct provider annual data wins an equal-period tie over the historical seed.
-5. Record source, period, basis, seed ID/use, eligibility, and fallback reason.
+On `main`, `unified_raw_gen6_ssi.yml` collects one SSI/FHSC release and passes its ID to Gen 6, and SSI can run a pre-publication parity gate. Draft PR #102 dispatches native Gen 6 and direct SSI as separate jobs and removes the gate. Its source-boundary CI passed on the integrated head `4c14512a`. Do not claim the target is production-verified until live runs prove it.
 
-SSI owns aliases, signs, units, periods, ratios, EMA/BCTC normalization, cash-flow quality, signal mapping, factor aggregation, profile weights, scores, decisions, and serving projection.
+## 4. SSI BCTC collection contract
 
-## 6. Display and evidence parity
+### Cadence
 
-Parity is not limited to the final score.
+- Weekly refreshes balance sheet, quarterly income/cash flow, and the slow annual income_statement_annual and cash_flow_annual endpoints.
+- Annual endpoints use FHSC with period=year.
+- Intraday and daily do not repeat slow annual calls; they use SSI-owned last-known-good data.
+- An endpoint/symbol error does not erase the previous valid observation.
+- Repair retries use the SSI collector and persist new SSI raw; they do not read Gen 6 calculated artifacts.
 
-The mandatory contract includes:
+### Raw envelope
 
-- all 17 signal values;
-- trade and hold scores;
-- decisions and BUY sets;
-- prices, units, entry/stop/target, and technical/fundamental display metrics;
-- CFO, CFO/LNST, and BCTC period;
-- insider buy/sell/unclassified counts and as-of date;
-- current observed Bid/Ask;
-- scored liquidity-wall prices, volumes, ratios, multiples, denominator, and status.
+Every response records source, endpoint, symbol, parameters, fetched_at, status, rows, row count, and content hash in the immutable release. Selection must remain traceable to the exact stored observation.
 
-Observed order book and scored wall are different concepts:
+### Point-in-time and precedence
 
-- `order_book_*` is the current observed Bid/Ask and may be displayed even when scoring is impossible.
-- `depth_*` is the wall bundle actually used for scoring.
-- When average trade size or another atomic input is missing, `s_depth_wall` and scored `depth_*` fields stay null.
-- The status must explain the missing input, for example `missing_trade_size`; the UI highlights the excluded indicator.
-- Raw order-book rows remain in SSI raw storage. Projection rules must not destroy provider evidence.
+At a scoring date:
 
-The Python publication gate and Vercel `/api/dashboard-parity` must compare these detail fields. Different provenance labels are allowed where independence requires them; displayed values and scoring semantics must match the Gen 6 anchor.
+1. Reject a statement whose period or observation is after the scoring date.
+2. Keep usable non-financial quarterly data as first priority.
+3. For a financial symbol or missing unusable quarterly data, compare eligible annual candidates.
+4. Select the newest annual period.
+5. FHSC provider annual data wins an equal-period tie over historical bootstrap.
+6. The BCTC seed is past-only and disappears naturally as provider annual history becomes newer.
+7. Record source, period, basis, bootstrap ID/use, scoring eligibility, and fallback reason.
 
-## 7. Storage boundaries
+### Independent calculation
 
-- shared provider raw: `output/ssi/raw/releases`;
-- SSI raw history: `output/ssi/raw/history-bootstrap`;
-- SSI annual seed: `output/ssi/raw/bctc-bootstrap`;
-- Gen 6 calculated history/serving: `output/history/vnstock6`, `output/serving/vnstock6`;
-- SSI calculated history/serving: `output/history/ssi-independent`, `output/serving/ssi`;
-- SSI past display rows: `output/serving/ssi/history-bootstrap`.
+SSI owns alias, sign, unit, period normalization, interpolation when needed, technical indicators, cash-flow quality formula, signal mapping, factor aggregation, profile weights, score, decision, and serving projection. Gen 6 may be read as a specification and expected-output benchmark during tests, but its runtime modules and calculated artifacts are not imported by SSI.
 
-Current SSI calculation must not cross into a Gen 6 calculated namespace.
+## 5. n8n contract
 
-## 8. n8n contract
+The repository export is n8n/shared-raw-ssi-fhsc-schedule.json. It dispatches the unified workflow; whether that workflow uses shared raw or independent jobs depends on the deployed GitHub commit. Its live graph still requires inspection.
 
-Canonical export: `n8n/shared-raw-ssi-fhsc-schedule.json`.
+- It contains three schedule triggers.
+- Every trigger dispatches .github/workflows/unified_raw_gen6_ssi.yml with engine=both. The local branch makes that workflow dispatch the two independent engine paths without making SSI depend on Gen 6.
+- Inspect the existing live workflow in place; revise its graph only if it differs from the repository export, preserving the existing GitHub credential.
+- Never activate a duplicate scheduler.
+- n8n/parallel-gen6-ssi-schedule.json is legacy and must remain inactive.
 
-- It contains exactly three schedule triggers.
-- Every trigger dispatches only `.github/workflows/unified_raw_gen6_ssi.yml` with `engine=both`.
-- Update live workflow `RPjyobbCgj9dcOLM` in place and preserve its GitHub credential.
-- Never create a second active scheduler.
-- `n8n/parallel-gen6-ssi-schedule.json` is legacy and must remain inactive.
+Live workflow RPjyobbCgj9dcOLM is currently active with three triggers, but availableInMCP=false. Until its definition can be inspected and revised through MCP or an authenticated UI session, the independent-source target cannot be certified live.
 
-The live workflow is active but `availableInMCP=false`. Observed executions still dispatch separate Gen 6 native and SSI collect runs, so live collect-once behavior is not certified.
+## 6. Historical evidence recorded on 2026-12-04
 
-## 9. Verified evidence
+### Production benchmark
 
-Production foundation:
+- Raw release: 20261203T072638Z-8c664685.
+- Gen 6: 100 symbols/profile, 300 rows, zero failed symbols.
+- Gen 6 BUY 4.17/4.18/4.19: 38/68/45.
+- Per-profile coverage: cash-flow 100/100, insider 74/100, liquidity wall 83/100.
+- PR #97 restored Gen 6; PR #98 deployed and passed production Vercel/web gates.
 
-- PR #100 merge: `060551f86566e8032cb856469e479bc162fb66b2`;
-- raw release: `20261204T042630Z-3df5fdba`;
-- Gen 6 calculation-only run `47271277425`: success;
-- SSI calculation-only run `47271673482`: success;
-- 100 symbols/profile and BUY 40/68/43 for both engines;
-- Vercel deployment for `b1e2aabfe`: completed;
-- live parity API: HTTP 200 PASS under the deployed contract.
+### Local standalone SSI candidate
 
-Current detailed-parity candidate:
+The candidate reused the same stored raw release and made no provider call.
 
-- feature version `ssi-raw-features-3.3.1`;
-- calculation version `2.4.1`;
-- standalone boundary: PASS;
-- detailed local parity: PASS on the same raw release;
-- 47 focused and 204 full Python tests: PASS;
-- ESLint, TypeScript typecheck, and Next.js production build: PASS.
+- BCTC audit passes with zero cash-flow core mismatch.
+- Bootstrap used: 36 symbols.
+- Root causes: 31 financial-policy and 10 raw-unavailable, with 5-symbol overlap.
+- Exact parity: 100 symbols x 3 profiles; zero signal, score, decision, or display mismatches.
+- SSI BUY 4.17/4.18/4.19: 38/68/45.
+- Focused tests: 53/53 passed.
+- Broad regression: 115/115 passed.
+- Python compilation and standalone validator passed.
+- Security review found no supported secret, authentication, authorization, or external API exposure issue.
 
-## 10. Acceptance gates
+These numbers describe the earlier local candidate before PR #100 merged. PR #100 and PR #101 later merged; PR #101 recorded a comparable production observation with raw `20261204T042630Z-3df5fdba` and live API PASS before its expanded display fix. None of that proves the clarified independent-source target; its PR #102 merge and live acceptance gates remain pending.
+
+## 7. Acceptance gates
 
 SSI may be called standalone and production-parity only when all are true:
 
-- SSI runs with Gen 6 disabled or failed.
-- Runtime and scheduled SSI code do not invoke migrations or read Gen 6 calculated namespaces.
-- Gen 6 coverage is unchanged or better.
-- BCTC point-in-time selection and provenance are valid.
-- All three SSI profiles use the same schema, units, and formatting as their Gen 6 anchors.
-- Exact signal, score, decision, BUY-set, and detailed display parity pass for the same raw observation.
-- Production `/api/dashboard-parity` passes after deployment.
-- A signed-in visual check confirms the protected dashboard routes when an authenticated session is available.
-- Live n8n collect-once behavior is inspected and matches the canonical workflow.
-
-Do not declare the n8n portion complete while `RPjyobbCgj9dcOLM` remains unavailable to the connector or still fans out into separate collectors.
+- python -m scripts.validate_ssi_standalone passes.
+- A production Gen 6 run records `vnstock` collection and `vnstock`/`vnstock_quant` calculation provenance and does not consume the SSI/Finhay raw release.
+- A production SSI run records direct SSI/Finhay or SSI-owned past bootstrap provenance and independently calculated indicator/formula values.
+- Disabling or failing Gen 6 leaves SSI collection, calculation, publication, revalidation, and dashboard access successful; parity/drift reporting remains non-blocking.
+- Scheduled/runtime SSI code does not invoke migration or read a Gen 6 namespace.
+- SSI can collect, calculate, publish, and render while Gen 6 is disabled or failed.
+- Gen 6 benchmark coverage is unchanged or better.
+- BCTC provenance and point-in-time selection are valid.
+- All three scoring profiles use the same dashboard schema, formatting, units, and adapters.
+- The post-publication exact signal, score, decision, and display report passes for the same market observation.
+- Production /api/dashboard-parity passes.
+- Both live dashboard routes are visually and semantically equal where the benchmark has data.
+- The live n8n workflow is inspected in place and dispatches both independent engine paths from one schedule without requiring a Gen 6 success for SSI.

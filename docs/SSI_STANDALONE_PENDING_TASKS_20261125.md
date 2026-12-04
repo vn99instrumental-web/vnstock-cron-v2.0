@@ -1,60 +1,38 @@
-# SSI standalone - current task and pending list
+# Gen 6 / SSI: việc còn pending
 
-Updated: 2026-12-04. Canonical repository: `vn99instrumental-web/vnstock-cron-v2.0`.
+Cập nhật: 2026-12-05. Repo: `vn99instrumental-web/vnstock-cron-v2.0`, `main` đã merge PR #101 tại `825f65f8`; tách nguồn nằm ở draft PR #102. Quy tắc đích: [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md).
 
-Gen 6 is the one-way anchor. SSI must independently produce the same indicator set, display contract, signals, scores, and decisions without reading Gen 6 calculated artifacts at runtime.
+## Ranh giới bắt buộc
 
-## Status
+- Gen 6 tự collect dữ liệu đầu vào qua thư viện `vnstock` Gen 6 và tính chỉ báo qua đường `vnstock`/`vnstock_quant`; giữ cache, lịch sử và serving riêng.
+- SSI tự collect dữ liệu hiện tại từ SSI và Finhay (FHSC). SSI tham chiếu định nghĩa chỉ báo, cách chuẩn hóa và nội suy (khi cần) của Gen 6 như đặc tả, rồi tự triển khai phép tính. Không import module runtime hoặc đọc feature, signal, factor, score, decision, ledger hay current serving của Gen 6.
+- Ngoại lệ duy nhất cho dữ liệu có gốc Gen 6 là bootstrap **quá khứ trước cutoff**, copy thủ công một lần vào namespace SSI bất biến. Bootstrap không được refresh và không dùng score/signal/decision Gen 6 để tính SSI hiện tại.
+- Tắt hoặc lỗi Gen 6 không được ngăn SSI collect, calculate, publish, revalidate hoặc render. Parity/drift chỉ báo cáo sau khi hai đầu ra độc lập có cùng observation; không khóa đường SSI.
 
-| Priority | Task | Status | Verified evidence or next gate |
-|---|---|---|---|
-| P0 | Keep Gen 6 running as the benchmark without reducing coverage | DONE PROD | Gen 6 remains in its own vnstock/cache/serving path; 100 symbols/profile on the comparable release |
-| P0 | Remove SSI runtime dependency on Gen 6/vnstock | DONE PROD | PR #99 and #100; standalone validator checks 9 runtime files |
-| P0 | Move past raw, display history, and annual BCTC seed into SSI-owned immutable namespaces | DONE PROD | Hash/size/count/cutoff validation; runtime never rereads Gen 6 |
-| P0 | Collect annual FHSC income and cash flow weekly only | DONE PROD CODE | Annual endpoints use `period=year`; intraday/daily reuse SSI-owned last-known-good |
-| P0 | Calculate SSI BCTC point-in-time and independently | DONE PROD | PR #100; zero cash-flow core mismatch; no score/signal/decision copied |
-| P0 | Production calculation-only parity on one raw release | DONE PROD | Raw `20261204T042630Z-3df5fdba`; Gen 6 run `47271277425`; SSI run `47271673482` |
-| P0 | Production signal/score/decision parity | DONE PROD | 100 symbols x 3 profiles; BUY 40/68/43; zero mismatches |
-| P0 | Vercel deployment and adapter parity | DONE PROD | Deployment for `b1e2aabfe` completed; live API HTTP 200 PASS |
-| P0 | Align excluded liquidity-wall explanation with Gen 6 | READY TO MERGE | Local fix preserves current Bid/Ask, clears unscored `depth_*`, and normalizes status |
-| P0 | Expand parity gates to cash-flow/insider/depth detail | READY TO MERGE | Local Python gate PASS; Vercel route compiles; 204 Python tests and production build PASS |
-| P0 | Publish detailed display-parity fix | PENDING PROD | Merge, then SSI calculation-only on the same raw release; no recollection |
-| P0 | Verify expanded live parity API | PENDING PROD | Must report zero detail mismatch after the new code and SSI publication |
-| P0 | Signed-in visual comparison of Gen 6 and SSI dashboards | BLOCKED AUTH SESSION | Public API is verified; protected pages redirect the available session to `/login` |
-| P1 | Replace live n8n graph with canonical collect-once flow in place | BLOCKED LIVE ACCESS | `RPjyobbCgj9dcOLM` is active but `availableInMCP=false`; do not create a duplicate |
-| P1 | Observe one real unified intraday/daily/weekly run | PENDING N8N | Require exactly one raw collection and both calculators receiving the same release ID |
-| P2 | Coverage/provenance/drift monitoring | PARTIAL PROD | Drift step passed in SSI production run; continue observation after n8n correction |
+## Trạng thái đã xác minh
 
-## Required execution order
+- PR #99 tách runtime SSI khỏi calculated namespace Gen 6; PR #100 đã merge phần BCTC độc lập và bootstrap SSI. Cặp production trên raw `20261204T042630Z-3df5fdba` đã báo parity 100 mã x 3 profile, BUY 40/68/43 và live API PASS theo bằng chứng ghi ở branch PR #101.
+- PR #101 đã **merge** tại `825f65f8`. Branch ghi nhận 204 Python tests, ESLint, TypeScript và Next.js build PASS; các gate chi tiết của PR này chưa được xác minh trên production sau merge.
+- PR #102 tách nguồn đã qua source-boundary CI trên head hợp nhất PR #101 (`4c14512a`); Web quality gate đang chạy. Local ESLint, TypeScript và Next.js build đã PASS. Máy local chưa có Python để chạy test Python.
+- Vercel deployment production `dpl_3G7PUZoGZqkve2FUZY5sehJJVsVL` ở trạng thái READY cho merge PR #101 (`825f65f8`). Chưa xác minh API/UI live sau deploy.
+- API production `/api/dashboard-parity` hiện trả HTTP 409 FAIL: serving Gen 6 và SSI khác observation/BUY set, signal, score, decision. SSI serving dùng raw `20261204T072640Z-0e6a1790` (signal date 2026-12-04). Raw pointer mới hơn `20261204T080635Z-ff52d870` lại chứa observation 2026-12-03; không được dùng nó ghi đè serving hiện tại. Có thể retry calculation-only trên release đang serve, rồi kiểm tra lại API.
+- n8n workflow `RPjyobbCgj9dcOLM` active, 3 triggers, `availableInMCP=false`; chưa đọc được graph live. Không tạo scheduler thứ hai.
 
-1. Commit only source, tests, and Markdown for the detailed display-parity fix.
-2. Push, review checks, and merge with a head-SHA guard.
-3. Dispatch `ssi_e2e_production.yml` calculation-only with `raw_release_id=20261204T042630Z-3df5fdba` and `enforce_parity=true`.
-4. Do not run the collector again for this release.
-5. Verify SSI publication, expanded parity artifact, Vercel production deployment, and live `/api/dashboard-parity`.
-6. Perform the signed-in visual comparison when an authenticated dashboard session is available.
-7. Update live n8n workflow in place when definition access is available; never activate a second scheduler.
-8. Observe one real cadence and confirm collect-once plus independent failure handling.
+## Task pending theo thứ tự ưu tiên
 
-## Standalone data rules
+| Ưu tiên | Task | Trạng thái / tiêu chí hoàn tất |
+|---|---|---|
+| P0 | Tách nguồn Gen 6 khỏi raw SSI/Finhay trong luồng production | **PR #102 DRAFT, PENDING PROD**. Branch `codex/gen6-ssi-independent-sources` cho dispatcher gọi Gen 6 native `vnstock` và SSI trực tiếp thành hai job không có `needs`. Source-boundary CI đã PASS trên head hợp nhất; cần Web quality gate, review/merge và live provenance. `main` vẫn chạy code cũ. |
+| P0 | Bỏ parity gate khỏi đường publish SSI | **PR #102 DRAFT, PENDING PROD**. Branch trên bỏ `enforce_parity` khỏi SSI workflow; drift vẫn non-blocking. Cần live Gen 6-off run. |
+| P0 | Kiểm thử tắt/lỗi Gen 6 trên toàn luồng | **PENDING TEST/PROD**. Một cadence vẫn phải collect SSI/Finhay, tính, publish, revalidate và mở dashboard SSI; có log/metadata chứng minh không đọc Gen 6. |
+| P0 | Kiểm chứng provenance và công thức SSI độc lập | **PENDING GATE**. Validator/test phải chứng minh dữ liệu hiện tại chỉ từ SSI/Finhay hoặc SSI-owned last-known-good; interpolation/normalization/17 signals tự tính, chỉ dùng Gen 6 làm expected output trong test; bootstrap chỉ past-only. |
+| P0 | Xác minh production sau merge PR #101 về parity hiển thị chi tiết | **MERGED/VERCEL READY, PENDING DATA/API/UI**. Chọn raw release SSI phù hợp với serving hiện tại để calculation-only retry (không recollect, không ghi đè snapshot mới bằng phiên cũ), rồi xác minh publication và API/UI production. |
+| P0 | Xác minh parity API và UI sau các thay đổi | **PENDING PROD**. Live `/api/dashboard-parity` phải PASS cho cùng observation, gồm chỉ báo, BCTC, insider, Bid/Ask, liquidity wall, score và decision; kiểm tra trực quan có phiên đăng nhập cho `/today`, `/ssi`, `/ssi/today`. Không dùng parity làm điều kiện SSI chạy. |
+| P1 | Sửa workflow n8n đang active **tại chỗ** | **BLOCKED LIVE ACCESS**. Khi đọc được graph, thay luồng shared-raw bằng hai đường nguồn độc lập dưới một schedule owner, giữ credential, không tạo workflow active trùng. |
+| P1 | Quan sát một cadence live sau sửa n8n | **PENDING N8N**. Xác nhận Gen 6 dùng vnstock, SSI dùng SSI/Finhay, đầu ra tách riêng và SSI vẫn hoàn tất khi Gen 6 bị tắt/lỗi. |
+| P1 | Thiết kế replay native Gen 6 từ input riêng | **PENDING CODE**. Native Gen 6 rerun hiện có thể collect lại; nếu cần retry chỉ phần tính toán, phải lưu/verify input Gen 6 và không dùng raw SSI. |
+| P2 | Theo dõi coverage, provenance và drift | **PARTIAL PROD**. Duy trì cảnh báo thiếu dữ liệu SSI theo `null`/vàng; không hạ coverage Gen 6 để ép parity. |
 
-- Gen 6 is a specification and expected-output benchmark, never a runtime data source for current SSI calculation.
-- Shared immutable provider raw is allowed and preferred.
-- Past bootstrap is copied once and never refreshed from Gen 6.
-- Post-cutoff SSI updates come from SSI/FHSC direct raw stored under SSI namespaces.
-- SSI owns endpoint selection, aliases, units, periods, EMA/BCTC normalization, indicators, signals, profile weights, scores, decisions, and serving projection.
-- Missing SSI data stays null and yellow; it never causes Gen 6 data to be removed.
-- Observed Bid/Ask and scored liquidity wall are separate contracts. An incomplete scoring bundle may display current Bid/Ask, but `s_depth_wall` and scored `depth_*` fields must remain null.
-- A calculator retry always reuses the existing `raw_release_id`.
+## Quy tắc triển khai
 
-## Local verification recorded for this branch
-
-- standalone boundary: PASS;
-- strict detailed parity: PASS;
-- 47 focused tests: PASS;
-- 204 full Python tests: PASS;
-- ESLint: PASS;
-- TypeScript typecheck: PASS;
-- Next.js production build: PASS.
-
-Local PASS is not the final production claim. The two remaining production gates for this change are merge/deploy and expanded live API verification.
+Mỗi lần sửa code hoặc workflow phải chạy validator boundary, test tính toán và kiểm tra provenance; sau merge mới xác minh GitHub publication, Vercel và live API/UI. Retry calculator dùng input/release hợp lệ của chính engine đó, không gọi lại collector cho cùng dữ liệu. Tài liệu và bằng chứng của kiến trúc shared-raw cũ chỉ là trạng thái lịch sử, không phải chứng nhận cho ranh giới nguồn mới.

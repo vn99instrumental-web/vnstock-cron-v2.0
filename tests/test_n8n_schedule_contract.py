@@ -37,17 +37,20 @@ class N8nScheduleContractTests(unittest.TestCase):
             self.assertEqual(params["nodeCredentialType"], "githubApi")
             self.assertNotIn("token", json.dumps(params).lower())
 
-    def test_orchestrator_collects_once_then_runs_gen6_before_ssi(self):
+    def test_orchestrator_dispatches_independent_jobs(self):
         text = DISPATCHER.read_text(encoding="utf-8")
-        self.assertIn("name: Canonical raw then Gen 6 and SSI", text)
+        self.assertIn("name: Dispatch independent Gen 6 and SSI", text)
         self.assertIn("options: [both, gen6, ssi]", text)
-        self.assertIn("dispatch_and_wait gen6_e2e_production.yml", text)
-        self.assertIn("ssi_e2e_production.yml", text)
+        self.assertIn("  gen6:\n    if: inputs.engine == 'both' || inputs.engine == 'gen6'", text)
+        self.assertIn("  ssi:\n    if: inputs.engine == 'both' || inputs.engine == 'ssi'", text)
+        self.assertIn("gh workflow run gen6_e2e_production.yml", text)
+        self.assertIn("gh workflow run ssi_e2e_production.yml", text)
         self.assertIn("actions: write", text)
-        self.assertIn('python -m scripts.ssi_direct_collector collect --cadence "$CADENCE"', text)
-        self.assertEqual(text.count("scripts.ssi_direct_collector collect"), 1)
-        self.assertLess(text.index("gen6_result=$(dispatch_and_wait"), text.index("ssi_result=$(dispatch_and_wait"))
-        self.assertIn('-f "raw_release_id=$RAW_RELEASE_ID"', text)
+        self.assertNotIn("needs:", text)
+        self.assertNotIn("scripts.ssi_direct_collector", text)
+        self.assertNotIn('enforce_parity', text)
+        self.assertIn('args+=(-f "raw_release_id=$RAW_RELEASE_ID")', text)
+        self.assertNotIn('gh workflow run gen6_e2e_production.yml --repo "$GITHUB_REPOSITORY" --ref main -f "cadence=$CADENCE" -f "raw_release_id=', text)
         self.assertNotIn("\n  schedule:", text)
 
     def test_canonical_workflows_have_independent_concurrency_and_storage(self):
@@ -56,14 +59,25 @@ class N8nScheduleContractTests(unittest.TestCase):
         self.assertIn("group: gen6-e2e-production", gen6)
         self.assertIn("group: ssi-e2e-production", ssi)
         self.assertIn("scripts/vnstock6_native_pipeline.py", gen6)
-        self.assertIn("scripts.ssi_direct_collector verify", gen6)
-        self.assertIn('      REQUESTED_RAW_RELEASE_ID: ${{ inputs.raw_release_id }}\n    steps:', gen6)
-        self.assertIn('--raw-release-id "$REQUESTED_RAW_RELEASE_ID"', gen6)
+        self.assertIn("scripts/verify_vnstock_account.py", gen6)
+        self.assertIn("VNSTOCK_API_KEY", gen6)
+        self.assertNotIn("SSI_API_KEY", gen6)
+        self.assertNotIn("FINHAY_API_KEY", gen6)
+        self.assertNotIn("raw_release_id", gen6)
+        self.assertNotIn("scripts.ssi_direct_collector", gen6)
         self.assertIn("scripts.ssi_direct_collector collect", ssi)
         self.assertIn("scripts.ssi_independent_pipeline build", ssi)
         self.assertNotIn("vnstock6_native_pipeline.py", ssi)
+        self.assertNotIn("enforce_parity", ssi)
+        self.assertNotIn("validate_gen6_ssi_parity", ssi)
         self.assertIn("output/serving/vnstock6", gen6)
         self.assertIn("output/serving/ssi", ssi)
+        self.assertIn("output/calculation-status/gen6.json", gen6)
+        self.assertIn("output/calculation-status/ssi.json", ssi)
+        self.assertNotIn("output/calculation-status comparison", gen6)
+        self.assertNotIn("output/calculation-status comparison", ssi)
+        self.assertNotIn("output/calculation-status/gen6.json", ssi)
+        self.assertNotIn("output/calculation-status/ssi.json", gen6)
 
     def test_ssi_collects_once_and_retry_reuses_requested_release(self):
         text = SSI.read_text(encoding="utf-8")
@@ -93,7 +107,7 @@ class N8nScheduleContractTests(unittest.TestCase):
         self.assertIn("Enforce monotonic SSI serving date", text)
         self.assertIn('[[ "$candidate_date" < "$current_date" ]]', text)
         self.assertIn("SSI_STALE_RAW_STORED_NOT_PUBLISHED", text)
-        self.assertEqual(text.count("if: steps.freshness.outputs.publish == 'true'"), 6)
+        self.assertEqual(text.count("if: steps.freshness.outputs.publish == 'true'"), 5)
         self.assertLess(
             text.index("Persist SSI raw before calculation"),
             text.index("Enforce monotonic SSI serving date"),

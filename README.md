@@ -16,7 +16,7 @@ Dashboard production: <https://trading-snapshot-dl.vercel.app>
 
 ## Kiến trúc production Gen6/SSI
 
-Gen6 và SSI chạy song song nhưng độc lập end-to-end. Gen6 giữ vnstock; SSI dùng direct SSI/FHSC, raw namespace và calculator riêng. n8n fan-out sang `.github/workflows/gen6_e2e_production.yml` và `.github/workflows/ssi_e2e_production.yml`. Tài liệu canonical: `docs/vnstock6-flow.md` và `docs/SSI_STANDALONE_SOURCE_BOUNDARY_20261125.md`.
+Đích kiến trúc: Gen 6 collect và tính chỉ báo qua `vnstock`/`vnstock_quant`; SSI collect trực tiếp từ SSI và Finhay (FHSC), tự chuẩn hóa/nội suy/tính chỉ báo và có raw, cache, serving riêng. Gen 6 chỉ là benchmark một chiều; SSI vẫn chạy khi Gen 6 tắt/lỗi. Ngoại lệ dữ liệu có gốc Gen 6 chỉ là bootstrap quá khứ bất biến thuộc SSI. Branch `codex/gen6-ssi-independent-sources` đã tách hai job và bỏ parity gate trước SSI publish; cần CI và xác minh production trước khi coi là hoàn tất. Xem [quy tắc canonical](docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md), [luồng production](docs/vnstock6-flow.md) và [task pending](docs/SSI_STANDALONE_PENDING_TASKS_20261125.md).
 
 ## Nguồn kỹ thuật mặc định cho phân tích cổ phiếu (từ 17/11/2026)
 

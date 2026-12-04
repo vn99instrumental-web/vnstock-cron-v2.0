@@ -1,28 +1,28 @@
-# n8n schedule - collect once, calculate Gen 6 and SSI independently
+# n8n schedule - one owner, two independent data paths
 
-Updated: 2026-12-04.
+Updated: 2026-12-05.
 
-## Canonical definition
+## Repository export and migration target
 
 - Existing live workflow ID: RPjyobbCgj9dcOLM.
-- Canonical export: n8n/shared-raw-ssi-fhsc-schedule.json.
+- Repository export: n8n/shared-raw-ssi-fhsc-schedule.json. It dispatches one GitHub orchestrator; `main` still shares SSI/Finhay raw, while draft PR #102 gives that orchestrator two independent jobs.
 - The export has three Schedule Trigger nodes.
-- Every trigger dispatches only .github/workflows/unified_raw_gen6_ssi.yml with engine=both and the matching cadence.
+- Every trigger dispatches .github/workflows/unified_raw_gen6_ssi.yml with engine=both and the matching cadence. The local branch makes this workflow dispatch native Gen 6 and direct SSI/Finhay independently.
 - Preserve the existing n8n GitHub credential when updating nodes.
-- Replace the existing workflow in place. Never activate a second scheduled workflow.
-- n8n/parallel-gen6-ssi-schedule.json is legacy and must remain inactive because direct fan-out can make both engines collect separately.
+- Inspect the existing live graph and update it in place only if it differs from the reviewed export. Never activate a second scheduled workflow.
+- n8n/parallel-gen6-ssi-schedule.json is a legacy alternative and must remain inactive to avoid duplicate schedule ownership.
 
 ## Current live status
 
-Connector discovery on 2026-12-04 verified that workflow `RPjyobbCgj9dcOLM` is active and has three triggers. It also reported `availableInMCP=false`.
+Connector discovery on 2026-12-04 verified that workflow RPjyobbCgj9dcOLM is active and has three triggers. It also reported availableInMCP=false.
 
-The connector therefore cannot return or update the live workflow definition. The observed 2026-12-04 cadence still created separate Gen 6 native and SSI collection runs (for example Gen 6 `47266422160` and SSI `47266425441`). That pattern does not certify collect-once behavior.
+The connector therefore cannot return or update the live workflow definition. The observed 2026-12-04 cadence created separate Gen 6 native and SSI collection runs (for example Gen 6 `47266422160` and SSI `47266425441`). This does not verify the live graph against the export.
 
 Until definition access is enabled or an authenticated n8n UI session is available:
 
 - keep the existing workflow active;
 - do not create a duplicate workflow;
-- do not claim live collect-once certification;
+- do not claim live independent-source certification;
 - use the repository export as the desired contract.
 
 ## Schedule
@@ -35,7 +35,7 @@ Until definition access is enabled or an authenticated n8n UI session is availab
 
 n8n is the only schedule owner. GitHub production workflows are dispatch-only executors and must not add competing cron schedules.
 
-## Production flow
+## Production `main` flow being replaced
 
     n8n trigger
       -> unified_raw_gen6_ssi.yml
@@ -47,7 +47,7 @@ n8n is the only schedule owner. GitHub production workflows are dispatch-only ex
          -> publish separate serving namespaces
          -> revalidate Vercel independently
 
-Gen 6 runs first to serialize Git writers. SSI does not consume Gen 6 calculations and remains runnable when Gen 6 is disabled or failed.
+On `main`, Gen 6 runs first to serialize Git writers. SSI does not consume Gen 6 calculations, but `enforce_parity=true` can block its publication, and Gen 6 consumes SSI/Finhay raw. The local branch removes both dependencies by using two independent dispatcher jobs. A Gen 6-off end-to-end live check is pending.
 
 ## Slow BCTC policy
 
@@ -59,10 +59,10 @@ Gen 6 runs first to serialize Git writers. SSI does not consume Gen 6 calculatio
 
 ## Retry rules
 
-- Gen 6 retry: dispatch gen6_e2e_production.yml with the existing raw_release_id and cadence.
-- SSI retry: dispatch ssi_e2e_production.yml with the same raw_release_id.
-- Set enforce_parity=true only when a matching successful Gen 6 publication exists.
-- Never leave raw_release_id blank for a calculation retry; blank permits a new collection.
+- Gen 6 native rerun currently collects again; a same-input native replay mechanism is pending if calculation-only retry is required.
+- SSI calculation-only retry: dispatch ssi_e2e_production.yml with its existing SSI-owned raw_release_id and cadence.
+- No parity setting may block SSI publication.
+- Never leave SSI raw_release_id blank for an SSI calculation-only retry; blank permits a new collection.
 - A stale raw release may be stored for audit but must not overwrite a newer serving date.
 
 ## Live apply checklist
@@ -71,21 +71,19 @@ When workflow definition access becomes available:
 
 1. Open RPjyobbCgj9dcOLM.
 2. Export its current definition and preserve credentials/settings.
-3. Replace its graph with n8n/shared-raw-ssi-fhsc-schedule.json.
+3. Replace its graph with a reviewed export that dispatches the two independent provider paths; do not reapply the existing shared-raw export as the final target.
 4. Rebind the existing GitHub credential to the three request nodes.
 5. Confirm timezone and all schedule expressions.
 6. Publish using the same workflow ID.
 7. Confirm that only one scheduled workflow is active.
-8. Trigger one cadence and verify exactly one unified collector run.
-9. Verify Gen 6 and SSI child runs receive the same raw_release_id.
-10. Verify SSI still dispatches if Gen 6 calculation fails.
+8. Trigger one cadence and verify Gen 6 collects through `vnstock` and SSI collects through SSI/Finhay, each with its own provenance.
+9. Verify neither engine reads the other's calculated artifacts or current raw release.
+10. Disable/fail Gen 6 and verify SSI still collects, calculates, publishes, revalidates, and renders.
 
 Do not import the canonical file as a second active workflow.
 
 ## Evidence boundary
 
-Raw release `20261204T042630Z-3df5fdba` has already been collected. Gen 6 calculation-only run `47271277425` and SSI calculation-only run `47271673482` both succeeded on that exact release. The production artifact passed for 100 symbols x 3 profiles with matching BUY counts 40/68/43, and Vercel commit `b1e2aabfe` completed deployment.
+PR #100 merged the standalone BCTC implementation, and PR #101 merged detailed display parity. SSI raw release `20261204T042630Z-3df5fdba` was used for an earlier comparison. Current serving is newer, so do not retry that older session into serving. Select a verified SSI-owned release at least as current as serving for a calculation-only retry; never recollect a stored release merely to retry calculation.
 
-The current branch fixes one deeper explanation-only liquidity-wall projection difference and expands the parity gate to cover CFO/period, insider details, observed Bid/Ask, scored wall values, and exclusion status. Its local calculation reused the stored release and did not call the collector. Production proof for this detailed fix still requires merge, SSI calculation-only publication on the same release, Vercel deployment/revalidation, live expanded parity API, and a signed-in dashboard comparison.
-
-Do not recollect this release for those verification steps.
+Earlier parity artifacts or runs are not proof of the clarified independent-source target. That target requires code/workflow migration, a Gen 6-off SSI run, source provenance, Vercel revalidation, and live API/dashboard checks.

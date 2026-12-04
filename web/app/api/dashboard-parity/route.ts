@@ -68,6 +68,8 @@ export async function GET() {
   const profiles: Record<string, unknown> = {};
 
   try {
+    const gen6Metadata = await vnstock6Serving.metadata();
+    const gen6ServingRelease = String(gen6Metadata.release_id ?? "");
     for (const [gen6Version, ssiVersion] of PROFILES) {
       const [gen6Snapshot, ssiSnapshot, gen6BuySnapshot, ssiBuySnapshot] = await Promise.all([
         vnstock6Serving.today(gen6Version),
@@ -90,7 +92,8 @@ export async function GET() {
       let buyScoreMismatches = 0;
       let buyDecisionMismatches = 0;
       let buyDisplayMismatches = 0;
-      const rawReleaseIds = new Set<string>();
+      const gen6ReleaseIds = new Set<string>();
+      const ssiReleaseIds = new Set<string>();
 
       if (gen6.duplicates.length || ssi.duplicates.length) profileFailures.push("duplicate_or_empty_symbol");
       if (gen6.values.size !== ssi.values.size || symbols.length !== gen6.values.size) {
@@ -108,8 +111,8 @@ export async function GET() {
         const ssiBreakdown = record(ssiRow.breakdown);
         const gen6Release = String(gen6Breakdown.raw_release_id ?? "");
         const ssiRelease = String(ssiBreakdown.raw_release_id ?? "");
-        if (gen6Release && gen6Release === ssiRelease) rawReleaseIds.add(gen6Release);
-        else profileFailures.push(`raw_release:${symbol}`);
+        if (gen6Release) gen6ReleaseIds.add(gen6Release);
+        if (ssiRelease) ssiReleaseIds.add(ssiRelease);
 
         for (const signal of SIGNALS) {
           if (!sameValue(gen6Breakdown[`s_${signal}`], ssiBreakdown[`s_${signal}`])) {
@@ -141,9 +144,6 @@ export async function GET() {
         const ssiRow = ssiBuy.values.get(symbol)!;
         const gen6Breakdown = record(gen6Row.breakdown);
         const ssiBreakdown = record(ssiRow.breakdown);
-        if (!sameValue(gen6Breakdown.raw_release_id, ssiBreakdown.raw_release_id)) {
-          buyDisplayMismatches += 1;
-        }
         for (const signal of SIGNALS) {
           if (!sameValue(gen6Breakdown[`s_${signal}`], ssiBreakdown[`s_${signal}`])) {
             buySignalMismatches += 1;
@@ -171,7 +171,8 @@ export async function GET() {
       if (buyScoreMismatches) profileFailures.push(`buy_scores:${buyScoreMismatches}`);
       if (buyDecisionMismatches) profileFailures.push(`buy_decisions:${buyDecisionMismatches}`);
       if (buyDisplayMismatches) profileFailures.push(`buy_display:${buyDisplayMismatches}`);
-      if (rawReleaseIds.size !== 1) profileFailures.push(`raw_release_count:${rawReleaseIds.size}`);
+      if (gen6ReleaseIds.size > 1) profileFailures.push(`gen6_release_count:${gen6ReleaseIds.size}`);
+      if (ssiReleaseIds.size !== 1) profileFailures.push(`ssi_release_count:${ssiReleaseIds.size}`);
       failures.push(...profileFailures.map((failure) => `${gen6Version}:${failure}`));
       profiles[gen6Version] = {
         ssi_version: ssiVersion,
@@ -181,7 +182,8 @@ export async function GET() {
         gen6_buy_rows: gen6Buy.values.size,
         ssi_buy_rows: ssiBuy.values.size,
         compared_buy_symbols: buySymbols.length,
-        raw_release_id: rawReleaseIds.size === 1 ? [...rawReleaseIds][0] : null,
+        gen6_release_id: gen6ReleaseIds.size === 1 ? [...gen6ReleaseIds][0] : gen6ServingRelease || null,
+        ssi_raw_release_id: ssiReleaseIds.size === 1 ? [...ssiReleaseIds][0] : null,
         signal_count: SIGNALS.length,
         signal_mismatch_count: signalMismatches,
         score_mismatch_count: scoreMismatches,
@@ -199,10 +201,10 @@ export async function GET() {
   }
 
   const payload = {
-    schema_version: 1,
+    schema_version: 2,
     checked_at: new Date().toISOString(),
     status: failures.length ? "FAIL" : "PASS",
-    contract: "vercel-dashboard-adapters-v1",
+    contract: "vercel-dashboard-independent-sources-v2",
     profiles,
     failure_count: failures.length,
     failures: failures.slice(0, 20),
