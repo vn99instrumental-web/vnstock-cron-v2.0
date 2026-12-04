@@ -1,19 +1,27 @@
 # Project state - Gen 6 benchmark, SSI standalone
 
-Updated: 2026-12-04. Canonical repository: vn99instrumental-web/vnstock-cron-v2.0.
+Updated: 2026-12-05. Canonical repository: vn99instrumental-web/vnstock-cron-v2.0. Local `main`: `dc3a010`.
 
 Read docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md first. It is the canonical architecture contract.
+
+## Current decision and status (2026-12-05)
+
+Gen 6 and SSI must have independent collection, calculation, cache/history, and serving paths. Gen 6 collects indicator inputs through the `vnstock` Gen 6 library and calculates indicators through `vnstock`/`vnstock_quant`. SSI collects current and post-cutoff data directly from SSI and Finhay (FHSC), then independently implements the Gen 6 indicator definitions, normalization, and interpolation where needed. Gen 6 is a read-only specification/test benchmark for SSI; SSI never consumes its calculated current data. The only Gen 6-origin exception is immutable, SSI-owned, pre-cutoff historical bootstrap.
+
+SSI must keep collecting, calculating, publishing, revalidating, and serving when Gen 6 is disabled or fails. Parity and drift checks must be observational, not publication gates. Branch `codex/gen6-ssi-independent-sources` implements separate dispatcher jobs and removes the SSI pre-publication gate; this has not passed CI or a live run yet. `main` still has the shared-raw path. See [pending tasks](docs/SSI_STANDALONE_PENDING_TASKS_20261125.md).
+
+PR #100 merged the SSI BCTC implementation (`060551f86566e8032cb856469e479bc162fb66b2`). PR #101, detailed display parity, remains open at head `82330f58`. Its branch records local validation but has not been merged/deployed. The latest verified READY Vercel production deployment in this review is `dpl_GkgCfaPFpBAwyGdDQjoNkmooYQeX` for data commit `c67d1da`.
 
 ## Non-negotiable invariants
 
 - Gen 6 remains the one-way benchmark and keeps its vnstock, cache, calculation, and serving paths.
 - SSI is end-to-end standalone. Turning off or failing Gen 6 must not stop SSI collection, calculation, publication, or dashboard access.
-- Both engines may consume the same immutable provider-raw release. They must not consume each other's feature, signal, score, decision, or current serving artifacts.
+- Both engines must use separate production collection paths under the clarified target. They must not consume each other's feature, signal, score, decision, or current serving artifacts.
 - Never remove or null Gen 6 data to force parity. Missing SSI data remains explicit and yellow-highlighted until independently supplied.
-- Calculation retry reuses the stored raw_release_id and never recollects an otherwise valid release.
+- SSI calculation retry reuses its stored raw_release_id. Gen 6 native replay from its own stored input is pending; an ordinary Gen 6 rerun may collect a new observation and cannot be labeled calculation-only.
 - Historical bootstrap is copied once into an SSI-owned immutable namespace. Runtime never rereads Gen 6.
 
-## Verified production benchmark
+## Historical production benchmark under the shared-raw path
 
 Gen 6 production was restored from raw release 20261203T072638Z-8c664685.
 
@@ -36,9 +44,9 @@ The namespaces have separate purposes:
 
 The BCTC bootstrap is immutable, historical-only, owned by SSI, and marked runtime_gen6_dependency=false. Scheduled/runtime code is forbidden from invoking its migration tool.
 
-## BCTC calculation implementation
+## SSI BCTC calculation shipped in PR #100
 
-The local release candidate now implements the standalone BCTC path:
+The PR #100 implementation provides the standalone BCTC path:
 
 - Weekly collection adds FHSC income_statement_annual and cash_flow_annual endpoints with period=year.
 - Intraday/daily do not repeat these slow calls and reuse SSI-owned last-known-good data.
@@ -59,7 +67,7 @@ Reproducible audit comparison/ssi-bctc-audit.json passes:
 - source_scores_copied=false;
 - runtime Gen 6/vnstock dependency=false.
 
-## Local verification - not production evidence
+## Historical local verification for PR #100
 
 A calculation-only candidate was built from the existing raw release 20261203T072638Z-8c664685. No collector or provider request was run.
 
@@ -71,25 +79,23 @@ A calculation-only candidate was built from the existing raw release 20261203T07
 - SSI standalone validator passed for nine runtime files.
 - Security review found no supported auth, secret, or API exposure issue; bootstrap parsing is bounded and validates path, manifest, hash, bytes, records, periods, cutoff, and finite values.
 
-This is local candidate evidence only. Production parity remains pending until the change is merged, SSI is recalculated from the same stored raw release, Vercel is deployed/revalidated, and the live parity endpoint plus both dashboards pass.
+This is the local candidate evidence recorded before PR #100 merged. The PR #101 branch later recorded a comparable production raw release `20261204T042630Z-3df5fdba`, 100 symbols x 3 profiles, BUY 40/68/43, and live API PASS. Those results do not certify the newly clarified separate-source target or the still-open PR #101.
 
-## Runtime architecture
+## Runtime architecture: current implementation versus target
 
 1. n8n owns intraday, daily, and weekly cadence.
-2. n8n dispatches .github/workflows/unified_raw_gen6_ssi.yml once.
-3. The unified collector persists one immutable SSI-first/FHSC-fallback provider-raw release.
-4. Gen 6 calculation-only runs first on that release.
-5. SSI calculation-only is dispatched even if Gen 6 fails; parity is a quality gate, not a calculation dependency.
-6. Each engine publishes its own serving namespace and can fail/retry independently.
-7. A scorer retry passes the same raw_release_id and does not recollect.
+2. The n8n export dispatches `.github/workflows/unified_raw_gen6_ssi.yml`. On `main`, that workflow persists one SSI-first/Finhay-fallback raw release and passes its ID to both calculators. On the local branch, it dispatches two independent jobs: native Gen 6 and direct SSI/Finhay.
+3. Target Gen 6 production path collects via `vnstock` and calculates indicators in its own Gen 6 modules/cache.
+4. Target SSI path collects via direct SSI/Finhay, independently calculates indicators and scores, and publishes its own namespace even when Gen 6 is off or failed.
+5. Parity/drift compares matching published observations without gating SSI. The local branch removes `enforce_parity`; production verification is pending.
+6. SSI calculation retries from its verified raw release. Gen 6 native replay without new collection is pending; its current rerun creates a new observation.
 
-The canonical n8n export statically passes the schedule contract. Live workflow RPjyobbCgj9dcOLM is active with three triggers, but availableInMCP=false, so its live definition cannot yet be inspected or replaced through the connector. Do not create a duplicate active scheduler.
+The current shared-raw n8n export statically passes its old schedule contract, not the new independent-source target. Live workflow RPjyobbCgj9dcOLM is active with three triggers, but availableInMCP=false, so its live definition cannot yet be inspected or replaced through the connector. Do not create a duplicate active scheduler.
 
 ## Remaining gates in order
 
-1. Commit, push, review, and merge the standalone BCTC change.
-2. Dispatch SSI calculation-only against raw release 20261203T072638Z-8c664685; do not rerun collection.
-3. Verify GitHub publication and Vercel production deployment/revalidation.
-4. Verify live /api/dashboard-parity and Gen 6/SSI UI data, format, units, signals, scores, and decisions.
-5. Apply/verify the canonical n8n workflow in place when its definition becomes available in MCP or an authenticated UI session is available.
-6. Enable and observe coverage/provenance regression monitoring after production parity.
+1. Implement separate Gen 6 `vnstock` collection in the production cadence; stop feeding its calculator the SSI/Finhay raw release.
+2. Make parity/drift non-blocking for SSI publication and prove the SSI path succeeds with Gen 6 disabled or failed.
+3. Review and merge PR #101; run SSI calculation-only on the stored release stated in that PR, then verify GitHub publication, Vercel, live API and signed-in UI.
+4. Update the existing n8n workflow in place when its graph is accessible. Keep one schedule owner and dispatch the independent engine paths.
+5. Observe a live cadence, provenance, coverage, and drift. Do not claim the clarified architecture is complete before these checks pass.

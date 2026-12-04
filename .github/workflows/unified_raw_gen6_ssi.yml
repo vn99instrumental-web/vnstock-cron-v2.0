@@ -1,125 +1,98 @@
-name: Canonical raw then Gen 6 and SSI
-run-name: Unified ${{ inputs.cadence || 'daily' }} ${{ inputs.raw_release_id || 'collect-once' }}
+name: Dispatch independent Gen 6 and SSI
+run-name: Independent ${{ inputs.cadence }} ${{ inputs.engine || 'both' }}
 
 on:
   workflow_dispatch:
     inputs:
       cadence:
-        description: Raw collection cadence dispatched by n8n
+        description: Cadence dispatched by the single n8n scheduler
         type: choice
         options: [intraday, daily, weekly]
         default: intraday
       raw_release_id:
-        description: Existing canonical raw release for calculation-only retry
+        description: Existing SSI-owned raw release for an SSI calculation-only retry
         required: false
         type: string
         default: ""
       engine:
-        description: Calculator selection
+        description: Independently dispatched engine selection
         type: choice
         options: [both, gen6, ssi]
         default: both
-  push:
-    branches:
-      - "unified-run-*"
 
 concurrency:
-  group: unified-raw-gen6-ssi
+  group: independent-gen6-ssi-${{ inputs.cadence }}
   cancel-in-progress: false
 
 permissions:
   actions: write
-  contents: write
+  contents: read
 
 jobs:
-  orchestrate:
+  gen6:
+    if: inputs.engine == 'both' || inputs.engine == 'gen6'
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:
-      CADENCE: ${{ inputs.cadence || 'daily' }}
-      REQUESTED_RAW_RELEASE_ID: ${{ inputs.raw_release_id }}
-      ENGINE: ${{ inputs.engine || 'both' }}
       GH_TOKEN: ${{ github.token }}
-      SSI_API_KEY: ${{ secrets.SSI_API_KEY }}
-      SSI_API_SECRET: ${{ secrets.SSI_API_SECRET }}
-      FINHAY_API_KEY: ${{ secrets.FINHAY_API_KEY }}
+      CADENCE: ${{ inputs.cadence }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 1
-      - name: Sync latest main
+      - name: Dispatch and observe native vnstock Gen 6
         run: |
-          git fetch origin main
-          git checkout -B main origin/main
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - name: Resolve and persist exactly one canonical raw release
-        id: raw
-        run: |
-          if [ -n "$REQUESTED_RAW_RELEASE_ID" ]; then
-            [[ "$REQUESTED_RAW_RELEASE_ID" =~ ^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$ ]]
-            python -m scripts.ssi_direct_collector verify --raw-release-id "$REQUESTED_RAW_RELEASE_ID"
-            release_id="$REQUESTED_RAW_RELEASE_ID"
-          else
-            test -n "$SSI_API_KEY" && test -n "$SSI_API_SECRET" && test -n "$FINHAY_API_KEY"
-            python -m scripts.ssi_direct_collector collect --cadence "$CADENCE"
-            release_id=$(python -c "import json; print(json.load(open('output/ssi/raw/current.json'))['release_id'])")
-            python -m scripts.ssi_direct_collector verify --raw-release-id "$release_id"
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -- output/ssi/raw
-            if ! git diff --cached --quiet; then
-              git commit -m "data: publish $CADENCE canonical SSI/FHSC raw $release_id"
-              for attempt in 1 2 3 4 5; do
-                if git pull --rebase --autostash origin main && git push; then break; fi
-                git rebase --abort 2>/dev/null || true
-                if [ "$attempt" = "5" ]; then exit 1; fi
-                sleep $((attempt * 3))
-              done
-            fi
-          fi
-          echo "release_id=$release_id" >> "$GITHUB_OUTPUT"
-      - name: Run independent calculators sequentially on the same raw release
-        env:
-          RAW_RELEASE_ID: ${{ steps.raw.outputs.release_id }}
-        run: |
-          dispatch_and_wait() {
-            workflow="$1"
-            title="$2"
-            shift 2
-            before=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$workflow" --limit 1 --json databaseId --jq '.[0].databaseId // 0')
-            before=${before:-0}
-            gh workflow run "$workflow" --repo "$GITHUB_REPOSITORY" --ref main "$@"
-            for attempt in $(seq 1 480); do
-              row=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$workflow" --limit 30 --json databaseId,displayTitle,status,conclusion --jq ".[] | select(.databaseId > $before and .displayTitle == \"$title\") | [.databaseId,.status,.conclusion] | @tsv" | head -n 1)
-              if [ -n "$row" ]; then
-                run_id=$(printf '%s' "$row" | cut -f1)
-                status=$(printf '%s' "$row" | cut -f2)
-                conclusion=$(printf '%s' "$row" | cut -f3)
-                echo "$workflow run=$run_id status=$status conclusion=$conclusion" >&2
-                if [ "$status" = "completed" ]; then
-                  printf '%s' "$conclusion"
-                  return 0
-                fi
+          before=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow gen6_e2e_production.yml --limit 1 --json databaseId --jq '.[0].databaseId // 0')
+          before=${before:-0}
+          gh workflow run gen6_e2e_production.yml --repo "$GITHUB_REPOSITORY" --ref main -f "cadence=$CADENCE"
+          for attempt in $(seq 1 480); do
+            row=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow gen6_e2e_production.yml --limit 30 --json databaseId,displayTitle,status,conclusion --jq ".[] | select(.databaseId > $before and .displayTitle == \"Gen6 $CADENCE native\") | [.databaseId,.status,.conclusion] | @tsv" | head -n 1)
+            if [ -n "$row" ]; then
+              run_id=$(printf '%s' "$row" | cut -f1)
+              status=$(printf '%s' "$row" | cut -f2)
+              conclusion=$(printf '%s' "$row" | cut -f3)
+              echo "GEN6_RUN=$run_id STATUS=$status CONCLUSION=$conclusion"
+              if [ "$status" = "completed" ]; then
+                [ "$conclusion" = "success" ]
+                exit $?
               fi
-              sleep 15
-            done
-            printf '%s' "timed_out"
-          }
+            fi
+            sleep 15
+          done
+          echo "GEN6_RUN_TIMED_OUT" >&2
+          exit 1
 
-          gen6_result="skipped"
-          ssi_result="skipped"
-          if [ "$ENGINE" = "both" ] || [ "$ENGINE" = "gen6" ]; then
-            gen6_result=$(dispatch_and_wait gen6_e2e_production.yml "Gen6 $CADENCE $RAW_RELEASE_ID" -f "cadence=$CADENCE" -f "raw_release_id=$RAW_RELEASE_ID")
+  ssi:
+    if: inputs.engine == 'both' || inputs.engine == 'ssi'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CADENCE: ${{ inputs.cadence }}
+      RAW_RELEASE_ID: ${{ inputs.raw_release_id }}
+    steps:
+      - name: Dispatch and observe direct SSI and Finhay
+        run: |
+          args=(-f "cadence=$CADENCE")
+          title="SSI $CADENCE collect"
+          if [ -n "$RAW_RELEASE_ID" ]; then
+            [[ "$RAW_RELEASE_ID" =~ ^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$ ]]
+            args+=(-f "raw_release_id=$RAW_RELEASE_ID")
+            title="SSI $CADENCE $RAW_RELEASE_ID"
           fi
-
-          if [ "$ENGINE" = "both" ] || [ "$ENGINE" = "ssi" ]; then
-            parity=false
-            if [ "$ENGINE" = "both" ] && [ "$gen6_result" = "success" ]; then parity=true; fi
-            ssi_result=$(dispatch_and_wait ssi_e2e_production.yml "SSI $CADENCE $RAW_RELEASE_ID" -f "cadence=$CADENCE" -f "raw_release_id=$RAW_RELEASE_ID" -f "enforce_parity=$parity")
-          fi
-
-          echo "GEN6_RESULT=$gen6_result SSI_RESULT=$ssi_result RAW_RELEASE_ID=$RAW_RELEASE_ID"
-          case "$gen6_result" in success|skipped) ;; *) exit 1 ;; esac
-          case "$ssi_result" in success|skipped) ;; *) exit 1 ;; esac
+          before=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ssi_e2e_production.yml --limit 1 --json databaseId --jq '.[0].databaseId // 0')
+          before=${before:-0}
+          gh workflow run ssi_e2e_production.yml --repo "$GITHUB_REPOSITORY" --ref main "${args[@]}"
+          for attempt in $(seq 1 480); do
+            row=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ssi_e2e_production.yml --limit 30 --json databaseId,displayTitle,status,conclusion --jq ".[] | select(.databaseId > $before and .displayTitle == \"$title\") | [.databaseId,.status,.conclusion] | @tsv" | head -n 1)
+            if [ -n "$row" ]; then
+              run_id=$(printf '%s' "$row" | cut -f1)
+              status=$(printf '%s' "$row" | cut -f2)
+              conclusion=$(printf '%s' "$row" | cut -f3)
+              echo "SSI_RUN=$run_id STATUS=$status CONCLUSION=$conclusion"
+              if [ "$status" = "completed" ]; then
+                [ "$conclusion" = "success" ]
+                exit $?
+              fi
+            fi
+            sleep 15
+          done
+          echo "SSI_RUN_TIMED_OUT" >&2
+          exit 1

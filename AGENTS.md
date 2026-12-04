@@ -18,20 +18,28 @@ This project uses the Python library `vnstock` generation 6 final (`vnstock==6.0
 
 ## Gen 6 benchmark và SSI standalone (effective 2026-12-04)
 
+### Source boundary clarified 2026-12-05
+
+- Gen 6 production collects indicator inputs through the `vnstock` Gen 6 library and calculates indicators with its `vnstock`/`vnstock_quant` path, keeping its own cache and serving data.
+- SSI collects current and post-cutoff data directly from SSI and Finhay (FHSC), then implements indicator formulas, normalization, and any interpolation independently. Gen 6 formulas and outputs are a read-only specification/test benchmark, never an SSI runtime input.
+- SSI must continue collecting, calculating, publishing, and serving when Gen 6 is disabled or fails. Parity/drift checks are observational and must not gate SSI publication.
+- The only exception for Gen 6-origin material is a one-time, immutable, past-only bootstrap copied into SSI-owned storage before its cutoff. Current and future SSI values cannot be copied or calculated from Gen 6.
+- `main` still passes SSI/FHSC raw to Gen 6 and can gate SSI publication on parity. The local `codex/gen6-ssi-independent-sources` branch implements separation, but it is not production-verified. Track remaining gates in `docs/SSI_STANDALONE_PENDING_TASKS_20261125.md`.
+
 Đây là invariant bắt buộc khi sửa pipeline hoặc dashboard:
 
 - Gen 6 tiếp tục chạy với vnstock và cache riêng; là benchmark một chiều về coverage, format, chỉ báo và scoring.
 - Không được làm giảm hoặc null dữ liệu Gen 6 để ép parity với SSI.
 - SSI runtime phải chạy khi Gen 6 tắt/lỗi. SSI chỉ đọc `output/ssi/raw`, SSI-owned last-known-good/history bootstrap, config và module SSI.
-- Shared immutable provider-raw SSI/FHSC được phép. Feature, signal, factor, score và decision không được truyền để tính current score; ngoại lệ duy nhất là immutable past-only display-history snapshot nêu dưới đây.
+- SSI-owned immutable provider-raw SSI/Finhay được phép cho SSI. Gen 6 production phải collect qua `vnstock`; luồng shared-raw truyền vào Gen 6 hiện tại là migration gap. Feature, signal, factor, score và decision không được truyền giữa hai engine để tính current score; ngoại lệ duy nhất là immutable past-only bootstrap trong namespace SSI nêu dưới đây.
 - `scripts/migrate_ssi_history_bootstrap.py` chỉ là migration thủ công một lần trước cutoff. Scheduled workflow bị cấm gọi tool này; runtime SSI không đọc lại Gen 6 sau migration.
 - `scripts/migrate_ssi_serving_history_bootstrap.py` chỉ tạo một immutable display-history snapshot trong namespace SSI. Snapshot không refresh từ Gen 6, không tham gia current score/IC và scheduled workflow bị cấm gọi tool.
 - `scripts/migrate_ssi_bctc_history_bootstrap.py` chỉ copy một lần annual CFO/net profit trước cutoff vào immutable SSI namespace; không copy score/signal/decision và runtime không bao giờ đọc lại Gen 6.
 - Weekly SSI collector phải refresh `income_statement_annual` và `cash_flow_annual` từ FHSC với `period=year`; intraday/daily chỉ dùng SSI-owned last-known-good và không lặp slow call.
 - Khi chấm điểm: non-financial quarterly usable được ưu tiên; financial hoặc thiếu quarterly chọn annual mới nhất, FHSC thắng khi cùng period, history seed chỉ là dữ liệu quá khứ.
-- Mọi retry calculator phải truyền lại `raw_release_id`; không recollect khi raw release còn hợp lệ. Local parity không được ghi là production parity trước khi live API/UI/Vercel cùng PASS.
+- SSI retry calculator phải truyền lại SSI `raw_release_id`; Gen 6 retry dùng input/cache hợp lệ của chính nó. Không recollect khi dữ liệu đầu vào còn hợp lệ. Local parity không được ghi là production parity trước khi live API/UI/Vercel cùng PASS.
 - Sau cutoff, BCTC SSI chỉ cập nhật từ FHSC direct raw do SSI collector lưu. Intraday/daily dùng SSI-owned last-known-good; weekly refresh balance/income/cash-flow.
-- Retry calculation dùng lại `raw_release_id`, không recollect. Missing SSI giữ null/highlight vàng.
+- SSI retry calculation dùng lại SSI `raw_release_id`, không recollect. Missing SSI giữ null/highlight vàng.
 - Không tuyên bố parity nếu 17 signal, score, decision, display chưa khớp hoặc nếu Gen 6 bị giảm coverage.
 - Canonical contract: [docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md).
 - Current task list: [docs/SSI_STANDALONE_PENDING_TASKS_20261125.md](docs/SSI_STANDALONE_PENDING_TASKS_20261125.md).

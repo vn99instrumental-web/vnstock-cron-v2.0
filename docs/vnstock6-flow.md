@@ -1,35 +1,32 @@
 # Gen 6 and SSI production flow
 
-Updated: 2026-12-04. Canonical repository: vn99instrumental-web/vnstock-cron-v2.0.
+Updated: 2026-12-05. Canonical repository: vn99instrumental-web/vnstock-cron-v2.0.
 
-## Architecture
+## Target architecture
 
-    n8n intraday / daily / weekly
-      -> unified_raw_gen6_ssi.yml
-         -> one SSI-first/FHSC provider collection
-         -> output/ssi/raw/releases/<raw_release_id>
-         -> Gen 6 calculation-only and Gen 6 serving
-         -> SSI calculation-only and SSI serving
-         -> parity gate for the same market observation
-         -> independent Vercel revalidation
+    n8n intraday / daily / weekly (one schedule owner)
+      -> Gen 6: collect via vnstock -> calculate indicators via vnstock/vnstock_quant -> Gen 6 serving
+      -> SSI: collect via SSI + Finhay/FHSC -> independent indicators/scoring -> SSI serving
+      -> read-only parity/drift for the same market observation after publication
+      -> independent Vercel revalidation
 
-- The canonical n8n export dispatches only .github/workflows/unified_raw_gen6_ssi.yml.
-- The orchestrator persists provider raw once and passes one immutable raw_release_id to both calculators.
-- Gen 6 runs first through its vnstock adapter/profile implementation and remains the one-way benchmark.
+- The n8n export dispatches `.github/workflows/unified_raw_gen6_ssi.yml`. On `main`, that workflow still passes SSI/Finhay raw to both calculators. The local branch instead dispatches native Gen 6 and direct SSI as two independent jobs.
+- Gen 6 production must collect through `vnstock`; SSI alone owns its direct SSI/Finhay `raw_release_id`.
+- Gen 6 remains the one-way specification and test benchmark for SSI indicators, normalization, interpolation, signals and display.
 - SSI runs through its own raw store, feature normalization, BCTC formula, scoring, history, and serving code.
-- Shared provider raw does not mean shared calculations.
+- SSI current/post-cutoff raw comes only from SSI and Finhay/FHSC; past-only immutable SSI-owned bootstrap is the narrow exception for historical Gen 6-origin material.
 - Neither engine reads the other's features, signals, factors, scores, decisions, ledger, or current serving rows.
-- Gen 6 may still use native vnstock collection for an explicitly manual run without raw_release_id. SSI never requires vnstock or a successful Gen 6 run.
+- SSI never requires `vnstock` or a successful Gen 6 run. Parity and drift must not block SSI publication.
 
 ## Failure and retry
 
 - Invalid raw collection stops calculators from consuming an unverified release.
 - Gen 6 calculation failure does not stop SSI dispatch or publication.
 - SSI calculation failure does not alter Gen 6 data.
-- Parity is evaluated only when both publications represent the same observation.
-- Retry one calculator with the existing raw_release_id.
+- Parity is evaluated only when both publications represent the same observation, after independent publication.
+- SSI calculation retry reuses its verified SSI-owned raw release. A native Gen 6 replay from its own stored input is still pending; a current Gen 6 rerun may collect again.
 - Retry must not call providers or republish the other engine.
-- Gen 6 runs first to avoid Git writer conflicts, not because SSI consumes Gen 6 output.
+- Scheduling or Git writer serialization must not create a Gen 6 success dependency for SSI.
 
 ## Cadence ownership
 
@@ -55,7 +52,7 @@ n8n is the only scheduler. Production GitHub workflows must not define competing
 
 ## Storage boundaries
 
-- Shared provider raw: output/ssi/raw/releases.
+- SSI-owned provider raw: output/ssi/raw/releases. Gen 6 production must use its own `vnstock` collection/cache provenance.
 - SSI historical raw seeds: output/ssi/raw/history-bootstrap and output/ssi/raw/bctc-bootstrap.
 - Gen 6 calculated history/serving: output/history/vnstock6 and output/serving/vnstock6.
 - SSI calculated history/serving: output/history/ssi-independent and output/serving/ssi.
@@ -64,26 +61,26 @@ n8n is the only scheduler. Production GitHub workflows must not define competing
 
 ## Current live n8n deviation
 
-Repository workflow tests verify that n8n/shared-raw-ssi-fhsc-schedule.json has three triggers and each dispatches only unified_raw_gen6_ssi.yml with engine=both.
+Repository workflow tests verify n8n/shared-raw-ssi-fhsc-schedule.json has three triggers and each dispatches only unified_raw_gen6_ssi.yml with engine=both. The local branch changes that dispatcher to launch two independent jobs; the live n8n graph and production run remain unverified.
 
 Live connector metadata verifies workflow RPjyobbCgj9dcOLM is active with three triggers, but availableInMCP=false. Its definition cannot currently be read or updated. A 2026-12-03 execution created Gen 6 and SSI runs almost simultaneously, so live collect-once behavior remains unverified.
 
-Update the existing workflow in place when MCP definition access or an authenticated UI session is available. Never activate another scheduler.
+Update the existing workflow in place when MCP definition access or an authenticated UI session is available. Dispatch the independent Gen 6 and SSI source paths from that one schedule; never activate another scheduler.
 
 ## Verification runbook
 
 1. Run python -m scripts.validate_ssi_standalone.
-2. Confirm one unified run creates exactly one immutable raw release.
-3. Confirm Gen 6 runs before SSI while SSI still dispatches if Gen 6 fails.
-4. Confirm both child calculations record the same raw_release_id.
-5. Confirm comparison/gen6-ssi-parity.json reports zero signal, score, decision, and display mismatch.
+2. Confirm Gen 6 collects through `vnstock` and calculates indicators through `vnstock`/`vnstock_quant`, with its own provenance.
+3. Confirm SSI collects through SSI/Finhay and independently calculates indicators, with verified SSI-owned raw provenance.
+4. Disable or fail Gen 6 and confirm SSI still collects, calculates, publishes, revalidates, and renders.
+5. When both observations match, confirm comparison/gen6-ssi-parity.json reports signal, score, decision, and display differences without blocking SSI publication.
 6. Confirm Gen 6 coverage has not decreased.
 7. Confirm /today, /ssi, /ssi/today, and /api/dashboard-parity in production.
 8. Confirm units, formatting, cash flow, insider, and liquidity wall match the benchmark.
 9. Confirm missing SSI data, if any, remains explicit and yellow.
 
-## Current release boundary
+## Historical release boundary and current pending work
 
-For the standalone BCTC release, reuse raw 20261203T072638Z-8c664685. Do not run another collector. Local calculation-only validation passed 100 symbols x 3 profiles with zero mismatches and BUY 38/68/45, but this is not production proof until merge, publication, Vercel deployment, API parity, and UI parity pass.
+PR #100 has merged the standalone BCTC implementation; PR #101 for detailed display parity remains open. Its branch records a later comparable production observation on SSI raw release `20261204T042630Z-3df5fdba`. Do not run a new collector for the PR #101 calculation retry. The independent-source target now has a local workflow implementation but still needs CI, merge, a Gen 6-off test, and live provenance verification. See the current pending-task file.
 
 See docs/SHARED_RAW_SSI_FHSC_CONTRACT.md, docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md, and docs/SSI_STANDALONE_PENDING_TASKS_20261125.md.

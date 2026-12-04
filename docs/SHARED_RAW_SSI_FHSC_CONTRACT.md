@@ -1,6 +1,6 @@
-# Canonical SSI/FHSC raw contract
+# Legacy shared-raw contract: current implementation, not target architecture
 
-Cập nhật: 2026-12-03. Tài liệu này thay thế các mô tả cũ về `output/shared-raw/ssi-fhsc` và dispatcher legacy.
+Cập nhật: 2026-12-05. Tài liệu này mô tả code shared-raw hiện tại để phục vụ migration. Quy tắc đích nằm ở [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md): Gen 6 collect qua `vnstock`, SSI collect trực tiếp SSI/Finhay, hai bộ tính và đầu ra độc lập; parity không chặn SSI.
 
 ## Boundary
 
@@ -8,7 +8,7 @@ Cập nhật: 2026-12-03. Tài liệu này thay thế các mô tả cũ về `ou
 - Immutable release: `output/ssi/raw/releases/<release_id>`.
 - Raw chỉ chứa provider payload và transport metadata; `contract.calculated_fields=[]`, `gen6_dependency=false`, `vnstock_dependency=false`.
 - Collector canonical: `scripts.ssi_direct_collector`.
-- Gen6 consumer: `scripts/vnstock6_raw_adapter.py` + calculator Gen6.
+- Gen6 consumer hiện tại: `scripts/vnstock6_raw_adapter.py` + calculator Gen6. Đây là phần phải bỏ khỏi đường production khi chuyển sang Gen 6 collect qua `vnstock`.
 - SSI consumer: `scripts/ssi_raw_store.py`, `scripts/ssi_raw_features.py` + calculator SSI.
 - Hai calculator không đọc feature/signal/factor/score/decision/ledger của nhau.
 
@@ -23,7 +23,7 @@ Cập nhật: 2026-12-03. Tài liệu này thay thế các mô tả cũ về `ou
 7. Price provider SSI lưu VND; mỗi calculator tự normalize sang kVND đúng một lần. Turnover giữ VND billion theo contract hiển thị.
 8. Missing giữ `null`; không đổi thành 0.
 
-## Orchestration
+## Orchestration hiện tại cần thay
 
 ```text
 n8n intraday/daily/weekly
@@ -37,7 +37,7 @@ n8n intraday/daily/weekly
 
 - Canonical n8n export: `n8n/shared-raw-ssi-fhsc-schedule.json`.
 - Gen6 chạy trước để tránh writer conflict; SSI vẫn có failure boundary và retry riêng.
-- Gen6 failure không cấm SSI standalone publish. Khi Gen6 thành công, SSI unified run bật exact parity gate.
+- Gen6 failure không cấm SSI standalone calculate, nhưng khi Gen6 thành công, unified run có thể bật exact parity gate trước SSI publish. Điều này chưa đáp ứng yêu cầu SSI luôn publish độc lập; chuyển gate sang báo cáo sau publish.
 - Retry calculator không gọi provider và không tạo raw release mới.
 - Không bật thêm GitHub schedule hoặc n8n workflow thứ hai.
 
@@ -60,5 +60,5 @@ n8n intraday/daily/weekly
 
 - Raw collect fail: không calculate từ release chưa verified.
 - Một calculator fail: giữ last-known-good của engine đó; engine còn lại có thể retry/publish độc lập.
-- Parity fail khi cả hai thành công: chặn SSI publication của release đó và giữ report chi tiết.
+- Parity fail hiện tại khi cả hai thành công: có thể chặn SSI publication. Trạng thái đích: vẫn publish SSI, giữ report/cảnh báo mismatch để điều tra; không thay đổi Gen 6 hoặc ép dữ liệu SSI.
 - Provider missing: giữ null/vàng, không fallback calculated artifact.
