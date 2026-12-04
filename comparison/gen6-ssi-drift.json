@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-04T04:41:26.465813+00:00",
-  "status": "INPUT_DRIFT",
+  "generated_at": "2026-12-04T05:07:40.996179+00:00",
+  "status": "CALCULATION_DRIFT",
   "blocking": false,
   "versions": {
     "v6.4.17": {
@@ -13,16 +13,16 @@
         "2026-12-04"
       ],
       "gen6_snaps": [
-        "11:35"
+        "11:25"
       ],
       "ssi_snaps": [
         "11:25"
       ],
-      "input_comparable": false,
-      "compared_symbols": 0,
-      "signal_mismatches": 0,
-      "score_mismatches": 0,
-      "decision_mismatches": 0
+      "input_comparable": true,
+      "compared_symbols": 100,
+      "signal_mismatches": 36,
+      "score_mismatches": 68,
+      "decision_mismatches": 13
     },
     "v6.4.18": {
       "ssi_version": "ssi-v4.18-independent",
@@ -33,16 +33,16 @@
         "2026-12-04"
       ],
       "gen6_snaps": [
-        "11:35"
+        "11:25"
       ],
       "ssi_snaps": [
         "11:25"
       ],
-      "input_comparable": false,
-      "compared_symbols": 0,
-      "signal_mismatches": 0,
-      "score_mismatches": 0,
-      "decision_mismatches": 0
+      "input_comparable": true,
+      "compared_symbols": 100,
+      "signal_mismatches": 36,
+      "score_mismatches": 68,
+      "decision_mismatches": 6
     },
     "v6.4.19-shadow": {
       "ssi_version": "ssi-v4.19-shadow-independent",
@@ -53,21 +53,21 @@
         "2026-12-04"
       ],
       "gen6_snaps": [
-        "11:35"
+        "11:25"
       ],
       "ssi_snaps": [
         "11:25"
       ],
-      "input_comparable": false,
-      "compared_symbols": 0,
-      "signal_mismatches": 0,
+      "input_comparable": true,
+      "compared_symbols": 100,
+      "signal_mismatches": 36,
       "score_mismatches": 0,
       "decision_mismatches": 0
     }
   },
   "totals": {
-    "signal_mismatches": 0,
-    "score_mismatches": 0,
-    "decision_mismatches": 0
+    "signal_mismatches": 108,
+    "score_mismatches": 136,
+    "decision_mismatches": 19
   }
 }

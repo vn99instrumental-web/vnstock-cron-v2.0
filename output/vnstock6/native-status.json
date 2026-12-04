@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-04T04:36:03.009193+00:00",
-  "raw_release_id": null,
-  "input_layer": "direct_provider",
-  "raw_cadence": null,
+  "generated_at": "2026-12-04T05:07:30.625579+00:00",
+  "raw_release_id": "20261204T042630Z-3df5fdba",
+  "input_layer": "shared_provider_raw",
+  "raw_cadence": "intraday",
   "scoring_version": "v6.4.18",
   "scoring_versions": [
     "v6.4.19-shadow",
@@ -28,27 +28,18 @@
   "fundamental_stale_cache_used": 0,
   "fundamental_symbols_refreshed": 0,
   "market_indicator_coverage": {
-    "s_ff_net": 69,
+    "s_ff_net": 100,
     "s_of_phasefix": 100,
     "s_prop_5d": 100,
     "s_insider": 74,
-    "s_depth_wall": 63,
+    "s_depth_wall": 80,
     "s_cf_core": 100
   },
   "session_stats_probe": {
-    "status": "circuit_open_empty",
-    "symbols": [
-      "FPT",
-      "HPG",
-      "SSI"
-    ],
-    "empty_symbols": [
-      "FPT",
-      "HPG",
-      "SSI"
-    ]
+    "status": "raw_release",
+    "release_id": "20261204T042630Z-3df5fdba"
   },
-  "depth_input_coverage": 63,
+  "depth_input_coverage": 80,
   "successful_symbols": 100,
   "prediction_rows": 300,
   "vnindex_rows": 551,
