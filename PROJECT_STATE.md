@@ -1,6 +1,6 @@
 # Project state - Gen 6 benchmark, SSI standalone
 
-Updated: 2026-12-05. Canonical repository: vn99instrumental-web/vnstock-cron-v2.0. `main` includes PR #101 at `825f65f8` and source separation PR #102 at `1a79746b`.
+Updated: 2026-12-05. Canonical repository: vn99instrumental-web/vnstock-cron-v2.0. `main` includes PR #101 at `825f65f8`, source separation PR #102 at `1a79746b`, and observation guard PR #103 at `c434e457`.
 
 Read docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md first. It is the canonical architecture contract.
 
@@ -10,13 +10,13 @@ Gen 6 and SSI must have independent collection, calculation, cache/history, and 
 
 SSI must keep collecting, calculating, publishing, revalidating, and serving when Gen 6 is disabled or fails. Parity and drift checks must be observational, not publication gates. Merged PR #102 implements separate dispatcher jobs and removes the SSI pre-publication gate. Source-boundary CI and Web quality gate passed on head `02be4388`; a live Gen 6-off run remains pending. See [pending tasks](docs/SSI_STANDALONE_PENDING_TASKS_20261125.md).
 
-PR #100 merged the SSI BCTC implementation (`060551f86566e8032cb856469e479bc162fb66b2`). PR #101 merged the detailed display parity fix at `825f65f8`, and Vercel production deployment `dpl_3G7PUZoGZqkve2FUZY5sehJJVsVL` is READY for that merge. Its production calculation retry, expanded live API, and signed-in UI still require verification.
+PR #100 merged the SSI BCTC implementation (`060551f86566e8032cb856469e479bc162fb66b2`). PR #101 merged the detailed display parity fix at `825f65f8`. Production SSI calculation-only run [#34](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/47413098067) succeeded on current SSI raw release `20261204T072640Z-0e6a1790`: raw persistence was skipped, calculation, publication, drift monitor, and Vercel revalidation all succeeded. Publication commit `82a81e8ad` changed SSI serving and health files only; Vercel reported deployment completed. Signed-in UI and parity against a matching Gen 6 observation remain pending.
 
-The production deployment's `/api/dashboard-parity` currently returns HTTP 409 FAIL: Gen 6 and SSI serving snapshots differ (including BUY set, signals, scores, and decisions). SSI serving uses raw `20261204T072640Z-0e6a1790` for signal date 2026-12-04. The newer raw pointer `20261204T080635Z-ff52d870` is actually a 2026-12-03 market observation and must not replace that serving snapshot. A calculation-only retry should use the current serving release, followed by an API check; it has not been dispatched yet.
+The raw pointer `20261204T080635Z-ff52d870` is newer by collection time but contains a 2026-12-03 market observation, older than the 2026-12-04 SSI serving snapshot. PR #103 now guards serving by both market date and snap time; run #34 verified a same-observation retry succeeds without recollection.
 
 PR #102 Vercel production deployment `dpl_9G1Ks9SCb4QfvtaKwWtVFFGSyt8k` is READY for merge `1a79746b`. Its live parity API reports the independent-source contract (schema 2) and separate Gen 6 release `20261204T080733Z` and SSI raw release `20261204T072640Z-0e6a1790`; HTTP 409 remains. The stored primary rows show Gen 6 snap `13:35` and SSI snap `14:25` on 2026-12-04, so those observations are not comparable for calculation parity. The deployment verifies the code reached Vercel, not end-to-end parity.
 
-Branch `codex/ssi-observation-freshness` addresses two gaps found during live review: SSI serving freshness must compare both market date and intraday snap time; parity must first establish the two engines' observations are comparable before reporting calculation mismatches. These changes are local pending CI and deployment. A calculation-only SSI retry can verify the PR #101 display fix but cannot itself make the existing 13:35 Gen 6 and 14:25 SSI observations comparable.
+PR #103 merged at `c434e457`; source-boundary and Web quality CI passed on the PR and main. Vercel reported deployment completed. Live `/api/dashboard-parity` now serves contract v3: all three profiles show `INPUT_DRIFT`, Gen 6 observation `2026-12-04T13:35`, SSI observation `2026-12-04T14:25`, zero compared symbols, and no fabricated signal mismatch counts. HTTP 409 is expected until both engines publish the same market observation. A calculation-only SSI retry cannot itself align those two observation times.
 
 ## Non-negotiable invariants
 
@@ -102,6 +102,6 @@ The n8n export dispatches the merged independent-source orchestrator. Live workf
 
 1. Inspect the live n8n graph when available and confirm it dispatches the merged independent-source orchestrator.
 2. Prove the SSI path succeeds with Gen 6 disabled or failed; verify current-source provenance and independent indicator calculations.
-3. Retry SSI calculation only on a suitable current SSI-owned raw release, respecting serving session order; verify GitHub publication, Vercel, expanded live API, and signed-in UI for the merged PR #101 fix.
+3. Compare SSI and Gen 6 on a genuinely matching market observation; verify detailed display parity and the signed-in `/today`, `/ssi`, and `/ssi/today` routes. The SSI calculation-only retry and publication are complete.
 4. Update the existing n8n workflow in place if its graph differs from the reviewed export. Keep one schedule owner.
 5. Observe a live cadence, provenance, coverage, and drift. Do not claim the clarified architecture is complete before these checks pass.

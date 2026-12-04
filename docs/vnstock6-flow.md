@@ -81,6 +81,6 @@ Update the existing workflow in place when MCP definition access or an authentic
 
 ## Historical release boundary and current pending work
 
-PR #100 merged standalone BCTC, PR #101 merged detailed display parity, and PR #102 merged independent sources. An earlier comparison used SSI raw release `20261204T042630Z-3df5fdba`; current serving is newer, so that older session must not overwrite it. For production calculation-only verification, select the current SSI serving release and do not recollect. A Gen 6-off test and live provenance verification remain pending. See the current pending-task file.
+PR #100 merged standalone BCTC, PR #101 merged detailed display parity, PR #102 merged independent sources, and PR #103 added observation freshness and input-drift reporting. SSI calculation-only run #34 reused current raw release `20261204T072640Z-0e6a1790`, published SSI-only files, and revalidated Vercel. The live parity API reports `INPUT_DRIFT` because Gen 6 snap `13:35` and SSI snap `14:25` are different observations. A Gen 6-off test, n8n graph inspection, matching-observation parity, and signed-in UI verification remain pending. See the current pending-task file.
 
 See docs/SHARED_RAW_SSI_FHSC_CONTRACT.md, docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md, and docs/SSI_STANDALONE_PENDING_TASKS_20261125.md.

@@ -81,6 +81,6 @@ Do not import the canonical file as a second active workflow.
 
 ## Evidence boundary
 
-PR #100 merged the standalone BCTC implementation, and PR #101 merged detailed display parity. SSI raw release `20261204T042630Z-3df5fdba` was used for an earlier comparison. Current serving is newer, so do not retry that older session into serving. Select a verified SSI-owned release at least as current as serving for a calculation-only retry; never recollect a stored release merely to retry calculation.
+PR #100 merged standalone BCTC, PR #101 merged detailed display parity, and PR #103 added the market date/time serving guard. SSI raw release `20261204T042630Z-3df5fdba` was used for an earlier comparison and must not overwrite newer serving. SSI calculation-only run #34 on currently served release `20261204T072640Z-0e6a1790` passed without recollection, published SSI-only files, and revalidated Vercel. Use an SSI-owned release at least as current as serving for future retries.
 
 Earlier parity artifacts or runs are not proof of the clarified independent-source target. That target requires code/workflow migration, a Gen 6-off SSI run, source provenance, Vercel revalidation, and live API/dashboard checks.
