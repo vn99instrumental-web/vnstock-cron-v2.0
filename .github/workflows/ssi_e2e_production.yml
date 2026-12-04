@@ -81,21 +81,12 @@ jobs:
             done
             exit 1
           fi
-      - name: Enforce monotonic SSI serving date
+      - name: Enforce monotonic SSI serving observation
         id: freshness
         env:
           RAW_RELEASE_ID: ${{ steps.raw.outputs.release_id }}
         run: |
-          candidate_date=$(python -c "import json,os; r=os.environ['RAW_RELEASE_ID']; print(json.load(open(f'output/ssi/raw/releases/{r}/manifest.json'))['signal_date'])")
-          current_date=$(python -c "import json,pathlib; p=pathlib.Path('output/serving/ssi/current/metadata.json'); print(json.load(open(p)).get('signal_date','') if p.exists() else '')")
-          publish=true
-          if [ -n "$current_date" ] && [[ "$candidate_date" < "$current_date" ]]; then
-            publish=false
-            echo "SSI_STALE_RAW_STORED_NOT_PUBLISHED candidate=$candidate_date current=$current_date"
-          fi
-          echo "candidate_date=$candidate_date" >> "$GITHUB_OUTPUT"
-          echo "current_date=$current_date" >> "$GITHUB_OUTPUT"
-          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+          python -m scripts.ssi_serving_freshness --raw-release-id "$RAW_RELEASE_ID"
       - name: Calculate and validate SSI independently
         if: steps.freshness.outputs.publish == 'true'
         env:

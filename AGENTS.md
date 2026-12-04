@@ -24,7 +24,7 @@ This project uses the Python library `vnstock` generation 6 final (`vnstock==6.0
 - SSI collects current and post-cutoff data directly from SSI and Finhay (FHSC), then implements indicator formulas, normalization, and any interpolation independently. Gen 6 formulas and outputs are a read-only specification/test benchmark, never an SSI runtime input.
 - SSI must continue collecting, calculating, publishing, and serving when Gen 6 is disabled or fails. Parity/drift checks are observational and must not gate SSI publication.
 - The only exception for Gen 6-origin material is a one-time, immutable, past-only bootstrap copied into SSI-owned storage before its cutoff. Current and future SSI values cannot be copied or calculated from Gen 6.
-- `main` still passes SSI/FHSC raw to Gen 6 and can gate SSI publication on parity. The local `codex/gen6-ssi-independent-sources` branch implements separation, but it is not production-verified. Track remaining gates in `docs/SSI_STANDALONE_PENDING_TASKS_20261125.md`.
+- PR #102 merged the independent Gen 6 and SSI workflows into `main` and removed SSI's pre-publication parity gate. Production deployment is READY; live n8n graph, source provenance, and Gen 6-off SSI publication still require verification. Track remaining gates in `docs/SSI_STANDALONE_PENDING_TASKS_20261125.md`.
 
 Đây là invariant bắt buộc khi sửa pipeline hoặc dashboard:
 

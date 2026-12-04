@@ -14,6 +14,7 @@ RUNTIME_FILES = (
     ROOT / "scripts" / "ssi_normalization.py",
     ROOT / "scripts" / "ssi_raw_features.py",
     ROOT / "scripts" / "ssi_independent_pipeline.py",
+    ROOT / "scripts" / "ssi_serving_freshness.py",
     ROOT / ".github" / "workflows" / "ssi_e2e_production.yml",
     ROOT / ".github" / "workflows" / "unified_raw_gen6_ssi.yml",
     ROOT / "web" / "lib" / "ssi-independent.ts",
