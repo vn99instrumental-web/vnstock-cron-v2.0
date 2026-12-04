@@ -72,6 +72,12 @@ class N8nScheduleContractTests(unittest.TestCase):
         self.assertNotIn("validate_gen6_ssi_parity", ssi)
         self.assertIn("output/serving/vnstock6", gen6)
         self.assertIn("output/serving/ssi", ssi)
+        self.assertIn("output/calculation-status/gen6.json", gen6)
+        self.assertIn("output/calculation-status/ssi.json", ssi)
+        self.assertNotIn("output/calculation-status comparison", gen6)
+        self.assertNotIn("output/calculation-status comparison", ssi)
+        self.assertNotIn("output/calculation-status/gen6.json", ssi)
+        self.assertNotIn("output/calculation-status/ssi.json", gen6)
 
     def test_ssi_collects_once_and_retry_reuses_requested_release(self):
         text = SSI.read_text(encoding="utf-8")

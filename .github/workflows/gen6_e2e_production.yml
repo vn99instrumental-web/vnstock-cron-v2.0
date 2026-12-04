@@ -83,7 +83,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- output/history/vnstock6 output/ohlc output/market/vnindex.json output/vnstock6 output/vnstock6-preview/dashboard.json output/serving/vnstock6 output/calculation-status comparison
+          git add -- output/history/vnstock6 output/ohlc output/market/vnindex.json output/vnstock6 output/vnstock6-preview/dashboard.json output/serving/vnstock6 output/calculation-status/gen6.json "comparison/gen6-$RUN_CADENCE-summary.json"
           git diff --cached --quiet && exit 0
           git commit -m "data: publish Gen6 vnstock $RUN_CADENCE"
           for attempt in 1 2 3 4 5; do
