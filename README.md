@@ -14,6 +14,8 @@ Pipeline thu thập/chấm điểm cổ phiếu Việt Nam và dashboard Next.js
 
 Dashboard production: <https://trading-snapshot-dl.vercel.app>
 
+Quy trình commit/push và xác minh deployment production sau mỗi task: [docs/RELEASE_PROCESS.md](docs/RELEASE_PROCESS.md).
+
 ## Kiến trúc production Gen6/SSI
 
 Đích kiến trúc: Gen 6 collect và tính chỉ báo qua `vnstock`/`vnstock_quant`; SSI collect trực tiếp từ SSI và Finhay (FHSC), tự chuẩn hóa/nội suy/tính chỉ báo và có raw, cache, serving riêng. Gen 6 chỉ là benchmark một chiều; SSI vẫn chạy khi Gen 6 tắt/lỗi. Ngoại lệ dữ liệu có gốc Gen 6 chỉ là bootstrap quá khứ bất biến thuộc SSI. PR #102 đã merge phần tách hai job và bỏ parity gate trước SSI publish; CI đã PASS, còn cần xác minh n8n và production live. Xem [quy tắc canonical](docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md), [luồng production](docs/vnstock6-flow.md) và [task pending](docs/SSI_STANDALONE_PENDING_TASKS_20261125.md).

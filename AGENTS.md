@@ -46,6 +46,14 @@ This project uses the Python library `vnstock` generation 6 final (`vnstock==6.0
 - Preserve observed `order_book_*` even when a wall cannot be scored. If average trade size or another denominator is missing, keep `s_depth_wall` and scored `depth_*` null/yellow; never null the Gen 6 observation to force parity.
 - Canonical contract: [docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md).
 - Current task list: [docs/SSI_STANDALONE_PENDING_TASKS_20261125.md](docs/SSI_STANDALONE_PENDING_TASKS_20261125.md).
+
+## Hoàn tất task: GitHub và Vercel
+
+- Với task thay đổi repository, sau khi kiểm tra cần thiết PASS, commit và push lên GitHub. Nếu làm trên branch, tạo/merge PR sau khi các CI liên quan PASS; xác nhận commit cuối cùng có trên `origin/main`. Không coi working tree local hoặc branch chưa merge là đã phát hành.
+- Project Vercel `trading-web` liên kết GitHub repo này và tự deploy production từ `main`. Sau khi merge/push task có thay đổi ứng dụng hoặc dữ liệu phục vụ dashboard, đối chiếu deployment production với đúng commit SHA trên `main`, chờ trạng thái `READY`, rồi kiểm tra endpoint/UI chịu ảnh hưởng. Không kết luận deploy thành công chỉ dựa trên GitHub push hoặc workflow revalidate.
+- Vercel có Ignored Build Step: commit chỉ sửa tài liệu có thể có deployment `CANCELED` với trạng thái GitHub `Canceled by Ignored Build Step`. Trường hợp đó ghi rõ commit đã push và production đang phục vụ deployment `READY` gần nhất; không gọi nó là bản build mới. Nếu commit đổi runtime mà bị ignore/cancel, điều tra và sửa trước khi đóng task.
+- Ghi SHA GitHub, link PR (nếu có), Vercel deployment ID/trạng thái và kết quả kiểm tra production trong báo cáo cuối. Nếu CI, deploy hoặc kiểm tra live chưa đạt, giữ task ở trạng thái pending và nêu lý do cụ thể.
+- Chi tiết và cách kiểm tra: [docs/RELEASE_PROCESS.md](docs/RELEASE_PROCESS.md).
 ## Stock-research technical source (effective 2026-11-17)
 
 For an end-user request to **analyze a Vietnamese stock ticker**, use the latest **Gen6** signals in this repository as the **technical reference**, not the old `output/v2f_signals_v4.json` or `output/v2f_trade_levels_v4.json`.
