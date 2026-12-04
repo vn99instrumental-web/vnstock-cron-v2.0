@@ -18,12 +18,14 @@ Cập nhật: 2026-12-05. Repo: `vn99instrumental-web/vnstock-cron-v2.0`, `main`
 - API production `/api/dashboard-parity` hiện trả HTTP 409 vì serving ngày 2026-12-04 có Gen 6 snap `13:35` và SSI snap `14:25`; chưa thể kết luận về lệch công thức từ cặp này. SSI serving vẫn dùng raw `20261204T072640Z-0e6a1790`. Raw pointer mới hơn `20261204T080635Z-ff52d870` lại chứa observation 2026-12-03; không được dùng nó ghi đè serving hiện tại.
 - Vercel production deployment của PR #102 `dpl_9G1Ks9SCb4QfvtaKwWtVFFGSyt8k` đã READY. API schema 2 báo riêng Gen 6 release `20261204T080733Z` và SSI raw `20261204T072640Z-0e6a1790`, nhưng vẫn HTTP 409 FAIL vì dữ liệu hiện tại chưa parity.
 - PR #103 đã merge; CI Python và Web quality gate trên PR/main đều PASS, Vercel báo deployment hoàn tất. Guard SSI so ngày **và giờ** thị trường; run #34 xác minh retry cùng phiên. API parity v3 live báo `INPUT_DRIFT` cho cả 3 profile, `compared_symbols=0` và không đếm sai signal mismatch khi hai observation khác nhau.
+- Chẩn đoán 2026-12-05: raw SSI `index_ohlcv` của release `20261204T072640Z-0e6a1790` có VNINDEX close `1649.74` cho 2026-12-03, nhưng `load_ssi_market_history_through` đang chia cả raw VNINDEX cho `1000` như giá cổ phiếu. SSI serving ghi prior VNINDEX close `1.65`, EMA20 `4.35`, EMA50 `133.91`, market regime `DOWNTREND`; Gen 6 serving ghi close `1649.74` và regime `UPTREND`. Đây là lỗi chuẩn hóa đầu vào SSI đã xác định, ngoài lệch observation 13:35/14:25. Chưa thể quy toàn bộ chênh BUY cho riêng lỗi này khi chưa tính lại và so cùng observation.
 - n8n workflow `RPjyobbCgj9dcOLM` active, 3 triggers, `availableInMCP=false`; chưa đọc được graph live. Không tạo scheduler thứ hai.
 
 ## Task pending theo thứ tự ưu tiên
 
 | Ưu tiên | Task | Trạng thái / tiêu chí hoàn tất |
 |---|---|---|
+| P0 | Sửa thang giá VNINDEX trong SSI raw features | **PENDING CODE/RECALC/PROD**. Raw SSI VNINDEX đã ở đơn vị điểm; bỏ phép chia `1000` chỉ cho `index_ohlcv`, giữ chuẩn hóa giá cổ phiếu; thêm regression test dùng đơn vị raw thực, tính lại SSI từ SSI-owned raw release và kiểm chứng prior index/EMA/regime. Sau đó cần cặp observation đồng thời để kiểm tra parity đầy đủ. |
 | P0 | Tách nguồn Gen 6 khỏi raw SSI/Finhay trong luồng production | **MERGED/VERCEL READY, PENDING LIVE PROOF**. PR #102 cho dispatcher gọi Gen 6 native `vnstock` và SSI trực tiếp thành hai job không có `needs`; CI đã PASS. Cần xác minh graph n8n và provenance của một cadence live. |
 | P0 | Bỏ parity gate khỏi đường publish SSI | **MERGED, PENDING LIVE PROOF**. PR #102 bỏ `enforce_parity`; drift vẫn non-blocking. Cần live Gen 6-off run. |
 | P0 | Kiểm thử tắt/lỗi Gen 6 trên toàn luồng | **PENDING TEST/PROD**. Một cadence vẫn phải collect SSI/Finhay, tính, publish, revalidate và mở dashboard SSI; có log/metadata chứng minh không đọc Gen 6. |

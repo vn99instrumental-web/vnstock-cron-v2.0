@@ -18,6 +18,8 @@ PR #102 Vercel production deployment `dpl_9G1Ks9SCb4QfvtaKwWtVFFGSyt8k` is READY
 
 PR #103 merged at `c434e457`; source-boundary and Web quality CI passed on the PR and main. Vercel reported deployment completed. Live `/api/dashboard-parity` now serves contract v3: all three profiles show `INPUT_DRIFT`, Gen 6 observation `2026-12-04T13:35`, SSI observation `2026-12-04T14:25`, zero compared symbols, and no fabricated signal mismatch counts. HTTP 409 is expected until both engines publish the same market observation. A calculation-only SSI retry cannot itself align those two observation times.
 
+Diagnosed 2026-12-05: SSI's raw VNINDEX close for 2026-12-03 is `1649.74`, but `load_ssi_market_history_through` divides `index_ohlcv` prices by `1000`, which is appropriate for raw equity prices but wrong for index points. SSI serving therefore shows prior VNINDEX close `1.65`, EMA20 `4.35`, EMA50 `133.91`, and `DOWNTREND`; Gen 6 serving shows close `1649.74` and `UPTREND`. This is a confirmed SSI input-normalization defect in addition to the different observation times. Fix, regression test, SSI-only recalculation, and comparable-observation production parity are pending; current mismatch counts remain unmeasured because the API skips the comparison on input drift.
+
 ## Non-negotiable invariants
 
 - Gen 6 remains the one-way benchmark and keeps its vnstock, cache, calculation, and serving paths.
