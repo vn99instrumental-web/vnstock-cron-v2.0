@@ -102,18 +102,17 @@ class N8nScheduleContractTests(unittest.TestCase):
         self.assertIn("scripts.calculation_status standalone", gen6)
         self.assertIn("scripts.calculation_status standalone", ssi)
 
-    def test_ssi_stores_stale_raw_but_never_regresses_serving_date(self):
+    def test_ssi_stores_stale_raw_but_never_regresses_serving_observation(self):
         text = SSI.read_text(encoding="utf-8")
-        self.assertIn("Enforce monotonic SSI serving date", text)
-        self.assertIn('[[ "$candidate_date" < "$current_date" ]]', text)
-        self.assertIn("SSI_STALE_RAW_STORED_NOT_PUBLISHED", text)
+        self.assertIn("Enforce monotonic SSI serving observation", text)
+        self.assertIn('python -m scripts.ssi_serving_freshness --raw-release-id "$RAW_RELEASE_ID"', text)
         self.assertEqual(text.count("if: steps.freshness.outputs.publish == 'true'"), 5)
         self.assertLess(
             text.index("Persist SSI raw before calculation"),
-            text.index("Enforce monotonic SSI serving date"),
+            text.index("Enforce monotonic SSI serving observation"),
         )
         self.assertLess(
-            text.index("Enforce monotonic SSI serving date"),
+            text.index("Enforce monotonic SSI serving observation"),
             text.index("Calculate and validate SSI independently"),
         )
 

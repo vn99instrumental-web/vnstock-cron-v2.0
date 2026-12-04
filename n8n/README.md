@@ -60,7 +60,7 @@ Neither dispatcher job has a dependency on the other, and each stages its own ca
 - SSI calculation-only retry: dispatch ssi_e2e_production.yml with its existing SSI-owned raw_release_id and cadence.
 - No parity setting may block SSI publication.
 - Never leave SSI raw_release_id blank for an SSI calculation-only retry; blank permits a new collection.
-- A stale raw release may be stored for audit but must not overwrite a newer serving date.
+- A stale raw release may be stored for audit but must not overwrite a newer serving market observation, including a later session on the same date. The SSI freshness guard compares `market_signal_date` and `market_snap_time` with the current SSI serving rows.
 
 ## Live apply checklist
 

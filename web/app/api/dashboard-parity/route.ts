@@ -63,6 +63,15 @@ function rowsBySymbol(rows: Array<Record<string, unknown>>) {
   return { values, duplicates };
 }
 
+function observations(rows: Map<string, Record<string, unknown>>): string[] {
+  return [...new Set([...rows.values()].map((row) => {
+    const breakdown = record(row.breakdown);
+    const day = String(row.signal_date ?? "");
+    const snap = String(breakdown.snap_time || row.snap_time || "");
+    return day && snap ? `${day}T${snap}` : "<missing>";
+  }))].sort();
+}
+
 export async function GET() {
   const failures: string[] = [];
   const profiles: Record<string, unknown> = {};
@@ -81,6 +90,10 @@ export async function GET() {
       const ssi = rowsBySymbol(ssiSnapshot.signals);
       const gen6Buy = rowsBySymbol(gen6BuySnapshot.signals);
       const ssiBuy = rowsBySymbol(ssiBuySnapshot.signals);
+      const gen6Observations = observations(gen6.values);
+      const ssiObservations = observations(ssi.values);
+      const inputComparable = gen6Observations.length === 1 && ssiObservations.length === 1
+        && gen6Observations[0] !== "<missing>" && gen6Observations[0] === ssiObservations[0];
       const symbols = [...gen6.values.keys()].filter((symbol) => ssi.values.has(symbol)).sort();
       const buySymbols = [...gen6Buy.values.keys()].filter((symbol) => ssiBuy.values.has(symbol)).sort();
       const profileFailures: string[] = [];
@@ -100,7 +113,8 @@ export async function GET() {
         profileFailures.push("symbol_set_mismatch");
       }
       if (gen6Buy.duplicates.length || ssiBuy.duplicates.length) profileFailures.push("buy_duplicate_or_empty_symbol");
-      if (gen6Buy.values.size !== ssiBuy.values.size || buySymbols.length !== gen6Buy.values.size) {
+      if (!inputComparable) profileFailures.push("input_observation_mismatch");
+      if (inputComparable && (gen6Buy.values.size !== ssiBuy.values.size || buySymbols.length !== gen6Buy.values.size)) {
         profileFailures.push("buy_symbol_set_mismatch");
       }
 
@@ -113,6 +127,8 @@ export async function GET() {
         const ssiRelease = String(ssiBreakdown.raw_release_id ?? "");
         if (gen6Release) gen6ReleaseIds.add(gen6Release);
         if (ssiRelease) ssiReleaseIds.add(ssiRelease);
+
+        if (!inputComparable) continue;
 
         for (const signal of SIGNALS) {
           if (!sameValue(gen6Breakdown[`s_${signal}`], ssiBreakdown[`s_${signal}`])) {
@@ -139,7 +155,7 @@ export async function GET() {
         }
       }
 
-      for (const symbol of buySymbols) {
+      for (const symbol of inputComparable ? buySymbols : []) {
         const gen6Row = gen6Buy.values.get(symbol)!;
         const ssiRow = ssiBuy.values.get(symbol)!;
         const gen6Breakdown = record(gen6Row.breakdown);
@@ -178,10 +194,14 @@ export async function GET() {
         ssi_version: ssiVersion,
         gen6_rows: gen6.values.size,
         ssi_rows: ssi.values.size,
-        compared_symbols: symbols.length,
+        compared_symbols: inputComparable ? symbols.length : 0,
         gen6_buy_rows: gen6Buy.values.size,
         ssi_buy_rows: ssiBuy.values.size,
-        compared_buy_symbols: buySymbols.length,
+        compared_buy_symbols: inputComparable ? buySymbols.length : 0,
+        input_comparable: inputComparable,
+        gen6_observations: gen6Observations,
+        ssi_observations: ssiObservations,
+        calculation_comparison_status: inputComparable ? "COMPARED" : "SKIPPED_INPUT_DRIFT",
         gen6_release_id: gen6ReleaseIds.size === 1 ? [...gen6ReleaseIds][0] : gen6ServingRelease || null,
         ssi_raw_release_id: ssiReleaseIds.size === 1 ? [...ssiReleaseIds][0] : null,
         signal_count: SIGNALS.length,
@@ -193,7 +213,7 @@ export async function GET() {
         buy_score_mismatch_count: buyScoreMismatches,
         buy_decision_mismatch_count: buyDecisionMismatches,
         buy_display_mismatch_count: buyDisplayMismatches,
-        status: profileFailures.length ? "FAIL" : "PASS",
+        status: !inputComparable ? "INPUT_DRIFT" : profileFailures.length ? "FAIL" : "PASS",
       };
     }
   } catch (error) {
@@ -201,10 +221,10 @@ export async function GET() {
   }
 
   const payload = {
-    schema_version: 2,
+    schema_version: 3,
     checked_at: new Date().toISOString(),
     status: failures.length ? "FAIL" : "PASS",
-    contract: "vercel-dashboard-independent-sources-v2",
+    contract: "vercel-dashboard-independent-sources-v3",
     profiles,
     failure_count: failures.length,
     failures: failures.slice(0, 20),

@@ -14,7 +14,9 @@ PR #100 merged the SSI BCTC implementation (`060551f86566e8032cb856469e479bc162f
 
 The production deployment's `/api/dashboard-parity` currently returns HTTP 409 FAIL: Gen 6 and SSI serving snapshots differ (including BUY set, signals, scores, and decisions). SSI serving uses raw `20261204T072640Z-0e6a1790` for signal date 2026-12-04. The newer raw pointer `20261204T080635Z-ff52d870` is actually a 2026-12-03 market observation and must not replace that serving snapshot. A calculation-only retry should use the current serving release, followed by an API check; it has not been dispatched yet.
 
-PR #102 Vercel production deployment `dpl_9G1Ks9SCb4QfvtaKwWtVFFGSyt8k` is READY for merge `1a79746b`. Its live parity API reports the independent-source contract (schema 2) and separate Gen 6 release `20261204T080733Z` and SSI raw release `20261204T072640Z-0e6a1790`; HTTP 409 remains due to divergent published calculations/observations. The deployment verifies the code reached Vercel, not end-to-end parity.
+PR #102 Vercel production deployment `dpl_9G1Ks9SCb4QfvtaKwWtVFFGSyt8k` is READY for merge `1a79746b`. Its live parity API reports the independent-source contract (schema 2) and separate Gen 6 release `20261204T080733Z` and SSI raw release `20261204T072640Z-0e6a1790`; HTTP 409 remains. The stored primary rows show Gen 6 snap `13:35` and SSI snap `14:25` on 2026-12-04, so those observations are not comparable for calculation parity. The deployment verifies the code reached Vercel, not end-to-end parity.
+
+Branch `codex/ssi-observation-freshness` addresses two gaps found during live review: SSI serving freshness must compare both market date and intraday snap time; parity must first establish the two engines' observations are comparable before reporting calculation mismatches. These changes are local pending CI and deployment. A calculation-only SSI retry can verify the PR #101 display fix but cannot itself make the existing 13:35 Gen 6 and 14:25 SSI observations comparable.
 
 ## Non-negotiable invariants
 
