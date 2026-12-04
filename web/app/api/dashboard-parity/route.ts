@@ -23,6 +23,12 @@ const DISPLAY_METRICS = [
   "willr_14", "stoch_k", "cmf", "bb_position", "vol_ma_ratio", "adtv_bil",
   "adtv_20d_bil", "obv", "ratio_roe", "ratio_roa", "ratio_gross_margin",
   "ratio_net_margin", "ratio_current", "ratio_debt_equity",
+  "cash_flow_operating", "cash_flow_quality", "cash_flow_period",
+  "insider_buy_count", "insider_sell_count", "insider_unclassified_count", "insider_as_of",
+  "order_book_bid_price", "order_book_bid_volume", "order_book_ask_price", "order_book_ask_volume",
+  "order_book_observed_source", "depth_bid_price", "depth_bid_volume", "depth_ask_price",
+  "depth_ask_volume", "depth_bid_ask_ratio", "depth_average_trade_size",
+  "depth_bid_multiple", "depth_ask_multiple", "depth_status",
 ] as const;
 
 const DISPLAY_FIELDS = [

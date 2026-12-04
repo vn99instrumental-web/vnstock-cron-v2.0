@@ -10,7 +10,7 @@ Updated: 2026-12-05. Canonical repository: vn99instrumental-web/vnstock-cron-v2.
       -> read-only parity/drift for the same market observation after publication
       -> independent Vercel revalidation
 
-- The n8n export dispatches `.github/workflows/unified_raw_gen6_ssi.yml`. On `main`, that workflow still passes SSI/Finhay raw to both calculators. The local branch instead dispatches native Gen 6 and direct SSI as two independent jobs.
+- The n8n export dispatches `.github/workflows/unified_raw_gen6_ssi.yml`. On `main`, that workflow still passes SSI/Finhay raw to both calculators. Draft PR #102 instead dispatches native Gen 6 and direct SSI as two independent jobs.
 - Gen 6 production must collect through `vnstock`; SSI alone owns its direct SSI/Finhay `raw_release_id`.
 - Gen 6 remains the one-way specification and test benchmark for SSI indicators, normalization, interpolation, signals and display.
 - SSI runs through its own raw store, feature normalization, BCTC formula, scoring, history, and serving code.
@@ -61,9 +61,9 @@ n8n is the only scheduler. Production GitHub workflows must not define competing
 
 ## Current live n8n deviation
 
-Repository workflow tests verify n8n/shared-raw-ssi-fhsc-schedule.json has three triggers and each dispatches only unified_raw_gen6_ssi.yml with engine=both. The local branch changes that dispatcher to launch two independent jobs; the live n8n graph and production run remain unverified.
+Repository workflow tests verify n8n/shared-raw-ssi-fhsc-schedule.json has three triggers and each dispatches only unified_raw_gen6_ssi.yml with engine=both. PR #102 changes that dispatcher to launch two independent jobs; its source-boundary CI passed before integration with PR #101. The live n8n graph and production run remain unverified.
 
-Live connector metadata verifies workflow RPjyobbCgj9dcOLM is active with three triggers, but availableInMCP=false. Its definition cannot currently be read or updated. A 2026-12-03 execution created Gen 6 and SSI runs almost simultaneously, so live collect-once behavior remains unverified.
+Live connector metadata verifies workflow RPjyobbCgj9dcOLM is active with three triggers, but availableInMCP=false. Its definition cannot currently be read or updated. The observed 2026-12-04 cadence launched separate native Gen 6 and SSI collection runs, but the live graph and independent-source production contract remain unverified.
 
 Update the existing workflow in place when MCP definition access or an authenticated UI session is available. Dispatch the independent Gen 6 and SSI source paths from that one schedule; never activate another scheduler.
 
@@ -81,6 +81,6 @@ Update the existing workflow in place when MCP definition access or an authentic
 
 ## Historical release boundary and current pending work
 
-PR #100 has merged the standalone BCTC implementation; PR #101 for detailed display parity remains open. Its branch records a later comparable production observation on SSI raw release `20261204T042630Z-3df5fdba`. Do not run a new collector for the PR #101 calculation retry. The independent-source target now has a local workflow implementation but still needs CI, merge, a Gen 6-off test, and live provenance verification. See the current pending-task file.
+PR #100 merged standalone BCTC and PR #101 merged detailed display parity. An earlier comparison used SSI raw release `20261204T042630Z-3df5fdba`; current serving is newer, so that older session must not overwrite it. For production calculation-only verification, select a current SSI-owned raw release and do not recollect. The independent-source target in PR #102 still needs integrated CI, merge, a Gen 6-off test, and live provenance verification. See the current pending-task file.
 
 See docs/SHARED_RAW_SSI_FHSC_CONTRACT.md, docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md, and docs/SSI_STANDALONE_PENDING_TASKS_20261125.md.

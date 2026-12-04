@@ -5,7 +5,7 @@ Updated: 2026-12-05.
 ## Repository export and migration target
 
 - Existing live workflow ID: RPjyobbCgj9dcOLM.
-- Repository export: n8n/shared-raw-ssi-fhsc-schedule.json. It dispatches one GitHub orchestrator; `main` still shares SSI/Finhay raw, while branch `codex/gen6-ssi-independent-sources` gives that orchestrator two independent jobs.
+- Repository export: n8n/shared-raw-ssi-fhsc-schedule.json. It dispatches one GitHub orchestrator; `main` still shares SSI/Finhay raw, while draft PR #102 gives that orchestrator two independent jobs.
 - The export has three Schedule Trigger nodes.
 - Every trigger dispatches .github/workflows/unified_raw_gen6_ssi.yml with engine=both and the matching cadence. The local branch makes this workflow dispatch native Gen 6 and direct SSI/Finhay independently.
 - Preserve the existing n8n GitHub credential when updating nodes.
@@ -16,13 +16,13 @@ Updated: 2026-12-05.
 
 Connector discovery on 2026-12-04 verified that workflow RPjyobbCgj9dcOLM is active and has three triggers. It also reported availableInMCP=false.
 
-The connector therefore cannot return or update the live workflow definition. The last observable execution pattern on 2026-12-03 created Gen 6 run 47063369453 and SSI run 47063373815 almost simultaneously. That pattern does not certify collect-once behavior.
+The connector therefore cannot return or update the live workflow definition. The observed 2026-12-04 cadence created separate Gen 6 native and SSI collection runs (for example Gen 6 `47266422160` and SSI `47266425441`). This does not verify the live graph against the export.
 
 Until definition access is enabled or an authenticated n8n UI session is available:
 
 - keep the existing workflow active;
 - do not create a duplicate workflow;
-- do not claim live collect-once certification;
+- do not claim live independent-source certification;
 - use the repository export as the desired contract.
 
 ## Schedule
@@ -84,6 +84,6 @@ Do not import the canonical file as a second active workflow.
 
 ## Evidence boundary
 
-PR #100 has merged the standalone BCTC implementation. PR #101 for detailed display parity remains open; its branch records SSI raw release `20261204T042630Z-3df5fdba` as the calculation-only retry input. Do not recollect that release to retry calculation.
+PR #100 merged the standalone BCTC implementation, and PR #101 merged detailed display parity. SSI raw release `20261204T042630Z-3df5fdba` was used for an earlier comparison. Current serving is newer, so do not retry that older session into serving. Select a verified SSI-owned release at least as current as serving for a calculation-only retry; never recollect a stored release merely to retry calculation.
 
 Earlier parity artifacts or runs are not proof of the clarified independent-source target. That target requires code/workflow migration, a Gen 6-off SSI run, source provenance, Vercel revalidation, and live API/dashboard checks.

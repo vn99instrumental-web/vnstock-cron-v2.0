@@ -41,6 +41,9 @@ This project uses the Python library `vnstock` generation 6 final (`vnstock==6.0
 - Sau cutoff, BCTC SSI chỉ cập nhật từ FHSC direct raw do SSI collector lưu. Intraday/daily dùng SSI-owned last-known-good; weekly refresh balance/income/cash-flow.
 - SSI retry calculation dùng lại SSI `raw_release_id`, không recollect. Missing SSI giữ null/highlight vàng.
 - Không tuyên bố parity nếu 17 signal, score, decision, display chưa khớp hoặc nếu Gen 6 bị giảm coverage.
+- Gen 6 is the one-way anchor. SSI must derive the same indicator/display contract independently and must never runtime-read Gen 6 calculated artifacts.
+- Display parity includes CFO/CFO-LNST/period, insider counts/as-of, current Bid/Ask, scored liquidity-wall values, and the wall exclusion status.
+- Preserve observed `order_book_*` even when a wall cannot be scored. If average trade size or another denominator is missing, keep `s_depth_wall` and scored `depth_*` null/yellow; never null the Gen 6 observation to force parity.
 - Canonical contract: [docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md).
 - Current task list: [docs/SSI_STANDALONE_PENDING_TASKS_20261125.md](docs/SSI_STANDALONE_PENDING_TASKS_20261125.md).
 ## Stock-research technical source (effective 2026-11-17)

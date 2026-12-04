@@ -72,7 +72,7 @@ Operational rules:
 - An SSI calculation retry receives the valid SSI-owned release ID. A Gen 6 native rerun must keep its own provenance and cannot claim to reuse SSI raw.
 - `vnstock6_native_candidate.yml` remains manual-only so a code/docs merge does not recollect.
 
-On `main`, `unified_raw_gen6_ssi.yml` collects one SSI/FHSC release and passes its ID to Gen 6, and SSI can run a pre-publication parity gate. The local `codex/gen6-ssi-independent-sources` branch dispatches native Gen 6 and direct SSI as separate jobs and removes the gate. Do not claim the target is production-verified until CI and live runs prove it.
+On `main`, `unified_raw_gen6_ssi.yml` collects one SSI/FHSC release and passes its ID to Gen 6, and SSI can run a pre-publication parity gate. Draft PR #102 dispatches native Gen 6 and direct SSI as separate jobs and removes the gate. Its source-boundary CI passed before the PR #101 merge; CI must be rerun on the integrated head. Do not claim the target is production-verified until live runs prove it.
 
 ## 4. SSI BCTC collection contract
 
@@ -140,7 +140,7 @@ The candidate reused the same stored raw release and made no provider call.
 - Python compilation and standalone validator passed.
 - Security review found no supported secret, authentication, authorization, or external API exposure issue.
 
-These numbers describe the earlier local candidate before PR #100 merged. PR #100 later merged, and the PR #101 branch records a comparable production observation with raw `20261204T042630Z-3df5fdba` and live API PASS. None of that proves the clarified independent-source target; its code and live acceptance gates remain pending.
+These numbers describe the earlier local candidate before PR #100 merged. PR #100 and PR #101 later merged; PR #101 recorded a comparable production observation with raw `20261204T042630Z-3df5fdba` and live API PASS before its expanded display fix. None of that proves the clarified independent-source target; its PR #102 merge and live acceptance gates remain pending.
 
 ## 7. Acceptance gates
 

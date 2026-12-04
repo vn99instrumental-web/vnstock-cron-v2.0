@@ -1,6 +1,6 @@
 # Project state - Gen 6 benchmark, SSI standalone
 
-Updated: 2026-12-05. Canonical repository: vn99instrumental-web/vnstock-cron-v2.0. Local `main`: `dc3a010`.
+Updated: 2026-12-05. Canonical repository: vn99instrumental-web/vnstock-cron-v2.0. `main` includes PR #101 at `825f65f8`; source separation is proposed in draft PR #102.
 
 Read docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md first. It is the canonical architecture contract.
 
@@ -8,9 +8,9 @@ Read docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md first. It is the canon
 
 Gen 6 and SSI must have independent collection, calculation, cache/history, and serving paths. Gen 6 collects indicator inputs through the `vnstock` Gen 6 library and calculates indicators through `vnstock`/`vnstock_quant`. SSI collects current and post-cutoff data directly from SSI and Finhay (FHSC), then independently implements the Gen 6 indicator definitions, normalization, and interpolation where needed. Gen 6 is a read-only specification/test benchmark for SSI; SSI never consumes its calculated current data. The only Gen 6-origin exception is immutable, SSI-owned, pre-cutoff historical bootstrap.
 
-SSI must keep collecting, calculating, publishing, revalidating, and serving when Gen 6 is disabled or fails. Parity and drift checks must be observational, not publication gates. Branch `codex/gen6-ssi-independent-sources` implements separate dispatcher jobs and removes the SSI pre-publication gate; this has not passed CI or a live run yet. `main` still has the shared-raw path. See [pending tasks](docs/SSI_STANDALONE_PENDING_TASKS_20261125.md).
+SSI must keep collecting, calculating, publishing, revalidating, and serving when Gen 6 is disabled or fails. Parity and drift checks must be observational, not publication gates. Draft PR #102 implements separate dispatcher jobs and removes the SSI pre-publication gate; its source-boundary CI passed before the PR #101 merge, but a live run remains pending. `main` still has the shared-raw path. See [pending tasks](docs/SSI_STANDALONE_PENDING_TASKS_20261125.md).
 
-PR #100 merged the SSI BCTC implementation (`060551f86566e8032cb856469e479bc162fb66b2`). PR #101, detailed display parity, remains open at head `82330f58`. Its branch records local validation but has not been merged/deployed. The latest verified READY Vercel production deployment in this review is `dpl_GkgCfaPFpBAwyGdDQjoNkmooYQeX` for data commit `c67d1da`.
+PR #100 merged the SSI BCTC implementation (`060551f86566e8032cb856469e479bc162fb66b2`). PR #101 merged the detailed display parity fix at `825f65f8`. Its production calculation retry, expanded live API, and signed-in UI still require verification. The last verified READY Vercel production deployment in this review is `dpl_GkgCfaPFpBAwyGdDQjoNkmooYQeX` for data commit `c67d1da`.
 
 ## Non-negotiable invariants
 
@@ -79,7 +79,7 @@ A calculation-only candidate was built from the existing raw release 20261203T07
 - SSI standalone validator passed for nine runtime files.
 - Security review found no supported auth, secret, or API exposure issue; bootstrap parsing is bounded and validates path, manifest, hash, bytes, records, periods, cutoff, and finite values.
 
-This is the local candidate evidence recorded before PR #100 merged. The PR #101 branch later recorded a comparable production raw release `20261204T042630Z-3df5fdba`, 100 symbols x 3 profiles, BUY 40/68/43, and live API PASS. Those results do not certify the newly clarified separate-source target or the still-open PR #101.
+This is the local candidate evidence recorded before PR #100 merged. PR #101 later recorded a comparable production raw release `20261204T042630Z-3df5fdba`, 100 symbols x 3 profiles, BUY 40/68/43, and live API PASS before its expanded display fix. Those results do not certify the newly clarified separate-source target or the post-merge PR #101 deployment.
 
 ## Runtime architecture: current implementation versus target
 
@@ -90,12 +90,12 @@ This is the local candidate evidence recorded before PR #100 merged. The PR #101
 5. Parity/drift compares matching published observations without gating SSI. The local branch removes `enforce_parity`; production verification is pending.
 6. SSI calculation retries from its verified raw release. Gen 6 native replay without new collection is pending; its current rerun creates a new observation.
 
-The current shared-raw n8n export statically passes its old schedule contract, not the new independent-source target. Live workflow RPjyobbCgj9dcOLM is active with three triggers, but availableInMCP=false, so its live definition cannot yet be inspected or replaced through the connector. Do not create a duplicate active scheduler.
+The n8n export dispatches the orchestrator; source independence depends on PR #102 being deployed. Live workflow RPjyobbCgj9dcOLM is active with three triggers, but availableInMCP=false, so its live definition cannot yet be inspected or replaced through the connector. Do not create a duplicate active scheduler.
 
 ## Remaining gates in order
 
-1. Implement separate Gen 6 `vnstock` collection in the production cadence; stop feeding its calculator the SSI/Finhay raw release.
-2. Make parity/drift non-blocking for SSI publication and prove the SSI path succeeds with Gen 6 disabled or failed.
-3. Review and merge PR #101; run SSI calculation-only on the stored release stated in that PR, then verify GitHub publication, Vercel, live API and signed-in UI.
-4. Update the existing n8n workflow in place when its graph is accessible. Keep one schedule owner and dispatch the independent engine paths.
+1. Finish PR #102 CI, review, and merge so the production cadence uses separate native Gen 6 and SSI/Finhay paths.
+2. Prove the SSI path succeeds with Gen 6 disabled or failed; verify current-source provenance and independent indicator calculations.
+3. Retry SSI calculation only on a suitable current SSI-owned raw release, respecting serving session order; verify GitHub publication, Vercel, expanded live API, and signed-in UI for the merged PR #101 fix.
+4. Update the existing n8n workflow in place if its graph differs from the reviewed export. Keep one schedule owner.
 5. Observe a live cadence, provenance, coverage, and drift. Do not claim the clarified architecture is complete before these checks pass.

@@ -1,6 +1,6 @@
 # Gen 6 / SSI: việc còn pending
 
-Cập nhật: 2026-12-05. Repo: `vn99instrumental-web/vnstock-cron-v2.0`, `main` tại `dc3a010`. Quy tắc đích: [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md).
+Cập nhật: 2026-12-05. Repo: `vn99instrumental-web/vnstock-cron-v2.0`, `main` đã merge PR #101 tại `825f65f8`; tách nguồn nằm ở draft PR #102. Quy tắc đích: [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md).
 
 ## Ranh giới bắt buộc
 
@@ -12,7 +12,8 @@ Cập nhật: 2026-12-05. Repo: `vn99instrumental-web/vnstock-cron-v2.0`, `main`
 ## Trạng thái đã xác minh
 
 - PR #99 tách runtime SSI khỏi calculated namespace Gen 6; PR #100 đã merge phần BCTC độc lập và bootstrap SSI. Cặp production trên raw `20261204T042630Z-3df5fdba` đã báo parity 100 mã x 3 profile, BUY 40/68/43 và live API PASS theo bằng chứng ghi ở branch PR #101.
-- PR #101 (`codex/ssi-display-parity-final`, head `82330f58`) còn **open**. Branch ghi nhận 204 Python tests, ESLint, TypeScript và Next.js build PASS; các gate chi tiết của PR này chưa được xác minh trên production sau merge.
+- PR #101 đã **merge** tại `825f65f8`. Branch ghi nhận 204 Python tests, ESLint, TypeScript và Next.js build PASS; các gate chi tiết của PR này chưa được xác minh trên production sau merge.
+- PR #102 tách nguồn đã qua source-boundary CI trước khi đồng bộ PR #101; cần chạy lại CI trên head mới. Local ESLint, TypeScript và Next.js build đã PASS. Máy local chưa có Python để chạy test Python.
 - Vercel deployment production `dpl_GkgCfaPFpBAwyGdDQjoNkmooYQeX` ở trạng thái READY cho commit dữ liệu `c67d1da`; hai deployment mới hơn bị CANCELED. Đây không phải bằng chứng deploy PR #101.
 - n8n workflow `RPjyobbCgj9dcOLM` active, 3 triggers, `availableInMCP=false`; chưa đọc được graph live. Không tạo scheduler thứ hai.
 
@@ -20,11 +21,11 @@ Cập nhật: 2026-12-05. Repo: `vn99instrumental-web/vnstock-cron-v2.0`, `main`
 
 | Ưu tiên | Task | Trạng thái / tiêu chí hoàn tất |
 |---|---|---|
-| P0 | Tách nguồn Gen 6 khỏi raw SSI/Finhay trong luồng production | **IMPLEMENTED LOCAL, PENDING PROD**. Branch `codex/gen6-ssi-independent-sources` cho dispatcher gọi Gen 6 native `vnstock` và SSI trực tiếp thành hai job không có `needs`. Cần CI và live provenance; `main` vẫn chạy code cũ. |
-| P0 | Bỏ parity gate khỏi đường publish SSI | **IMPLEMENTED LOCAL, PENDING PROD**. Branch trên bỏ `enforce_parity` khỏi SSI workflow; drift vẫn non-blocking. Cần CI và live Gen 6-off run. |
+| P0 | Tách nguồn Gen 6 khỏi raw SSI/Finhay trong luồng production | **PR #102 DRAFT, PENDING PROD**. Branch `codex/gen6-ssi-independent-sources` cho dispatcher gọi Gen 6 native `vnstock` và SSI trực tiếp thành hai job không có `needs`. Source-boundary CI đã PASS trên head trước merge PR #101; cần CI lại, review/merge và live provenance. `main` vẫn chạy code cũ. |
+| P0 | Bỏ parity gate khỏi đường publish SSI | **PR #102 DRAFT, PENDING PROD**. Branch trên bỏ `enforce_parity` khỏi SSI workflow; drift vẫn non-blocking. Cần live Gen 6-off run. |
 | P0 | Kiểm thử tắt/lỗi Gen 6 trên toàn luồng | **PENDING TEST/PROD**. Một cadence vẫn phải collect SSI/Finhay, tính, publish, revalidate và mở dashboard SSI; có log/metadata chứng minh không đọc Gen 6. |
 | P0 | Kiểm chứng provenance và công thức SSI độc lập | **PENDING GATE**. Validator/test phải chứng minh dữ liệu hiện tại chỉ từ SSI/Finhay hoặc SSI-owned last-known-good; interpolation/normalization/17 signals tự tính, chỉ dùng Gen 6 làm expected output trong test; bootstrap chỉ past-only. |
-| P0 | Merge và deploy PR #101 về parity hiển thị chi tiết | **OPEN PR**. Review diff/checks, merge, chạy SSI calculation-only trên raw release đã lưu (không recollect), rồi xác minh publication và Vercel production. |
+| P0 | Xác minh production sau merge PR #101 về parity hiển thị chi tiết | **MERGED, PENDING PROD**. Chọn raw release SSI phù hợp với serving hiện tại để calculation-only retry (không recollect, không ghi đè snapshot mới bằng phiên cũ), rồi xác minh publication và Vercel production. |
 | P0 | Xác minh parity API và UI sau các thay đổi | **PENDING PROD**. Live `/api/dashboard-parity` phải PASS cho cùng observation, gồm chỉ báo, BCTC, insider, Bid/Ask, liquidity wall, score và decision; kiểm tra trực quan có phiên đăng nhập cho `/today`, `/ssi`, `/ssi/today`. Không dùng parity làm điều kiện SSI chạy. |
 | P1 | Sửa workflow n8n đang active **tại chỗ** | **BLOCKED LIVE ACCESS**. Khi đọc được graph, thay luồng shared-raw bằng hai đường nguồn độc lập dưới một schedule owner, giữ credential, không tạo workflow active trùng. |
 | P1 | Quan sát một cadence live sau sửa n8n | **PENDING N8N**. Xác nhận Gen 6 dùng vnstock, SSI dùng SSI/Finhay, đầu ra tách riêng và SSI vẫn hoàn tất khi Gen 6 bị tắt/lỗi. |
