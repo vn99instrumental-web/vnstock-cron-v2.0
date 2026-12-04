@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-04T03:36:19.171818+00:00",
+  "generated_at": "2026-12-04T04:36:09.844626+00:00",
   "status": "WARN",
   "rows": 300,
   "total_serving_rows": 300,
@@ -18,12 +18,12 @@
     "atr_14": 300,
     "obv": 300,
     "position_52w": 300,
-    "s_depth_wall": 153,
-    "depth_average_trade_size": 153,
-    "order_book_bid_price": 216,
-    "order_book_bid_volume": 216,
-    "order_book_ask_price": 216,
-    "order_book_ask_volume": 216,
+    "s_depth_wall": 189,
+    "depth_average_trade_size": 189,
+    "order_book_bid_price": 234,
+    "order_book_bid_volume": 234,
+    "order_book_ask_price": 234,
+    "order_book_ask_volume": 234,
     "growth_input_count": 300
   },
   "metadata_coverage": {
@@ -36,22 +36,22 @@
     "missing_insider_as_of_symbols": 1,
     "estimated_turnover_symbols": 100,
     "single_input_growth_symbols": 0,
-    "missing_same_session_depth_symbols": 49,
+    "missing_same_session_depth_symbols": 37,
     "missing_cash_flow_overlay_symbols": 0,
-    "missing_order_book_symbols": 28
+    "missing_order_book_symbols": 22
   },
   "optional_source_coverage": {
     "ff_intra_net": 207,
     "ff_intra_ratio": 207,
-    "s_depth_wall": 153,
-    "depth_average_trade_size": 153,
-    "order_book_bid_price": 216,
-    "order_book_bid_volume": 216,
-    "order_book_ask_price": 216,
-    "order_book_ask_volume": 216
+    "s_depth_wall": 189,
+    "depth_average_trade_size": 189,
+    "order_book_bid_price": 234,
+    "order_book_bid_volume": 234,
+    "order_book_ask_price": 234,
+    "order_book_ask_volume": 234
   },
   "optional_indicator_coverage": {
-    "s_depth_wall": 153,
+    "s_depth_wall": 189,
     "s_cf_core": 300
   },
   "optional_metadata_coverage": {
