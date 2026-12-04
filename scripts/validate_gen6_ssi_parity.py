@@ -56,9 +56,18 @@ def unique_by_symbol(rows: list[dict[str, Any]], label: str) -> dict[str, dict[s
     return result
 
 
-def validate(raw_release_id: str, *, root: Path = ROOT) -> dict[str, Any]:
+def validate(
+    raw_release_id: str,
+    *,
+    root: Path = ROOT,
+    gen6_today_root: Path | None = None,
+    ssi_today_root: Path | None = None,
+    report_path: Path | None = None,
+) -> dict[str, Any]:
     if not RELEASE_RE.fullmatch(raw_release_id):
         raise ValueError("PARITY_RAW_RELEASE_ID_INVALID")
+    gen6_today_root = gen6_today_root or root / "output" / "serving" / "vnstock6" / "current" / "today"
+    ssi_today_root = ssi_today_root or root / "output" / "serving" / "ssi" / "current" / "today"
     raw_root = root / "output" / "ssi" / "raw"
     release_dir = raw_root / "releases" / raw_release_id
     manifest = verify_release(release_dir)
@@ -73,8 +82,8 @@ def validate(raw_release_id: str, *, root: Path = ROOT) -> dict[str, Any]:
     versions: dict[str, Any] = {}
 
     for gen6_version, ssi_version in VERSION_MAP.items():
-        gen6_payload = read(root / "output" / "serving" / "vnstock6" / "current" / "today" / f"{gen6_version}.json")
-        ssi_payload = read(root / "output" / "serving" / "ssi" / "current" / "today" / f"{ssi_version}.json")
+        gen6_payload = read(gen6_today_root / f"{gen6_version}.json")
+        ssi_payload = read(ssi_today_root / f"{ssi_version}.json")
         gen6_all_rows = list(gen6_payload.get("signals", []))
         ssi_all_rows = list(ssi_payload.get("signals", []))
         gen6_rows = [
@@ -225,7 +234,7 @@ def validate(raw_release_id: str, *, root: Path = ROOT) -> dict[str, Any]:
         "minimum_coverage": minimum_coverage,
         "versions": versions, "failures": failures[:100], "failure_count": len(failures),
     }
-    report_path = root / "comparison" / "gen6-ssi-parity.json"
+    report_path = report_path or root / "comparison" / "gen6-ssi-parity.json"
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if failures:
@@ -236,8 +245,16 @@ def validate(raw_release_id: str, *, root: Path = ROOT) -> dict[str, Any]:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--raw-release-id", required=True)
+    parser.add_argument("--gen6-today-root")
+    parser.add_argument("--ssi-today-root")
+    parser.add_argument("--report-path")
     args = parser.parse_args()
-    report = validate(args.raw_release_id)
+    report = validate(
+        args.raw_release_id,
+        gen6_today_root=Path(args.gen6_today_root) if args.gen6_today_root else None,
+        ssi_today_root=Path(args.ssi_today_root) if args.ssi_today_root else None,
+        report_path=Path(args.report_path) if args.report_path else None,
+    )
     print(json.dumps({"status": report["status"], "raw_release_id": report["raw_release_id"], "signal_count": report["signal_count"], "universe_size": report["universe_size"]}))
 
 

@@ -51,7 +51,9 @@ INDICATOR_EVIDENCE_FIELDS = (
     "depth_trade_size_source", "depth_status", "order_book_observed_source", "order_flow_source",
     "ratio_roe", "ratio_roa", "ratio_gross_margin", "ratio_net_margin", "ratio_current", "ratio_debt_equity",
     "growth_revenue_yoy", "growth_profit_yoy", "growth_effective_yoy", "growth_input_count", "growth_period",
-    "cash_flow_operating", "cash_flow_quality", "fundamental_period", "fundamental_formula_version",
+    "cash_flow_operating", "cash_flow_quality", "cash_flow_source", "cash_flow_period", "cash_flow_basis",
+    "cash_flow_bootstrap_used", "cash_flow_bootstrap_id", "cash_flow_scoring_eligible",
+    "cash_flow_fallback_reason", "fundamental_period", "fundamental_formula_version",
     "vnindex_close", "vnindex_ema20", "vnindex_ema50", "vnindex_ema200", "vnindex_as_of",
     "technical_formula_version", "flow_formula_version",
 )
@@ -190,7 +192,9 @@ def _growth_signal(row: dict[str, Any]) -> float | None:
 
 def _cashflow_signal(row: dict[str, Any]) -> float | None:
     industry = unicodedata.normalize("NFKD", str(((row.get("fundamental_metrics") or {}).get("industry") or ""))).encode("ascii", "ignore").decode().lower()
-    if any(word in industry for word in ("ngan hang", "chung khoan", "bao hiem", "dich vu tai chinh", "bank", "securities", "insurance", "financial services")):
+    financial = any(word in industry for word in ("ngan hang", "chung khoan", "bao hiem", "dich vu tai chinh", "bank", "securities", "insurance", "financial services"))
+    eligible = row.get("cash_flow_scoring_eligible")
+    if eligible is False or (eligible is None and financial):
         return None
     operating = finite(row.get("cash_flow_operating"))
     quality = finite(row.get("cash_flow_quality"))
@@ -326,7 +330,7 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
         "reference_profile": profile["reference_profile"], "profile_extras": include_extras,
         "pipeline_generation": "SSI_INDEPENDENT_2", "market_source": "SSI",
         "fundamental_source": "FHSC", "data_origin": "ssi_raw_independent_calculation",
-        "calculation_engine": "ssi_independent_python", "calculation_version": "2.3.0",
+        "calculation_engine": "ssi_independent_python", "calculation_version": "2.4.0",
         "signal_contract_version": SIGNAL_CONTRACT_VERSION,
         "input_feature_version": row.get("feature_version") or FORMULA_VERSION,
         "raw_release_id": row.get("raw_release_id"), "input_layer": "ssi_independent_raw",
@@ -350,6 +354,8 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
             "raw_release_id": row.get("raw_release_id"),
             "raw_input_release_ids": row.get("raw_input_release_ids") or {},
             "input_layer": "ssi_independent_raw", "bctc_engine": "ssi",
+            "bctc_history_bootstrap_id": row.get("bctc_history_bootstrap_id"),
+            "bctc_history_bootstrap_used": bool(row.get("cash_flow_bootstrap_used")),
             "standalone": True, "gen6_dependencies": [],
             "gen6_scores_consumed": False, "gen6_signals_consumed": False,
         },

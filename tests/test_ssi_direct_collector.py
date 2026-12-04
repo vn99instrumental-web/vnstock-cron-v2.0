@@ -98,6 +98,14 @@ class SsiDirectCollectorTests(unittest.TestCase):
         self.assertEqual(params["type"], "balance-sheet")
         self.assertEqual(params["symbol"], "FPT")
 
+    def test_fhsc_annual_cashflow_uses_year_period(self):
+        self.transport.fetch("cash_flow_annual", "FHSC", "FPT", {})
+        _, path, params = self.fhsc.calls[-1]
+        self.assertEqual(path, "/market/v2/financial-statement/statement")
+        self.assertEqual(params["type"], "cash-flow")
+        self.assertEqual(params["period"], "year")
+        self.assertEqual(params["symbol"], "FPT")
+
     def test_nested_provider_data_extracts_rows_without_metadata(self):
         self.assertEqual(extract_rows({"data":{"items":[{"netValue":"12"}]}}), [{"net_value":12}])
 
@@ -109,6 +117,10 @@ class SsiDirectCollectorTests(unittest.TestCase):
         calls = _specs(config, date(2026, 12, 2), "daily")
         self.assertEqual(calls["ohlcv"][0][1]["start"], "2026-09-03")
         self.assertEqual(calls["ohlcv"][0][1]["end"], "2026-12-02")
+        self.assertNotIn("cash_flow_annual", calls)
+        weekly = _specs(config, date(2026, 12, 2), "weekly")
+        self.assertEqual(weekly["cash_flow_annual"][0][1]["period"], "year")
+        self.assertEqual(weekly["income_statement_annual"][0][1]["period"], "year")
 
     def test_http_error_detail_is_sanitized_and_has_no_request_context(self):
         client = JsonClient("https://example.invalid", timeout=1, attempts=1, rate=100)

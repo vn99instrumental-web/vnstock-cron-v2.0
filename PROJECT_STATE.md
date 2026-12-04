@@ -1,98 +1,95 @@
-# Project state — Gen 6 benchmark, SSI standalone
+# Project state - Gen 6 benchmark, SSI standalone
 
-Cập nhật: 2026-12-04. Repository canonical: `vn99instrumental-web/vnstock-cron-v2.0`.
+Updated: 2026-12-04. Canonical repository: vn99instrumental-web/vnstock-cron-v2.0.
 
-Đọc trước: `docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md`. Đây là contract hiện hành; mọi tuyên bố parity cũ bị hủy nếu làm giảm coverage Gen 6 hoặc để SSI đọc calculated artifact của Gen 6 ở runtime.
+Read docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md first. It is the canonical architecture contract.
 
-## Invariant
+## Non-negotiable invariants
 
-- Gen 6 tiếp tục chạy với vnstock/cache/serving riêng và là benchmark một chiều.
-- SSI chạy end-to-end bằng SSI/FHSC direct raw, normalization, scoring và serving riêng.
-- Hai engine có thể dùng cùng immutable provider-raw release; không được truyền feature, signal, factor, score hoặc decision vào current calculation. Past-only display-history snapshot là ngoại lệ hiển thị và không tham gia score/IC.
-- Tắt/lỗi Gen 6 không được làm SSI ngừng collect, calculate, publish hoặc xem dashboard.
-- Missing SSI giữ null/highlight vàng; không làm mất dữ liệu Gen 6 để ép parity.
-- Retry calculation dùng lại `raw_release_id`, không recollect.
+- Gen 6 remains the one-way benchmark and keeps its vnstock, cache, calculation, and serving paths.
+- SSI is end-to-end standalone. Turning off or failing Gen 6 must not stop SSI collection, calculation, publication, or dashboard access.
+- Both engines may consume the same immutable provider-raw release. They must not consume each other's feature, signal, score, decision, or current serving artifacts.
+- Never remove or null Gen 6 data to force parity. Missing SSI data remains explicit and yellow-highlighted until independently supplied.
+- Calculation retry reuses the stored raw_release_id and never recollects an otherwise valid release.
+- Historical bootstrap is copied once into an SSI-owned immutable namespace. Runtime never rereads Gen 6.
 
-## Trạng thái đã xác minh
+## Verified production benchmark
 
-### Gen 6 benchmark production
+Gen 6 production was restored from raw release 20261203T072638Z-8c664685.
 
-Gen 6 được khôi phục từ raw release `20261203T072638Z-8c664685` và Gen 6-owned historical BCTC fallback.
+- PR #97: merge 4b8de79d5ffb8e7fe5ecb98520f62dbb2350b795.
+- PR #98: merge 87e1a3978ec5f1c9943c706595bfeb04de6301bc; production Vercel and web quality gate passed.
+- 100 symbols per profile, 300 serving rows, zero failed symbols.
+- BUY counts for 4.17, 4.18, and 4.19: 38, 68, and 45.
+- Per-profile coverage: cash-flow 100/100, insider 74/100, liquidity wall 83/100.
+- Candidate collection on merge is manual-only, so code/docs merge does not duplicate provider collection.
 
-- PR #97 merge SHA `4b8de79d5ffb8e7fe5ecb98520f62dbb2350b795`: restore calculation/serving.
-- PR #98 merge SHA `87e1a3978ec5f1c9943c706595bfeb04de6301bc`: deploy marker và khóa candidate workflow manual-only.
-- Vercel production status: SUCCESS tại merge #98; Web quality gate PASS.
-- 100 symbols/profile, 300 serving rows, 0 failed symbols.
-- BUY 4.17/4.18/4.19 = 38/68/45.
-- Coverage/profile: cash-flow 100/100, insider 74/100, liquidity wall 83/100.
-- Ba profile dùng cùng raw release ID nêu trên.
-- Merge main không còn tự kích hoạt `vnstock6_native_candidate.yml`; không có duplicate collector run.
+SSI dashboard history isolation shipped in PR #99 at merge 48de06a5c482a5947bec568eb308d146008e3a02. The SSI web adapter reads only the immutable SSI-owned history snapshot and verifies its manifest, hash, byte count, row count, and cutoff.
 
-### SSI raw/history boundary
+## SSI historical namespaces
 
-Hai snapshot lịch sử có mục đích khác nhau và đều bất biến:
+The namespaces have separate purposes:
 
-1. `output/ssi/raw/history-bootstrap/history-20261201-41d73d1c`: provider-raw OHLCV/BCTC/flow trước cutoff, dùng cho SSI feature calculation.
-2. `output/serving/ssi/history-bootstrap/serving-history-20261201-12e7f200`: 1.100 display-history row/profile trước cutoff, copy một lần để dashboard không đọc Gen 6 runtime. Snapshot này không tham gia current score hoặc IC.
+1. output/ssi/raw/history-bootstrap/history-20261201-41d73d1c stores past provider raw used by SSI features.
+2. output/serving/ssi/history-bootstrap/serving-history-20261201-12e7f200 stores past display rows only. It never participates in current scoring or IC.
+3. output/ssi/raw/bctc-bootstrap/bctc-20261201-db4f32f7 stores annual CFO and net-profit history before cutoff 2026-12-01. It contains 100 symbols and 200 metric rows, no scores, signals, or decisions.
 
-Thay đổi runtime-isolation đang ở nhánh `codex/ssi-history-runtime-isolation` và phải qua merge/Vercel verification trước khi gọi production:
+The BCTC bootstrap is immutable, historical-only, owned by SSI, and marked runtime_gen6_dependency=false. Scheduled/runtime code is forbidden from invoking its migration tool.
 
-- Adapter History SSI chỉ đọc namespace SSI, verify manifest/hash/bytes/row count/cutoff rồi mới giải nén.
-- Native SSI history luôn override cùng symbol/date.
-- Validator bao phủ cả web SSI adapter và cấm `output/serving/vnstock6`.
-- Hai migration tool bị cấm trong scheduled workflow; serving bootstrap từ chối refresh sang snapshot khác sau khi khởi tạo.
+## BCTC calculation implementation
 
-### SSI parity vẫn FAIL
+The local release candidate now implements the standalone BCTC path:
 
-Production `/api/dashboard-parity` tại Gen 6 restore xác minh:
+- Weekly collection adds FHSC income_statement_annual and cash_flow_annual endpoints with period=year.
+- Intraday/daily do not repeat these slow calls and reuse SSI-owned last-known-good data.
+- Non-financial usable quarterly data remains first priority.
+- Financial or quarterly-missing symbols use the newest eligible annual candidate at or before the scoring date.
+- Provider annual data wins an equal-period tie; the immutable bootstrap is only the past-only seed.
+- SSI computes cash-flow quality itself and records source, period, basis, bootstrap ID/use, eligibility, and fallback reason.
+- No Gen 6 score, signal, decision, or serving row is copied into current SSI calculation.
 
-- 100 mã/profile và cùng raw release, nhưng signal mismatch = 193 cell/profile.
-- Decision mismatch 4.17/4.18/4.19 = 19/14/8.
-- Gen 6 BUY = 38/68/45; SSI BUY = 35/67/42.
-- Vì vậy SSI chưa được gọi là same data/scoring.
+Reproducible audit comparison/ssi-bctc-audit.json passes:
 
-BCTC audit hiện có:
+- bootstrap used: 36 symbols;
+- financial-policy cause: 31;
+- raw-unavailable cause: 10;
+- overlap: 5;
+- exclusive causes: 31 financial and 5 raw unavailable;
+- cash-flow core mismatches: 0;
+- source_scores_copied=false;
+- runtime Gen 6/vnstock dependency=false.
 
-- Cash-flow signal SSI khả dụng 64/100.
-- Raw bootstrap usable: balance 93, income 94, cash-flow 90.
-- 10 mã thiếu cash-flow raw usable: BWE, CTS, MBB, MSB, PC1, PLX, VIC, VND, VPB, VRE.
-- Bỏ sector exclusion vẫn còn 25 mã lệch cash-flow signal với Gen 6.
-- Nguyên nhân cần phân loại theo raw source, point-in-time period, alias/sign/unit và formula; không được bù bằng calculated Gen 6.
+## Local verification - not production evidence
+
+A calculation-only candidate was built from the existing raw release 20261203T072638Z-8c664685. No collector or provider request was run.
+
+- BUY counts: 38, 68, and 45.
+- Exact gate: 100 symbols x 3 profiles, zero signal, score, decision, and display mismatches.
+- Focused tests: 53/53 passed.
+- Broad regression: 115/115 passed.
+- Python compilation passed.
+- SSI standalone validator passed for nine runtime files.
+- Security review found no supported auth, secret, or API exposure issue; bootstrap parsing is bounded and validates path, manifest, hash, bytes, records, periods, cutoff, and finite values.
+
+This is local candidate evidence only. Production parity remains pending until the change is merged, SSI is recalculated from the same stored raw release, Vercel is deployed/revalidated, and the live parity endpoint plus both dashboards pass.
 
 ## Runtime architecture
 
-1. n8n giữ cadence intraday/daily/weekly và gọi `.github/workflows/unified_raw_gen6_ssi.yml`.
-2. Unified collector lưu đúng một immutable SSI-first/FHSC provider-raw release.
-3. Gen 6 calculation-only chạy trước trên release đó.
-4. SSI calculation-only vẫn dispatch nếu Gen 6 lỗi; parity gate không phải dependency tính điểm.
-5. Retry scorer truyền lại `raw_release_id`, không recollect.
-6. Hai serving namespace publish/revalidate độc lập.
+1. n8n owns intraday, daily, and weekly cadence.
+2. n8n dispatches .github/workflows/unified_raw_gen6_ssi.yml once.
+3. The unified collector persists one immutable SSI-first/FHSC-fallback provider-raw release.
+4. Gen 6 calculation-only runs first on that release.
+5. SSI calculation-only is dispatched even if Gen 6 fails; parity is a quality gate, not a calculation dependency.
+6. Each engine publishes its own serving namespace and can fail/retry independently.
+7. A scorer retry passes the same raw_release_id and does not recollect.
 
-## BCTC lifecycle SSI
+The canonical n8n export statically passes the schedule contract. Live workflow RPjyobbCgj9dcOLM is active with three triggers, but availableInMCP=false, so its live definition cannot yet be inspected or replaced through the connector. Do not create a duplicate active scheduler.
 
-- Trước cutoff: dùng immutable SSI raw history bootstrap, không đọc lại Gen 6.
-- Weekly: SSI collector gọi FHSC direct balance/income/cash-flow và lưu SSI raw release.
-- Intraday/daily: dùng latest eligible last-known-good trong SSI namespace.
-- Provider failure giữ dữ liệu tốt và provenance; chỉ retry failed symbol/endpoint.
-- SSI tự chọn point-in-time period, chuẩn hóa alias/sign/unit và tính signal/score.
-- Không fallback sang `output/finance/cache`, `output/vnstock6` hoặc module Gen 6.
+## Remaining gates in order
 
-## Pending theo thứ tự
-
-1. P0 — merge/deploy nhánh SSI serving-history isolation và kiểm tra live History.
-2. P0 — hoàn tất audit BCTC symbol-period-item giữa Gen 6 benchmark và FHSC raw.
-3. P0 — sửa SSI point-in-time selection, alias/sign/unit/formula và retry/last-known-good.
-4. P0 — chạy đúng một weekly direct SSI collection để cập nhật current BCTC; không recollect cho từng calculator.
-5. P0 — calculate lại hai engine từ cùng raw release và chạy gate 17 signal/score/decision/display.
-6. P1 — xác minh live n8n collect-once, Gen 6 trước SSI và SSI vẫn dispatch khi Gen 6 lỗi.
-7. P2 — monitoring coverage/provenance và cảnh báo regression.
-
-## Verification hiện tại
-
-- Focused Python tests: 13/13 PASS.
-- SSI standalone validator: PASS, 9 runtime files.
-- Web lint: PASS.
-- Web TypeScript check: PASS.
-- Next production build: PASS.
-- Security review: snapshot pin theo deployment commit, verify hash/size/row count, giới hạn gzip output; không thêm secret/quyền.
-- Chưa chạy collector trong thay đổi serving-history này.
+1. Commit, push, review, and merge the standalone BCTC change.
+2. Dispatch SSI calculation-only against raw release 20261203T072638Z-8c664685; do not rerun collection.
+3. Verify GitHub publication and Vercel production deployment/revalidation.
+4. Verify live /api/dashboard-parity and Gen 6/SSI UI data, format, units, signals, scores, and decisions.
+5. Apply/verify the canonical n8n workflow in place when its definition becomes available in MCP or an authenticated UI session is available.
+6. Enable and observe coverage/provenance regression monitoring after production parity.

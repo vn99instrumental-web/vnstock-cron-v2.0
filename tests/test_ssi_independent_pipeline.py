@@ -93,6 +93,18 @@ class SsiIndependentPipelineTests(unittest.TestCase):
         self.assertEqual(scored["signals"]["of_phasefix"], 0.0)
         self.assertNotIn("of_phasefix", scored["missing_signals"])
 
+    def test_financial_cashflow_seed_is_scored_but_unseeded_financial_is_not(self):
+        row = self.sample()
+        row["fundamental_metrics"] = {"industry": "Bank"}
+        self.assertIsNone(module.independent_signals(row, "UPTREND")["cf_core"])
+
+        row.update({
+            "cash_flow_scoring_eligible": True,
+            "cash_flow_source": "SSI_BCTC_HISTORY_BOOTSTRAP",
+            "cash_flow_bootstrap_used": True,
+        })
+        self.assertEqual(module.independent_signals(row, "UPTREND")["cf_core"], 3)
+
     def test_indicator_evidence_contract_is_preserved(self):
         scored = module.score_row(self.sample(), self.config)
         self.assertEqual(set(scored["indicator_evidence"]), set(module.INDICATOR_EVIDENCE_FIELDS))

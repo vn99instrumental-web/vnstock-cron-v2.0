@@ -157,6 +157,97 @@ class SsiRawFeatureTests(unittest.TestCase):
         self.assertEqual(result["fundamental_period"], "2026-Q3")
         self.assertEqual(result["fundamental_formula_version"], features.FORMULA_VERSION)
 
+    def test_bctc_history_seed_fills_only_unusable_direct_cashflow(self):
+        transport = FeatureTransport()
+        balance = transport.fetch("balance_sheet", "FHSC", "FPT", {})
+        income = transport.fetch("income_statement", "FHSC", "FPT", {})
+        cash = transport.fetch("cash_flow", "FHSC", "FPT", {})
+        seed = {
+            "period": "2026-Q3",
+            "cash_flow_operating": 200.0,
+            "net_profit_annual": 100.0,
+            "bootstrap_id": "bctc-20261201-deadbeef",
+        }
+
+        financial = features.fundamental_features(
+            balance, income, cash, "2026-11-25", "Bank", seed, seed["bootstrap_id"],
+        )
+        self.assertTrue(financial["cash_flow_bootstrap_used"])
+        self.assertTrue(financial["cash_flow_scoring_eligible"])
+        self.assertEqual(financial["cash_flow_source"], "SSI_BCTC_HISTORY_BOOTSTRAP")
+        self.assertEqual(financial["cash_flow_operating"], 200.0)
+        self.assertEqual(financial["cash_flow_quality"], 2.0)
+
+        missing_direct = features.fundamental_features(
+            balance, income, [], "2026-11-25", "Technology", seed, seed["bootstrap_id"],
+        )
+        self.assertTrue(missing_direct["cash_flow_bootstrap_used"])
+        self.assertEqual(missing_direct["cash_flow_fallback_reason"], "fhsc_direct_cash_flow_unavailable")
+
+        usable_direct = features.fundamental_features(
+            balance, income, cash, "2026-11-25", "Technology", seed, seed["bootstrap_id"],
+        )
+        self.assertFalse(usable_direct["cash_flow_bootstrap_used"])
+        self.assertEqual(usable_direct["cash_flow_source"], "FHSC")
+        self.assertEqual(usable_direct["cash_flow_operating"], 18)
+
+    def test_newer_fhsc_annual_raw_replaces_bootstrap_without_gen6(self):
+        provider = features.annual_cashflow_seed(
+            [{
+                "report_period": "2026",
+                "item_id": "IS_NET_PROFIT_AFTER_TAX",
+                "item_value": 100.0,
+            }],
+            [{
+                "report_period": "2026",
+                "item_id": "CF_NET_CASH_FLOWS_FROM_OPERATING_ACTIVITIES",
+                "item_value": 200.0,
+            }],
+            "2026-12-03",
+        )
+        result = features.fundamental_features(
+            [], [], [], "2026-12-03", "Bank",
+            {
+                "period": "2026-Q3",
+                "cash_flow_operating": -10.0,
+                "net_profit_annual": 100.0,
+            },
+            "bctc-20261201-deadbeef",
+            provider,
+        )
+        self.assertEqual(provider["period"], "2026-Q4")
+        self.assertEqual(result["cash_flow_source"], "FHSC_ANNUAL")
+        self.assertEqual(result["cash_flow_basis"], "annual_provider_raw")
+        self.assertFalse(result["cash_flow_bootstrap_used"])
+        self.assertTrue(result["cash_flow_scoring_eligible"])
+        self.assertEqual(result["cash_flow_quality"], 2.0)
+        older_provider = dict(provider, period="2025-Q4")
+        cached = features.fundamental_features(
+            [], [], [], "2026-12-03", "Bank",
+            {
+                "period": "2026-Q3",
+                "cash_flow_operating": -10.0,
+                "net_profit_annual": 100.0,
+            },
+            "bctc-20261201-deadbeef",
+            older_provider,
+        )
+        self.assertEqual(cached["cash_flow_source"], "SSI_BCTC_HISTORY_BOOTSTRAP")
+        self.assertTrue(cached["cash_flow_bootstrap_used"])
+
+    def test_future_bctc_history_seed_is_rejected_by_pit_guard(self):
+        result = features.fundamental_features(
+            [], [], [], "2026-11-25", "Technology",
+            {
+                "period": "2027-Q1",
+                "cash_flow_operating": 200.0,
+                "net_profit_annual": 100.0,
+            },
+            "bctc-20261201-deadbeef",
+        )
+        self.assertFalse(result["cash_flow_bootstrap_used"])
+        self.assertIsNone(result["cash_flow_operating"])
+
     def test_active_session_fallback_supplies_depth_trade_size(self):
         result = features.flow_features(
             [], [], [],

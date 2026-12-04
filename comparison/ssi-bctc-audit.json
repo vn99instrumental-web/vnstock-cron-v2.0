@@ -1,0 +1,803 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-04T04:38:52.761161+00:00",
+  "status": "PASS",
+  "raw_release_id": "20261203T072638Z-8c664685",
+  "gen6_version": "v6.4.18",
+  "ssi_version": "ssi-v4.18-independent",
+  "universe_size": 100,
+  "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+  "seed_snapshot_symbol_count": 100,
+  "seed_used_symbol_count": 36,
+  "cause_counts_note": "cause_counts is exclusive; dimension counts below may overlap",
+  "cause_counts": {
+    "fhsc_direct_cash_flow_unavailable": 5,
+    "financial_sector_benchmark_policy": 31
+  },
+  "financial_policy_symbol_count": 31,
+  "financial_policy_symbols": [
+    "ACB",
+    "BID",
+    "BSI",
+    "BVH",
+    "CTG",
+    "CTS",
+    "DSE",
+    "EIB",
+    "FTS",
+    "HCM",
+    "HDB",
+    "LPB",
+    "MBB",
+    "MSB",
+    "NAB",
+    "OCB",
+    "SHB",
+    "SSB",
+    "SSI",
+    "STB",
+    "TCB",
+    "TCX",
+    "TPB",
+    "VCB",
+    "VCI",
+    "VCK",
+    "VIB",
+    "VIX",
+    "VND",
+    "VPB",
+    "VPX"
+  ],
+  "provider_raw_unavailable_symbol_count": 10,
+  "provider_raw_unavailable_symbols": [
+    "BWE",
+    "CTS",
+    "MBB",
+    "MSB",
+    "PC1",
+    "PLX",
+    "VIC",
+    "VND",
+    "VPB",
+    "VRE"
+  ],
+  "cause_overlap_symbol_count": 5,
+  "cause_overlap_symbols": [
+    "CTS",
+    "MBB",
+    "MSB",
+    "VND",
+    "VPB"
+  ],
+  "provider_raw_status_counts": {
+    "missing": 10,
+    "success": 26
+  },
+  "cash_flow_signal_mismatch_count": 0,
+  "source_scores_copied": false,
+  "runtime_gen6_dependency": false,
+  "runtime_vnstock_dependency": false,
+  "details": [
+    {
+      "symbol": "ACB",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": false,
+      "provider_raw_status": "success",
+      "provider_raw_error_code": null,
+      "provider_raw_rows": 3283,
+      "provider_raw_release_id": "history-20261201-41d73d1c",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": 28160074000000.0,
+        "IS_NET_PROFIT_ANNUAL": 15624699000000.0
+      },
+      "recomputed_cash_flow_quality": 1.8022794551114232,
+      "gen6_cf_core": 3,
+      "ssi_cf_core": 3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "BID",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": false,
+      "provider_raw_status": "success",
+      "provider_raw_error_code": null,
+      "provider_raw_rows": 2891,
+      "provider_raw_release_id": "history-20261201-41d73d1c",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": 192940485000000.0,
+        "IS_NET_PROFIT_ANNUAL": 29904264000000.0
+      },
+      "recomputed_cash_flow_quality": 6.451938927505456,
+      "gen6_cf_core": 3,
+      "ssi_cf_core": 3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "BSI",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": false,
+      "provider_raw_status": "success",
+      "provider_raw_error_code": null,
+      "provider_raw_rows": 6426,
+      "provider_raw_release_id": "history-20261201-41d73d1c",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": -4249312491867.0,
+        "IS_NET_PROFIT_ANNUAL": 493666033520.0
+      },
+      "recomputed_cash_flow_quality": -8.607666323664228,
+      "gen6_cf_core": -3,
+      "ssi_cf_core": -3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "BVH",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": false,
+      "provider_raw_status": "success",
+      "provider_raw_error_code": null,
+      "provider_raw_rows": 3337,
+      "provider_raw_release_id": "history-20261201-41d73d1c",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": 5793873750866.0,
+        "IS_NET_PROFIT_ANNUAL": 2836613711079.0
+      },
+      "recomputed_cash_flow_quality": 2.042531814690449,
+      "gen6_cf_core": 3,
+      "ssi_cf_core": 3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "BWE",
+      "cause": "fhsc_direct_cash_flow_unavailable",
+      "financial_policy": false,
+      "provider_raw_unavailable": true,
+      "provider_raw_status": null,
+      "provider_raw_error_code": null,
+      "provider_raw_rows": null,
+      "provider_raw_release_id": "20261203T072638Z-8c664685",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": 1088372266133.0,
+        "IS_NET_PROFIT_ANNUAL": 991038667809.0
+      },
+      "recomputed_cash_flow_quality": 1.098213724131659,
+      "gen6_cf_core": 3,
+      "ssi_cf_core": 3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "CTG",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": false,
+      "provider_raw_status": "success",
+      "provider_raw_error_code": null,
+      "provider_raw_rows": 3283,
+      "provider_raw_release_id": "history-20261201-41d73d1c",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": 82644000000000.0,
+        "IS_NET_PROFIT_ANNUAL": 34604481000000.0
+      },
+      "recomputed_cash_flow_quality": 2.388245614780352,
+      "gen6_cf_core": 3,
+      "ssi_cf_core": 3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "CTS",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": true,
+      "provider_raw_status": null,
+      "provider_raw_error_code": null,
+      "provider_raw_rows": null,
+      "provider_raw_release_id": "20261203T072638Z-8c664685",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": -1649039897167.0,
+        "IS_NET_PROFIT_ANNUAL": 577371584960.0
+      },
+      "recomputed_cash_flow_quality": -2.8561154378271745,
+      "gen6_cf_core": -3,
+      "ssi_cf_core": -3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "DSE",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": false,
+      "provider_raw_status": "success",
+      "provider_raw_error_code": null,
+      "provider_raw_rows": 4386,
+      "provider_raw_release_id": "history-20261201-41d73d1c",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": -4656101036690.0,
+        "IS_NET_PROFIT_ANNUAL": 272529626638.0
+      },
+      "recomputed_cash_flow_quality": -17.08475182727447,
+      "gen6_cf_core": -3,
+      "ssi_cf_core": -3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "EIB",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": false,
+      "provider_raw_status": "success",
+      "provider_raw_error_code": null,
+      "provider_raw_rows": 3283,
+      "provider_raw_release_id": "history-20261201-41d73d1c",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": 13948657000000.0,
+        "IS_NET_PROFIT_ANNUAL": 1136939000000.0
+      },
+      "recomputed_cash_flow_quality": 12.268606319248438,
+      "gen6_cf_core": 3,
+      "ssi_cf_core": 3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "FTS",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": false,
+      "provider_raw_status": "success",
+      "provider_raw_error_code": null,
+      "provider_raw_rows": 6426,
+      "provider_raw_release_id": "history-20261201-41d73d1c",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": -876034905602.0,
+        "IS_NET_PROFIT_ANNUAL": 396754274822.0
+      },
+      "recomputed_cash_flow_quality": -2.208003696986062,
+      "gen6_cf_core": -3,
+      "ssi_cf_core": -3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "HCM",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": false,
+      "provider_raw_status": "success",
+      "provider_raw_error_code": null,
+      "provider_raw_rows": 7242,
+      "provider_raw_release_id": "history-20261201-41d73d1c",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": -11715421266854.0,
+        "IS_NET_PROFIT_ANNUAL": 1178617386238.0
+      },
+      "recomputed_cash_flow_quality": -9.939969835544481,
+      "gen6_cf_core": -3,
+      "ssi_cf_core": -3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "HDB",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": false,
+      "provider_raw_status": "success",
+      "provider_raw_error_code": null,
+      "provider_raw_rows": 2107,
+      "provider_raw_release_id": "history-20261201-41d73d1c",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": 75411390000000.0,
+        "IS_NET_PROFIT_ANNUAL": 16524388000000.0
+      },
+      "recomputed_cash_flow_quality": 4.563641933365399,
+      "gen6_cf_core": 3,
+      "ssi_cf_core": 3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "LPB",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": false,
+      "provider_raw_status": "success",
+      "provider_raw_error_code": null,
+      "provider_raw_rows": 2303,
+      "provider_raw_release_id": "history-20261201-41d73d1c",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": 56241284000000.0,
+        "IS_NET_PROFIT_ANNUAL": 11422379000000.0
+      },
+      "recomputed_cash_flow_quality": 4.9237802387751275,
+      "gen6_cf_core": 3,
+      "ssi_cf_core": 3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "MBB",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": true,
+      "provider_raw_status": null,
+      "provider_raw_error_code": null,
+      "provider_raw_rows": null,
+      "provider_raw_release_id": "20261203T072638Z-8c664685",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": 137357399000000.0,
+        "IS_NET_PROFIT_ANNUAL": 26778939000000.0
+      },
+      "recomputed_cash_flow_quality": 5.129306990093969,
+      "gen6_cf_core": 3,
+      "ssi_cf_core": 3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "MSB",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": true,
+      "provider_raw_status": null,
+      "provider_raw_error_code": null,
+      "provider_raw_rows": null,
+      "provider_raw_release_id": "20261203T072638Z-8c664685",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": 11693308000000.0,
+        "IS_NET_PROFIT_ANNUAL": 5628520000000.0
+      },
+      "recomputed_cash_flow_quality": 2.077510251362703,
+      "gen6_cf_core": 3,
+      "ssi_cf_core": 3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "NAB",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": false,
+      "provider_raw_status": "success",
+      "provider_raw_error_code": null,
+      "provider_raw_rows": 2891,
+      "provider_raw_release_id": "history-20261201-41d73d1c",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": 118612421000000.0,
+        "IS_NET_PROFIT_ANNUAL": 4182234000000.0
+      },
+      "recomputed_cash_flow_quality": 28.361019732516162,
+      "gen6_cf_core": 3,
+      "ssi_cf_core": 3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "OCB",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": false,
+      "provider_raw_status": "success",
+      "provider_raw_error_code": null,
+      "provider_raw_rows": 1911,
+      "provider_raw_release_id": "history-20261201-41d73d1c",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": 17111680373603.0,
+        "IS_NET_PROFIT_ANNUAL": 4010081114025.0
+      },
+      "recomputed_cash_flow_quality": 4.267165647536655,
+      "gen6_cf_core": 3,
+      "ssi_cf_core": 3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "PC1",
+      "cause": "fhsc_direct_cash_flow_unavailable",
+      "financial_policy": false,
+      "provider_raw_unavailable": true,
+      "provider_raw_status": null,
+      "provider_raw_error_code": null,
+      "provider_raw_rows": null,
+      "provider_raw_release_id": "20261203T072638Z-8c664685",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": 2272718206894.0,
+        "IS_NET_PROFIT_ANNUAL": 1041376121606.0
+      },
+      "recomputed_cash_flow_quality": 2.1824182058150483,
+      "gen6_cf_core": 3,
+      "ssi_cf_core": 3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "PLX",
+      "cause": "fhsc_direct_cash_flow_unavailable",
+      "financial_policy": false,
+      "provider_raw_unavailable": true,
+      "provider_raw_status": null,
+      "provider_raw_error_code": null,
+      "provider_raw_rows": null,
+      "provider_raw_release_id": "20261203T072638Z-8c664685",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": 3990368093758.0,
+        "IS_NET_PROFIT_ANNUAL": 2675260283045.0
+      },
+      "recomputed_cash_flow_quality": 1.4915812562417796,
+      "gen6_cf_core": 3,
+      "ssi_cf_core": 3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "SHB",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": false,
+      "provider_raw_status": "success",
+      "provider_raw_error_code": null,
+      "provider_raw_rows": 3283,
+      "provider_raw_release_id": "history-20261201-41d73d1c",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": 34917817000000.0,
+        "IS_NET_PROFIT_ANNUAL": 11960295000000.0
+      },
+      "recomputed_cash_flow_quality": 2.919477905854329,
+      "gen6_cf_core": 3,
+      "ssi_cf_core": 3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "SSB",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": false,
+      "provider_raw_status": "success",
+      "provider_raw_error_code": null,
+      "provider_raw_rows": 2009,
+      "provider_raw_release_id": "history-20261201-41d73d1c",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": 30423240000000.0,
+        "IS_NET_PROFIT_ANNUAL": 5509539000000.0
+      },
+      "recomputed_cash_flow_quality": 5.521921162550987,
+      "gen6_cf_core": 3,
+      "ssi_cf_core": 3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "SSI",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": false,
+      "provider_raw_status": "success",
+      "provider_raw_error_code": null,
+      "provider_raw_rows": 5610,
+      "provider_raw_release_id": "history-20261201-41d73d1c",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": -10425608767324.0,
+        "IS_NET_PROFIT_ANNUAL": 4106090416749.0
+      },
+      "recomputed_cash_flow_quality": -2.5390597159763675,
+      "gen6_cf_core": -3,
+      "ssi_cf_core": -3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "STB",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": false,
+      "provider_raw_status": "success",
+      "provider_raw_error_code": null,
+      "provider_raw_rows": 3136,
+      "provider_raw_release_id": "history-20261201-41d73d1c",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": 92478004000000.0,
+        "IS_NET_PROFIT_ANNUAL": 5939111000000.0
+      },
+      "recomputed_cash_flow_quality": 15.571017952013356,
+      "gen6_cf_core": 3,
+      "ssi_cf_core": 3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "TCB",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": false,
+      "provider_raw_status": "success",
+      "provider_raw_error_code": null,
+      "provider_raw_rows": 2744,
+      "provider_raw_release_id": "history-20261201-41d73d1c",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": 39923618000000.0,
+        "IS_NET_PROFIT_ANNUAL": 25290230000000.0
+      },
+      "recomputed_cash_flow_quality": 1.5786182252988605,
+      "gen6_cf_core": 3,
+      "ssi_cf_core": 3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "TCX",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": false,
+      "provider_raw_status": "success",
+      "provider_raw_error_code": null,
+      "provider_raw_rows": 4386,
+      "provider_raw_release_id": "history-20261201-41d73d1c",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": -20564385947691.0,
+        "IS_NET_PROFIT_ANNUAL": 5683328855108.0
+      },
+      "recomputed_cash_flow_quality": -3.618369880041055,
+      "gen6_cf_core": -3,
+      "ssi_cf_core": -3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "TPB",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": false,
+      "provider_raw_status": "success",
+      "provider_raw_error_code": null,
+      "provider_raw_rows": 2303,
+      "provider_raw_release_id": "history-20261201-41d73d1c",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": 26177747000000.0,
+        "IS_NET_PROFIT_ANNUAL": 7402000000000.0
+      },
+      "recomputed_cash_flow_quality": 3.5365775466090246,
+      "gen6_cf_core": 3,
+      "ssi_cf_core": 3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "VCB",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": false,
+      "provider_raw_status": "success",
+      "provider_raw_error_code": null,
+      "provider_raw_rows": 3283,
+      "provider_raw_release_id": "history-20261201-41d73d1c",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": 116230551000000.0,
+        "IS_NET_PROFIT_ANNUAL": 35177663000000.0
+      },
+      "recomputed_cash_flow_quality": 3.3041009859011954,
+      "gen6_cf_core": 3,
+      "ssi_cf_core": 3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "VCI",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": false,
+      "provider_raw_status": "success",
+      "provider_raw_error_code": null,
+      "provider_raw_rows": 5610,
+      "provider_raw_release_id": "history-20261201-41d73d1c",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": -8790735982232.0,
+        "IS_NET_PROFIT_ANNUAL": 1341954507258.0
+      },
+      "recomputed_cash_flow_quality": -6.550695969712124,
+      "gen6_cf_core": -3,
+      "ssi_cf_core": -3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "VCK",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": false,
+      "provider_raw_status": "success",
+      "provider_raw_error_code": null,
+      "provider_raw_rows": 4386,
+      "provider_raw_release_id": "history-20261201-41d73d1c",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": -6386814845213.0,
+        "IS_NET_PROFIT_ANNUAL": 3578662786915.0
+      },
+      "recomputed_cash_flow_quality": -1.7846931173749339,
+      "gen6_cf_core": -3,
+      "ssi_cf_core": -3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "VIB",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": false,
+      "provider_raw_status": "success",
+      "provider_raw_error_code": null,
+      "provider_raw_rows": 2842,
+      "provider_raw_release_id": "history-20261201-41d73d1c",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": 12935391000000.0,
+        "IS_NET_PROFIT_ANNUAL": 7285430000000.0
+      },
+      "recomputed_cash_flow_quality": 1.7755151034324672,
+      "gen6_cf_core": 3,
+      "ssi_cf_core": 3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "VIC",
+      "cause": "fhsc_direct_cash_flow_unavailable",
+      "financial_policy": false,
+      "provider_raw_unavailable": true,
+      "provider_raw_status": null,
+      "provider_raw_error_code": null,
+      "provider_raw_rows": null,
+      "provider_raw_release_id": "20261203T072638Z-8c664685",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": 69244889000000.0,
+        "IS_NET_PROFIT_ANNUAL": 11349934000000.0
+      },
+      "recomputed_cash_flow_quality": 6.100906754171434,
+      "gen6_cf_core": 3,
+      "ssi_cf_core": 3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "VIX",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": false,
+      "provider_raw_status": "success",
+      "provider_raw_error_code": null,
+      "provider_raw_rows": 6630,
+      "provider_raw_release_id": "history-20261201-41d73d1c",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": -6969094558676.0,
+        "IS_NET_PROFIT_ANNUAL": 5410022178202.0
+      },
+      "recomputed_cash_flow_quality": -1.2881822530701994,
+      "gen6_cf_core": -3,
+      "ssi_cf_core": -3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "VND",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": true,
+      "provider_raw_status": null,
+      "provider_raw_error_code": null,
+      "provider_raw_rows": null,
+      "provider_raw_release_id": "20261203T072638Z-8c664685",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": -4435192060534.0,
+        "IS_NET_PROFIT_ANNUAL": 2022085027284.0
+      },
+      "recomputed_cash_flow_quality": -2.193375649732795,
+      "gen6_cf_core": -3,
+      "ssi_cf_core": -3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "VPB",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": true,
+      "provider_raw_status": null,
+      "provider_raw_error_code": null,
+      "provider_raw_rows": null,
+      "provider_raw_release_id": "20261203T072638Z-8c664685",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": 44532621000000.0,
+        "IS_NET_PROFIT_ANNUAL": 23989930000000.0
+      },
+      "recomputed_cash_flow_quality": 1.8563047495344922,
+      "gen6_cf_core": 3,
+      "ssi_cf_core": 3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "VPX",
+      "cause": "financial_sector_benchmark_policy",
+      "financial_policy": true,
+      "provider_raw_unavailable": false,
+      "provider_raw_status": "success",
+      "provider_raw_error_code": null,
+      "provider_raw_rows": 4386,
+      "provider_raw_release_id": "history-20261201-41d73d1c",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": -35041717537848.0,
+        "IS_NET_PROFIT_ANNUAL": 3569118213112.0
+      },
+      "recomputed_cash_flow_quality": -9.818032198853476,
+      "gen6_cf_core": -3,
+      "ssi_cf_core": -3,
+      "candidate_matches_benchmark": true
+    },
+    {
+      "symbol": "VRE",
+      "cause": "fhsc_direct_cash_flow_unavailable",
+      "financial_policy": false,
+      "provider_raw_unavailable": true,
+      "provider_raw_status": null,
+      "provider_raw_error_code": null,
+      "provider_raw_rows": null,
+      "provider_raw_release_id": "20261203T072638Z-8c664685",
+      "seed_bootstrap_id": "bctc-20261201-db4f32f7",
+      "seed_period": "2026-Q3",
+      "seed_items": {
+        "CF_OPERATING_ANNUAL": -3262205000000.0,
+        "IS_NET_PROFIT_ANNUAL": 6445924000000.0
+      },
+      "recomputed_cash_flow_quality": -0.5060880333060086,
+      "gen6_cf_core": -3,
+      "ssi_cf_core": -3,
+      "candidate_matches_benchmark": true
+    }
+  ],
+  "failures": []
+}

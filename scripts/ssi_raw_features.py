@@ -12,8 +12,8 @@ from typing import Any, Iterable
 
 
 from scripts.ssi_raw_store import (
-    ENDPOINTS, RAW_ROOT, RELEASE_RE, load_current_manifest, load_history_bootstrap,
-    read_dataset, read_endpoint_with_fallback, resolve_market_session, verify_release,
+    ENDPOINTS, RAW_ROOT, RELEASE_RE, load_bctc_history_seed, load_current_manifest,
+    load_history_bootstrap, read_dataset, read_endpoint_with_fallback, resolve_market_session, verify_release,
 )
 from scripts.ssi_normalization import (
     POLICY_VERSION, canonical_fundamental_features, net_value as canonical_net_value,
@@ -21,7 +21,7 @@ from scripts.ssi_normalization import (
 )
 
 
-FORMULA_VERSION = "ssi-raw-features-3.1.0"
+FORMULA_VERSION = "ssi-raw-features-3.3.0"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -71,6 +71,9 @@ def _updated_date(row: dict[str, Any]) -> str:
 
 def _period_key(value: Any) -> tuple[int, int] | None:
     text = str(value or "").strip().upper()
+    match = re.fullmatch(r"(\d{4})", text)
+    if match:
+        return int(match.group(1)), 4
     match = re.fullmatch(r"(\d{4})[-/]?Q([1-4])", text)
     if match:
         return int(match.group(1)), int(match.group(2))
@@ -144,11 +147,79 @@ def _is_financial(industry: str | None) -> bool:
     return any(term in text for term in ("ngan hang", "chung khoan", "bao hiem", "dich vu tai chinh", "bank", "securities", "insurance", "financial services"))
 
 
+def annual_cashflow_seed(
+    income_rows: list[dict[str, Any]], cash_rows: list[dict[str, Any]], signal_date: str,
+) -> dict[str, Any] | None:
+    """Build an SSI-owned annual CFO/profit input from the weekly FHSC raw endpoint."""
+    income = _statement_rows(income_rows, signal_date)
+    cash = _statement_rows(cash_rows, signal_date)
+    profits = dict(_line_series(income, ALIASES["net_profit"]))
+    operating = dict(_line_series(cash, ALIASES["cfo"]))
+    common = sorted(set(profits) & set(operating))
+    if not common:
+        return None
+    period = common[-1]
+    return {
+        "period": f"{period[0]}-Q{period[1]}",
+        "cash_flow_operating": operating[period],
+        "net_profit_annual": profits[period],
+        "source": "FHSC_ANNUAL",
+    }
+
+
 def fundamental_features(
     balance: list[dict[str, Any]], income: list[dict[str, Any]], cash: list[dict[str, Any]],
     signal_date: str, industry: str | None,
+    historical_cashflow_seed: dict[str, Any] | None = None,
+    historical_cashflow_seed_id: str | None = None,
+    provider_annual_cashflow_seed: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     result = canonical_fundamental_features(balance, income, cash, signal_date, industry)
+    direct_operating = finite(result.get("cash_flow_operating"))
+    financial = _is_financial(industry)
+    result.update({
+        "cash_flow_source": "FHSC" if direct_operating is not None else None,
+        "cash_flow_period": result.get("fundamental_period") if direct_operating is not None else None,
+        "cash_flow_basis": "quarterly_provider_raw" if direct_operating is not None else None,
+        "cash_flow_bootstrap_used": False,
+        "cash_flow_bootstrap_id": None,
+        "cash_flow_scoring_eligible": bool(not financial and direct_operating is not None),
+        "cash_flow_fallback_reason": None,
+    })
+    candidates: list[tuple[tuple[int, int], int, str, dict[str, Any], float, float]] = []
+    for priority, kind, seed in (
+        (0, "bootstrap", historical_cashflow_seed or {}),
+        (1, "provider", provider_annual_cashflow_seed or {}),
+    ):
+        period = _period_key(seed.get("period"))
+        operating = finite(seed.get("cash_flow_operating"))
+        profit = finite(seed.get("net_profit_annual"))
+        if period and period <= _signal_quarter(signal_date) and operating is not None and profit not in (None, 0):
+            candidates.append((period, priority, kind, seed, operating, profit))
+    if (financial or direct_operating is None) and candidates:
+        _, _, kind, seed, operating, profit = max(candidates, key=lambda item: (item[0], item[1]))
+        provider = kind == "provider"
+        result.update({
+            "cash_flow_operating": operating,
+            "cash_flow_quality": operating / profit,
+            "cash_flow_source": "FHSC_ANNUAL" if provider else "SSI_BCTC_HISTORY_BOOTSTRAP",
+            "cash_flow_period": str(seed.get("period") or ""),
+            "cash_flow_basis": "annual_provider_raw" if provider else "annual_last_known_good",
+            "cash_flow_bootstrap_used": not provider,
+            "cash_flow_bootstrap_id": None if provider else (
+                historical_cashflow_seed_id or seed.get("bootstrap_id")
+            ),
+            "cash_flow_scoring_eligible": True,
+            "cash_flow_fallback_reason": (
+                "financial_sector_annual_provider_policy"
+                if provider and financial else
+                "quarterly_cash_flow_unavailable_annual_provider"
+                if provider else
+                "financial_sector_benchmark_policy"
+                if financial else
+                "fhsc_direct_cash_flow_unavailable"
+            ),
+        })
     normalized_industry = result.pop("industry", industry)
     result["fundamental_metrics"] = {"industry": normalized_industry}
     result["fundamental_formula_version"] = FORMULA_VERSION
@@ -655,6 +726,7 @@ def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str
     industry_map = industry_map_from_reference(reference_rows)
     accumulated_ohlcv, accumulated_index = load_ssi_market_history_through(release_dir)
     bootstrap_by_symbol, bootstrap_index, bootstrap_manifest = load_history_bootstrap(release_dir.parents[1])
+    bctc_seed_by_symbol, bctc_seed_manifest = load_bctc_history_seed(release_dir.parents[1])
     primary_index = _normalized_ohlcv(accumulated_index, signal_date)
     fallback_index = _normalized_ohlcv(bootstrap_index, signal_date) if len(primary_index) < 252 else []
     index_history, index_history_metadata = select_ohlcv_history(
@@ -684,9 +756,17 @@ def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str
                 "turnover_quality": "estimated",
                 "turnover_as_of": signal_date,
             })
+        provider_annual_seed = annual_cashflow_seed(
+            _rows(maps.get("income_statement_annual", {}), symbol),
+            _rows(maps.get("cash_flow_annual", {}), symbol),
+            signal_date,
+        )
         fundamentals = fundamental_features(
             _rows(maps["balance_sheet"], symbol), _rows(maps["income_statement"], symbol),
             _rows(maps["cash_flow"], symbol), signal_date, industry_map.get(symbol),
+            bctc_seed_by_symbol.get(symbol),
+            bctc_seed_manifest.get("bootstrap_id") if bctc_seed_manifest else None,
+            provider_annual_seed,
         )
         foreign_rows, foreign_source = select_preferred_foreign_rows(
             _rows(maps["foreign_flow"], symbol),
@@ -717,6 +797,7 @@ def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str
             "raw_input_release_ids": dict(raw_input_release_ids),
             "ssi_input_policy_version": POLICY_VERSION,
             "history_bootstrap_id": bootstrap_manifest.get("bootstrap_id") if bootstrap_manifest else None,
+            "bctc_history_bootstrap_id": bctc_seed_manifest.get("bootstrap_id") if bctc_seed_manifest else None,
             **history_metadata,
             "index_history_source": index_history_metadata["history_source"],
             "feature_engine": "ssi", "feature_version": FORMULA_VERSION,
