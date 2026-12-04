@@ -1,95 +1,98 @@
-# Project state - Gen 6 benchmark, SSI standalone
+# Project state - Gen 6 anchor, SSI standalone
 
-Updated: 2026-12-04. Canonical repository: vn99instrumental-web/vnstock-cron-v2.0.
+Updated: 2026-12-04. Canonical repository: `vn99instrumental-web/vnstock-cron-v2.0`.
 
-Read docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md first. It is the canonical architecture contract.
+Read `docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md` first. It is the canonical architecture and parity contract.
 
-## Non-negotiable invariants
+## Non-negotiable architecture
 
-- Gen 6 remains the one-way benchmark and keeps its vnstock, cache, calculation, and serving paths.
-- SSI is end-to-end standalone. Turning off or failing Gen 6 must not stop SSI collection, calculation, publication, or dashboard access.
-- Both engines may consume the same immutable provider-raw release. They must not consume each other's feature, signal, score, decision, or current serving artifacts.
-- Never remove or null Gen 6 data to force parity. Missing SSI data remains explicit and yellow-highlighted until independently supplied.
-- Calculation retry reuses the stored raw_release_id and never recollects an otherwise valid release.
+- Gen 6 is the one-way anchor for coverage, indicator definitions, display schema, units, signals, scores, and decisions.
+- Gen 6 keeps running with vnstock and its own cache/history/serving namespaces. Never remove or null Gen 6 data to make SSI look equal.
+- SSI must collect, normalize, calculate, publish, and render with Gen 6 disabled or failed.
+- Both engines may consume the same immutable SSI-first/FHSC-fallback provider-raw release.
+- Calculated namespaces are separate. SSI runtime may not read Gen 6 features, signals, factors, scores, decisions, ledger, or current serving rows.
+- A calculator retry reuses the stored `raw_release_id`; it must not recollect a valid release.
 - Historical bootstrap is copied once into an SSI-owned immutable namespace. Runtime never rereads Gen 6.
 
-## Verified production benchmark
+## Verified production state
 
-Gen 6 production was restored from raw release 20261203T072638Z-8c664685.
+The standalone BCTC implementation shipped in PR #100, merge `060551f86566e8032cb856469e479bc162fb66b2`.
 
-- PR #97: merge 4b8de79d5ffb8e7fe5ecb98520f62dbb2350b795.
-- PR #98: merge 87e1a3978ec5f1c9943c706595bfeb04de6301bc; production Vercel and web quality gate passed.
-- 100 symbols per profile, 300 serving rows, zero failed symbols.
-- BUY counts for 4.17, 4.18, and 4.19: 38, 68, and 45.
-- Per-profile coverage: cash-flow 100/100, insider 74/100, liquidity wall 83/100.
-- Candidate collection on merge is manual-only, so code/docs merge does not duplicate provider collection.
+The current comparable production observation is:
 
-SSI dashboard history isolation shipped in PR #99 at merge 48de06a5c482a5947bec568eb308d146008e3a02. The SSI web adapter reads only the immutable SSI-owned history snapshot and verifies its manifest, hash, byte count, row count, and cutoff.
+- raw release: `20261204T042630Z-3df5fdba`;
+- market observation: 2026-12-04 11:25 Asia/Ho_Chi_Minh;
+- Gen 6 calculation-only run: `47271277425`, success;
+- SSI calculation-only run: `47271673482`, success;
+- Gen 6 and SSI coverage: 100 symbols for each of 4.17, 4.18, and 4.19;
+- BUY counts 4.17/4.18/4.19: 40/68/43 for both engines;
+- repository parity artifact: PASS with zero signal, score, decision, and configured display mismatch;
+- Vercel deployment for data commit `b1e2aabfe6104602a1c80d5fcf2dd22556882e1f`: completed;
+- live `/api/dashboard-parity`: HTTP 200 and PASS on the same raw release.
 
-## SSI historical namespaces
+The protected dashboard routes redirect unauthenticated sessions to `/login`. The current Codex browser session is not authenticated, so a visual signed-in inspection is not claimed as executed.
 
-The namespaces have separate purposes:
+## SSI-owned historical namespaces
 
-1. output/ssi/raw/history-bootstrap/history-20261201-41d73d1c stores past provider raw used by SSI features.
-2. output/serving/ssi/history-bootstrap/serving-history-20261201-12e7f200 stores past display rows only. It never participates in current scoring or IC.
-3. output/ssi/raw/bctc-bootstrap/bctc-20261201-db4f32f7 stores annual CFO and net-profit history before cutoff 2026-12-01. It contains 100 symbols and 200 metric rows, no scores, signals, or decisions.
+1. `output/ssi/raw/history-bootstrap/history-20261201-41d73d1c`: past provider raw.
+2. `output/serving/ssi/history-bootstrap/serving-history-20261201-12e7f200`: display-only past rows; excluded from current scoring and SSI IC.
+3. `output/ssi/raw/bctc-bootstrap/bctc-20261201-db4f32f7`: annual CFO and annual net profit before cutoff 2026-12-01.
 
-The BCTC bootstrap is immutable, historical-only, owned by SSI, and marked runtime_gen6_dependency=false. Scheduled/runtime code is forbidden from invoking its migration tool.
+The BCTC snapshot has 100 symbols and 200 metric rows, contains no Gen 6 score/signal/decision, and declares `runtime_gen6_dependency=false`.
 
-## BCTC calculation implementation
+Post-cutoff BCTC updates come from direct FHSC raw stored by SSI. Weekly refreshes annual endpoints; intraday/daily reuse SSI-owned last-known-good data.
 
-The local release candidate now implements the standalone BCTC path:
+## Detailed display-parity fix in this branch
 
-- Weekly collection adds FHSC income_statement_annual and cash_flow_annual endpoints with period=year.
-- Intraday/daily do not repeat these slow calls and reuse SSI-owned last-known-good data.
-- Non-financial usable quarterly data remains first priority.
-- Financial or quarterly-missing symbols use the newest eligible annual candidate at or before the scoring date.
-- Provider annual data wins an equal-period tie; the immutable bootstrap is only the past-only seed.
-- SSI computes cash-flow quality itself and records source, period, basis, bootstrap ID/use, eligibility, and fallback reason.
-- No Gen 6 score, signal, decision, or serving row is copied into current SSI calculation.
+A deeper audit found one contract gap not covered by the previous gate:
 
-Reproducible audit comparison/ssi-bctc-audit.json passes:
+- 20 symbols had no same-session average trade size, so both engines correctly excluded `s_depth_wall` and produced identical scores/decisions.
+- Gen 6 kept only the observed Bid/Ask and reported `missing_trade_size`.
+- SSI also exposed candidate `depth_*` wall fields, which could make the explanation text differ even though the signal was excluded.
 
-- bootstrap used: 36 symbols;
-- financial-policy cause: 31;
-- raw-unavailable cause: 10;
-- overlap: 5;
-- exclusive causes: 31 financial and 5 raw unavailable;
-- cash-flow core mismatches: 0;
-- source_scores_copied=false;
-- runtime Gen 6/vnstock dependency=false.
+The fix does not change Gen 6 and does not delete SSI raw data. SSI now:
 
-## Local verification - not production evidence
+- preserves observed `order_book_*` Bid/Ask;
+- exposes `depth_*` only when the complete wall bundle was actually scored;
+- uses the same benchmark status values `live_scored`, `missing_trade_size`, or `missing_order_book`;
+- normalizes empty insider dates to null;
+- reproduces the historical bootstrap CFO/LNST two-decimal display contract independently;
+- identifies the implementation as feature version `ssi-raw-features-3.3.1` and calculation version `2.4.1`.
 
-A calculation-only candidate was built from the existing raw release 20261203T072638Z-8c664685. No collector or provider request was run.
+The Python and live Vercel parity gates now include cash-flow detail, insider counts/as-of, current Bid/Ask, scored wall fields, and depth status.
 
-- BUY counts: 38, 68, and 45.
-- Exact gate: 100 symbols x 3 profiles, zero signal, score, decision, and display mismatches.
-- Focused tests: 53/53 passed.
-- Broad regression: 115/115 passed.
-- Python compilation passed.
-- SSI standalone validator passed for nine runtime files.
-- Security review found no supported auth, secret, or API exposure issue; bootstrap parsing is bounded and validates path, manifest, hash, bytes, records, periods, cutoff, and finite values.
+## Verification for the current branch
 
-This is local candidate evidence only. Production parity remains pending until the change is merged, SSI is recalculated from the same stored raw release, Vercel is deployed/revalidated, and the live parity endpoint plus both dashboards pass.
+All checks below were actually executed:
 
-## Runtime architecture
+- standalone boundary validator: PASS for 9 runtime files;
+- calculation-only rebuild from `20261204T042630Z-3df5fdba`: 100 symbols, no provider call;
+- strict local parity: PASS for 100 symbols x 3 profiles;
+- focused regression: 47/47 PASS;
+- full Python regression: 204/204 PASS;
+- ESLint: PASS;
+- TypeScript typecheck: PASS;
+- Next.js production build: PASS.
+
+Generated candidate serving files are verification artifacts only and are not part of the code/docs commit.
+
+## Runtime target
 
 1. n8n owns intraday, daily, and weekly cadence.
-2. n8n dispatches .github/workflows/unified_raw_gen6_ssi.yml once.
-3. The unified collector persists one immutable SSI-first/FHSC-fallback provider-raw release.
-4. Gen 6 calculation-only runs first on that release.
-5. SSI calculation-only is dispatched even if Gen 6 fails; parity is a quality gate, not a calculation dependency.
-6. Each engine publishes its own serving namespace and can fail/retry independently.
-7. A scorer retry passes the same raw_release_id and does not recollect.
+2. n8n dispatches `.github/workflows/unified_raw_gen6_ssi.yml` once.
+3. The unified workflow stores one immutable provider-raw release.
+4. Gen 6 calculation-only runs first.
+5. SSI calculation-only still dispatches if Gen 6 fails.
+6. Each engine publishes its own serving namespace and retries independently.
+7. Parity is a publication quality gate, not an SSI runtime dependency.
 
-The canonical n8n export statically passes the schedule contract. Live workflow RPjyobbCgj9dcOLM is active with three triggers, but availableInMCP=false, so its live definition cannot yet be inspected or replaced through the connector. Do not create a duplicate active scheduler.
+## Pending work in order
 
-## Remaining gates in order
+1. Merge and deploy the detailed display-parity fix in this branch.
+2. Run SSI calculation-only on `20261204T042630Z-3df5fdba`; do not recollect.
+3. Verify the expanded live `/api/dashboard-parity` gate and Vercel deployment.
+4. Perform a signed-in visual check of `/today`, `/ssi`, and `/ssi/today` when an authenticated browser session is available.
+5. Update live n8n workflow `RPjyobbCgj9dcOLM` in place after its definition is available in MCP or an authenticated n8n UI session is available.
+6. Observe one real intraday/daily/weekly unified run and confirm exactly one collection followed by both independent calculators.
 
-1. Commit, push, review, and merge the standalone BCTC change.
-2. Dispatch SSI calculation-only against raw release 20261203T072638Z-8c664685; do not rerun collection.
-3. Verify GitHub publication and Vercel production deployment/revalidation.
-4. Verify live /api/dashboard-parity and Gen 6/SSI UI data, format, units, signals, scores, and decisions.
-5. Apply/verify the canonical n8n workflow in place when its definition becomes available in MCP or an authenticated UI session is available.
-6. Enable and observe coverage/provenance regression monitoring after production parity.
+Live n8n remains the only architecture blocker: the workflow is active with three triggers but `availableInMCP=false`, and observed live executions still fan out into separate Gen 6 native and SSI collect runs. Never create a duplicate active scheduler.

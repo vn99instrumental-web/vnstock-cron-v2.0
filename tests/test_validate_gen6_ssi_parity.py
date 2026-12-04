@@ -112,6 +112,38 @@ class ValidateGen6SsiParityTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "PARITY_FAILED"):
                 validator.validate(release_id, root=Path("repo"))
 
+    def test_rejects_liquidity_wall_detail_drift_even_when_signal_is_excluded(self):
+        release_id = "20261129T001625Z-5435e39f"
+        gen6, ssi = self.payloads(release_id)
+        gen6["signals"][0]["breakdown"].update({
+            "depth_status": "missing_trade_size",
+            "order_book_bid_price": 32.0,
+            "order_book_bid_volume": 14_800,
+            "depth_bid_price": None,
+            "depth_bid_volume": None,
+        })
+        ssi["signals"][0]["indicator_evidence"] = {
+            "depth_status": "missing_trade_size",
+            "order_book_bid_price": 32.0,
+            "order_book_bid_volume": 14_800,
+            "depth_bid_price": 32.0,
+            "depth_bid_volume": 14_800,
+        }
+
+        def fake_read(path: Path):
+            return ssi if path.name.startswith("ssi-") else gen6
+
+        with patch.object(validator, "verify_release", return_value={"universe": ["FPT"]}), patch.object(
+            validator, "resolve_market_session", return_value={
+                "market_signal_date": "2026-11-27", "market_snap_time": "15:00",
+                "market_observed_at": "2026-11-27T15:00:00+07:00",
+            }
+        ), patch.object(validator, "read", side_effect=fake_read), patch.object(
+            Path, "mkdir"
+        ), patch.object(Path, "write_text"):
+            with self.assertRaisesRegex(RuntimeError, "PARITY_FAILED"):
+                validator.validate(release_id, root=Path("repo"))
+
     def test_rejects_different_snapshot(self):
         release_id = "20261129T001625Z-5435e39f"
         gen6, ssi = self.payloads(release_id)
