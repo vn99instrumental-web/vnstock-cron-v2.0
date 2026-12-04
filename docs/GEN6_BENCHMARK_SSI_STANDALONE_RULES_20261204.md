@@ -72,7 +72,7 @@ Operational rules:
 - An SSI calculation retry receives the valid SSI-owned release ID. A Gen 6 native rerun must keep its own provenance and cannot claim to reuse SSI raw.
 - `vnstock6_native_candidate.yml` remains manual-only so a code/docs merge does not recollect.
 
-On `main`, `unified_raw_gen6_ssi.yml` collects one SSI/FHSC release and passes its ID to Gen 6, and SSI can run a pre-publication parity gate. Draft PR #102 dispatches native Gen 6 and direct SSI as separate jobs and removes the gate. Its source-boundary CI passed on the integrated head `4c14512a`. Do not claim the target is production-verified until live runs prove it.
+On `main`, `unified_raw_gen6_ssi.yml` dispatches native Gen 6 and direct SSI as separate jobs without a pre-publication parity gate. PR #102 merged at `1a79746b`; source-boundary CI and Web quality gate passed on its head `02be4388`. Do not claim the target is production-verified until live runs prove it.
 
 ## 4. SSI BCTC collection contract
 
@@ -109,7 +109,7 @@ SSI owns alias, sign, unit, period normalization, interpolation when needed, tec
 The repository export is n8n/shared-raw-ssi-fhsc-schedule.json. It dispatches the unified workflow; whether that workflow uses shared raw or independent jobs depends on the deployed GitHub commit. Its live graph still requires inspection.
 
 - It contains three schedule triggers.
-- Every trigger dispatches .github/workflows/unified_raw_gen6_ssi.yml with engine=both. The local branch makes that workflow dispatch the two independent engine paths without making SSI depend on Gen 6.
+- Every trigger dispatches .github/workflows/unified_raw_gen6_ssi.yml with engine=both. On `main`, that workflow dispatches the two independent engine paths without making SSI depend on Gen 6.
 - Inspect the existing live workflow in place; revise its graph only if it differs from the repository export, preserving the existing GitHub credential.
 - Never activate a duplicate scheduler.
 - n8n/parallel-gen6-ssi-schedule.json is legacy and must remain inactive.
@@ -140,7 +140,7 @@ The candidate reused the same stored raw release and made no provider call.
 - Python compilation and standalone validator passed.
 - Security review found no supported secret, authentication, authorization, or external API exposure issue.
 
-These numbers describe the earlier local candidate before PR #100 merged. PR #100 and PR #101 later merged; PR #101 recorded a comparable production observation with raw `20261204T042630Z-3df5fdba` and live API PASS before its expanded display fix. None of that proves the clarified independent-source target; its PR #102 merge and live acceptance gates remain pending.
+These numbers describe the earlier local candidate before PR #100 merged. PR #100, PR #101 and PR #102 later merged; PR #101 recorded a comparable production observation with raw `20261204T042630Z-3df5fdba` and live API PASS before its expanded display fix. None of that proves the clarified independent-source target; its live acceptance gates remain pending.
 
 ## 7. Acceptance gates
 

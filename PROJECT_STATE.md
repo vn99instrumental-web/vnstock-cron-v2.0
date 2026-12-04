@@ -1,6 +1,6 @@
 # Project state - Gen 6 benchmark, SSI standalone
 
-Updated: 2026-12-05. Canonical repository: vn99instrumental-web/vnstock-cron-v2.0. `main` includes PR #101 at `825f65f8`; source separation is proposed in draft PR #102.
+Updated: 2026-12-05. Canonical repository: vn99instrumental-web/vnstock-cron-v2.0. `main` includes PR #101 at `825f65f8` and source separation PR #102 at `1a79746b`.
 
 Read docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md first. It is the canonical architecture contract.
 
@@ -8,11 +8,13 @@ Read docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md first. It is the canon
 
 Gen 6 and SSI must have independent collection, calculation, cache/history, and serving paths. Gen 6 collects indicator inputs through the `vnstock` Gen 6 library and calculates indicators through `vnstock`/`vnstock_quant`. SSI collects current and post-cutoff data directly from SSI and Finhay (FHSC), then independently implements the Gen 6 indicator definitions, normalization, and interpolation where needed. Gen 6 is a read-only specification/test benchmark for SSI; SSI never consumes its calculated current data. The only Gen 6-origin exception is immutable, SSI-owned, pre-cutoff historical bootstrap.
 
-SSI must keep collecting, calculating, publishing, revalidating, and serving when Gen 6 is disabled or fails. Parity and drift checks must be observational, not publication gates. Draft PR #102 implements separate dispatcher jobs and removes the SSI pre-publication gate; source-boundary CI passed on integrated head `4c14512a`, but a live run remains pending. `main` still has the shared-raw path. See [pending tasks](docs/SSI_STANDALONE_PENDING_TASKS_20261125.md).
+SSI must keep collecting, calculating, publishing, revalidating, and serving when Gen 6 is disabled or fails. Parity and drift checks must be observational, not publication gates. Merged PR #102 implements separate dispatcher jobs and removes the SSI pre-publication gate. Source-boundary CI and Web quality gate passed on head `02be4388`; a live Gen 6-off run remains pending. See [pending tasks](docs/SSI_STANDALONE_PENDING_TASKS_20261125.md).
 
 PR #100 merged the SSI BCTC implementation (`060551f86566e8032cb856469e479bc162fb66b2`). PR #101 merged the detailed display parity fix at `825f65f8`, and Vercel production deployment `dpl_3G7PUZoGZqkve2FUZY5sehJJVsVL` is READY for that merge. Its production calculation retry, expanded live API, and signed-in UI still require verification.
 
 The production deployment's `/api/dashboard-parity` currently returns HTTP 409 FAIL: Gen 6 and SSI serving snapshots differ (including BUY set, signals, scores, and decisions). SSI serving uses raw `20261204T072640Z-0e6a1790` for signal date 2026-12-04. The newer raw pointer `20261204T080635Z-ff52d870` is actually a 2026-12-03 market observation and must not replace that serving snapshot. A calculation-only retry should use the current serving release, followed by an API check; it has not been dispatched yet.
+
+PR #102 Vercel production deployment `dpl_9G1Ks9SCb4QfvtaKwWtVFFGSyt8k` is READY for merge `1a79746b`. Its live parity API reports the independent-source contract (schema 2) and separate Gen 6 release `20261204T080733Z` and SSI raw release `20261204T072640Z-0e6a1790`; HTTP 409 remains due to divergent published calculations/observations. The deployment verifies the code reached Vercel, not end-to-end parity.
 
 ## Non-negotiable invariants
 
@@ -86,17 +88,17 @@ This is the local candidate evidence recorded before PR #100 merged. PR #101 lat
 ## Runtime architecture: current implementation versus target
 
 1. n8n owns intraday, daily, and weekly cadence.
-2. The n8n export dispatches `.github/workflows/unified_raw_gen6_ssi.yml`. On `main`, that workflow persists one SSI-first/Finhay-fallback raw release and passes its ID to both calculators. On the local branch, it dispatches two independent jobs: native Gen 6 and direct SSI/Finhay.
+2. The n8n export dispatches `.github/workflows/unified_raw_gen6_ssi.yml`. On `main`, that workflow dispatches two independent jobs: native Gen 6 and direct SSI/Finhay. The live n8n graph is not yet accessible for confirmation.
 3. Target Gen 6 production path collects via `vnstock` and calculates indicators in its own Gen 6 modules/cache.
 4. Target SSI path collects via direct SSI/Finhay, independently calculates indicators and scores, and publishes its own namespace even when Gen 6 is off or failed.
-5. Parity/drift compares matching published observations without gating SSI. The local branch removes `enforce_parity`; production verification is pending.
+5. Parity/drift compares matching published observations without gating SSI. PR #102 removed `enforce_parity`; production verification is pending.
 6. SSI calculation retries from its verified raw release. Gen 6 native replay without new collection is pending; its current rerun creates a new observation.
 
-The n8n export dispatches the orchestrator; source independence depends on PR #102 being deployed. Live workflow RPjyobbCgj9dcOLM is active with three triggers, but availableInMCP=false, so its live definition cannot yet be inspected or replaced through the connector. Do not create a duplicate active scheduler.
+The n8n export dispatches the merged independent-source orchestrator. Live workflow RPjyobbCgj9dcOLM is active with three triggers, but availableInMCP=false, so its live definition cannot yet be inspected or updated through the connector. Do not create a duplicate active scheduler.
 
 ## Remaining gates in order
 
-1. Finish PR #102 CI, review, and merge so the production cadence uses separate native Gen 6 and SSI/Finhay paths.
+1. Inspect the live n8n graph when available and confirm it dispatches the merged independent-source orchestrator.
 2. Prove the SSI path succeeds with Gen 6 disabled or failed; verify current-source provenance and independent indicator calculations.
 3. Retry SSI calculation only on a suitable current SSI-owned raw release, respecting serving session order; verify GitHub publication, Vercel, expanded live API, and signed-in UI for the merged PR #101 fix.
 4. Update the existing n8n workflow in place if its graph differs from the reviewed export. Keep one schedule owner.

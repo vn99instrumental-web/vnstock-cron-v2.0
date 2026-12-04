@@ -13,7 +13,7 @@ n8n cadence (một schedule owner)
   -> parity/drift chỉ quan sát sau publish khi cùng market observation
 ```
 
-Một Gen 6 run thành công không phải điều kiện để SSI collect, calculate, publish hoặc render. Raw release SSI/Finhay thuộc SSI; không dùng làm đầu vào production của Gen 6 theo ranh giới đích. `main` còn luồng unified shared-raw và parity gate trước publish; branch `codex/gen6-ssi-independent-sources` đã sửa locally nhưng chưa được xác minh production.
+Một Gen 6 run thành công không phải điều kiện để SSI collect, calculate, publish hoặc render. Raw release SSI/Finhay thuộc SSI; không dùng làm đầu vào production của Gen 6. PR #102 đã merge phần tách nguồn và bỏ parity gate trước publish vào `main`; còn phải xác minh n8n, provenance và SSI Gen 6-off trên production.
 
 ## SSI được phép đọc
 

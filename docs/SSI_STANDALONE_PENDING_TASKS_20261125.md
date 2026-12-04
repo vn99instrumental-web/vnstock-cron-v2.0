@@ -1,6 +1,6 @@
 # Gen 6 / SSI: việc còn pending
 
-Cập nhật: 2026-12-05. Repo: `vn99instrumental-web/vnstock-cron-v2.0`, `main` đã merge PR #101 tại `825f65f8`; tách nguồn nằm ở draft PR #102. Quy tắc đích: [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md).
+Cập nhật: 2026-12-05. Repo: `vn99instrumental-web/vnstock-cron-v2.0`, `main` đã merge PR #101 tại `825f65f8` và tách nguồn PR #102 tại `1a79746b`. Quy tắc đích: [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md).
 
 ## Ranh giới bắt buộc
 
@@ -13,17 +13,18 @@ Cập nhật: 2026-12-05. Repo: `vn99instrumental-web/vnstock-cron-v2.0`, `main`
 
 - PR #99 tách runtime SSI khỏi calculated namespace Gen 6; PR #100 đã merge phần BCTC độc lập và bootstrap SSI. Cặp production trên raw `20261204T042630Z-3df5fdba` đã báo parity 100 mã x 3 profile, BUY 40/68/43 và live API PASS theo bằng chứng ghi ở branch PR #101.
 - PR #101 đã **merge** tại `825f65f8`. Branch ghi nhận 204 Python tests, ESLint, TypeScript và Next.js build PASS; các gate chi tiết của PR này chưa được xác minh trên production sau merge.
-- PR #102 tách nguồn đã qua source-boundary CI trên head hợp nhất PR #101 (`4c14512a`); Web quality gate đang chạy. Local ESLint, TypeScript và Next.js build đã PASS. Máy local chưa có Python để chạy test Python.
+- PR #102 tách nguồn đã merge; source-boundary CI và Web quality gate trên head `02be4388` đều PASS. Local ESLint, TypeScript và Next.js build cũng PASS. Máy local chưa có Python để chạy test Python.
 - Vercel deployment production `dpl_3G7PUZoGZqkve2FUZY5sehJJVsVL` ở trạng thái READY cho merge PR #101 (`825f65f8`). Chưa xác minh API/UI live sau deploy.
 - API production `/api/dashboard-parity` hiện trả HTTP 409 FAIL: serving Gen 6 và SSI khác observation/BUY set, signal, score, decision. SSI serving dùng raw `20261204T072640Z-0e6a1790` (signal date 2026-12-04). Raw pointer mới hơn `20261204T080635Z-ff52d870` lại chứa observation 2026-12-03; không được dùng nó ghi đè serving hiện tại. Có thể retry calculation-only trên release đang serve, rồi kiểm tra lại API.
+- Vercel production deployment của PR #102 `dpl_9G1Ks9SCb4QfvtaKwWtVFFGSyt8k` đã READY. API schema 2 báo riêng Gen 6 release `20261204T080733Z` và SSI raw `20261204T072640Z-0e6a1790`, nhưng vẫn HTTP 409 FAIL vì dữ liệu hiện tại chưa parity.
 - n8n workflow `RPjyobbCgj9dcOLM` active, 3 triggers, `availableInMCP=false`; chưa đọc được graph live. Không tạo scheduler thứ hai.
 
 ## Task pending theo thứ tự ưu tiên
 
 | Ưu tiên | Task | Trạng thái / tiêu chí hoàn tất |
 |---|---|---|
-| P0 | Tách nguồn Gen 6 khỏi raw SSI/Finhay trong luồng production | **PR #102 DRAFT, PENDING PROD**. Branch `codex/gen6-ssi-independent-sources` cho dispatcher gọi Gen 6 native `vnstock` và SSI trực tiếp thành hai job không có `needs`. Source-boundary CI đã PASS trên head hợp nhất; cần Web quality gate, review/merge và live provenance. `main` vẫn chạy code cũ. |
-| P0 | Bỏ parity gate khỏi đường publish SSI | **PR #102 DRAFT, PENDING PROD**. Branch trên bỏ `enforce_parity` khỏi SSI workflow; drift vẫn non-blocking. Cần live Gen 6-off run. |
+| P0 | Tách nguồn Gen 6 khỏi raw SSI/Finhay trong luồng production | **MERGED/VERCEL READY, PENDING LIVE PROOF**. PR #102 cho dispatcher gọi Gen 6 native `vnstock` và SSI trực tiếp thành hai job không có `needs`; CI đã PASS. Cần xác minh graph n8n và provenance của một cadence live. |
+| P0 | Bỏ parity gate khỏi đường publish SSI | **MERGED, PENDING LIVE PROOF**. PR #102 bỏ `enforce_parity`; drift vẫn non-blocking. Cần live Gen 6-off run. |
 | P0 | Kiểm thử tắt/lỗi Gen 6 trên toàn luồng | **PENDING TEST/PROD**. Một cadence vẫn phải collect SSI/Finhay, tính, publish, revalidate và mở dashboard SSI; có log/metadata chứng minh không đọc Gen 6. |
 | P0 | Kiểm chứng provenance và công thức SSI độc lập | **PENDING GATE**. Validator/test phải chứng minh dữ liệu hiện tại chỉ từ SSI/Finhay hoặc SSI-owned last-known-good; interpolation/normalization/17 signals tự tính, chỉ dùng Gen 6 làm expected output trong test; bootstrap chỉ past-only. |
 | P0 | Xác minh production sau merge PR #101 về parity hiển thị chi tiết | **MERGED/VERCEL READY, PENDING DATA/API/UI**. Chọn raw release SSI phù hợp với serving hiện tại để calculation-only retry (không recollect, không ghi đè snapshot mới bằng phiên cũ), rồi xác minh publication và API/UI production. |

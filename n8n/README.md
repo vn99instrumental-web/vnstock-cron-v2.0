@@ -5,9 +5,9 @@ Updated: 2026-12-05.
 ## Repository export and migration target
 
 - Existing live workflow ID: RPjyobbCgj9dcOLM.
-- Repository export: n8n/shared-raw-ssi-fhsc-schedule.json. It dispatches one GitHub orchestrator; `main` still shares SSI/Finhay raw, while draft PR #102 gives that orchestrator two independent jobs.
+- Repository export: n8n/shared-raw-ssi-fhsc-schedule.json. It dispatches one GitHub orchestrator; merged PR #102 makes that orchestrator launch two independent jobs.
 - The export has three Schedule Trigger nodes.
-- Every trigger dispatches .github/workflows/unified_raw_gen6_ssi.yml with engine=both and the matching cadence. The local branch makes this workflow dispatch native Gen 6 and direct SSI/Finhay independently.
+- Every trigger dispatches .github/workflows/unified_raw_gen6_ssi.yml with engine=both and the matching cadence. On `main`, it dispatches native Gen 6 and direct SSI/Finhay independently.
 - Preserve the existing n8n GitHub credential when updating nodes.
 - Inspect the existing live graph and update it in place only if it differs from the reviewed export. Never activate a second scheduled workflow.
 - n8n/parallel-gen6-ssi-schedule.json is a legacy alternative and must remain inactive to avoid duplicate schedule ownership.
@@ -35,19 +35,16 @@ Until definition access is enabled or an authenticated n8n UI session is availab
 
 n8n is the only schedule owner. GitHub production workflows are dispatch-only executors and must not add competing cron schedules.
 
-## Production `main` flow being replaced
+## Production `main` flow after PR #102
 
     n8n trigger
       -> unified_raw_gen6_ssi.yml
-         -> collect SSI/FHSC provider raw exactly once
-         -> validate and persist immutable raw_release_id
-         -> Gen 6 calculation-only on raw_release_id
-         -> SSI calculation-only on raw_release_id even if Gen 6 fails
-         -> exact parity gate when a matching Gen 6 publication exists
-         -> publish separate serving namespaces
-         -> revalidate Vercel independently
+         -> Gen 6 job: collect/calculate through vnstock, publish Gen 6 namespace
+         -> SSI job: collect SSI/Finhay raw, calculate independently, publish SSI namespace
+         -> each job revalidates Vercel independently
+         -> parity/drift report is non-blocking
 
-On `main`, Gen 6 runs first to serialize Git writers. SSI does not consume Gen 6 calculations, but `enforce_parity=true` can block its publication, and Gen 6 consumes SSI/Finhay raw. The local branch removes both dependencies by using two independent dispatcher jobs. A Gen 6-off end-to-end live check is pending.
+Neither dispatcher job has a dependency on the other, and each stages its own calculation status and serving files. A Gen 6-off end-to-end live check is pending.
 
 ## Slow BCTC policy
 
@@ -71,7 +68,7 @@ When workflow definition access becomes available:
 
 1. Open RPjyobbCgj9dcOLM.
 2. Export its current definition and preserve credentials/settings.
-3. Replace its graph with a reviewed export that dispatches the two independent provider paths; do not reapply the existing shared-raw export as the final target.
+3. If its graph differs from the reviewed export, update it to dispatch the unified workflow on `main`, which now launches the independent provider paths.
 4. Rebind the existing GitHub credential to the three request nodes.
 5. Confirm timezone and all schedule expressions.
 6. Publish using the same workflow ID.
