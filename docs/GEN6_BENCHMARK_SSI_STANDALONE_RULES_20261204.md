@@ -34,6 +34,7 @@ Dashboard History có snapshot riêng nhưng cùng nguyên tắc:
 - Snapshot này chỉ dùng hiển thị lịch sử, không tham gia current SSI score hoặc IC.
 - Web SSI runtime verify manifest/hash/bytes/row count/cutoff và chỉ đọc namespace SSI.
 - Tool từ chối chuyển sang snapshot khác sau khi đã khởi tạo; scheduled workflow bị cấm gọi tool.
+- Production PR #99 merge SHA `48de06a5c482a5947bec568eb308d146008e3a02`; Vercel PASS; 1.100 row/profile, max date 2026-11-30 và hash/bytes/row count đều khớp.
 
 ## 3. Luồng runtime chuẩn
 

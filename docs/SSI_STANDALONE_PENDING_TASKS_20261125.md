@@ -11,7 +11,7 @@ Cập nhật: 2026-12-04. Không dùng các tuyên bố “parity DONE” trư�
 | P0 | Force Vercel build và verify production | DONE PROD | PR #98 merge `87e1a3978`; Vercel + Web quality gate PASS; BUY 38/68/45 |
 | P1 | Không auto-collect candidate khi merge code | DONE PROD | `vnstock6_native_candidate.yml` manual-only; merge #98 chỉ chạy web gate/Vercel |
 | P0 | Khóa SSI Python/workflow khỏi migration và namespace/cache Gen 6 | DONE CODE | Validator kiểm tra SSI workflow + unified workflow; test migration rejection |
-| P0 | Tách dashboard History SSI khỏi runtime Gen 6 | IN PROGRESS | Snapshot `serving-history-20261201-12e7f200`; 13/13 tests + Next build PASS; cần merge/Vercel |
+| P0 | Tách dashboard History SSI khỏi runtime Gen 6 | DONE PROD | PR #99 merge `48de06a5c`; Vercel PASS; 1.100 row/profile, hash/bytes/cutoff verified |
 | P0 | Cập nhật invariant/docs | DONE CODE | Canonical rules, source boundary, AGENTS và project state |
 | P0 | Audit BCTC Gen 6 vs FHSC theo symbol-period-item | IN PROGRESS | Cash-flow SSI 64/100; 10 raw gaps; 25 signal mismatches sau bỏ exclusion |
 | P0 | Sửa SSI period/alias/sign/unit/formula từ audit | PENDING | Không được đoán hoặc copy calculated Gen 6 |

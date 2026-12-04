@@ -35,7 +35,7 @@ Hai snapshot lịch sử có mục đích khác nhau và đều bất biến:
 1. `output/ssi/raw/history-bootstrap/history-20261201-41d73d1c`: provider-raw OHLCV/BCTC/flow trước cutoff, dùng cho SSI feature calculation.
 2. `output/serving/ssi/history-bootstrap/serving-history-20261201-12e7f200`: 1.100 display-history row/profile trước cutoff, copy một lần để dashboard không đọc Gen 6 runtime. Snapshot này không tham gia current score hoặc IC.
 
-Thay đổi runtime-isolation đang ở nhánh `codex/ssi-history-runtime-isolation` và phải qua merge/Vercel verification trước khi gọi production:
+Runtime-isolation đã merge qua PR #99 tại SHA `48de06a5c482a5947bec568eb308d146008e3a02`; Vercel production SUCCESS:
 
 - Adapter History SSI chỉ đọc namespace SSI, verify manifest/hash/bytes/row count/cutoff rồi mới giải nén.
 - Native SSI history luôn override cùng symbol/date.
@@ -79,13 +79,12 @@ BCTC audit hiện có:
 
 ## Pending theo thứ tự
 
-1. P0 — merge/deploy nhánh SSI serving-history isolation và kiểm tra live History.
-2. P0 — hoàn tất audit BCTC symbol-period-item giữa Gen 6 benchmark và FHSC raw.
-3. P0 — sửa SSI point-in-time selection, alias/sign/unit/formula và retry/last-known-good.
-4. P0 — chạy đúng một weekly direct SSI collection để cập nhật current BCTC; không recollect cho từng calculator.
-5. P0 — calculate lại hai engine từ cùng raw release và chạy gate 17 signal/score/decision/display.
-6. P1 — xác minh live n8n collect-once, Gen 6 trước SSI và SSI vẫn dispatch khi Gen 6 lỗi.
-7. P2 — monitoring coverage/provenance và cảnh báo regression.
+1. P0 — hoàn tất audit BCTC symbol-period-item giữa Gen 6 benchmark và FHSC raw.
+2. P0 — sửa SSI point-in-time selection, alias/sign/unit/formula và retry/last-known-good.
+3. P0 — chạy đúng một weekly direct SSI collection để cập nhật current BCTC; không recollect cho từng calculator.
+4. P0 — calculate lại hai engine từ cùng raw release và chạy gate 17 signal/score/decision/display.
+5. P1 — xác minh live n8n collect-once, Gen 6 trước SSI và SSI vẫn dispatch khi Gen 6 lỗi.
+6. P2 — monitoring coverage/provenance và cảnh báo regression.
 
 ## Verification hiện tại
 
@@ -95,4 +94,6 @@ BCTC audit hiện có:
 - Web TypeScript check: PASS.
 - Next production build: PASS.
 - Security review: snapshot pin theo deployment commit, verify hash/size/row count, giới hạn gzip output; không thêm secret/quyền.
+- Production snapshot verify: 1.100 row/profile, max date 2026-11-30, bytes/hash/row count PASS, `runtime_gen6_dependency=false`.
+- Vercel production deployment PR #99: PASS; parity API vẫn FAIL đúng gap SSI, Gen 6 không regression.
 - Chưa chạy collector trong thay đổi serving-history này.
