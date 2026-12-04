@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-04T05:11:29.242389+00:00",
-  "status": "PASS",
+  "generated_at": "2026-12-04T06:36:11.565748+00:00",
+  "status": "INPUT_DRIFT",
   "blocking": false,
   "versions": {
     "v6.4.17": {
@@ -13,13 +13,13 @@
         "2026-12-04"
       ],
       "gen6_snaps": [
-        "11:25"
+        "13:35"
       ],
       "ssi_snaps": [
         "11:25"
       ],
-      "input_comparable": true,
-      "compared_symbols": 100,
+      "input_comparable": false,
+      "compared_symbols": 0,
       "signal_mismatches": 0,
       "score_mismatches": 0,
       "decision_mismatches": 0
@@ -33,13 +33,13 @@
         "2026-12-04"
       ],
       "gen6_snaps": [
-        "11:25"
+        "13:35"
       ],
       "ssi_snaps": [
         "11:25"
       ],
-      "input_comparable": true,
-      "compared_symbols": 100,
+      "input_comparable": false,
+      "compared_symbols": 0,
       "signal_mismatches": 0,
       "score_mismatches": 0,
       "decision_mismatches": 0
@@ -53,13 +53,13 @@
         "2026-12-04"
       ],
       "gen6_snaps": [
-        "11:25"
+        "13:35"
       ],
       "ssi_snaps": [
         "11:25"
       ],
-      "input_comparable": true,
-      "compared_symbols": 100,
+      "input_comparable": false,
+      "compared_symbols": 0,
       "signal_mismatches": 0,
       "score_mismatches": 0,
       "decision_mismatches": 0
