@@ -28,6 +28,13 @@ Sau khi tạo bootstrap:
 
 Vì vậy, “copy một lần” không có nghĩa là mỗi lần update cash flow lại đọc Gen 6. Đó chỉ là điểm khởi tạo lịch sử đã đóng băng.
 
+Dashboard History có snapshot riêng nhưng cùng nguyên tắc:
+
+- `scripts/migrate_ssi_serving_history_bootstrap.py` copy một lần các row trước cutoff vào `output/serving/ssi/history-bootstrap/<bootstrap_id>`.
+- Snapshot này chỉ dùng hiển thị lịch sử, không tham gia current SSI score hoặc IC.
+- Web SSI runtime verify manifest/hash/bytes/row count/cutoff và chỉ đọc namespace SSI.
+- Tool từ chối chuyển sang snapshot khác sau khi đã khởi tạo; scheduled workflow bị cấm gọi tool.
+
 ## 3. Luồng runtime chuẩn
 
 ```text
@@ -70,13 +77,14 @@ Không được tuyên bố “same data & scoring” chỉ vì cùng field name
 
 ## 5. Audit xác minh ngày 2026-12-04
 
-Gen 6 đã được khôi phục cục bộ từ raw release `20261203T072638Z-8c664685` kết hợp fallback BCTC lịch sử do Gen 6 sở hữu:
+Gen 6 đã được khôi phục và deploy production từ raw release `20261203T072638Z-8c664685` kết hợp fallback BCTC lịch sử do Gen 6 sở hữu:
 
 - 100 mã cho mỗi profile 4.17, 4.18 và 4.19.
 - `s_cf_core`: 100/100 mã.
 - `s_insider`: 74/100 mã.
 - `s_depth_wall`: 83/100 mã.
 - Candidate validation: PASS, 300 serving rows, 0 failed symbol.
+- GitHub PR #97 restore code; PR #98 deploy tại merge SHA `87e1a3978ec5f1c9943c706595bfeb04de6301bc`; Vercel production và Web quality gate PASS.
 
 SSI hiện chưa đạt parity BCTC:
 
@@ -90,7 +98,7 @@ SSI hiện chưa đạt parity BCTC:
 SSI chỉ được gọi là standalone và parity khi đồng thời đạt:
 
 - `python -m scripts.validate_ssi_standalone` PASS.
-- Workflow runtime không gọi migration tool hoặc namespace Gen 6.
+- Python/workflow/web runtime không gọi migration tool hoặc đọc namespace Gen 6.
 - Tắt Gen 6 vẫn collect/calculate/publish SSI thành công từ SSI/FHSC raw.
 - Gen 6 benchmark coverage không giảm.
 - BCTC provenance và point-in-time selection hợp lệ.

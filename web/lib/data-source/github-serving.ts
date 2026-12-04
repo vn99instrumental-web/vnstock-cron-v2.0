@@ -42,6 +42,15 @@ export async function fetchGitHubLedgerText(path: string): Promise<string> {
   if (!response.ok) throw new Error(`GitHub ledger ${cleanPath} returned HTTP ${response.status}`);
   return response.text();
 }
+export async function fetchGitHubLedgerBytes(path: string): Promise<Uint8Array> {
+  const cleanPath = path.split("/").map(safeSegment).join("/");
+  const response = await fetch(repositoryRawBaseUrl() + "/" + cleanPath, {
+    cache: "force-cache",
+    next: { revalidate: ACTIVE_TTL_SECONDS, tags: ["dashboard-data", "github-ledger"] },
+  });
+  if (!response.ok) throw new Error("GitHub ledger " + cleanPath + " returned HTTP " + response.status);
+  return new Uint8Array(await response.arrayBuffer());
+}
 
 export function parseJsonLines(text: string): Array<Record<string, unknown>> {
   return text.split(/\r?\n/).filter(Boolean).map((line) => JSON.parse(line) as Record<string, unknown>);

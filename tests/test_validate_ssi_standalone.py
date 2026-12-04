@@ -14,17 +14,22 @@ class ValidateSsiStandaloneTests(TestCase):
         self.assertEqual(result["runtime_files"], len(boundary.RUNTIME_FILES))
 
     def test_scheduled_migration_reference_is_rejected(self) -> None:
+        for tool in ("migrate_ssi_history_bootstrap", "migrate_ssi_serving_history_bootstrap"):
+            with self.subTest(tool=tool), TemporaryDirectory(dir=boundary.ROOT) as directory:
+                runtime = Path(directory) / "workflow.yml"
+                runtime.write_text(f"run: python scripts/{tool}.py\n", encoding="utf-8")
+                with (
+                    patch.object(boundary, "RUNTIME_FILES", (runtime,)),
+                    self.assertRaisesRegex(RuntimeError, tool),
+                ):
+                    boundary.validate(require_release=False)
+
+    def test_web_runtime_gen6_history_reference_is_rejected(self) -> None:
         with TemporaryDirectory(dir=boundary.ROOT) as directory:
-            runtime = Path(directory) / "workflow.yml"
-            runtime.write_text(
-                "run: python scripts/migrate_ssi_history_bootstrap.py\n",
-                encoding="utf-8",
-            )
+            runtime = Path(directory) / "ssi-serving.ts"
+            runtime.write_text("output/serving/vnstock6/current/history", encoding="utf-8")
             with (
                 patch.object(boundary, "RUNTIME_FILES", (runtime,)),
-                self.assertRaisesRegex(
-                    RuntimeError,
-                    "migrate_ssi_history_bootstrap",
-                ),
+                self.assertRaisesRegex(RuntimeError, "output/serving/vnstock6"),
             ):
                 boundary.validate(require_release=False)
