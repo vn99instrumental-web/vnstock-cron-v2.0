@@ -330,7 +330,13 @@ class SsiRawFeatureTests(unittest.TestCase):
         self.assertIsNone(result["depth_average_trade_size"])
         self.assertIsNone(result["depth_wall_score"])
         self.assertIsNone(result["depth_trade_size_source"])
-        self.assertEqual(result["depth_status"], "missing_order_book_price_or_trade_size")
+        self.assertEqual(result["depth_status"], "missing_trade_size")
+        self.assertEqual(result["order_book_bid_price"], 99)
+        self.assertEqual(result["order_book_ask_price"], 101)
+        self.assertIsNone(result["depth_bid_price"])
+        self.assertIsNone(result["depth_bid_volume"])
+        self.assertIsNone(result["depth_ask_price"])
+        self.assertIsNone(result["depth_ask_volume"])
 
     def test_financial_sector_cashflow_quality_is_null(self):
         transport = FeatureTransport()

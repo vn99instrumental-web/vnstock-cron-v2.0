@@ -21,7 +21,7 @@ from scripts.ssi_normalization import (
 )
 
 
-FORMULA_VERSION = "ssi-raw-features-3.3.0"
+FORMULA_VERSION = "ssi-raw-features-3.3.1"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -201,7 +201,10 @@ def fundamental_features(
         provider = kind == "provider"
         result.update({
             "cash_flow_operating": operating,
-            "cash_flow_quality": operating / profit,
+            # The immutable bootstrap mirrors the historical benchmark cache,
+            # whose displayed CFO/LNST contract is rounded to two decimals.
+            # Provider-owned annual data keeps its native precision.
+            "cash_flow_quality": operating / profit if provider else round(operating / profit, 2),
             "cash_flow_source": "FHSC_ANNUAL" if provider else "SSI_BCTC_HISTORY_BOOTSTRAP",
             "cash_flow_period": str(seed.get("period") or ""),
             "cash_flow_basis": "annual_provider_raw" if provider else "annual_last_known_good",
@@ -608,6 +611,16 @@ def flow_features(
         value for row in sorted(proprietary, key=_date_text)[-20:]
         if (value := _net_value(row, "proprietary")) is not None
     ]
+    depth_ready = depth_score is not None
+    has_observed_book = any(value is not None for value in (
+        observed_bid_price, observed_bid_volume, observed_ask_price, observed_ask_volume,
+    ))
+    depth_status = (
+        "live_scored" if depth_ready else
+        "missing_trade_size" if has_observed_book and average is None else
+        "missing_order_book"
+    )
+    insider_as_of = _date_text(sorted(insider, key=_date_text)[-1]) if insider else None
     return {
         "foreign_net_5d": _sum_net(foreign, 5), "foreign_net_20d": _sum_net(foreign, 20),
         "foreign_buy_5d": _sum_field(foreign, 5, "foreign_buy_value", "buy_val", "buy_value", "total_foreign_buy_value", "fr_buy_value_total"),
@@ -621,17 +634,22 @@ def flow_features(
         "proprietary_as_of": _date_text(sorted(proprietary, key=_date_text)[-1]) if proprietary else None,
         "insider_buy_count": buy if insider else None, "insider_sell_count": sell if insider else None,
         "insider_unclassified_count": unclassified if insider else None,
-        "insider_as_of": _date_text(sorted(insider, key=_date_text)[-1]) if insider else None,
+        "insider_as_of": insider_as_of or None,
         "depth_wall_score": depth_score,
-        "depth_bid_price": bid_price, "depth_bid_volume": bid_volume or None,
-        "depth_ask_price": ask_price, "depth_ask_volume": ask_volume or None,
-        "depth_bid_ask_ratio": bid_volume / ask_volume if ask_volume else None,
+        # Keep the observed book below even when the scoring bundle is
+        # incomplete. The depth_* fields represent only the wall actually
+        # used for scoring, matching the Gen 6 display contract.
+        "depth_bid_price": bid_price if depth_ready else None,
+        "depth_bid_volume": (bid_volume or None) if depth_ready else None,
+        "depth_ask_price": ask_price if depth_ready else None,
+        "depth_ask_volume": (ask_volume or None) if depth_ready else None,
+        "depth_bid_ask_ratio": (bid_volume / ask_volume if ask_volume else None) if depth_ready else None,
         "depth_average_trade_size": average,
         "depth_bid_multiple": bid_multiple, "depth_ask_multiple": ask_multiple,
         "order_book_bid_price": observed_bid_price, "order_book_bid_volume": observed_bid_volume,
         "order_book_ask_price": observed_ask_price, "order_book_ask_volume": observed_ask_volume,
         "depth_trade_size_source": trade_size_source,
-        "depth_status": "available" if depth_score is not None else "missing_order_book_price_or_trade_size",
+        "depth_status": depth_status,
         "order_book_observed_source": "FHSC" if order_book else None,
         "order_flow_source": "SSI_OHLCV_PHASE_VOLUME",
         "flow_formula_version": FORMULA_VERSION,

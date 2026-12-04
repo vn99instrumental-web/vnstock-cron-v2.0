@@ -14,9 +14,9 @@ Updated: 2026-12-04.
 
 ## Current live status
 
-Connector discovery on 2026-12-04 verified that workflow RPjyobbCgj9dcOLM is active and has three triggers. It also reported availableInMCP=false.
+Connector discovery on 2026-12-04 verified that workflow `RPjyobbCgj9dcOLM` is active and has three triggers. It also reported `availableInMCP=false`.
 
-The connector therefore cannot return or update the live workflow definition. The last observable execution pattern on 2026-12-03 created Gen 6 run 47063369453 and SSI run 47063373815 almost simultaneously. That pattern does not certify collect-once behavior.
+The connector therefore cannot return or update the live workflow definition. The observed 2026-12-04 cadence still created separate Gen 6 native and SSI collection runs (for example Gen 6 `47266422160` and SSI `47266425441`). That pattern does not certify collect-once behavior.
 
 Until definition access is enabled or an authenticated n8n UI session is available:
 
@@ -84,6 +84,8 @@ Do not import the canonical file as a second active workflow.
 
 ## Evidence boundary
 
-Raw release 20261203T072638Z-8c664685 has already been collected and is the release used for the current standalone BCTC deployment. The next production action is SSI calculation-only on that release. Do not recollect it.
+Raw release `20261204T042630Z-3df5fdba` has already been collected. Gen 6 calculation-only run `47271277425` and SSI calculation-only run `47271673482` both succeeded on that exact release. The production artifact passed for 100 symbols x 3 profiles with matching BUY counts 40/68/43, and Vercel commit `b1e2aabfe` completed deployment.
 
-Earlier parity artifacts or runs are not accepted as proof for this change. Production parity requires the newly merged code, new SSI serving publication, Vercel production deployment/revalidation, live parity API, and both dashboards to pass.
+The current branch fixes one deeper explanation-only liquidity-wall projection difference and expands the parity gate to cover CFO/period, insider details, observed Bid/Ask, scored wall values, and exclusion status. Its local calculation reused the stored release and did not call the collector. Production proof for this detailed fix still requires merge, SSI calculation-only publication on the same release, Vercel deployment/revalidation, live expanded parity API, and a signed-in dashboard comparison.
+
+Do not recollect this release for those verification steps.
