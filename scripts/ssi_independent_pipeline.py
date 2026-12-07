@@ -330,7 +330,7 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
         "reference_profile": profile["reference_profile"], "profile_extras": include_extras,
         "pipeline_generation": "SSI_INDEPENDENT_2", "market_source": "SSI",
         "fundamental_source": "FHSC", "data_origin": "ssi_raw_independent_calculation",
-        "calculation_engine": "ssi_independent_python", "calculation_version": "2.4.2",
+        "calculation_engine": "ssi_independent_python", "calculation_version": "2.4.3",
         "signal_contract_version": SIGNAL_CONTRACT_VERSION,
         "input_feature_version": row.get("feature_version") or FORMULA_VERSION,
         "raw_release_id": row.get("raw_release_id"), "input_layer": "ssi_independent_raw",

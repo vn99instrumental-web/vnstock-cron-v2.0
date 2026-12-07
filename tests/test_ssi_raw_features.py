@@ -157,6 +157,69 @@ class SsiRawFeatureTests(unittest.TestCase):
         self.assertEqual(result["fundamental_period"], "2026-Q3")
         self.assertEqual(result["fundamental_formula_version"], features.FORMULA_VERSION)
 
+    def test_fhsc_wide_quarterly_statements_feed_ssi_ratios(self):
+        periods = [(2025, 4), (2026, 1), (2026, 2), (2026, 3)]
+        balance = [{"year": 2026, "quarter": 3, "tongcongtaisan": 600,
+                    "vonchusohuu": 240, "nophaitra": 360,
+                    "taisannganhan": 200, "nonganhan": 100}]
+        income = [{"year": year, "quarter": quarter,
+                   "doanhthuthuanvebanhangvacungcapdichvu": 100,
+                   "loinhuangopvebanhangvacungcapdichvu": 40,
+                   "loinhuansauthuecuacongtyme": profit}
+                  for (year, quarter), profit in zip(periods, (10, 11, 12, 13))]
+        cash = [{"year": year, "quarter": quarter,
+                 "luuchuyentienthuantuhoatdongkinhdoanh": cfo}
+                for (year, quarter), cfo in zip(periods, (12, 13, 14, 15))]
+        result = features.fundamental_features(balance, income, cash, "2026-12-07", "Technology")
+        self.assertAlmostEqual(result["ratio_roe"], 46 / 240)
+        self.assertAlmostEqual(result["ratio_gross_margin"], .4)
+        self.assertAlmostEqual(result["ratio_current"], 2)
+        self.assertEqual(result["cash_flow_operating"], 15)
+        self.assertEqual(result["cash_flow_source"], "FHSC")
+        self.assertEqual(result["fundamental_period"], "2026-Q3")
+
+    def test_fhsc_financial_wide_quarters_supply_traced_ttm(self):
+        periods = [(2025, 4), (2026, 1), (2026, 2), (2026, 3)]
+        income = [{"year": year, "quarter": quarter, "tongthunhaphoatdong": 100,
+                   "codongcuacongtyme": 10}
+                  for year, quarter in periods]
+        cash = [{"year": year, "quarter": quarter,
+                 "luuchuyentienthuantucachoatdongsxkd": 20}
+                for year, quarter in periods]
+        ttm = features.quarterly_ttm_cashflow_seed(income, cash, "2026-12-07")
+        self.assertEqual(ttm["cash_flow_operating"], 80)
+        self.assertEqual(ttm["net_profit_annual"], 40)
+        self.assertEqual(ttm["source"], "FHSC_QUARTERLY_TTM")
+        result = features.fundamental_features(
+            [{"year": 2026, "quarter": 3, "tongtaisan": 600,
+              "vonchusohuu": 240, "tongnophaitra": 360}],
+            income, cash, "2026-12-07", "Bank", provider_annual_cashflow_seed=ttm,
+        )
+        self.assertEqual(result["cash_flow_source"], "FHSC_QUARTERLY_TTM")
+        self.assertEqual(result["cash_flow_basis"], "quarterly_ttm_provider_raw")
+        self.assertEqual(result["cash_flow_quality"], 2)
+        self.assertFalse(result["cash_flow_bootstrap_used"])
+        self.assertAlmostEqual(result["ratio_roe"], 40 / 240)
+        self.assertIsNone(features.quarterly_ttm_cashflow_seed(income[:-1], cash, "2026-12-07"))
+        self.assertIsNone(features.quarterly_ttm_cashflow_seed(income, cash, "2026-06-30"))
+
+    def test_fhsc_wide_field_aliases_cover_securities_and_insurance(self):
+        for income, cash in (
+            ({"doanhthuhoatdong": 100, "lnsauthuecuachusohuu": 10},
+             {"luuchuyenthuantuhoatdongkd": 20}),
+            ({"doanhthuthuan": 100, "lnstcuacongtyme": 10},
+             {"luuchuyentienthuantuhdkd": 20}),
+        ):
+            income_lines = features.normalize_fhsc_statement(
+                [dict(income, year=2026, quarter=3)], "income",
+            )
+            cash_lines = features.normalize_fhsc_statement(
+                [dict(cash, year=2026, quarter=3)], "cash",
+            )
+            self.assertEqual(features._latest(income_lines, "revenue"), 100)
+            self.assertEqual(features._latest(income_lines, "net_profit"), 10)
+            self.assertEqual(features._latest(cash_lines, "cfo"), 20)
+
     def test_bctc_history_seed_fills_only_unusable_direct_cashflow(self):
         transport = FeatureTransport()
         balance = transport.fetch("balance_sheet", "FHSC", "FPT", {})
