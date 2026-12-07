@@ -21,7 +21,7 @@ from scripts.ssi_normalization import (
 )
 
 
-FORMULA_VERSION = "ssi-raw-features-3.3.2"
+FORMULA_VERSION = "ssi-raw-features-3.3.3"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -37,6 +37,69 @@ ALIASES = {
     "debt": ("BS_TOTAL_BORROWINGS", "BS_SHORT_TERM_BORROWINGS", "BS_LONG_TERM_BORROWINGS"),
     "cfo": ("CF_CASH_FLOW_FROM_OPERATING_ACTIVITIES", "CF_NET_CASH_FLOWS_FROM_OPERATING_ACTIVITIES", "CF_OPERATING"),
 }
+
+# FHSC's direct financial-statement endpoint returns one wide record per
+# quarter. The older SSI-owned bootstrap uses one item per record. Normalize
+# both shapes here; immutable provider rows remain untouched in raw storage.
+FHSC_STATEMENT_FIELDS = {
+    "balance": (
+        ("BS_TOTAL_ASSETS", ("tongcongtaisan", "tongtaisan")),
+        ("BS_EQUITY", ("vonchusohuu", "vonchusohuu_tong")),
+        ("BS_TOTAL_LIABILITIES", ("nophaitra", "tongnophaitra")),
+        ("BS_SHORT_TERM_ASSETS", ("taisannganhan",)),
+        ("BS_SHORT_TERM_LIABILITIES", ("nonganhan",)),
+    ),
+    "income": (
+        ("IS_NET_REVENUE", (
+            "doanhthuthuanvebanhangvacungcapdichvu", "tongthunhaphoatdong",
+            "doanhthuhoatdong", "doanhthuthuan",
+        )),
+        ("IS_GROSS_PROFIT", ("loinhuangopvebanhangvacungcapdichvu", "lngop")),
+        ("IS_NET_PROFIT_AFTER_TAX_OF_PARENT", (
+            "loinhuansauthuecuacongtyme", "codongcuacongtyme",
+            "lnsauthuecuachusohuu", "lnstcuacongtyme",
+        )),
+        ("IS_NET_PROFIT_AFTER_TAX", (
+            "loinhuansauthuethunhapdoanhnghiep", "loinhuansauthue",
+            "lnsauthue", "lnstthunhapdn",
+        )),
+    ),
+    "cash": (
+        ("CF_CASH_FLOW_FROM_OPERATING_ACTIVITIES", (
+            "luuchuyentienthuantuhoatdongkinhdoanh",
+            "luuchuyentienthuantucachoatdongsxkd",
+            "luuchuyenthuantuhoatdongkd", "luuchuyentienthuantuhdkd",
+        )),
+    ),
+}
+
+
+def normalize_fhsc_statement(rows: list[dict[str, Any]], kind: str, *, annual: bool = False) -> list[dict[str, Any]]:
+    """Map observed FHSC wide fields to SSI's independent line-item contract."""
+    if kind not in FHSC_STATEMENT_FIELDS:
+        raise ValueError(f"SSI_FHSC_STATEMENT_KIND_INVALID:{kind}")
+    normalized = []
+    for row in rows:
+        if _value(row, "item_id", "line_code") is not None:
+            normalized.append(row)
+            continue
+        year = finite(_value(row, "year"))
+        quarter = finite(_value(row, "quarter"))
+        if year is None or int(year) != year or not 1990 <= year <= 2100:
+            continue
+        if annual and quarter in (None, 0):
+            quarter = 4
+        if quarter is None or int(quarter) != quarter or not 1 <= quarter <= 4:
+            continue
+        period = f"{int(year)}-Q{int(quarter)}"
+        for item_id, fields in FHSC_STATEMENT_FIELDS[kind]:
+            value = next((number for field in fields if (number := finite(_value(row, field))) is not None), None)
+            if value is not None:
+                normalized.append({
+                    "report_period": period, "item_id": item_id,
+                    "item_value": value, "item_unit": "VND", "basis": "FHSC_DIRECT_WIDE",
+                })
+    return normalized
 
 
 def finite(value: Any) -> float | None:
@@ -151,8 +214,8 @@ def annual_cashflow_seed(
     income_rows: list[dict[str, Any]], cash_rows: list[dict[str, Any]], signal_date: str,
 ) -> dict[str, Any] | None:
     """Build an SSI-owned annual CFO/profit input from the weekly FHSC raw endpoint."""
-    income = _statement_rows(income_rows, signal_date)
-    cash = _statement_rows(cash_rows, signal_date)
+    income = _statement_rows(normalize_fhsc_statement(income_rows, "income", annual=True), signal_date)
+    cash = _statement_rows(normalize_fhsc_statement(cash_rows, "cash", annual=True), signal_date)
     profits = dict(_line_series(income, ALIASES["net_profit"]))
     operating = dict(_line_series(cash, ALIASES["cfo"]))
     common = sorted(set(profits) & set(operating))
@@ -167,6 +230,30 @@ def annual_cashflow_seed(
     }
 
 
+def quarterly_ttm_cashflow_seed(
+    income_rows: list[dict[str, Any]], cash_rows: list[dict[str, Any]], signal_date: str,
+) -> dict[str, Any] | None:
+    """Use four consecutive FHSC quarters only when the annual endpoint fails."""
+    income = _statement_rows(normalize_fhsc_statement(income_rows, "income"), signal_date)
+    cash = _statement_rows(normalize_fhsc_statement(cash_rows, "cash"), signal_date)
+    profits = dict(_line_series(income, ALIASES["net_profit"]))
+    operating = dict(_line_series(cash, ALIASES["cfo"]))
+    common = sorted(set(profits) & set(operating))
+    if len(common) < 4:
+        return None
+    recent = common[-4:]
+    ordinals = [year * 4 + quarter for year, quarter in recent]
+    if ordinals != list(range(ordinals[0], ordinals[0] + 4)):
+        return None
+    latest = recent[-1]
+    return {
+        "period": f"{latest[0]}-Q{latest[1]}",
+        "cash_flow_operating": sum(operating[period] for period in recent),
+        "net_profit_annual": sum(profits[period] for period in recent),
+        "source": "FHSC_QUARTERLY_TTM",
+    }
+
+
 def fundamental_features(
     balance: list[dict[str, Any]], income: list[dict[str, Any]], cash: list[dict[str, Any]],
     signal_date: str, industry: str | None,
@@ -174,6 +261,9 @@ def fundamental_features(
     historical_cashflow_seed_id: str | None = None,
     provider_annual_cashflow_seed: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    balance = normalize_fhsc_statement(balance, "balance")
+    income = normalize_fhsc_statement(income, "income")
+    cash = normalize_fhsc_statement(cash, "cash")
     result = canonical_fundamental_features(balance, income, cash, signal_date, industry)
     direct_operating = finite(result.get("cash_flow_operating"))
     financial = _is_financial(industry)
@@ -199,23 +289,28 @@ def fundamental_features(
     if (financial or direct_operating is None) and candidates:
         _, _, kind, seed, operating, profit = max(candidates, key=lambda item: (item[0], item[1]))
         provider = kind == "provider"
+        ttm = provider and seed.get("source") == "FHSC_QUARTERLY_TTM"
         result.update({
             "cash_flow_operating": operating,
             # The immutable bootstrap mirrors the historical benchmark cache,
             # whose displayed CFO/LNST contract is rounded to two decimals.
             # Provider-owned annual data keeps its native precision.
             "cash_flow_quality": operating / profit if provider else round(operating / profit, 2),
-            "cash_flow_source": "FHSC_ANNUAL" if provider else "SSI_BCTC_HISTORY_BOOTSTRAP",
+            "cash_flow_source": ("FHSC_QUARTERLY_TTM" if ttm else "FHSC_ANNUAL") if provider else "SSI_BCTC_HISTORY_BOOTSTRAP",
             "cash_flow_period": str(seed.get("period") or ""),
-            "cash_flow_basis": "annual_provider_raw" if provider else "annual_last_known_good",
+            "cash_flow_basis": ("quarterly_ttm_provider_raw" if ttm else "annual_provider_raw") if provider else "annual_last_known_good",
             "cash_flow_bootstrap_used": not provider,
             "cash_flow_bootstrap_id": None if provider else (
                 historical_cashflow_seed_id or seed.get("bootstrap_id")
             ),
             "cash_flow_scoring_eligible": True,
             "cash_flow_fallback_reason": (
+                "financial_sector_quarterly_ttm_policy"
+                if ttm and financial else
                 "financial_sector_annual_provider_policy"
                 if provider and financial else
+                "quarterly_cash_flow_unavailable_quarterly_ttm"
+                if ttm else
                 "quarterly_cash_flow_unavailable_annual_provider"
                 if provider else
                 "financial_sector_benchmark_policy"
@@ -773,17 +868,22 @@ def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str
                 "turnover_quality": "estimated",
                 "turnover_as_of": signal_date,
             })
+        income_quarterly = _rows(maps["income_statement"], symbol)
+        cash_quarterly = _rows(maps["cash_flow"], symbol)
         provider_annual_seed = annual_cashflow_seed(
             _rows(maps.get("income_statement_annual", {}), symbol),
             _rows(maps.get("cash_flow_annual", {}), symbol),
             signal_date,
         )
+        provider_cashflow_seed = provider_annual_seed or quarterly_ttm_cashflow_seed(
+            income_quarterly, cash_quarterly, signal_date,
+        )
         fundamentals = fundamental_features(
-            _rows(maps["balance_sheet"], symbol), _rows(maps["income_statement"], symbol),
-            _rows(maps["cash_flow"], symbol), signal_date, industry_map.get(symbol),
+            _rows(maps["balance_sheet"], symbol), income_quarterly,
+            cash_quarterly, signal_date, industry_map.get(symbol),
             bctc_seed_by_symbol.get(symbol),
             bctc_seed_manifest.get("bootstrap_id") if bctc_seed_manifest else None,
-            provider_annual_seed,
+            provider_cashflow_seed,
         )
         foreign_rows, foreign_source = select_preferred_foreign_rows(
             _rows(maps["foreign_flow"], symbol),
