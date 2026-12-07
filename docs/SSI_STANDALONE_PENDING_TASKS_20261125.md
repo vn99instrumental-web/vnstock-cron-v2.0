@@ -1,6 +1,16 @@
 # Gen 6 / SSI: việc còn pending
 
-Cập nhật: 2026-12-05. Repo: `vn99instrumental-web/vnstock-cron-v2.0`, `main` đã merge PR #101 (`825f65f8`), #102 (`1a79746b`) và #103 (`c434e457`). Quy tắc đích: [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md).
+Cập nhật: 2026-12-07. Repo: `vn99instrumental-web/vnstock-cron-v2.0`, `main` đã merge PR #101 (`825f65f8`), #102 (`1a79746b`) và #103 (`c434e457`). Quy tắc đích: [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md).
+
+## Thứ tự sửa để giảm số lần chạy production
+
+1. **Một PR code**: sửa VNINDEX raw về đúng đơn vị điểm; đổi tham số FHSC statement thành `quarterly`/`annual_`; regression test với raw SSI thực tế. Điều tra trade size chỉ từ raw SSI/FHSC cùng phiên, không lấp `depth_wall` khi không có mẫu số. Giữ Gen 6 nguyên trạng.
+2. **Một vòng CI trước production**: source-boundary validator, unit tests về collector, chuẩn hóa, 17 signals và build web nếu web đổi. Chỉ sửa theo lỗi CI trước khi collect lại; không dùng provider để thử code.
+3. **Một run SSI-only weekly sau đóng cửa**: direct SSI/FHSC collect, lưu raw bất biến, tính và publish SSI từ release đó, kiểm tra BCTC thành công và coverage. Run này đồng thời chứng minh SSI publish khi dispatcher không gọi Gen 6. Nếu cần sửa phần tính sau đó, retry bằng `raw_release_id` đã lưu, không recollect.
+4. **Một run Gen 6 native độc lập cùng mốc đóng cửa** để so 100 mã, 17 signals, score, decision, display và coverage trên live API/UI. Nếu nguồn hai engine vẫn ghi observation khác nhau, báo `INPUT_DRIFT`, không tuyên bố parity; dùng lần chạy tự nhiên kế tiếp thay vì ép dùng dữ liệu Gen 6 cho SSI.
+5. Xác minh n8n live graph và một cadence thật; chỉ sửa workflow active tại chỗ nếu khác export. Gen 6 chỉ được cân nhắc tắt lâu dài sau khi SSI đạt đủ nguồn, formula parity, UI, provenance và bài thử Gen 6-off.
+
+SSI hiện chấm 100/100 mã nhưng 0/100 mã đủ 17 tín hiệu; `depth_wall` thiếu toàn bộ do mẫu số trade size không có. BCTC weekly mới nhất có 100/100 lỗi ở cả năm endpoint vì FHSC chỉ nhận `period=quarterly` hoặc `annual_`, còn collector gửi `quarter`/`year`. API production đang so Gen 6 13:35 với SSI 15:00 ngày 04/12 và bỏ qua so công thức. Đây là các gate P0 độc lập, không được gộp thành một tuyên bố parity.
 
 ## Ranh giới bắt buộc
 
@@ -26,6 +36,9 @@ Cập nhật: 2026-12-05. Repo: `vn99instrumental-web/vnstock-cron-v2.0`, `main`
 | Ưu tiên | Task | Trạng thái / tiêu chí hoàn tất |
 |---|---|---|
 | P0 | Sửa thang giá VNINDEX trong SSI raw features | **PENDING CODE/RECALC/PROD**. Raw SSI VNINDEX đã ở đơn vị điểm; bỏ phép chia `1000` chỉ cho `index_ohlcv`, giữ chuẩn hóa giá cổ phiếu; thêm regression test dùng đơn vị raw thực, tính lại SSI từ SSI-owned raw release và kiểm chứng prior index/EMA/regime. Sau đó cần cặp observation đồng thời để kiểm tra parity đầy đủ. |
+| P0 | Sửa tham số FHSC BCTC và xác minh refresh | **PENDING CODE/PROD**. Đổi mapping request quarterly/annual theo lỗi HTTP 400 đã lưu; giữ period nội bộ và point-in-time policy. Sau một weekly run, kiểm tra từng endpoint không còn 100/100 lỗi, fallback/history chỉ dùng khi provider thật sự thiếu. |
+| P0 | Khôi phục `depth_wall` từ dữ liệu SSI/FHSC hợp lệ | **PENDING SOURCE/FORMULA**. Current SSI/FHSC trả trade/order count bằng 0 sau phiên, nên mẫu số average trade size thiếu cho 100 mã dù Bid/Ask có. Tìm dữ liệu cùng phiên trong SSI-owned raw, kiểm chứng đơn vị và as-of, tính độc lập; nếu không có, giữ null/vàng và đo coverage. |
+| P0 | Chứng nhận SSI sẵn sàng thay Gen 6 | **PENDING GATE**. 100 mã có score chưa đủ: cần coverage các 17 tín hiệu, nguồn BCTC/market tươi, parity khi cùng observation, Gen 6-off SSI publish, và API/UI live ổn định. Chỉ sau đó mới lên kế hoạch tắt Gen 6; không xóa Gen 6 để ép parity. |
 | P0 | Tách nguồn Gen 6 khỏi raw SSI/Finhay trong luồng production | **MERGED/VERCEL READY, PENDING LIVE PROOF**. PR #102 cho dispatcher gọi Gen 6 native `vnstock` và SSI trực tiếp thành hai job không có `needs`; CI đã PASS. Cần xác minh graph n8n và provenance của một cadence live. |
 | P0 | Bỏ parity gate khỏi đường publish SSI | **MERGED, PENDING LIVE PROOF**. PR #102 bỏ `enforce_parity`; drift vẫn non-blocking. Cần live Gen 6-off run. |
 | P0 | Kiểm thử tắt/lỗi Gen 6 trên toàn luồng | **PENDING TEST/PROD**. Một cadence vẫn phải collect SSI/Finhay, tính, publish, revalidate và mở dashboard SSI; có log/metadata chứng minh không đọc Gen 6. |
