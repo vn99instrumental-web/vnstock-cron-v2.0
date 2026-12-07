@@ -294,7 +294,7 @@ class SsiRawFeatureTests(unittest.TestCase):
         self.assertEqual(result["depth_average_trade_size"], 100)
         self.assertIsNotNone(result["depth_wall_score"])
         self.assertEqual(result["depth_trade_size_source"], "FHSC_ACTIVE_SESSION")
-    def test_current_endpoint_update_allows_previous_labelled_active_session(self):
+    def test_previous_session_trade_size_is_not_reused_as_current(self):
         result = features.flow_features(
             [], [],
             [
@@ -312,9 +312,10 @@ class SsiRawFeatureTests(unittest.TestCase):
         self.assertEqual(result["insider_buy_count"], 1)
         self.assertEqual(result["insider_sell_count"], 1)
         self.assertEqual(result["insider_as_of"], "2026-06-12")
-        self.assertEqual(result["depth_average_trade_size"], 100)
-        self.assertIsNotNone(result["depth_wall_score"])
-        self.assertEqual(result["depth_trade_size_source"], "FHSC_ACTIVE_SESSION")
+        self.assertIsNone(result["depth_average_trade_size"])
+        self.assertIsNone(result["depth_wall_score"])
+        self.assertIsNone(result["depth_trade_size_source"])
+        self.assertEqual(result["depth_status"], "missing_trade_size")
 
     def test_stale_active_session_cannot_supply_depth_trade_size(self):
         result = features.flow_features(
@@ -455,6 +456,9 @@ class SsiRawFeatureTests(unittest.TestCase):
                 }
                 envelope["raw_sha256"] = raw.content_hash(envelope["rows"])
                 index_envelope = dict(envelope, endpoint="index_ohlcv", symbol="VNINDEX")
+                index_close = {older: 1640.0, current: 1649.74, future: 1659.55}[release]
+                index_envelope["rows"] = [{"time": "2026-12-01", "open": index_close,
+                    "high": index_close, "low": index_close, "close": index_close, "volume": 1}]
                 index_envelope["raw_sha256"] = raw.content_hash(index_envelope["rows"])
                 raw.write_jsonl(release / raw.ENDPOINTS["ohlcv"][1], [envelope])
                 raw.write_jsonl(release / raw.ENDPOINTS["index_ohlcv"][1], [index_envelope])
@@ -462,7 +466,7 @@ class SsiRawFeatureTests(unittest.TestCase):
             with patch.object(features, "verify_release", return_value={}):
                 equity, index = features.load_ssi_market_history_through(current)
         self.assertEqual(equity["FPT"][0]["close"], 20)
-        self.assertEqual(index[0]["close"], 20)
+        self.assertEqual(index[0]["close"], 1649.74)
 
 
     def test_direct_ssi_aliases_and_zero_debt_are_preserved(self):

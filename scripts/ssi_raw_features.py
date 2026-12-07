@@ -21,7 +21,7 @@ from scripts.ssi_normalization import (
 )
 
 
-FORMULA_VERSION = "ssi-raw-features-3.3.1"
+FORMULA_VERSION = "ssi-raw-features-3.3.2"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -514,7 +514,6 @@ def flow_features(
     insider: list[dict[str, Any]], order_book: list[dict[str, Any]],
     session: list[dict[str, Any]], active_session: list[dict[str, Any]] | None = None,
     signal_date: str | None = None, current_price: float | None = None,
-    active_session_observed_at: str | None = None,
 ) -> dict[str, Any]:
     buy = sell = unclassified = 0
     for row in insider:
@@ -540,15 +539,13 @@ def flow_features(
         count = (finite(_value(row, "total_buy_trade", "total_buy")) or 0) + (finite(_value(row, "total_sell_trade", "total_sell")) or 0)
         average = volume_value / count if count else None
         trade_size_source = "SSI_SESSION_STATS" if average else None
-    active_endpoint_is_current = bool(
-        signal_date and str(active_session_observed_at or "")[:10] == signal_date
-    )
+    # A current fetch can still return the prior session's trade counts.
+    # Match the provider's dated observation, not the HTTP fetch timestamp.
     current_active = [
         row for row in (active_session or [])
         if not signal_date
-        or active_endpoint_is_current
-        or _date_text(row) in ("", signal_date)
-        or _updated_date(row) == signal_date
+        or _date_text(row) == signal_date
+        or (not _date_text(row) and _updated_date(row) == signal_date)
     ]
     if average is None and current_active:
         row = current_active[-1]
@@ -717,7 +714,9 @@ def load_ssi_market_history_through(release_dir: Path) -> tuple[dict[str, list[d
         if index_path.exists():
             for envelope in read_dataset(candidate, ENDPOINTS["index_ohlcv"][1]):
                 for row in _normalized_ohlcv(
-                    list(envelope.get("rows") or []), "9999-12-31", price_divisor=1000.0,
+                    # SSI index OHLCV is already expressed in index points;
+                    # equity OHLCV above is expressed in VND and needs /1000.
+                    list(envelope.get("rows") or []), "9999-12-31",
                 ):
                     index[row["date"]] = row
     return (
@@ -795,9 +794,6 @@ def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str
             _rows(maps.get("insider_deal", {}), symbol), _rows(maps.get("order_book", {}), symbol),
             _rows(maps["session_stats"], symbol), _rows(maps["active_session"], symbol),
             signal_date, technical.get("price"),
-            active_session_observed_at=str(
-                (maps.get("active_session", {}).get(symbol) or {}).get("fetched_at") or ""
-            ),
         )
         flow["foreign_selected_source"] = foreign_source
         if flow.get("ff_intra_ratio") is None and flow.get("ff_intra_net") is not None and technical.get("adtv_bil"):

@@ -79,7 +79,7 @@ On `main`, `unified_raw_gen6_ssi.yml` dispatches native Gen 6 and direct SSI as 
 ### Cadence
 
 - Weekly refreshes balance sheet, quarterly income/cash flow, and the slow annual income_statement_annual and cash_flow_annual endpoints.
-- Annual endpoints use FHSC with period=year.
+- FHSC direct statement requests use `period=quarterly` for quarterly endpoints and `period=annual_` for annual endpoints. Raw envelopes retain those exact wire parameters.
 - Intraday and daily do not repeat slow annual calls; they use SSI-owned last-known-good data.
 - An endpoint/symbol error does not erase the previous valid observation.
 - Repair retries use the SSI collector and persist new SSI raw; they do not read Gen 6 calculated artifacts.

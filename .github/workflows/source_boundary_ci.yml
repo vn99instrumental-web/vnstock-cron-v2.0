@@ -12,6 +12,8 @@ on:
       - 'tests/test_n8n_schedule_contract.py'
       - 'tests/test_validate_ssi_standalone.py'
       - 'tests/test_ssi_serving_freshness.py'
+      - 'tests/test_ssi_direct_collector.py'
+      - 'tests/test_ssi_raw_features.py'
       - 'n8n/shared-raw-ssi-fhsc-schedule.json'
   push:
     branches: [main]
@@ -25,6 +27,8 @@ on:
       - 'tests/test_n8n_schedule_contract.py'
       - 'tests/test_validate_ssi_standalone.py'
       - 'tests/test_ssi_serving_freshness.py'
+      - 'tests/test_ssi_direct_collector.py'
+      - 'tests/test_ssi_raw_features.py'
       - 'n8n/shared-raw-ssi-fhsc-schedule.json'
 
 permissions:
@@ -41,4 +45,4 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m unittest tests.test_n8n_schedule_contract tests.test_validate_ssi_standalone tests.test_ssi_serving_freshness -q
+      - run: python -m unittest tests.test_n8n_schedule_contract tests.test_validate_ssi_standalone tests.test_ssi_serving_freshness tests.test_ssi_direct_collector tests.test_ssi_raw_features -q
