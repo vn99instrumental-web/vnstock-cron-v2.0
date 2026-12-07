@@ -10,9 +10,11 @@ Cập nhật: 2026-12-07. Repo: `vn99instrumental-web/vnstock-cron-v2.0`, `main`
 4. Dùng output Gen 6 native của cùng observation làm **benchmark đọc-only** để so 100 mã, 17 signals, score, decision, display và coverage trên live API/UI. Nếu hai engine vẫn ghi observation khác nhau, báo `INPUT_DRIFT`, không tuyên bố parity. Weekly export dispatch hai job độc lập, **không** thay thế bài thử SSI khi Gen 6 tắt; bài thử đó vẫn pending riêng.
 5. Xác minh n8n live graph và một cadence thật; chỉ sửa workflow active tại chỗ nếu khác export. Gen 6 chỉ được cân nhắc tắt lâu dài sau khi SSI đạt đủ nguồn, formula parity, UI, provenance và bài thử Gen 6-off.
 
-SSI hiện chấm 100/100 mã nhưng 0/100 mã đủ 17 tín hiệu; `depth_wall` thiếu toàn bộ do mẫu số trade size không có. Raw weekly gần nhất có 0/100 mã với trade count SSI dương và 0/100 với order count FHSC dương trong cùng phiên. BCTC weekly mới nhất có 100/100 lỗi ở cả năm endpoint vì FHSC chỉ nhận `period=quarterly` hoặc `annual_`, còn collector trước PR #104 gửi `quarter`/`year`. API production đang so Gen 6 13:35 với SSI 15:00 ngày 04/12 và bỏ qua so công thức. Đây là các gate P0 độc lập, không được gộp thành một tuyên bố parity.
+SSI hiện chấm 100/100 mã nhưng 0/100 mã đủ 17 tín hiệu; `depth_wall` thiếu toàn bộ do mẫu số trade size không có. Raw weekly gần nhất có 0/100 mã với trade count SSI dương và 0/100 với order count FHSC dương trong cùng phiên. BCTC weekly mới nhất có 100/100 lỗi ở cả năm endpoint vì FHSC chỉ nhận `period=quarterly` hoặc `annual_`, còn collector trước PR #104 gửi `quarter`/`year`. API production hiện so Gen 6 04/12 13:35 với SSI 07/12 09:30 và bỏ qua so công thức. Đây là các gate P0 độc lập, không được gộp thành một tuyên bố parity.
 
-PR #104 đã merge tại `0d88747e69de8a68cf6d4e7cda6e270af6204c9c`: sửa VNINDEX, FHSC period và chặn trade size sai phiên; CI trên PR/main PASS. Vercel bỏ qua build Python/docs. Chưa chạy lại SSI production sau code này, nên các số liệu phía trên vẫn là **trước sửa**.
+PR #104 đã merge tại `0d88747e69de8a68cf6d4e7cda6e270af6204c9c`: sửa VNINDEX, FHSC period và chặn trade size sai phiên; CI trên PR/main PASS. Vercel bỏ qua build Python/docs; publication SSI tiếp theo đã tạo deployment dữ liệu riêng.
+
+Run SSI intraday tự động [#36](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/47735474759) sau merge đã publish release `20261207T022626Z-e3ad8d5e`, feature `3.3.2`, prior VNINDEX close `1659.55` điểm (đơn vị đã đúng), 100/100 mã chấm điểm và 0/100 đủ 17 tín hiệu. Vercel deployment `dpl_CWqkogLVkkxwze3eKz1FD6UVxCrr` READY; live API đọc release mới nhưng vẫn `INPUT_DRIFT` vì Gen 6 còn ở 04/12 13:35, SSI ở 07/12 09:30. Weekly FHSC với period mới chưa chạy; không coi BCTC đã được refresh.
 
 ## Ranh giới bắt buộc
 
@@ -37,7 +39,7 @@ PR #104 đã merge tại `0d88747e69de8a68cf6d4e7cda6e270af6204c9c`: sửa VNIND
 
 | Ưu tiên | Task | Trạng thái / tiêu chí hoàn tất |
 |---|---|---|
-| P0 | Sửa thang giá VNINDEX trong SSI raw features | **MERGED/CI PASS, PENDING RECALC/PROD**. PR #104 bỏ phép chia `1000` chỉ cho `index_ohlcv`, giữ chuẩn hóa giá cổ phiếu và thêm regression test; cần một SSI run sau đóng cửa rồi kiểm chứng prior index/EMA/regime. |
+| P0 | Sửa thang giá VNINDEX trong SSI raw features | **PROD UNIT VERIFIED, PARITY PENDING**. PR #104 bỏ phép chia `1000` chỉ cho `index_ohlcv`, giữ chuẩn hóa giá cổ phiếu và thêm regression test; run #36/Vercel đã ghi prior VNINDEX `1659.55` điểm. Cần cùng observation với Gen 6 để so EMA/regime/tín hiệu. |
 | P0 | Sửa tham số FHSC BCTC và xác minh refresh | **MERGED/CI PASS, PENDING PROD**. PR #104 gửi exact wire period `quarterly`/`annual_`. Sau một weekly run, kiểm tra từng endpoint không còn 100/100 lỗi; fallback/history chỉ dùng khi provider thật sự thiếu. |
 | P0 | Khôi phục `depth_wall` từ dữ liệu SSI/FHSC hợp lệ | **GUARD MERGED, PENDING SOURCE/FORMULA**. PR #104 ngăn dùng trade size của phiên trước chỉ vì HTTP fetch/update mới. Current SSI/FHSC trả trade/order count bằng 0 sau phiên, nên mẫu số thiếu cho 100 mã dù Bid/Ask có. Tìm dữ liệu cùng phiên trong SSI-owned raw, kiểm chứng đơn vị và as-of, tính độc lập; nếu không có, giữ null/vàng và đo coverage. |
 | P0 | Chứng nhận SSI sẵn sàng thay Gen 6 | **PENDING GATE**. 100 mã có score chưa đủ: cần coverage các 17 tín hiệu, nguồn BCTC/market tươi, parity khi cùng observation, Gen 6-off SSI publish, và API/UI live ổn định. Chỉ sau đó mới lên kế hoạch tắt Gen 6; không xóa Gen 6 để ép parity. |
