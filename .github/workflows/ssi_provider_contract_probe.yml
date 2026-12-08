@@ -1,0 +1,31 @@
+name: Probe SSI and FHSC source contracts
+
+on:
+  workflow_dispatch:
+    inputs:
+      day:
+        description: Market date to check
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SSI_API_KEY: ${{ secrets.SSI_API_KEY }}
+      SSI_API_SECRET: ${{ secrets.SSI_API_SECRET }}
+      FINHAY_API_KEY: ${{ secrets.FINHAY_API_KEY }}
+      PROBE_DAY: ${{ inputs.day }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Probe one symbol without persisting provider data
+        run: |
+          test -n "$SSI_API_KEY" && test -n "$SSI_API_SECRET" && test -n "$FINHAY_API_KEY"
+          python -m scripts.probe_ssi_provider_contract --day "$PROBE_DAY" --symbol FPT
