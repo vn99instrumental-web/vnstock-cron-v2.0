@@ -61,8 +61,11 @@ class N8nScheduleContractTests(unittest.TestCase):
         self.assertIn("scripts/vnstock6_native_pipeline.py", gen6)
         self.assertIn("scripts/verify_vnstock_account.py", gen6)
         self.assertIn("VNSTOCK_API_KEY", gen6)
-        self.assertNotIn("SSI_API_KEY", gen6)
-        self.assertNotIn("FINHAY_API_KEY", gen6)
+        # vnstock's SSI/FHSC adapters need provider credentials. Sharing a
+        # source key does not share SSI-collected raw or calculated artifacts.
+        self.assertIn("SSI_API_KEY: ${{ secrets.SSI_API_KEY }}", gen6)
+        self.assertIn("SSI_API_SECRET: ${{ secrets.SSI_API_SECRET }}", gen6)
+        self.assertIn("FHSC_API_KEY: ${{ secrets.FINHAY_API_KEY }}", gen6)
         self.assertNotIn("raw_release_id", gen6)
         self.assertNotIn("scripts.ssi_direct_collector", gen6)
         self.assertIn("scripts.ssi_direct_collector collect", ssi)
