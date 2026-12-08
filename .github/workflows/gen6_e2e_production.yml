@@ -49,8 +49,13 @@ jobs:
         env:
           VNSTOCK_API_KEY: ${{ secrets.VNSTOCK_API_KEY }}
           VNSTOCK_DEVICE_ID: ${{ secrets.VNSTOCK_DEVICE_ID }}
+          SSI_API_KEY: ${{ secrets.SSI_API_KEY }}
+          SSI_API_SECRET: ${{ secrets.SSI_API_SECRET }}
+          FHSC_API_KEY: ${{ secrets.FINHAY_API_KEY }}
+          FINHAY_API_KEY: ${{ secrets.FINHAY_API_KEY }}
         run: |
           test -n "$VNSTOCK_API_KEY" && test -n "$VNSTOCK_DEVICE_ID"
+          test -n "$SSI_API_KEY" && test -n "$SSI_API_SECRET" && test -n "$FHSC_API_KEY"
           ~/.venv_6x/bin/python scripts/verify_vnstock_account.py
           if [ "$RUN_CADENCE" = "intraday" ]; then
             ~/.venv_6x/bin/python scripts/vnstock6_native_pipeline.py run --intraday
