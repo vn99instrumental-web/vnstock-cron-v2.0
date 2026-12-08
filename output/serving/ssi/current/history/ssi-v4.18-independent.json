@@ -2,6 +2,1506 @@
   "version": "ssi-v4.18-independent",
   "rows": [
     {
+      "pred_id": "ssi_9d20fedf9ae3819febe5",
+      "symbol": "VTP",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 43.6,
+      "score_trade": 30.16,
+      "score_hold": 4.76,
+      "decision": "BUY",
+      "confidence": "HIGH",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_fe7e68eb58705142b545",
+      "symbol": "VSC",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 12.0,
+      "score_trade": 11.06,
+      "score_hold": -14.11,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_0f68cf1b72bddb882e4f",
+      "symbol": "VRE",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 23.05,
+      "score_trade": 46.38,
+      "score_hold": 10.86,
+      "decision": "BUY",
+      "confidence": "HIGH",
+      "signal_coverage": 15,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_f86487d9f0aa7f937dbd",
+      "symbol": "VPX",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 14.35,
+      "score_trade": 39.25,
+      "score_hold": -10.76,
+      "decision": "BUY",
+      "confidence": "MEDIUM",
+      "signal_coverage": 15,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_341bc4de88d92cffcd0f",
+      "symbol": "VPL",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 96.7,
+      "score_trade": -24.21,
+      "score_hold": 21.71,
+      "decision": "SELL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_881ce45ab3c90cb72c72",
+      "symbol": "VPI",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 59.9,
+      "score_trade": -52.28,
+      "score_hold": -10.22,
+      "decision": "STRONG SELL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_0047d4909b4f62eeb049",
+      "symbol": "VPB",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 20.2,
+      "score_trade": 18.92,
+      "score_hold": 1.25,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_7e6b2c21dafbb81090f4",
+      "symbol": "VNM",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 55.2,
+      "score_trade": -4.93,
+      "score_hold": 25.94,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_92efb31d782ff2ff9bb8",
+      "symbol": "VND",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 13.4,
+      "score_trade": 37.35,
+      "score_hold": 16.3,
+      "decision": "BUY",
+      "confidence": "MEDIUM",
+      "signal_coverage": 15,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_c5dd4e88e62bebc152dd",
+      "symbol": "VJC",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 132.9,
+      "score_trade": 8.15,
+      "score_hold": 7.04,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_160e44c15a28fb769f8a",
+      "symbol": "VIX",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 11.8,
+      "score_trade": 27.75,
+      "score_hold": -9.88,
+      "decision": "BUY",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_40d85b9c670917687d36",
+      "symbol": "VIC",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 238.7,
+      "score_trade": -3.07,
+      "score_hold": 26.66,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_17778bec5ba548683fa3",
+      "symbol": "VIB",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 13.1,
+      "score_trade": 28.31,
+      "score_hold": 9.01,
+      "decision": "BUY",
+      "confidence": "HIGH",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_bbbd466e23f58a96ee1a",
+      "symbol": "VHM",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 52.1,
+      "score_trade": 66.37,
+      "score_hold": 23.38,
+      "decision": "STRONG BUY",
+      "confidence": "HIGH",
+      "signal_coverage": 15,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_36e0694536c1227ee348",
+      "symbol": "VHC",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 49.3,
+      "score_trade": 4.39,
+      "score_hold": -8.65,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_2552cd25432437d35693",
+      "symbol": "VGC",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 38.8,
+      "score_trade": 0.65,
+      "score_hold": 5.68,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 15,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_e500f558b1ffc1813001",
+      "symbol": "VCK",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 25.2,
+      "score_trade": 16.28,
+      "score_hold": -16.97,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 15,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_d7b42fda20f924958505",
+      "symbol": "VCI",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 18.25,
+      "score_trade": 27.75,
+      "score_hold": -6.42,
+      "decision": "BUY",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_9e66359f64481f58a8d6",
+      "symbol": "VCG",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 13.7,
+      "score_trade": 16.6,
+      "score_hold": -28.22,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 15,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_62d1264522be30654300",
+      "symbol": "VCB",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 49.5,
+      "score_trade": 45.61,
+      "score_hold": 5.39,
+      "decision": "BUY",
+      "confidence": "HIGH",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_dc93422237bdc2c89d6a",
+      "symbol": "TPB",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 12.3,
+      "score_trade": 27.4,
+      "score_hold": 27.34,
+      "decision": "BUY",
+      "confidence": "HIGH",
+      "signal_coverage": 15,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_991e13176a2823a8e32a",
+      "symbol": "TCX",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 27.0,
+      "score_trade": 30.41,
+      "score_hold": 20.27,
+      "decision": "BUY",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_16c71b1b112ee257dac5",
+      "symbol": "TCH",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 12.3,
+      "score_trade": 40.02,
+      "score_hold": 26.65,
+      "decision": "BUY",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_b72ee8f78bcec9c8ad4d",
+      "symbol": "TCB",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 21.1,
+      "score_trade": 22.39,
+      "score_hold": 12.76,
+      "decision": "NEUTRAL",
+      "confidence": "HIGH",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_3af35111d3076f56e5c8",
+      "symbol": "TAL",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 22.95,
+      "score_trade": 46.9,
+      "score_hold": 13.89,
+      "decision": "BUY",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_f16715b1a3bd2629a735",
+      "symbol": "STB",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 71.9,
+      "score_trade": -37.4,
+      "score_hold": -8.76,
+      "decision": "STRONG SELL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_66cb2ae7996589cbd2c1",
+      "symbol": "SSI",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 18.55,
+      "score_trade": 42.54,
+      "score_hold": 1.13,
+      "decision": "BUY",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_5509b8e5a6be62788667",
+      "symbol": "SSB",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 15.1,
+      "score_trade": 14.06,
+      "score_hold": 17.96,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_401f4b2bd2b26d89355f",
+      "symbol": "SJS",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 31.25,
+      "score_trade": 59.34,
+      "score_hold": 23.75,
+      "decision": "STRONG BUY",
+      "confidence": "HIGH",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_46859291a5a9113751e6",
+      "symbol": "SIP",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 42.6,
+      "score_trade": 14.93,
+      "score_hold": -5.47,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_fc2282f097d4bdf9f695",
+      "symbol": "SHB",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 10.15,
+      "score_trade": 46.83,
+      "score_hold": 17.27,
+      "decision": "BUY",
+      "confidence": "HIGH",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_73406f4a8ee5c98a25c0",
+      "symbol": "SBT",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 21.4,
+      "score_trade": -12.14,
+      "score_hold": -19.3,
+      "decision": "SELL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_5f8a2097cd1d68fa6786",
+      "symbol": "SAB",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 44.75,
+      "score_trade": -19.2,
+      "score_hold": 13.21,
+      "decision": "SELL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 15,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_b948e027b3b70cc151d7",
+      "symbol": "REE",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 44.3,
+      "score_trade": 33.08,
+      "score_hold": 14.75,
+      "decision": "BUY",
+      "confidence": "HIGH",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_0c5eae6baa865bba0718",
+      "symbol": "PVT",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 18.3,
+      "score_trade": 43.05,
+      "score_hold": 13.58,
+      "decision": "BUY",
+      "confidence": "HIGH",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_8e8b7ac2d3475360f963",
+      "symbol": "PVD",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 17.05,
+      "score_trade": -14.42,
+      "score_hold": -19.42,
+      "decision": "SELL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_bd8a1da322f494d2d667",
+      "symbol": "POW",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 12.95,
+      "score_trade": 14.43,
+      "score_hold": 29.02,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_bec978c69f15d90c332d",
+      "symbol": "PNJ",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 11.85,
+      "score_trade": 22.44,
+      "score_hold": -22.09,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_81542bfa750d2b4e5e4c",
+      "symbol": "PLX",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 30.05,
+      "score_trade": 22.33,
+      "score_hold": -5.6,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_5a0921d3360515edbfe1",
+      "symbol": "PHR",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 28.1,
+      "score_trade": 11.57,
+      "score_hold": 0.49,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_e07a51f6060683c230e9",
+      "symbol": "PDR",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 10.55,
+      "score_trade": 34.57,
+      "score_hold": -0.61,
+      "decision": "BUY",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_d538290c331a88600efc",
+      "symbol": "PC1",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 17.2,
+      "score_trade": -23.7,
+      "score_hold": -3.48,
+      "decision": "SELL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_48f43d31a2eebe48a8b7",
+      "symbol": "PAN",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 15.5,
+      "score_trade": 31.48,
+      "score_hold": 3.82,
+      "decision": "BUY",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_09a97439a7e677a0cf45",
+      "symbol": "OCB",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 10.4,
+      "score_trade": 19.33,
+      "score_hold": 1.45,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_5a100205fc0c7fe560f9",
+      "symbol": "NVL",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 9.86,
+      "score_trade": 28.53,
+      "score_hold": 25.79,
+      "decision": "BUY",
+      "confidence": "HIGH",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_1e471d4149959a247827",
+      "symbol": "NT2",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 23.45,
+      "score_trade": -6.22,
+      "score_hold": 8.97,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 15,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_ed3a5e2e04cd3646ffed",
+      "symbol": "NLG",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 20.9,
+      "score_trade": 28.81,
+      "score_hold": -21.93,
+      "decision": "BUY",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_a4a940c4b7631121fda3",
+      "symbol": "NKG",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 11.2,
+      "score_trade": 42.98,
+      "score_hold": 26.34,
+      "decision": "BUY",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_bb4bae425e31fffe5692",
+      "symbol": "NAB",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 12.3,
+      "score_trade": 43.07,
+      "score_hold": 26.86,
+      "decision": "BUY",
+      "confidence": "HIGH",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_6d79243dcc0d372b694d",
+      "symbol": "MWG",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 68.7,
+      "score_trade": 15.22,
+      "score_hold": 0.56,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_b16116175f579810d5ad",
+      "symbol": "MSN",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 67.4,
+      "score_trade": 24.89,
+      "score_hold": 0.76,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_d2bb37963d23423e90e6",
+      "symbol": "MSB",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 15.15,
+      "score_trade": 8.27,
+      "score_hold": 39.48,
+      "decision": "NEUTRAL",
+      "confidence": "HIGH",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_ef918a157d707fe83db8",
+      "symbol": "MCH",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 132.5,
+      "score_trade": 29.7,
+      "score_hold": 39.52,
+      "decision": "BUY",
+      "confidence": "HIGH",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_47e7a9e6efc6c7ef0a10",
+      "symbol": "MBB",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 18.4,
+      "score_trade": 32.4,
+      "score_hold": 19.01,
+      "decision": "BUY",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_67e6061f0e2d322733f0",
+      "symbol": "LPB",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 33.55,
+      "score_trade": 36.13,
+      "score_hold": 10.52,
+      "decision": "BUY",
+      "confidence": "HIGH",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_7ad0e4267a19782541a1",
+      "symbol": "KOS",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 2.35,
+      "score_trade": 32.58,
+      "score_hold": -14.02,
+      "decision": "BUY",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_7b62b0cbe4824b182742",
+      "symbol": "KDH",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 13.65,
+      "score_trade": 46.11,
+      "score_hold": -3.65,
+      "decision": "BUY",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_3a139bc34d5e951e6e62",
+      "symbol": "KDC",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 49.6,
+      "score_trade": 20.29,
+      "score_hold": 32.98,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_7874b49e59ef1d73df53",
+      "symbol": "KBC",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 26.35,
+      "score_trade": 8.73,
+      "score_hold": 17.8,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_d5131dc9c66316ccd155",
+      "symbol": "HT1",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 12.5,
+      "score_trade": 11.11,
+      "score_hold": 9.86,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 15,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_fbf5dc4b02593dfdf8f2",
+      "symbol": "HSG",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 9.94,
+      "score_trade": 38.31,
+      "score_hold": -0.74,
+      "decision": "BUY",
+      "confidence": "MEDIUM",
+      "signal_coverage": 15,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_9945ab0e6532692a44e6",
+      "symbol": "HPG",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 20.05,
+      "score_trade": 34.38,
+      "score_hold": 17.41,
+      "decision": "BUY",
+      "confidence": "HIGH",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_84e834c02b6876c44044",
+      "symbol": "HHV",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 8.92,
+      "score_trade": 55.34,
+      "score_hold": 23.19,
+      "decision": "STRONG BUY",
+      "confidence": "HIGH",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_91abe2883b9c3c52e93c",
+      "symbol": "HDG",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 16.15,
+      "score_trade": 19.25,
+      "score_hold": 9.99,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_aa9919657623afd185f7",
+      "symbol": "HDB",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 20.85,
+      "score_trade": 16.46,
+      "score_hold": -2.94,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_784c2cd5bb5e7f8f09c5",
+      "symbol": "HCM",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 22.45,
+      "score_trade": 5.19,
+      "score_hold": -8.22,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_91250815b1999b67da43",
+      "symbol": "HAG",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 13.65,
+      "score_trade": 16.84,
+      "score_hold": -3.6,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_ccc8745a6875482c6796",
+      "symbol": "GVR",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 29.1,
+      "score_trade": 0.21,
+      "score_hold": 11.63,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 15,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_9ab9f70c0f66a66930b7",
+      "symbol": "GMD",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 48.65,
+      "score_trade": 25.31,
+      "score_hold": 21.92,
+      "decision": "BUY",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_78cc81126172c3dfa119",
+      "symbol": "GEX",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 18.45,
+      "score_trade": 34.29,
+      "score_hold": -6.69,
+      "decision": "BUY",
+      "confidence": "MEDIUM",
+      "signal_coverage": 15,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_62617b988a210c6d1ee5",
+      "symbol": "GEE",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 60.1,
+      "score_trade": 29.15,
+      "score_hold": 13.57,
+      "decision": "BUY",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_bc8bc11fd031eeaa4786",
+      "symbol": "GAS",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 71.6,
+      "score_trade": 24.16,
+      "score_hold": 7.76,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_88f98e7892d567ab0efe",
+      "symbol": "FTS",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 17.25,
+      "score_trade": 50.94,
+      "score_hold": 1.14,
+      "decision": "STRONG BUY",
+      "confidence": "MEDIUM",
+      "signal_coverage": 15,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_27cb5d44b90ceab02d5c",
+      "symbol": "FRT",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 157.8,
+      "score_trade": -12.85,
+      "score_hold": 20.07,
+      "decision": "SELL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_c53621588a89330db7a0",
+      "symbol": "FPT",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 48.4,
+      "score_trade": 15.49,
+      "score_hold": 1.04,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_c6fd83ced90030bbc6f7",
+      "symbol": "EVF",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 10.75,
+      "score_trade": 29.15,
+      "score_hold": -8.1,
+      "decision": "BUY",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_48a9a0322046ec762605",
+      "symbol": "EIB",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 15.0,
+      "score_trade": 8.34,
+      "score_hold": -15.81,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 15,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_eae19a8f3261ab34622f",
+      "symbol": "DXG",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 10.15,
+      "score_trade": 33.5,
+      "score_hold": 0.33,
+      "decision": "BUY",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_2a0df038e0bc960925d4",
+      "symbol": "DSE",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 19.4,
+      "score_trade": 5.93,
+      "score_hold": -24.68,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_7506d2ca29613af7c8a8",
+      "symbol": "DPM",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 17.25,
+      "score_trade": 50.89,
+      "score_hold": 3.55,
+      "decision": "STRONG BUY",
+      "confidence": "MEDIUM",
+      "signal_coverage": 15,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_ec340148a09c66e4af7d",
+      "symbol": "DIG",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 9.36,
+      "score_trade": 34.76,
+      "score_hold": -12.4,
+      "decision": "BUY",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_fe44670ce0198a750aab",
+      "symbol": "DGW",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 38.45,
+      "score_trade": 5.99,
+      "score_hold": -0.12,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_594be934f4adef239a21",
+      "symbol": "DCM",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 29.45,
+      "score_trade": 65.81,
+      "score_hold": 23.8,
+      "decision": "STRONG BUY",
+      "confidence": "HIGH",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_324b6e3837e7bc25e746",
+      "symbol": "DBC",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 15.9,
+      "score_trade": 15.17,
+      "score_hold": -0.14,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_2a846391045b0a8bdf6d",
+      "symbol": "CTS",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 20.85,
+      "score_trade": 45.65,
+      "score_hold": 2.91,
+      "decision": "BUY",
+      "confidence": "MEDIUM",
+      "signal_coverage": 15,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_d5dd6068c2585d8099d3",
+      "symbol": "CTR",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 59.3,
+      "score_trade": 20.59,
+      "score_hold": -8.96,
+      "decision": "NEUTRAL",
+      "confidence": "HIGH",
+      "signal_coverage": 15,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_7a8f5d8bf99a8152841c",
+      "symbol": "CTG",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 30.15,
+      "score_trade": 27.81,
+      "score_hold": 18.87,
+      "decision": "BUY",
+      "confidence": "MEDIUM",
+      "signal_coverage": 15,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_51319539be2f3d032141",
+      "symbol": "CTD",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 66.7,
+      "score_trade": 20.36,
+      "score_hold": -7.67,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_f1ceb441c2c0f0eeca7c",
+      "symbol": "CMG",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 20.3,
+      "score_trade": -6.83,
+      "score_hold": 17.92,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_658c85f774fccdb8e54a",
+      "symbol": "CII",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 12.1,
+      "score_trade": 20.91,
+      "score_hold": -13.54,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 15,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_1f19edfda2fdb090759e",
+      "symbol": "BWE",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 43.85,
+      "score_trade": -2.74,
+      "score_hold": 29.37,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_33672e4e14378b690a53",
+      "symbol": "BVH",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 59.2,
+      "score_trade": -18.76,
+      "score_hold": -30.0,
+      "decision": "SELL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_bdbab9f6077359ea8b07",
+      "symbol": "BSR",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 23.1,
+      "score_trade": 22.86,
+      "score_hold": 7.49,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 15,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_23c405b05440e98ebf8b",
+      "symbol": "BSI",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 25.15,
+      "score_trade": 33.46,
+      "score_hold": -3.26,
+      "decision": "BUY",
+      "confidence": "MEDIUM",
+      "signal_coverage": 15,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_12e8e90fe9870dc43e49",
+      "symbol": "BMP",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 128.9,
+      "score_trade": 10.67,
+      "score_hold": 18.09,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 15,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_3ead56c47ec26bfc4726",
+      "symbol": "BID",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 25.25,
+      "score_trade": 41.67,
+      "score_hold": 11.04,
+      "decision": "BUY",
+      "confidence": "HIGH",
+      "signal_coverage": 15,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_464199060a465062df56",
+      "symbol": "BCM",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 32.3,
+      "score_trade": 51.18,
+      "score_hold": 4.27,
+      "decision": "STRONG BUY",
+      "confidence": "MEDIUM",
+      "signal_coverage": 15,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_814b4538b3e0e104ef02",
+      "symbol": "BAF",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 30.6,
+      "score_trade": 7.44,
+      "score_hold": 35.59,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_3ed034c10f67d155fe8d",
+      "symbol": "ANV",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 16.8,
+      "score_trade": 14.87,
+      "score_hold": 17.26,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
+      "pred_id": "ssi_bac5b93941f8b1ab4008",
+      "symbol": "ACB",
+      "signal_date": "2026-12-08",
+      "snap_time": "09:30",
+      "price": 20.05,
+      "score_trade": 5.39,
+      "score_hold": -1.84,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
+      "signal_coverage": 16,
+      "ret_3d": null,
+      "ret_5d": null,
+      "ret_10d": null
+    },
+    {
       "pred_id": "ssi_22217d54bf17b696f4e7",
       "symbol": "VTP",
       "signal_date": "2026-12-07",
@@ -4512,7 +6012,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": 6.8881,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4527,7 +6027,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": -1.2346,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4542,7 +6042,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": -4.3568,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4557,7 +6057,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 14,
-      "ret_3d": null,
+      "ret_3d": -3.4014,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4572,7 +6072,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": 0.7345,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4587,7 +6087,7 @@
       "decision": "SELL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": 3.9792,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4602,7 +6102,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 14,
-      "ret_3d": null,
+      "ret_3d": 0.2488,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4617,7 +6117,7 @@
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": 1.8416,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4632,7 +6132,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 14,
-      "ret_3d": null,
+      "ret_3d": -0.7407,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4647,7 +6147,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": 0.1505,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4662,7 +6162,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 14,
-      "ret_3d": null,
+      "ret_3d": -1.2552,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4677,7 +6177,7 @@
       "decision": "NEUTRAL",
       "confidence": "HIGH",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": -0.0841,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4692,7 +6192,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": -1.5094,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4707,7 +6207,7 @@
       "decision": "STRONG BUY",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": -10.339,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4722,7 +6222,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": 1.7472,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4737,7 +6237,7 @@
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": 0.5128,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4752,7 +6252,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 14,
-      "ret_3d": null,
+      "ret_3d": 1.004,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4767,7 +6267,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": -1.355,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4782,7 +6282,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": -2.509,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4797,7 +6297,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": 0.303,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4812,7 +6312,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": 0.0,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4827,7 +6327,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 14,
-      "ret_3d": null,
+      "ret_3d": -1.2844,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4842,7 +6342,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": -0.4016,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4857,7 +6357,7 @@
       "decision": "SELL",
       "confidence": "MEDIUM",
       "signal_coverage": 13,
-      "ret_3d": null,
+      "ret_3d": -0.4717,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4872,7 +6372,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": -0.8547,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4887,7 +6387,7 @@
       "decision": "STRONG SELL",
       "confidence": "MEDIUM",
       "signal_coverage": 12,
-      "ret_3d": null,
+      "ret_3d": 0.5594,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4902,7 +6402,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 14,
-      "ret_3d": null,
+      "ret_3d": -1.847,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4917,7 +6417,7 @@
       "decision": "SELL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": -6.25,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4932,7 +6432,7 @@
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": -38.1044,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4947,7 +6447,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": 1.4458,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4962,7 +6462,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 14,
-      "ret_3d": null,
+      "ret_3d": -0.9709,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4977,7 +6477,7 @@
       "decision": "STRONG SELL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": 0.4673,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4992,7 +6492,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": 0.454,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5007,7 +6507,7 @@
       "decision": "STRONG BUY",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": 0.1136,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5022,7 +6522,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": -0.8065,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5037,7 +6537,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": 0.8876,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5052,7 +6552,7 @@
       "decision": "NEUTRAL",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": 0.0,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5067,7 +6567,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": -4.4355,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5082,7 +6582,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": -1.6313,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5097,7 +6597,7 @@
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": 0.7194,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5112,7 +6612,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 14,
-      "ret_3d": null,
+      "ret_3d": -0.9217,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5127,7 +6627,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": 4.2945,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5142,7 +6642,7 @@
       "decision": "STRONG BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 13,
-      "ret_3d": null,
+      "ret_3d": 2.6578,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5157,7 +6657,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": -2.3474,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5172,7 +6672,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": -1.1881,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5187,7 +6687,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": 2.3965,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5202,7 +6702,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": -1.4252,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5217,7 +6717,7 @@
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": -1.31,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5232,7 +6732,7 @@
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": -1.2,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5247,7 +6747,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": 0.0,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5262,7 +6762,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": -1.173,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5277,7 +6777,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": -9.9681,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5292,7 +6792,7 @@
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": 8.5073,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5307,7 +6807,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 14,
-      "ret_3d": null,
+      "ret_3d": -0.5391,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5322,7 +6822,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": -2.1898,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5337,7 +6837,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": -7.0588,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5352,7 +6852,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": -1.087,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5367,7 +6867,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": 0.0,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5382,7 +6882,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": 0.9542,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5397,7 +6897,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": -1.9608,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5412,7 +6912,7 @@
       "decision": "STRONG BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 14,
-      "ret_3d": null,
+      "ret_3d": -0.7,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5427,7 +6927,7 @@
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": 0.2494,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5442,7 +6942,7 @@
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": -1.0011,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5457,7 +6957,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": 5.1948,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5472,7 +6972,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": -1.6509,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5487,7 +6987,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": -1.1038,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5502,7 +7002,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": -0.7246,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5517,7 +7017,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": 1.0526,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5532,7 +7032,7 @@
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": 1.2384,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5547,7 +7047,7 @@
       "decision": "STRONG BUY",
       "confidence": "HIGH",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": -2.3622,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5562,7 +7062,7 @@
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": -0.8264,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5577,7 +7077,7 @@
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": -0.8322,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5592,7 +7092,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": -2.0,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5607,7 +7107,7 @@
       "decision": "SELL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": 4.6358,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5622,7 +7122,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": 4.7672,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5637,7 +7137,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": -0.9302,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5652,7 +7152,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": -1.3072,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5667,7 +7167,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": 0.9852,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5682,7 +7182,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": 0.0,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5697,7 +7197,7 @@
       "decision": "STRONG BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": -3.0899,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5712,7 +7212,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": -1.2565,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5727,7 +7227,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": 1.328,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5742,7 +7242,7 @@
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": -4.2071,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5757,7 +7257,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": -2.1538,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5772,7 +7272,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": -1.4151,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5787,7 +7287,7 @@
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": 3.3333,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5802,7 +7302,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": -0.659,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5817,7 +7317,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": -1.7647,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5832,7 +7332,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": 16.7647,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5847,7 +7347,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": 0.0,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5862,7 +7362,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": 9.4891,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5877,7 +7377,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": 2.9772,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5892,7 +7392,7 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": -1.0661,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5907,7 +7407,7 @@
       "decision": "STRONG BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": -1.9608,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5922,7 +7422,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": -0.6923,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5937,7 +7437,7 @@
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": -16.7893,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5952,7 +7452,7 @@
       "decision": "STRONG BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": -5.6047,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5967,7 +7467,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": null,
+      "ret_3d": -0.6452,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5982,7 +7482,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": 7.3016,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5997,7 +7497,7 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": null,
+      "ret_3d": -1.2285,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -6777,7 +8277,7 @@
       "decision": "SELL",
       "confidence": "MEDIUM",
       "signal_coverage": 10,
-      "ret_3d": -99.9021,
+      "ret_3d": -99.9094,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -7437,7 +8937,7 @@
       "decision": "SELL",
       "confidence": "MEDIUM",
       "signal_coverage": 10,
-      "ret_3d": -99.901,
+      "ret_3d": -99.9161,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -7513,7 +9013,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 17,
       "ret_3d": 3.9024,
-      "ret_5d": null,
+      "ret_5d": 5.9756,
       "ret_10d": null
     },
     {
@@ -7528,7 +9028,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 17,
       "ret_3d": -4.0816,
-      "ret_5d": null,
+      "ret_5d": -2.0408,
       "ret_10d": null
     },
     {
@@ -7543,7 +9043,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "ret_3d": 1.2766,
-      "ret_5d": null,
+      "ret_5d": -1.9149,
       "ret_10d": null
     },
     {
@@ -7558,7 +9058,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 14,
       "ret_3d": -3.0405,
-      "ret_5d": null,
+      "ret_5d": -4.0541,
       "ret_10d": null
     },
     {
@@ -7573,7 +9073,7 @@
       "confidence": "HIGH",
       "signal_coverage": 17,
       "ret_3d": 1.383,
-      "ret_5d": null,
+      "ret_5d": 2.1277,
       "ret_10d": null
     },
     {
@@ -7588,7 +9088,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 17,
       "ret_3d": 5.9034,
-      "ret_5d": null,
+      "ret_5d": 7.5134,
       "ret_10d": null
     },
     {
@@ -7603,7 +9103,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": 0.2481,
-      "ret_5d": null,
+      "ret_5d": 0.0,
       "ret_10d": null
     },
     {
@@ -7618,7 +9118,7 @@
       "confidence": "HIGH",
       "signal_coverage": 17,
       "ret_3d": 1.845,
-      "ret_5d": null,
+      "ret_5d": 2.0295,
       "ret_10d": null
     },
     {
@@ -7633,7 +9133,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "ret_3d": -1.0989,
-      "ret_5d": null,
+      "ret_5d": -1.8315,
       "ret_10d": null
     },
     {
@@ -7648,7 +9148,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 17,
       "ret_3d": -2.0772,
-      "ret_5d": null,
+      "ret_5d": -1.2611,
       "ret_10d": null
     },
     {
@@ -7663,7 +9163,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": -3.3195,
-      "ret_5d": null,
+      "ret_5d": -2.0747,
       "ret_10d": null
     },
     {
@@ -7678,7 +9178,7 @@
       "confidence": "HIGH",
       "signal_coverage": 16,
       "ret_3d": 2.7427,
-      "ret_5d": null,
+      "ret_5d": 3.3957,
       "ret_10d": null
     },
     {
@@ -7693,7 +9193,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "ret_3d": 0.3802,
-      "ret_5d": null,
+      "ret_5d": -0.7605,
       "ret_10d": null
     },
     {
@@ -7708,7 +9208,7 @@
       "confidence": "HIGH",
       "signal_coverage": 16,
       "ret_3d": -5.4983,
-      "ret_5d": null,
+      "ret_5d": -9.1065,
       "ret_10d": null
     },
     {
@@ -7723,7 +9223,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": 1.971,
-      "ret_5d": null,
+      "ret_5d": 2.6971,
       "ret_10d": null
     },
     {
@@ -7738,7 +9238,7 @@
       "confidence": "HIGH",
       "signal_coverage": 16,
       "ret_3d": 1.8717,
-      "ret_5d": null,
+      "ret_5d": 4.8128,
       "ret_10d": null
     },
     {
@@ -7753,7 +9253,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 14,
       "ret_3d": -0.3992,
-      "ret_5d": null,
+      "ret_5d": 0.3992,
       "ret_10d": null
     },
     {
@@ -7768,7 +9268,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": -1.6086,
-      "ret_5d": null,
+      "ret_5d": -2.4129,
       "ret_10d": null
     },
     {
@@ -7783,7 +9283,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": -0.3636,
-      "ret_5d": null,
+      "ret_5d": -1.0909,
       "ret_10d": null
     },
     {
@@ -7798,7 +9298,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": -1.4028,
-      "ret_5d": null,
+      "ret_5d": -0.501,
       "ret_10d": null
     },
     {
@@ -7813,7 +9313,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "ret_3d": -0.823,
-      "ret_5d": null,
+      "ret_5d": 1.2346,
       "ret_10d": null
     },
     {
@@ -7828,7 +9328,7 @@
       "confidence": "HIGH",
       "signal_coverage": 15,
       "ret_3d": 0.9259,
-      "ret_5d": null,
+      "ret_5d": -0.3704,
       "ret_10d": null
     },
     {
@@ -7843,7 +9343,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 17,
       "ret_3d": -1.9763,
-      "ret_5d": null,
+      "ret_5d": -1.9763,
       "ret_10d": null
     },
     {
@@ -7858,7 +9358,7 @@
       "confidence": "HIGH",
       "signal_coverage": 14,
       "ret_3d": 3.1941,
-      "ret_5d": null,
+      "ret_5d": 3.6855,
       "ret_10d": null
     },
     {
@@ -7873,7 +9373,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 17,
       "ret_3d": -0.4292,
-      "ret_5d": null,
+      "ret_5d": -0.4292,
       "ret_10d": null
     },
     {
@@ -7888,7 +9388,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 14,
       "ret_3d": 1.312,
-      "ret_5d": null,
+      "ret_5d": 4.8105,
       "ret_10d": null
     },
     {
@@ -7903,7 +9403,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": -1.5748,
-      "ret_5d": null,
+      "ret_5d": -2.3622,
       "ret_10d": null
     },
     {
@@ -7918,7 +9418,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": -0.6623,
-      "ret_5d": null,
+      "ret_5d": -0.6623,
       "ret_10d": null
     },
     {
@@ -7933,7 +9433,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 17,
       "ret_3d": -37.7273,
-      "ret_5d": null,
+      "ret_5d": -38.8145,
       "ret_10d": null
     },
     {
@@ -7948,7 +9448,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 17,
       "ret_3d": -0.7177,
-      "ret_5d": null,
+      "ret_5d": 0.7177,
       "ret_10d": null
     },
     {
@@ -7963,7 +9463,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": 0.9804,
-      "ret_5d": null,
+      "ret_5d": 0.0,
       "ret_10d": null
     },
     {
@@ -7978,7 +9478,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 17,
       "ret_3d": 0.9412,
-      "ret_5d": null,
+      "ret_5d": 1.1765,
       "ret_10d": null
     },
     {
@@ -7993,7 +9493,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": -2.2297,
-      "ret_5d": null,
+      "ret_5d": -1.3378,
       "ret_10d": null
     },
     {
@@ -8008,7 +9508,7 @@
       "confidence": "HIGH",
       "signal_coverage": 17,
       "ret_3d": -1.6685,
-      "ret_5d": null,
+      "ret_5d": -2.0022,
       "ret_10d": null
     },
     {
@@ -8023,7 +9523,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 17,
       "ret_3d": 0.0,
-      "ret_5d": null,
+      "ret_5d": -0.8065,
       "ret_10d": null
     },
     {
@@ -8038,7 +9538,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": -0.5882,
-      "ret_5d": null,
+      "ret_5d": 0.2941,
       "ret_10d": null
     },
     {
@@ -8053,7 +9553,7 @@
       "confidence": "HIGH",
       "signal_coverage": 17,
       "ret_3d": -3.3962,
-      "ret_5d": null,
+      "ret_5d": -1.8868,
       "ret_10d": null
     },
     {
@@ -8068,7 +9568,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 17,
       "ret_3d": -0.8163,
-      "ret_5d": null,
+      "ret_5d": -3.2653,
       "ret_10d": null
     },
     {
@@ -8083,7 +9583,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "ret_3d": -1.9449,
-      "ret_5d": null,
+      "ret_5d": -2.269,
       "ret_10d": null
     },
     {
@@ -8098,7 +9598,7 @@
       "confidence": "HIGH",
       "signal_coverage": 17,
       "ret_3d": -0.9091,
-      "ret_5d": null,
+      "ret_5d": 1.8182,
       "ret_10d": null
     },
     {
@@ -8113,7 +9613,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "ret_3d": -1.3699,
-      "ret_5d": null,
+      "ret_5d": -1.8265,
       "ret_10d": null
     },
     {
@@ -8128,7 +9628,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "ret_3d": -2.1084,
-      "ret_5d": null,
+      "ret_5d": 2.4096,
       "ret_10d": null
     },
     {
@@ -8143,7 +9643,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "ret_3d": -0.3268,
-      "ret_5d": null,
+      "ret_5d": 0.9804,
       "ret_10d": null
     },
     {
@@ -8158,7 +9658,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": -0.4717,
-      "ret_5d": null,
+      "ret_5d": -1.8868,
       "ret_10d": null
     },
     {
@@ -8173,7 +9673,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": 6.405,
-      "ret_5d": null,
+      "ret_5d": 3.0992,
       "ret_10d": null
     },
     {
@@ -8188,7 +9688,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "ret_3d": -3.8298,
-      "ret_5d": null,
+      "ret_5d": 0.0,
       "ret_10d": null
     },
     {
@@ -8203,7 +9703,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 17,
       "ret_3d": -5.0,
-      "ret_5d": null,
+      "ret_5d": -5.6818,
       "ret_10d": null
     },
     {
@@ -8218,7 +9718,7 @@
       "confidence": "HIGH",
       "signal_coverage": 16,
       "ret_3d": 0.4405,
-      "ret_5d": null,
+      "ret_5d": -0.4405,
       "ret_10d": null
     },
     {
@@ -8233,7 +9733,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": -2.7668,
-      "ret_5d": null,
+      "ret_5d": -2.3715,
       "ret_10d": null
     },
     {
@@ -8248,7 +9748,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 17,
       "ret_3d": -2.4566,
-      "ret_5d": null,
+      "ret_5d": -0.7225,
       "ret_10d": null
     },
     {
@@ -8263,7 +9763,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": -1.7595,
-      "ret_5d": null,
+      "ret_5d": -1.173,
       "ret_10d": null
     },
     {
@@ -8277,8 +9777,8 @@
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": 0.6192,
-      "ret_5d": null,
+      "ret_3d": -6.8467,
+      "ret_5d": -8.8531,
       "ret_10d": null
     },
     {
@@ -8293,7 +9793,7 @@
       "confidence": "HIGH",
       "signal_coverage": 17,
       "ret_3d": -0.7752,
-      "ret_5d": null,
+      "ret_5d": 8.7597,
       "ret_10d": null
     },
     {
@@ -8308,7 +9808,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": 0.8242,
-      "ret_5d": null,
+      "ret_5d": 1.3736,
       "ret_10d": null
     },
     {
@@ -8323,7 +9823,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": -2.7536,
-      "ret_5d": null,
+      "ret_5d": -2.8986,
       "ret_10d": null
     },
     {
@@ -8338,7 +9838,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 17,
       "ret_3d": -1.5873,
-      "ret_5d": null,
+      "ret_5d": -5.9524,
       "ret_10d": null
     },
     {
@@ -8353,7 +9853,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 17,
       "ret_3d": -3.9568,
-      "ret_5d": null,
+      "ret_5d": -1.7986,
       "ret_10d": null
     },
     {
@@ -8368,7 +9868,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 17,
       "ret_3d": 0.4016,
-      "ret_5d": null,
+      "ret_5d": 0.4016,
       "ret_10d": null
     },
     {
@@ -8383,7 +9883,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": -0.3831,
-      "ret_5d": null,
+      "ret_5d": 1.341,
       "ret_10d": null
     },
     {
@@ -8398,7 +9898,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "ret_3d": 1.2146,
-      "ret_5d": null,
+      "ret_5d": 1.2146,
       "ret_10d": null
     },
     {
@@ -8413,7 +9913,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 14,
       "ret_3d": -0.6965,
-      "ret_5d": null,
+      "ret_5d": -1.194,
       "ret_10d": null
     },
     {
@@ -8428,7 +9928,7 @@
       "confidence": "HIGH",
       "signal_coverage": 17,
       "ret_3d": 0.2494,
-      "ret_5d": null,
+      "ret_5d": 0.2494,
       "ret_10d": null
     },
     {
@@ -8443,7 +9943,7 @@
       "confidence": "HIGH",
       "signal_coverage": 17,
       "ret_3d": -0.783,
-      "ret_5d": null,
+      "ret_5d": -0.4474,
       "ret_10d": null
     },
     {
@@ -8458,7 +9958,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 17,
       "ret_3d": -3.1847,
-      "ret_5d": null,
+      "ret_5d": 3.1847,
       "ret_10d": null
     },
     {
@@ -8473,7 +9973,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": -1.1765,
-      "ret_5d": null,
+      "ret_5d": -1.8824,
       "ret_10d": null
     },
     {
@@ -8488,7 +9988,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": 4.1379,
-      "ret_5d": null,
+      "ret_5d": 2.9885,
       "ret_10d": null
     },
     {
@@ -8503,7 +10003,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 17,
       "ret_3d": 0.0,
-      "ret_5d": null,
+      "ret_5d": -0.7246,
       "ret_10d": null
     },
     {
@@ -8518,7 +10018,7 @@
       "confidence": "HIGH",
       "signal_coverage": 15,
       "ret_3d": 0.9009,
-      "ret_5d": null,
+      "ret_5d": 3.7838,
       "ret_10d": null
     },
     {
@@ -8533,7 +10033,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": -3.5389,
-      "ret_5d": null,
+      "ret_5d": -0.8089,
       "ret_10d": null
     },
     {
@@ -8548,7 +10048,7 @@
       "confidence": "HIGH",
       "signal_coverage": 15,
       "ret_3d": -2.381,
-      "ret_5d": null,
+      "ret_5d": -1.5873,
       "ret_10d": null
     },
     {
@@ -8563,7 +10063,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 17,
       "ret_3d": -1.0169,
-      "ret_5d": null,
+      "ret_5d": 1.6949,
       "ret_10d": null
     },
     {
@@ -8578,7 +10078,7 @@
       "confidence": "HIGH",
       "signal_coverage": 17,
       "ret_3d": -0.2813,
-      "ret_5d": null,
+      "ret_5d": 0.5626,
       "ret_10d": null
     },
     {
@@ -8593,7 +10093,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 14,
       "ret_3d": -4.7222,
-      "ret_5d": null,
+      "ret_5d": -4.7222,
       "ret_10d": null
     },
     {
@@ -8608,7 +10108,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 17,
       "ret_3d": 2.9432,
-      "ret_5d": null,
+      "ret_5d": 8.1451,
       "ret_10d": null
     },
     {
@@ -8623,7 +10123,7 @@
       "confidence": "HIGH",
       "signal_coverage": 17,
       "ret_3d": -1.7241,
-      "ret_5d": null,
+      "ret_5d": 1.8319,
       "ret_10d": null
     },
     {
@@ -8638,7 +10138,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 17,
       "ret_3d": 0.0,
-      "ret_5d": null,
+      "ret_5d": 0.0,
       "ret_10d": null
     },
     {
@@ -8653,7 +10153,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "ret_3d": 1.3423,
-      "ret_5d": null,
+      "ret_5d": 1.3423,
       "ret_10d": null
     },
     {
@@ -8668,7 +10168,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 17,
       "ret_3d": -1.9324,
-      "ret_5d": null,
+      "ret_5d": -0.9662,
       "ret_10d": null
     },
     {
@@ -8683,7 +10183,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": 0.0,
-      "ret_5d": null,
+      "ret_5d": -0.2558,
       "ret_10d": null
     },
     {
@@ -8698,7 +10198,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": -2.5,
-      "ret_5d": null,
+      "ret_5d": -4.1667,
       "ret_10d": null
     },
     {
@@ -8713,7 +10213,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": 0.6356,
-      "ret_5d": null,
+      "ret_5d": -0.1059,
       "ret_10d": null
     },
     {
@@ -8728,7 +10228,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 17,
       "ret_3d": -0.2656,
-      "ret_5d": null,
+      "ret_5d": 1.328,
       "ret_10d": null
     },
     {
@@ -8743,7 +10243,7 @@
       "confidence": "HIGH",
       "signal_coverage": 17,
       "ret_3d": -0.821,
-      "ret_5d": null,
+      "ret_5d": -2.7915,
       "ret_10d": null
     },
     {
@@ -8758,7 +10258,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 17,
       "ret_3d": -2.1472,
-      "ret_5d": null,
+      "ret_5d": -2.454,
       "ret_10d": null
     },
     {
@@ -8773,7 +10273,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "ret_3d": -3.211,
-      "ret_5d": null,
+      "ret_5d": -4.1284,
       "ret_10d": null
     },
     {
@@ -8788,7 +10288,7 @@
       "confidence": "HIGH",
       "signal_coverage": 15,
       "ret_3d": -3.1826,
-      "ret_5d": null,
+      "ret_5d": -1.34,
       "ret_10d": null
     },
     {
@@ -8803,7 +10303,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 14,
       "ret_3d": 0.5017,
-      "ret_5d": null,
+      "ret_5d": 0.8361,
       "ret_10d": null
     },
     {
@@ -8818,7 +10318,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 17,
       "ret_3d": -4.0462,
-      "ret_5d": null,
+      "ret_5d": -3.4682,
       "ret_10d": null
     },
     {
@@ -8833,7 +10333,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": 5.5233,
-      "ret_5d": null,
+      "ret_5d": 15.407,
       "ret_10d": null
     },
     {
@@ -8848,7 +10348,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": -5.2632,
-      "ret_5d": null,
+      "ret_5d": -2.4291,
       "ret_10d": null
     },
     {
@@ -8863,7 +10363,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": 6.0976,
-      "ret_5d": null,
+      "ret_5d": 9.7561,
       "ret_10d": null
     },
     {
@@ -8878,7 +10378,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "ret_3d": -3.4188,
-      "ret_5d": null,
+      "ret_5d": 0.5128,
       "ret_10d": null
     },
     {
@@ -8893,7 +10393,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": -2.9289,
-      "ret_5d": null,
+      "ret_5d": -2.9289,
       "ret_10d": null
     },
     {
@@ -8908,7 +10408,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "ret_3d": 0.0,
-      "ret_5d": null,
+      "ret_5d": -1.9608,
       "ret_10d": null
     },
     {
@@ -8923,7 +10423,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": -2.9851,
-      "ret_5d": null,
+      "ret_5d": -3.6567,
       "ret_10d": null
     },
     {
@@ -8937,8 +10437,8 @@
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 15,
-      "ret_3d": -1.9868,
-      "ret_5d": null,
+      "ret_3d": -16.9142,
+      "ret_5d": -17.6159,
       "ret_10d": null
     },
     {
@@ -8953,7 +10453,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": -6.0958,
-      "ret_5d": null,
+      "ret_5d": -7.1118,
       "ret_10d": null
     },
     {
@@ -8968,7 +10468,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 17,
       "ret_3d": 0.487,
-      "ret_5d": null,
+      "ret_5d": 0.0,
       "ret_10d": null
     },
     {
@@ -8983,7 +10483,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": -1.278,
-      "ret_5d": null,
+      "ret_5d": 7.9872,
       "ret_10d": null
     },
     {
@@ -8998,7 +10498,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "ret_3d": 1.2755,
-      "ret_5d": null,
+      "ret_5d": 2.551,
       "ret_10d": null
     },
     {
@@ -9777,8 +11277,8 @@
       "decision": "SELL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": 0.0,
-      "ret_5d": -2.1407,
+      "ret_3d": -7.42,
+      "ret_5d": -9.4018,
       "ret_10d": null
     },
     {
@@ -10437,8 +11937,8 @@
       "decision": "STRONG BUY",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "ret_3d": 1.8739,
-      "ret_5d": 1.8739,
+      "ret_3d": -13.6415,
+      "ret_5d": -13.6415,
       "ret_10d": null
     },
     {
@@ -11277,8 +12777,8 @@
       "decision": "STRONG SELL",
       "confidence": "HIGH",
       "signal_coverage": 17,
-      "ret_3d": -0.3049,
-      "ret_5d": -0.9146,
+      "ret_3d": -7.7023,
+      "ret_5d": -8.2668,
       "ret_10d": null
     },
     {
@@ -11937,8 +13437,8 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": 3.7801,
-      "ret_5d": 1.7182,
+      "ret_3d": -12.0256,
+      "ret_5d": -13.7735,
       "ret_10d": null
     },
     {
@@ -12777,8 +14277,8 @@
       "decision": "STRONG SELL",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "ret_3d": -0.6079,
-      "ret_5d": -0.6079,
+      "ret_3d": -7.9828,
+      "ret_5d": -7.9828,
       "ret_10d": null
     },
     {
@@ -13437,8 +14937,8 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": -2.4917,
-      "ret_5d": 0.3322,
+      "ret_3d": -17.3422,
+      "ret_5d": -14.9484,
       "ret_10d": null
     },
     {
@@ -13514,7 +15014,7 @@
       "signal_coverage": 16,
       "ret_3d": -1.603,
       "ret_5d": 0.2466,
-      "ret_10d": null
+      "ret_10d": 7.1517
     },
     {
       "pred_id": "ssi_6ef42351d682b4b73e4c",
@@ -13529,7 +15029,7 @@
       "signal_coverage": 16,
       "ret_3d": -6.9498,
       "ret_5d": -5.7915,
-      "ret_10d": null
+      "ret_10d": -7.3359
     },
     {
       "pred_id": "ssi_1e540deb89cdd080a0f9",
@@ -13544,7 +15044,7 @@
       "signal_coverage": 15,
       "ret_3d": -1.9149,
       "ret_5d": 1.9149,
-      "ret_10d": null
+      "ret_10d": -1.9149
     },
     {
       "pred_id": "ssi_b4ea229eba092528b58a",
@@ -13559,7 +15059,7 @@
       "signal_coverage": 13,
       "ret_3d": -35.4551,
       "ret_5d": -33.6283,
-      "ret_10d": null
+      "ret_10d": -37.1681
     },
     {
       "pred_id": "ssi_5c91bbe39dd7ddefa46a",
@@ -13574,7 +15074,7 @@
       "signal_coverage": 16,
       "ret_3d": -2.5,
       "ret_5d": -0.7292,
-      "ret_10d": null
+      "ret_10d": 0.0
     },
     {
       "pred_id": "ssi_57448b7734e7b1488118",
@@ -13589,7 +15089,7 @@
       "signal_coverage": 16,
       "ret_3d": -4.0541,
       "ret_5d": -5.0676,
-      "ret_10d": null
+      "ret_10d": 1.5203
     },
     {
       "pred_id": "ssi_4ea2d3c6e791ffa33f19",
@@ -13604,7 +15104,7 @@
       "signal_coverage": 15,
       "ret_3d": -3.9024,
       "ret_5d": -0.2439,
-      "ret_10d": null
+      "ret_10d": -1.7073
     },
     {
       "pred_id": "ssi_51cbfa37d9f8d6252acb",
@@ -13619,7 +15119,7 @@
       "signal_coverage": 16,
       "ret_3d": 2.5292,
       "ret_5d": 5.0584,
-      "ret_10d": null
+      "ret_10d": 7.5875
     },
     {
       "pred_id": "ssi_32414b4852da9e8a005f",
@@ -13634,7 +15134,7 @@
       "signal_coverage": 14,
       "ret_3d": -9.1837,
       "ret_5d": -7.483,
-      "ret_10d": null
+      "ret_10d": -8.8435
     },
     {
       "pred_id": "ssi_606e4d0381d3bc95477c",
@@ -13649,7 +15149,7 @@
       "signal_coverage": 16,
       "ret_3d": -2.3307,
       "ret_5d": -1.6752,
-      "ret_10d": null
+      "ret_10d": -3.059
     },
     {
       "pred_id": "ssi_4d0ec5aa98ed94b3eb27",
@@ -13664,7 +15164,7 @@
       "signal_coverage": 15,
       "ret_3d": -6.2992,
       "ret_5d": -5.5118,
-      "ret_10d": null
+      "ret_10d": -7.0866
     },
     {
       "pred_id": "ssi_83fb3a90a0e583208358",
@@ -13679,7 +15179,7 @@
       "signal_coverage": 15,
       "ret_3d": -4.9194,
       "ret_5d": -4.9194,
-      "ret_10d": null
+      "ret_10d": -1.8189
     },
     {
       "pred_id": "ssi_f69145550c4418e8d77d",
@@ -13694,7 +15194,7 @@
       "signal_coverage": 14,
       "ret_3d": -2.6217,
       "ret_5d": -0.7491,
-      "ret_10d": null
+      "ret_10d": -2.2472
     },
     {
       "pred_id": "ssi_c5b0f1dd042aa1a17df3",
@@ -13709,7 +15209,7 @@
       "signal_coverage": 15,
       "ret_3d": -2.3179,
       "ret_5d": -3.6424,
-      "ret_10d": null
+      "ret_10d": -12.4172
     },
     {
       "pred_id": "ssi_972f860336e8732a0c14",
@@ -13724,7 +15224,7 @@
       "signal_coverage": 14,
       "ret_3d": -4.9505,
       "ret_5d": -4.6535,
-      "ret_10d": null
+      "ret_10d": -1.9802
     },
     {
       "pred_id": "ssi_45ff975d7719421f0caf",
@@ -13739,7 +15239,7 @@
       "signal_coverage": 15,
       "ret_3d": -3.6697,
       "ret_5d": -2.097,
-      "ret_10d": null
+      "ret_10d": 2.7523
     },
     {
       "pred_id": "ssi_15cd9dcceff2a2c106a7",
@@ -13754,7 +15254,7 @@
       "signal_coverage": 13,
       "ret_3d": -8.0675,
       "ret_5d": -6.7542,
-      "ret_10d": null
+      "ret_10d": -5.6285
     },
     {
       "pred_id": "ssi_8bbde5074319e8f4c36f",
@@ -13769,7 +15269,7 @@
       "signal_coverage": 15,
       "ret_3d": -1.3369,
       "ret_5d": -0.5348,
-      "ret_10d": null
+      "ret_10d": -2.6738
     },
     {
       "pred_id": "ssi_2e67f6f71fcabc67e963",
@@ -13784,7 +15284,7 @@
       "signal_coverage": 14,
       "ret_3d": -5.8621,
       "ret_5d": -5.1724,
-      "ret_10d": null
+      "ret_10d": -6.2069
     },
     {
       "pred_id": "ssi_2a48eaf83306a7ecefc7",
@@ -13799,7 +15299,7 @@
       "signal_coverage": 15,
       "ret_3d": -2.49,
       "ret_5d": -0.996,
-      "ret_10d": null
+      "ret_10d": -1.0956
     },
     {
       "pred_id": "ssi_209f65e6c1d2fc5a7353",
@@ -13814,7 +15314,7 @@
       "signal_coverage": 13,
       "ret_3d": -2.834,
       "ret_5d": -1.2146,
-      "ret_10d": null
+      "ret_10d": -0.4049
     },
     {
       "pred_id": "ssi_83334d1b2fb91eda5ffb",
@@ -13829,7 +15329,7 @@
       "signal_coverage": 14,
       "ret_3d": -4.8561,
       "ret_5d": -3.0576,
-      "ret_10d": null
+      "ret_10d": -3.2374
     },
     {
       "pred_id": "ssi_f439b0f51a7f1e9a1173",
@@ -13844,7 +15344,7 @@
       "signal_coverage": 15,
       "ret_3d": -11.8705,
       "ret_5d": -9.3525,
-      "ret_10d": null
+      "ret_10d": -10.7914
     },
     {
       "pred_id": "ssi_158f65160f25d08aec72",
@@ -13859,7 +15359,7 @@
       "signal_coverage": 13,
       "ret_3d": -7.3113,
       "ret_5d": -4.0094,
-      "ret_10d": null
+      "ret_10d": -0.4717
     },
     {
       "pred_id": "ssi_97a269628324f224e546",
@@ -13874,7 +15374,7 @@
       "signal_coverage": 16,
       "ret_3d": -3.8776,
       "ret_5d": -5.102,
-      "ret_10d": null
+      "ret_10d": -5.3061
     },
     {
       "pred_id": "ssi_25bf3fe507d2e9014a59",
@@ -13889,7 +15389,7 @@
       "signal_coverage": 15,
       "ret_3d": -2.9661,
       "ret_5d": -3.2486,
-      "ret_10d": null
+      "ret_10d": 1.5537
     },
     {
       "pred_id": "ssi_ad7474c88ea2a0531835",
@@ -13904,7 +15404,7 @@
       "signal_coverage": 14,
       "ret_3d": -5.5,
       "ret_5d": -4.5,
-      "ret_10d": null
+      "ret_10d": -7.0
     },
     {
       "pred_id": "ssi_d60fa8b8c3ee334ee9af",
@@ -13919,7 +15419,7 @@
       "signal_coverage": 13,
       "ret_3d": 0.0,
       "ret_5d": 2.0134,
-      "ret_10d": null
+      "ret_10d": 0.6711
     },
     {
       "pred_id": "ssi_129e5e07aece3e28a060",
@@ -13934,7 +15434,7 @@
       "signal_coverage": 15,
       "ret_3d": -37.3681,
       "ret_5d": -35.4032,
-      "ret_10d": null
+      "ret_10d": -38.4615
     },
     {
       "pred_id": "ssi_749e064f07eedcde0655",
@@ -13949,7 +15449,7 @@
       "signal_coverage": 16,
       "ret_3d": -2.907,
       "ret_5d": -2.907,
-      "ret_10d": null
+      "ret_10d": -2.093
     },
     {
       "pred_id": "ssi_cd020277e5d70c6d1191",
@@ -13964,7 +15464,7 @@
       "signal_coverage": 15,
       "ret_3d": -3.3493,
       "ret_5d": -1.9139,
-      "ret_10d": null
+      "ret_10d": -2.3923
     },
     {
       "pred_id": "ssi_1e76e86927e1818eacec",
@@ -13979,7 +15479,7 @@
       "signal_coverage": 16,
       "ret_3d": 0.4739,
       "ret_5d": 0.9479,
-      "ret_10d": null
+      "ret_10d": 1.8957
     },
     {
       "pred_id": "ssi_652edeb384911daadc5d",
@@ -13994,7 +15494,7 @@
       "signal_coverage": 15,
       "ret_3d": 3.298,
       "ret_5d": 5.7715,
-      "ret_10d": null
+      "ret_10d": 4.2403
     },
     {
       "pred_id": "ssi_2be2157a693c143f8bfd",
@@ -14009,7 +15509,7 @@
       "signal_coverage": 16,
       "ret_3d": -2.0408,
       "ret_5d": -3.5446,
-      "ret_10d": null
+      "ret_10d": -5.3706
     },
     {
       "pred_id": "ssi_85d04e12ebbb26389864",
@@ -14024,7 +15524,7 @@
       "signal_coverage": 16,
       "ret_3d": -4.0214,
       "ret_5d": -0.2681,
-      "ret_10d": null
+      "ret_10d": -1.0724
     },
     {
       "pred_id": "ssi_f9b46837498ab6a78b67",
@@ -14039,7 +15539,7 @@
       "signal_coverage": 15,
       "ret_3d": -4.321,
       "ret_5d": 6.1728,
-      "ret_10d": null
+      "ret_10d": 5.2469
     },
     {
       "pred_id": "ssi_01fd20251e7c6400ed85",
@@ -14054,7 +15554,7 @@
       "signal_coverage": 16,
       "ret_3d": -0.7519,
       "ret_5d": 0.0,
-      "ret_10d": null
+      "ret_10d": -2.2556
     },
     {
       "pred_id": "ssi_88c7a019520bdbb66903",
@@ -14069,7 +15569,7 @@
       "signal_coverage": 16,
       "ret_3d": -10.3704,
       "ret_5d": -8.5185,
-      "ret_10d": null
+      "ret_10d": -12.2222
     },
     {
       "pred_id": "ssi_3a6564227facbba82cae",
@@ -14084,7 +15584,7 @@
       "signal_coverage": 16,
       "ret_3d": -5.6543,
       "ret_5d": -0.6462,
-      "ret_10d": null
+      "ret_10d": -2.5848
     },
     {
       "pred_id": "ssi_faafa0cc6e58ad39cdf7",
@@ -14099,7 +15599,7 @@
       "signal_coverage": 16,
       "ret_3d": -0.1818,
       "ret_5d": -0.1818,
-      "ret_10d": null
+      "ret_10d": 1.8182
     },
     {
       "pred_id": "ssi_bc2e2201211a2d59c74f",
@@ -14114,7 +15614,7 @@
       "signal_coverage": 15,
       "ret_3d": -1.7937,
       "ret_5d": -2.2422,
-      "ret_10d": null
+      "ret_10d": -3.5874
     },
     {
       "pred_id": "ssi_8b4d2f06bc0e5a5d7e72",
@@ -14129,7 +15629,7 @@
       "signal_coverage": 16,
       "ret_3d": -1.2346,
       "ret_5d": 1.8519,
-      "ret_10d": null
+      "ret_10d": 4.9383
     },
     {
       "pred_id": "ssi_12cea33e9dce2aa577d0",
@@ -14144,7 +15644,7 @@
       "signal_coverage": 16,
       "ret_3d": -8.4112,
       "ret_5d": -4.3614,
-      "ret_10d": null
+      "ret_10d": -3.7383
     },
     {
       "pred_id": "ssi_5b8a165cc52e2583b84c",
@@ -14159,7 +15659,7 @@
       "signal_coverage": 15,
       "ret_3d": -1.8868,
       "ret_5d": -0.4717,
-      "ret_10d": null
+      "ret_10d": -1.8868
     },
     {
       "pred_id": "ssi_5710112727f29bd7d32e",
@@ -14174,7 +15674,7 @@
       "signal_coverage": 15,
       "ret_3d": -11.3226,
       "ret_5d": -0.9018,
-      "ret_10d": null
+      "ret_10d": 0.0
     },
     {
       "pred_id": "ssi_c591da571db3aafba81e",
@@ -14189,7 +15689,7 @@
       "signal_coverage": 14,
       "ret_3d": -1.8868,
       "ret_5d": -1.4675,
-      "ret_10d": null
+      "ret_10d": -1.4675
     },
     {
       "pred_id": "ssi_fd4cae07a0b2a9961e6c",
@@ -14204,7 +15704,7 @@
       "signal_coverage": 16,
       "ret_3d": -5.819,
       "ret_5d": -4.7414,
-      "ret_10d": null
+      "ret_10d": -10.5603
     },
     {
       "pred_id": "ssi_9ab59d972ea7b4abc39d",
@@ -14219,7 +15719,7 @@
       "signal_coverage": 15,
       "ret_3d": -7.4074,
       "ret_5d": -6.5844,
-      "ret_10d": null
+      "ret_10d": -6.9959
     },
     {
       "pred_id": "ssi_2836479d8a5100f3dac1",
@@ -14234,7 +15734,7 @@
       "signal_coverage": 15,
       "ret_3d": -2.3077,
       "ret_5d": -3.0769,
-      "ret_10d": null
+      "ret_10d": -5.0
     },
     {
       "pred_id": "ssi_6966612f7308df9c62e0",
@@ -14249,7 +15749,7 @@
       "signal_coverage": 15,
       "ret_3d": -6.5551,
       "ret_5d": -2.7894,
-      "ret_10d": null
+      "ret_10d": -4.1841
     },
     {
       "pred_id": "ssi_311d4119a3607d7f0cab",
@@ -14264,7 +15764,7 @@
       "signal_coverage": 16,
       "ret_3d": -2.7182,
       "ret_5d": -3.1474,
-      "ret_10d": null
+      "ret_10d": -3.5765
     },
     {
       "pred_id": "ssi_594dae69858fda1cc1ef",
@@ -14277,9 +15777,9 @@
       "decision": "STRONG SELL",
       "confidence": "HIGH",
       "signal_coverage": 15,
-      "ret_3d": -0.9063,
-      "ret_5d": -2.4169,
-      "ret_10d": null
+      "ret_3d": -8.2591,
+      "ret_5d": -9.6576,
+      "ret_10d": -11.0561
     },
     {
       "pred_id": "ssi_da3b5c530d6e0f513604",
@@ -14294,7 +15794,7 @@
       "signal_coverage": 16,
       "ret_3d": 0.0,
       "ret_5d": -0.7576,
-      "ret_10d": null
+      "ret_10d": 6.2879
     },
     {
       "pred_id": "ssi_3dad28ae7c453f8bf0a2",
@@ -14309,7 +15809,7 @@
       "signal_coverage": 14,
       "ret_3d": -3.0137,
       "ret_5d": 0.274,
-      "ret_10d": null
+      "ret_10d": 1.0959
     },
     {
       "pred_id": "ssi_d23d19a14fd52f264d90",
@@ -14324,7 +15824,7 @@
       "signal_coverage": 15,
       "ret_3d": -6.5693,
       "ret_5d": 0.5839,
-      "ret_10d": null
+      "ret_10d": -2.1898
     },
     {
       "pred_id": "ssi_d26e602b4e0234410732",
@@ -14339,7 +15839,7 @@
       "signal_coverage": 16,
       "ret_3d": -13.986,
       "ret_5d": -11.1888,
-      "ret_10d": null
+      "ret_10d": -17.1329
     },
     {
       "pred_id": "ssi_21a9ad42695ebfe126d6",
@@ -14354,7 +15854,7 @@
       "signal_coverage": 16,
       "ret_3d": -9.0909,
       "ret_5d": -9.0909,
-      "ret_10d": null
+      "ret_10d": -11.3636
     },
     {
       "pred_id": "ssi_b53b571a08ce0d241762",
@@ -14369,7 +15869,7 @@
       "signal_coverage": 16,
       "ret_3d": 0.0,
       "ret_5d": 0.0,
-      "ret_10d": null
+      "ret_10d": 0.0
     },
     {
       "pred_id": "ssi_22955576e78b4f7d37d6",
@@ -14384,7 +15884,7 @@
       "signal_coverage": 15,
       "ret_3d": -0.3788,
       "ret_5d": -0.947,
-      "ret_10d": null
+      "ret_10d": 0.1894
     },
     {
       "pred_id": "ssi_8f6aa456cd8b92ed9e31",
@@ -14399,7 +15899,7 @@
       "signal_coverage": 14,
       "ret_3d": -0.4115,
       "ret_5d": 1.6461,
-      "ret_10d": null
+      "ret_10d": 2.8807
     },
     {
       "pred_id": "ssi_f2561e8eda5b01c911f7",
@@ -14414,7 +15914,7 @@
       "signal_coverage": 14,
       "ret_3d": -1.5764,
       "ret_5d": -0.9852,
-      "ret_10d": null
+      "ret_10d": -2.1675
     },
     {
       "pred_id": "ssi_82f78ec42210bf394204",
@@ -14429,7 +15929,7 @@
       "signal_coverage": 16,
       "ret_3d": -4.1565,
       "ret_5d": -1.956,
-      "ret_10d": null
+      "ret_10d": -1.7115
     },
     {
       "pred_id": "ssi_ce2091a2a8f895e6a3d0",
@@ -14444,7 +15944,7 @@
       "signal_coverage": 16,
       "ret_3d": -4.4614,
       "ret_5d": -2.0675,
-      "ret_10d": null
+      "ret_10d": -3.1556
     },
     {
       "pred_id": "ssi_44086bc1f65f00347e98",
@@ -14459,7 +15959,7 @@
       "signal_coverage": 16,
       "ret_3d": -0.6211,
       "ret_5d": -2.795,
-      "ret_10d": null
+      "ret_10d": 0.6211
     },
     {
       "pred_id": "ssi_0ffbf52d30b1b5047497",
@@ -14474,7 +15974,7 @@
       "signal_coverage": 14,
       "ret_3d": -1.8349,
       "ret_5d": -1.8349,
-      "ret_10d": null
+      "ret_10d": -4.3578
     },
     {
       "pred_id": "ssi_73520d3dd6b748c50945",
@@ -14489,7 +15989,7 @@
       "signal_coverage": 15,
       "ret_3d": -3.2609,
       "ret_5d": -3.2609,
-      "ret_10d": null
+      "ret_10d": -2.6087
     },
     {
       "pred_id": "ssi_bf683c5d2de0fcebdfd7",
@@ -14504,7 +16004,7 @@
       "signal_coverage": 16,
       "ret_3d": 2.5926,
       "ret_5d": 2.5926,
-      "ret_10d": null
+      "ret_10d": 1.4815
     },
     {
       "pred_id": "ssi_07a1abc83f18d5fe2f76",
@@ -14519,7 +16019,7 @@
       "signal_coverage": 15,
       "ret_3d": -2.9304,
       "ret_5d": 0.7326,
-      "ret_10d": null
+      "ret_10d": 5.4945
     },
     {
       "pred_id": "ssi_bcffa635804253a9ca7f",
@@ -14534,7 +16034,7 @@
       "signal_coverage": 15,
       "ret_3d": -2.3,
       "ret_5d": -1.6,
-      "ret_10d": null
+      "ret_10d": -1.9
     },
     {
       "pred_id": "ssi_65eba92da0a3c12b5665",
@@ -14549,7 +16049,7 @@
       "signal_coverage": 14,
       "ret_3d": -7.0,
       "ret_5d": -5.5,
-      "ret_10d": null
+      "ret_10d": -7.0
     },
     {
       "pred_id": "ssi_1123303d2ae2acfa7520",
@@ -14564,7 +16064,7 @@
       "signal_coverage": 16,
       "ret_3d": -4.6434,
       "ret_5d": -2.6534,
-      "ret_10d": null
+      "ret_10d": -0.4975
     },
     {
       "pred_id": "ssi_1ffc0be588ae73fb6d93",
@@ -14579,7 +16079,7 @@
       "signal_coverage": 16,
       "ret_3d": -3.5461,
       "ret_5d": 1.5603,
-      "ret_10d": null
+      "ret_10d": 1.4184
     },
     {
       "pred_id": "ssi_db67d343c3dfc11329be",
@@ -14594,7 +16094,7 @@
       "signal_coverage": 14,
       "ret_3d": -2.4793,
       "ret_5d": -2.4793,
-      "ret_10d": null
+      "ret_10d": -5.5096
     },
     {
       "pred_id": "ssi_c9efe1f1dd6627939200",
@@ -14609,7 +16109,7 @@
       "signal_coverage": 16,
       "ret_3d": -6.0811,
       "ret_5d": 0.0,
-      "ret_10d": null
+      "ret_10d": 6.7568
     },
     {
       "pred_id": "ssi_d5360c422f22362716cd",
@@ -14624,7 +16124,7 @@
       "signal_coverage": 16,
       "ret_3d": -3.3361,
       "ret_5d": 2.8889,
-      "ret_10d": null
+      "ret_10d": 5.0
     },
     {
       "pred_id": "ssi_43fc017ef27a5a0901bc",
@@ -14639,7 +16139,7 @@
       "signal_coverage": 16,
       "ret_3d": -5.3097,
       "ret_5d": -5.3097,
-      "ret_10d": null
+      "ret_10d": -5.7522
     },
     {
       "pred_id": "ssi_06d2d91827bdaa94cb51",
@@ -14654,7 +16154,7 @@
       "signal_coverage": 14,
       "ret_3d": -6.3492,
       "ret_5d": -4.4444,
-      "ret_10d": null
+      "ret_10d": -4.127
     },
     {
       "pred_id": "ssi_cb68996c2da0c6fde2bb",
@@ -14669,7 +16169,7 @@
       "signal_coverage": 16,
       "ret_3d": -7.3059,
       "ret_5d": -5.0228,
-      "ret_10d": null
+      "ret_10d": -6.3927
     },
     {
       "pred_id": "ssi_103fbf0d405b92439950",
@@ -14684,7 +16184,7 @@
       "signal_coverage": 14,
       "ret_3d": -1.2723,
       "ret_5d": -0.5089,
-      "ret_10d": null
+      "ret_10d": -0.7634
     },
     {
       "pred_id": "ssi_0cba721d02d32f7c5149",
@@ -14699,7 +16199,7 @@
       "signal_coverage": 15,
       "ret_3d": -5.4348,
       "ret_5d": -2.4457,
-      "ret_10d": null
+      "ret_10d": -6.25
     },
     {
       "pred_id": "ssi_ca89da592cf2fdbf7e28",
@@ -14714,7 +16214,7 @@
       "signal_coverage": 16,
       "ret_3d": -6.0,
       "ret_5d": -6.4,
-      "ret_10d": null
+      "ret_10d": -5.7
     },
     {
       "pred_id": "ssi_30660016abc908f4253c",
@@ -14729,7 +16229,7 @@
       "signal_coverage": 16,
       "ret_3d": -7.0603,
       "ret_5d": -2.6958,
-      "ret_10d": null
+      "ret_10d": -2.0539
     },
     {
       "pred_id": "ssi_b2fba485fde64ee11f14",
@@ -14744,7 +16244,7 @@
       "signal_coverage": 16,
       "ret_3d": -2.6316,
       "ret_5d": -0.1645,
-      "ret_10d": null
+      "ret_10d": -2.6316
     },
     {
       "pred_id": "ssi_ec518e39a79dfce36f56",
@@ -14759,7 +16259,7 @@
       "signal_coverage": 16,
       "ret_3d": -4.908,
       "ret_5d": 0.6135,
-      "ret_10d": null
+      "ret_10d": -2.454
     },
     {
       "pred_id": "ssi_44061ca0239f38e2fd31",
@@ -14774,7 +16274,7 @@
       "signal_coverage": 14,
       "ret_3d": -7.265,
       "ret_5d": -7.0513,
-      "ret_10d": null
+      "ret_10d": -10.6838
     },
     {
       "pred_id": "ssi_623112b3be73e76e0570",
@@ -14789,7 +16289,7 @@
       "signal_coverage": 14,
       "ret_3d": -1.8966,
       "ret_5d": 2.931,
-      "ret_10d": null
+      "ret_10d": 1.5517
     },
     {
       "pred_id": "ssi_0e006de9ca63b76a58c9",
@@ -14804,7 +16304,7 @@
       "signal_coverage": 14,
       "ret_3d": -2.3256,
       "ret_5d": -0.4983,
-      "ret_10d": null
+      "ret_10d": 0.1661
     },
     {
       "pred_id": "ssi_576e96d0ea7563e75a44",
@@ -14819,7 +16319,7 @@
       "signal_coverage": 15,
       "ret_3d": -7.0055,
       "ret_5d": -5.9066,
-      "ret_10d": null
+      "ret_10d": -8.2418
     },
     {
       "pred_id": "ssi_56705821c982ae090727",
@@ -14834,7 +16334,7 @@
       "signal_coverage": 16,
       "ret_3d": -1.8519,
       "ret_5d": 6.1728,
-      "ret_10d": null
+      "ret_10d": 22.5309
     },
     {
       "pred_id": "ssi_6ec6f6fb93f8b4438201",
@@ -14849,7 +16349,7 @@
       "signal_coverage": 15,
       "ret_3d": -3.3962,
       "ret_5d": -7.1698,
-      "ret_10d": null
+      "ret_10d": -9.0566
     },
     {
       "pred_id": "ssi_32956932fecbc1f5bf07",
@@ -14864,7 +16364,7 @@
       "signal_coverage": 16,
       "ret_3d": 0.1224,
       "ret_5d": 0.8568,
-      "ret_10d": null
+      "ret_10d": 10.1591
     },
     {
       "pred_id": "ssi_41167ceb90c4785cffff",
@@ -14879,7 +16379,7 @@
       "signal_coverage": 15,
       "ret_3d": -7.069,
       "ret_5d": 0.8621,
-      "ret_10d": null
+      "ret_10d": 1.3793
     },
     {
       "pred_id": "ssi_26a16ce7b92ea8b831a8",
@@ -14894,7 +16394,7 @@
       "signal_coverage": 15,
       "ret_3d": -4.4492,
       "ret_5d": 0.8475,
-      "ret_10d": null
+      "ret_10d": -1.6949
     },
     {
       "pred_id": "ssi_d441553c6ebe04799b4b",
@@ -14909,7 +16409,7 @@
       "signal_coverage": 14,
       "ret_3d": -8.0882,
       "ret_5d": -6.25,
-      "ret_10d": null
+      "ret_10d": -8.0882
     },
     {
       "pred_id": "ssi_806fa2a2dc88e03d2ee1",
@@ -14924,7 +16424,7 @@
       "signal_coverage": 15,
       "ret_3d": 2.0233,
       "ret_5d": 4.4358,
-      "ret_10d": null
+      "ret_10d": 0.4669
     },
     {
       "pred_id": "ssi_39c173605bbc2dd23c09",
@@ -14937,9 +16437,9 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 14,
-      "ret_3d": -3.1614,
-      "ret_5d": 0.4992,
-      "ret_10d": null
+      "ret_3d": -17.9099,
+      "ret_5d": -14.8069,
+      "ret_10d": -17.2047
     },
     {
       "pred_id": "ssi_fe850c50f08b37122380",
@@ -14954,7 +16454,7 @@
       "signal_coverage": 15,
       "ret_3d": -6.3889,
       "ret_5d": -4.4444,
-      "ret_10d": null
+      "ret_10d": -11.1111
     },
     {
       "pred_id": "ssi_5723d5c9f7dfa00072ea",
@@ -14969,7 +16469,7 @@
       "signal_coverage": 16,
       "ret_3d": -2.9221,
       "ret_5d": 0.3247,
-      "ret_10d": null
+      "ret_10d": 0.0
     },
     {
       "pred_id": "ssi_7c8de16c33618c009ec9",
@@ -14984,7 +16484,7 @@
       "signal_coverage": 15,
       "ret_3d": -5.0794,
       "ret_5d": -0.3175,
-      "ret_10d": null
+      "ret_10d": 7.3016
     },
     {
       "pred_id": "ssi_a26d220cbc951f1c73d6",
@@ -14999,7 +16499,7 @@
       "signal_coverage": 14,
       "ret_3d": -0.5102,
       "ret_5d": 0.0,
-      "ret_10d": null
+      "ret_10d": 2.551
     },
     {
       "pred_id": "ssi_862b726ca705beef22be",
@@ -15777,9 +17277,9 @@
       "decision": "STRONG SELL",
       "confidence": "HIGH",
       "signal_coverage": 15,
-      "ret_3d": -1.8127,
-      "ret_5d": -1.2085,
-      "ret_10d": -3.3233
+      "ret_3d": -9.0982,
+      "ret_5d": -8.5388,
+      "ret_10d": -10.4967
     },
     {
       "pred_id": "ssi_59cd6b0cb9e00c0f821e",
@@ -16437,9 +17937,9 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 14,
-      "ret_3d": -2.455,
-      "ret_5d": -3.928,
-      "ret_10d": -2.1277
+      "ret_3d": -17.3111,
+      "ret_5d": -18.5598,
+      "ret_10d": -17.0336
     },
     {
       "pred_id": "ssi_f057b74a93c2af2c117a",
@@ -17277,9 +18777,9 @@
       "decision": "SELL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "ret_3d": -0.303,
-      "ret_5d": -0.6061,
-      "ret_10d": -1.5152
+      "ret_3d": -7.7005,
+      "ret_5d": -7.9811,
+      "ret_10d": -8.8227
     },
     {
       "pred_id": "ssi_f483cd97aaa2ed408868",
@@ -17937,9 +19437,9 @@
       "decision": "STRONG BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "ret_3d": -0.9868,
-      "ret_5d": -4.2763,
-      "ret_10d": -2.6316
+      "ret_3d": -16.0665,
+      "ret_5d": -18.855,
+      "ret_10d": -17.4608
     },
     {
       "pred_id": "ssi_babf54a9689795fe5c26",
@@ -18777,9 +20277,9 @@
       "decision": "STRONG SELL",
       "confidence": "MEDIUM",
       "signal_coverage": 13,
-      "ret_3d": 1.2232,
-      "ret_5d": -0.6116,
-      "ret_10d": 0.0
+      "ret_3d": -6.2875,
+      "ret_5d": -7.9862,
+      "ret_10d": -7.42
     },
     {
       "pred_id": "ssi_abe5153fbfe0a52e9de3",
@@ -19437,9 +20937,9 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 12,
-      "ret_3d": -3.0645,
-      "ret_5d": -3.871,
-      "ret_10d": -3.5484
+      "ret_3d": -17.8278,
+      "ret_5d": -18.5114,
+      "ret_10d": -18.238
     },
     {
       "pred_id": "ssi_177ba7ce8cd2b2365f00",
@@ -20277,9 +21777,9 @@
       "decision": "STRONG SELL",
       "confidence": "MEDIUM",
       "signal_coverage": 11,
-      "ret_3d": 1.8462,
-      "ret_5d": 1.2308,
-      "ret_10d": 0.6154
+      "ret_3d": -5.7108,
+      "ret_5d": -6.2806,
+      "ret_10d": -6.8503
     },
     {
       "pred_id": "ssi_52b9bb266f27388e2dd9",
@@ -20937,9 +22437,9 @@
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 11,
-      "ret_3d": -3.4755,
-      "ret_5d": -4.8973,
-      "ret_10d": -4.5814
+      "ret_3d": -18.1762,
+      "ret_5d": -19.3815,
+      "ret_10d": -19.1136
     },
     {
       "pred_id": "ssi_26710fea518734e861bb",
@@ -21777,9 +23277,9 @@
       "decision": "STRONG SELL",
       "confidence": "MEDIUM",
       "signal_coverage": 8,
-      "ret_3d": 0.6098,
-      "ret_5d": 0.9146,
-      "ret_10d": -1.5244
+      "ret_3d": -6.8555,
+      "ret_5d": -6.5732,
+      "ret_10d": -8.8313
     },
     {
       "pred_id": "ssi_944010657f998b2915f1",
@@ -22437,9 +23937,9 @@
       "decision": "STRONG BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 8,
-      "ret_3d": -4.5526,
-      "ret_5d": -5.6515,
-      "ret_10d": -5.1805
+      "ret_3d": -19.0892,
+      "ret_5d": -20.0208,
+      "ret_10d": -19.6215
     },
     {
       "pred_id": "ssi_69d13e35907aebddf34a",
