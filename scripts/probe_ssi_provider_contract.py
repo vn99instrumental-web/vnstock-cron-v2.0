@@ -44,6 +44,17 @@ def main() -> None:
             page_two = extract_rows(transport.ssi.get("/api/v3/data/securitiesSummary", params))
             print(json.dumps({"source": "SSI", "days": days, "page": 2, **_summary(page_two, args.day)}, sort_keys=True))
 
+    try:
+        active = transport.fetch("active_session", "FHSC", args.symbol, {})
+        row = active[-1] if active else {}
+        fields = {
+            key: value for key, value in row.items()
+            if any(term in key for term in ("date", "time", "buy", "sell", "volume", "count"))
+        }
+        print(json.dumps({"source": "FHSC", "endpoint": "active_session", "rows": len(active), "fields": fields}, sort_keys=True))
+    except Exception as exc:
+        print(json.dumps({"source": "FHSC", "endpoint": "active_session", "error": str(exc)[:160]}, sort_keys=True))
+
     for statement, period in (("cash-flow", "annual"), ("income-statement", "annual")):
         try:
             payload = transport.fhsc.request(
