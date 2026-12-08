@@ -3,5 +3,6 @@
     "VNSTOCK6_NATIVE_MODE": "1"
   },
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "ignoreCommand": "git -C \"$(git rev-parse --show-toplevel)\" diff HEAD^ HEAD --quiet -- web output/serving",
   "regions": ["hnd1"]
 }
