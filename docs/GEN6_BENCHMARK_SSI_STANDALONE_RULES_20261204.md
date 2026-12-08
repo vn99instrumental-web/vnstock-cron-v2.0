@@ -82,11 +82,11 @@ On `main`, `unified_raw_gen6_ssi.yml` dispatches native Gen 6 and direct SSI as 
 - FHSC direct statement requests use `period=quarterly` for quarterly endpoints and `period=annual_` for annual endpoints. Raw envelopes retain those exact wire parameters.
 - Intraday and daily do not repeat slow annual calls; they use SSI-owned last-known-good data.
 - An endpoint/symbol error does not erase the previous valid observation.
-- Repair retries use the SSI collector and persist new SSI raw; they do not read Gen 6 calculated artifacts.
+- Source repair may collect and persist new SSI raw. Calculation-only retries reuse an existing verified SSI `raw_release_id`; they do not recollect or read Gen 6 calculated artifacts.
 
 ### Raw envelope
 
-Every response records source, endpoint, symbol, parameters, fetched_at, status, rows, row count, and content hash in the immutable release. Selection must remain traceable to the exact stored observation.
+Every response records source, endpoint, symbol, parameters, fetched_at, status, rows, row count, and content hash in the immutable release. Selection must remain traceable to the exact stored observation. FHSC quarterly statement rows arrive as wide `year`/`quarter` records; SSI normalizes their observed fields to its line-item contract during calculation without rewriting immutable provider raw.
 
 ### Point-in-time and precedence
 
@@ -94,11 +94,12 @@ At a scoring date:
 
 1. Reject a statement whose period or observation is after the scoring date.
 2. Keep usable non-financial quarterly data as first priority.
-3. For a financial symbol or missing unusable quarterly data, compare eligible annual candidates.
-4. Select the newest annual period.
-5. FHSC provider annual data wins an equal-period tie over historical bootstrap.
-6. The BCTC seed is past-only and disappears naturally as provider annual history becomes newer.
-7. Record source, period, basis, bootstrap ID/use, scoring eligibility, and fallback reason.
+3. For a financial symbol or missing usable quarterly CFO, prefer an eligible FHSC official annual CFO/profit pair. If the annual endpoint has no usable pair, derive a separately labeled TTM pair only from four consecutive FHSC quarters present in SSI-owned raw.
+4. Compare the selected FHSC pair with the immutable historical seed by period. The newer period wins; FHSC wins an equal-period tie. Never label quarterly TTM as an official annual statement.
+5. The BCTC seed is past-only and disappears naturally as usable provider data becomes newer.
+6. Record source, period, basis, bootstrap ID/use, scoring eligibility, and fallback reason.
+
+The one-time weekly release `20261207T025026Z-a7a4b6cf` verified quarterly balance/income/cash flow at 100/100 symbols, while both direct annual endpoints returned HTTP 400 at 100/100 even with `period=annual_`. Annual direct refresh remains an open provider-contract investigation; TTM is the explicit SSI-owned fallback until resolved.
 
 ### Independent calculation
 
