@@ -283,7 +283,7 @@ class DirectTransport:
             }[statement_endpoint]
             # FHSC's direct statement endpoint uses these wire values. Keep
             # the same values in the raw envelope for exact request provenance.
-            period = "annual_" if endpoint.endswith("_annual") else "quarterly"
+            period = "annual" if endpoint.endswith("_annual") else "quarterly"
             if parameters.get("period", period) != period:
                 raise ValueError("FHSC_STATEMENT_PERIOD_MISMATCH")
             params = {"symbol": symbol, "type": statement, "period": period, "page": 1}
@@ -311,7 +311,7 @@ def _specs(config: dict[str, Any], signal_date: date, cadence: str) -> dict[str,
         specs.update({"proprietary_flow": [(symbol, {"start": flow_start, "end": end}) for symbol in symbols], "insider_deal": [(symbol, {}) for symbol in symbols]})
     if cadence == "weekly":
         specs.update({endpoint: [(symbol, {"period": "quarterly"}) for symbol in symbols] for endpoint in ("balance_sheet", "income_statement", "cash_flow")})
-        specs.update({endpoint: [(symbol, {"period": "annual_"}) for symbol in symbols] for endpoint in (
+        specs.update({endpoint: [(symbol, {"period": "annual"}) for symbol in symbols] for endpoint in (
             "income_statement_annual", "cash_flow_annual",
         )})
         specs["order_book"] = [(symbol, {}) for symbol in symbols]
