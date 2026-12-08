@@ -79,7 +79,7 @@ On `main`, `unified_raw_gen6_ssi.yml` dispatches native Gen 6 and direct SSI as 
 ### Cadence
 
 - Weekly refreshes balance sheet, quarterly income/cash flow, and the slow annual income_statement_annual and cash_flow_annual endpoints.
-- FHSC direct statement requests use `period=quarterly` for quarterly endpoints and `period=annual_` for annual endpoints. Raw envelopes retain those exact wire parameters.
+- FHSC direct statement requests use `period=quarterly` for quarterly endpoints and `period=annual` for annual endpoints. Raw envelopes retain those exact wire parameters. The live one-symbol probe on 2026-12-08 accepted `annual` and rejected `annual_` despite its misleading 400 message.
 - Intraday and daily do not repeat slow annual calls; they use SSI-owned last-known-good data.
 - An endpoint/symbol error does not erase the previous valid observation.
 - Source repair may collect and persist new SSI raw. Calculation-only retries reuse an existing verified SSI `raw_release_id`; they do not recollect or read Gen 6 calculated artifacts.
@@ -99,7 +99,7 @@ At a scoring date:
 5. The BCTC seed is past-only and disappears naturally as usable provider data becomes newer.
 6. Record source, period, basis, bootstrap ID/use, scoring eligibility, and fallback reason.
 
-The one-time weekly release `20261207T025026Z-a7a4b6cf` verified quarterly balance/income/cash flow at 100/100 symbols, while both direct annual endpoints returned HTTP 400 at 100/100 even with `period=annual_`. Annual direct refresh remains an open provider-contract investigation; TTM is the explicit SSI-owned fallback until resolved.
+The one-time weekly release `20261207T025026Z-a7a4b6cf` verified quarterly balance/income/cash flow at 100/100 symbols, while both direct annual endpoints returned HTTP 400 at 100/100 with `period=annual_`. The read-only FHSC probe on 2026-12-08 found the working wire value `annual`; production 100-symbol refresh and coverage verification remain pending. TTM remains the explicit SSI-owned fallback until refreshed annual observations are verified.
 
 ### Independent calculation
 

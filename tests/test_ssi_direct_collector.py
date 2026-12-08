@@ -104,7 +104,7 @@ class SsiDirectCollectorTests(unittest.TestCase):
         _, path, params = self.fhsc.calls[-1]
         self.assertEqual(path, "/market/v2/financial-statement/statement")
         self.assertEqual(params["type"], "cash-flow")
-        self.assertEqual(params["period"], "annual_")
+        self.assertEqual(params["period"], "annual")
         self.assertEqual(params["symbol"], "FPT")
 
     def test_nested_provider_data_extracts_rows_without_metadata(self):
@@ -120,8 +120,8 @@ class SsiDirectCollectorTests(unittest.TestCase):
         self.assertEqual(calls["ohlcv"][0][1]["end"], "2026-12-02")
         self.assertNotIn("cash_flow_annual", calls)
         weekly = _specs(config, date(2026, 12, 2), "weekly")
-        self.assertEqual(weekly["cash_flow_annual"][0][1]["period"], "annual_")
-        self.assertEqual(weekly["income_statement_annual"][0][1]["period"], "annual_")
+        self.assertEqual(weekly["cash_flow_annual"][0][1]["period"], "annual")
+        self.assertEqual(weekly["income_statement_annual"][0][1]["period"], "annual")
         self.assertEqual(weekly["balance_sheet"][0][1]["period"], "quarterly")
 
     def test_http_error_detail_is_sanitized_and_has_no_request_context(self):

@@ -14,10 +14,15 @@ def _summary(rows: list[dict], day: date) -> dict:
     dates = [str(row.get("time") or row.get("trading_date") or "")[:10].replace("/", "-") for row in rows]
     current = [row for row, observed in zip(rows, dates) if observed == day.isoformat()]
     positive = [row for row in current if (row.get("total_buy") or 0) + (row.get("total_sell") or 0) > 0]
+    current_fields = {
+        key: value for key, value in (current[0] if current else {}).items()
+        if any(term in key for term in ("buy", "sell", "trade", "match"))
+    }
     return {
         "rows": len(rows), "first_date": min(dates) if dates else None,
         "last_date": max(dates) if dates else None,
         "current_rows": len(current), "current_positive_trade_counts": len(positive),
+        "current_trade_fields": current_fields,
     }
 
 
@@ -39,16 +44,20 @@ def main() -> None:
             page_two = extract_rows(transport.ssi.get("/api/v3/data/securitiesSummary", params))
             print(json.dumps({"source": "SSI", "days": days, "page": 2, **_summary(page_two, args.day)}, sort_keys=True))
 
-    for period in ("annual_", "annual", "year"):
+    for statement, period in (("cash-flow", "annual"), ("income-statement", "annual")):
         try:
             payload = transport.fhsc.request(
                 "GET", "/market/v2/financial-statement/statement",
-                params={"symbol": args.symbol, "type": "cash-flow", "period": period, "page": 1},
+                params={"symbol": args.symbol, "type": statement, "period": period, "page": 1},
             )
             rows = extract_rows(payload)
-            result = {"source": "FHSC", "period": period, "status": "success", "rows": len(rows)}
+            result = {
+                "source": "FHSC", "statement": statement, "period": period,
+                "status": "success", "rows": len(rows),
+                "first_row_fields": sorted(rows[0]) if rows else [],
+            }
         except Exception as exc:
-            result = {"source": "FHSC", "period": period, "status": "error", "error": str(exc)[:160]}
+            result = {"source": "FHSC", "statement": statement, "period": period, "status": "error", "error": str(exc)[:160]}
         print(json.dumps(result, sort_keys=True))
 
 
