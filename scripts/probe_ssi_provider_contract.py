@@ -3,11 +3,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from scripts.ssi_direct_collector import DirectTransport, extract_rows
+from scripts.ssi_direct_collector import DirectTransport, JsonClient, extract_rows
 
 
 def _summary(rows: list[dict], day: date) -> dict:
@@ -21,7 +22,7 @@ def _summary(rows: list[dict], day: date) -> dict:
     return {
         "rows": len(rows), "first_date": min(dates) if dates else None,
         "last_date": max(dates) if dates else None,
-        "current_rows": len(current), "current_positive_trade_counts": len(positive),
+        "current_rows": len(current), "current_positive_buy_sell_volumes": len(positive),
         "current_trade_fields": current_fields,
     }
 
@@ -54,6 +55,37 @@ def main() -> None:
         print(json.dumps({"source": "FHSC", "endpoint": "active_session", "rows": len(active), "fields": fields}, sort_keys=True))
     except Exception as exc:
         print(json.dumps({"source": "FHSC", "endpoint": "active_session", "error": str(exc)[:160]}, sort_keys=True))
+
+    # SSI's older DailyStockPrice contract has explicit order-count and share-
+    # volume fields absent from V3 securitiesSummary. Probe one symbol only;
+    # never print credentials or tokens and never persist the provider response.
+    try:
+        legacy = JsonClient(
+            "https://fc-data.ssi.com.vn", timeout=int(config["http_timeout_seconds"]),
+            attempts=1, rate=1,
+        )
+        token_payload = legacy.request("POST", "/api/v2/Market/AccessToken", body={
+            "consumerID": os.environ["SSI_API_KEY"],
+            "consumerSecret": os.environ["SSI_API_SECRET"],
+        })
+        token = (token_payload.get("data") or {}).get("accessToken") or token_payload.get("accessToken")
+        if not token:
+            raise RuntimeError("SSI_V2_TOKEN_MISSING")
+        day_text = args.day.strftime("%d/%m/%Y")
+        payload = legacy.request(
+            "GET", "/api/v2/Market/DailyStockPrice",
+            params={"symbol": args.symbol, "market": "HOSE", "fromDate": day_text,
+                    "toDate": day_text, "pageIndex": 1, "pageSize": 10},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        rows = extract_rows(payload)
+        fields = {
+            key: value for key, value in (rows[0] if rows else {}).items()
+            if any(term in key for term in ("date", "time", "trade", "match"))
+        }
+        print(json.dumps({"source": "SSI_V2", "endpoint": "DailyStockPrice", "rows": len(rows), "fields": fields}, sort_keys=True))
+    except Exception as exc:
+        print(json.dumps({"source": "SSI_V2", "endpoint": "DailyStockPrice", "error": str(exc)[:160]}, sort_keys=True))
 
     for statement, period in (("cash-flow", "annual"), ("income-statement", "annual")):
         try:
