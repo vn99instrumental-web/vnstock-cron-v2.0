@@ -15,7 +15,7 @@ export async function CalculationStatusNotice({ engine }: { engine: CalculationE
     if (!healthUnavailable && !engineFailed && !pairFailed) return null;
 
     const runUrl = engineFailed ? health.engine?.run_url : health.pair?.run_url;
-    const lastGood = health.engine?.last_success_raw_release_id;
+    const lastGood = health.engine?.last_success_input_release_id ?? health.engine?.last_success_raw_release_id;
     const message = healthUnavailable
       ? `Chưa đọc được trạng thái tính toán ${ENGINE_LABEL[engine]}. Dashboard đang giữ dữ liệu đã publish gần nhất.`
       : engineFailed
