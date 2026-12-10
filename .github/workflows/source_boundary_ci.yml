@@ -9,6 +9,7 @@ on:
       - '.github/workflows/source_boundary_ci.yml'
       - 'scripts/validate_ssi_standalone.py'
       - 'scripts/ssi_*.py'
+      - 'scripts/probe_ssi_provider_contract.py'
       - 'tests/test_n8n_schedule_contract.py'
       - 'tests/test_validate_ssi_standalone.py'
       - 'tests/test_ssi_serving_freshness.py'
@@ -24,6 +25,7 @@ on:
       - '.github/workflows/source_boundary_ci.yml'
       - 'scripts/validate_ssi_standalone.py'
       - 'scripts/ssi_*.py'
+      - 'scripts/probe_ssi_provider_contract.py'
       - 'tests/test_n8n_schedule_contract.py'
       - 'tests/test_validate_ssi_standalone.py'
       - 'tests/test_ssi_serving_freshness.py'
@@ -46,3 +48,4 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m unittest tests.test_n8n_schedule_contract tests.test_validate_ssi_standalone tests.test_ssi_serving_freshness tests.test_ssi_direct_collector tests.test_ssi_raw_features -q
+      - run: python -m py_compile scripts/probe_ssi_provider_contract.py
