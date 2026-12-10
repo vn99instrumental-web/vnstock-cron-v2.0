@@ -362,7 +362,10 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
         },
     }
 
-def load_input_rows(config: dict[str, Any], required_raw_release_id: str | None = None) -> list[dict[str, Any]]:
+def load_input_rows(
+    config: dict[str, Any], required_raw_release_id: str | None = None,
+    *, chart_history: dict[str, dict[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
     """Calculate features only for the requested/current immutable raw release."""
     del config
     if required_raw_release_id:
@@ -373,7 +376,10 @@ def load_input_rows(config: dict[str, Any], required_raw_release_id: str | None 
             raise RuntimeError(f"SSI_RAW_RELEASE_NOT_FOUND:{required_raw_release_id}")
     else:
         release_dir, _ = load_current_manifest()
-    _, rows = build_feature_rows(release_dir)
+    if chart_history is None:
+        _, rows = build_feature_rows(release_dir)
+    else:
+        _, rows = build_feature_rows(release_dir, chart_history=chart_history)
     if not rows:
         release_id = required_raw_release_id or release_dir.name
         raise RuntimeError(f"SSI_RAW_RELEASE_NOT_FOUND:{release_id}")
@@ -504,7 +510,8 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
     if config["version"] not in versions:
         raise ValueError("SSI_PRIMARY_SCORING_VERSION_NOT_REGISTERED")
 
-    input_rows = load_input_rows(config, required_raw_release_id)
+    chart_history: dict[str, dict[str, Any]] = {}
+    input_rows = load_input_rows(config, required_raw_release_id, chart_history=chart_history)
     current_scored = [
         score_row(row, config, version)
         for row in input_rows
@@ -635,7 +642,8 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
             SSI_SERVING / "charts" / f"{symbol}.json",
             {
                 "source": "SSI", "raw_release_id": raw_release_id, "symbol": symbol,
-                "ohlc": [bar for bar in ssi_ohlc.get(symbol, []) if bar["date"] <= current_date],
+                "ohlc": chart_history.get(symbol, {}).get("ohlc", []),
+                "history_provenance": chart_history.get(symbol, {}).get("provenance", {}),
             },
         )
     _write_json(
