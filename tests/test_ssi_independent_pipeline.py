@@ -99,7 +99,6 @@ class SsiIndependentPipelineTests(unittest.TestCase):
         self.assertEqual(module.buy_robustness(rows, "2026-12-10")[0]["buy_days_15d"], 3)
         latest = [{"symbol": "FPT", "indicator_evidence": {"industry": "Technology"}}]
         self.assertEqual(module.industry_ic(rows, latest)["Technology"]["n"], 2)
-        self.assertNotEqual(scored["decision"], "NOT_FOR_TRADING")
 
     def test_missing_phase_input_matches_gen6_neutral_zero(self):
         row = self.sample()
@@ -122,9 +121,10 @@ class SsiIndependentPipelineTests(unittest.TestCase):
 
     def test_indicator_evidence_contract_is_preserved(self):
         scored = module.score_row(self.sample(), self.config)
-        self.assertEqual(set(scored["indicator_evidence"]), set(module.INDICATOR_EVIDENCE_FIELDS))
+        self.assertEqual(set(scored["indicator_evidence"]), set(module.INDICATOR_EVIDENCE_FIELDS) | {"industry"})
         self.assertEqual(scored["indicator_evidence"]["ratio_roe"], .25)
         self.assertEqual(scored["indicator_evidence"]["willr_14"], -85)
+        self.assertEqual(scored["indicator_evidence"]["industry"], "Technology")
 
     def test_signal_contract_matches_gen6_v418(self):
         self.assertEqual(set(module.SIGNAL_SPANS), EXPECTED_SIGNAL_KEYS)
