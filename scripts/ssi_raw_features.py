@@ -21,7 +21,7 @@ from scripts.ssi_normalization import (
 )
 
 
-FORMULA_VERSION = "ssi-raw-features-3.3.3"
+FORMULA_VERSION = "ssi-raw-features-3.3.4"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -252,6 +252,16 @@ def quarterly_ttm_cashflow_seed(
         "net_profit_annual": sum(profits[period] for period in recent),
         "source": "FHSC_QUARTERLY_TTM",
     }
+
+
+def newest_provider_cashflow_seed(
+    annual: dict[str, Any] | None, ttm: dict[str, Any] | None,
+) -> dict[str, Any] | None:
+    """Prefer the newest FHSC period; official annual wins an equal-period tie."""
+    candidates = [seed for seed in (ttm, annual) if seed and _period_key(seed.get("period"))]
+    return max(candidates, key=lambda seed: (
+        _period_key(seed["period"]), seed.get("source") == "FHSC_ANNUAL",
+    )) if candidates else None
 
 
 def fundamental_features(
@@ -630,8 +640,11 @@ def flow_features(
     trade_size_source = None
     if current_session:
         row = current_session[-1]
-        volume_value = (finite(_value(row, "total_buy_trade_volume", "total_trade_buy")) or 0) + (finite(_value(row, "total_sell_trade_volume", "total_trade_sell")) or 0)
-        count = (finite(_value(row, "total_buy_trade", "total_buy")) or 0) + (finite(_value(row, "total_sell_trade", "total_sell")) or 0)
+        # V3 securitiesSummary totalBuy/totalSell are share volumes and
+        # totalTradeBuy/totalTradeSell are VND values, not trade counts.
+        # Only explicitly counted SSI observations can supply this denominator.
+        volume_value = (finite(_value(row, "total_buy_trade_volume")) or 0) + (finite(_value(row, "total_sell_trade_volume")) or 0)
+        count = (finite(_value(row, "total_buy_trade")) or 0) + (finite(_value(row, "total_sell_trade")) or 0)
         average = volume_value / count if count else None
         trade_size_source = "SSI_SESSION_STATS" if average else None
     # A current fetch can still return the prior session's trade counts.
@@ -875,8 +888,9 @@ def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str
             _rows(maps.get("cash_flow_annual", {}), symbol),
             signal_date,
         )
-        provider_cashflow_seed = provider_annual_seed or quarterly_ttm_cashflow_seed(
-            income_quarterly, cash_quarterly, signal_date,
+        provider_cashflow_seed = newest_provider_cashflow_seed(
+            provider_annual_seed,
+            quarterly_ttm_cashflow_seed(income_quarterly, cash_quarterly, signal_date),
         )
         fundamentals = fundamental_features(
             _rows(maps["balance_sheet"], symbol), income_quarterly,

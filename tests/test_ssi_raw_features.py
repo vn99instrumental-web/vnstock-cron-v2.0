@@ -203,6 +203,24 @@ class SsiRawFeatureTests(unittest.TestCase):
         self.assertIsNone(features.quarterly_ttm_cashflow_seed(income[:-1], cash, "2026-12-07"))
         self.assertIsNone(features.quarterly_ttm_cashflow_seed(income, cash, "2026-06-30"))
 
+    def test_newer_fhsc_ttm_beats_old_annual_and_history_seed(self):
+        annual = {"period": "2025-Q4", "cash_flow_operating": 5,
+                  "net_profit_annual": 5, "source": "FHSC_ANNUAL"}
+        ttm = {"period": "2026-Q3", "cash_flow_operating": 80,
+               "net_profit_annual": 40, "source": "FHSC_QUARTERLY_TTM"}
+        selected = features.newest_provider_cashflow_seed(annual, ttm)
+        result = features.fundamental_features(
+            [], [], [], "2026-12-07", "Bank",
+            {"period": "2026-Q3", "cash_flow_operating": -10,
+             "net_profit_annual": 10}, "bctc-history", selected,
+        )
+        self.assertEqual(result["cash_flow_source"], "FHSC_QUARTERLY_TTM")
+        self.assertFalse(result["cash_flow_bootstrap_used"])
+        self.assertEqual(result["cash_flow_quality"], 2)
+        self.assertEqual(features.newest_provider_cashflow_seed(
+            dict(annual, period="2026-Q3"), ttm,
+        )["source"], "FHSC_ANNUAL")
+
     def test_fhsc_wide_field_aliases_cover_securities_and_insurance(self):
         for income, cash in (
             ({"doanhthuhoatdong": 100, "lnsauthuecuachusohuu": 10},
@@ -543,8 +561,9 @@ class SsiRawFeatureTests(unittest.TestCase):
                 "ask_price_1": 101, "ask_volume_1": 200,
             }],
             [{
-                "time": "2026-12-02", "total_trade_buy": 800,
-                "total_trade_sell": 200, "total_buy": 8, "total_sell": 2,
+                "time": "2026-12-02", "total_buy_trade_volume": 800,
+                "total_sell_trade_volume": 200, "total_buy_trade": 8,
+                "total_sell_trade": 2,
             }],
             signal_date="2026-12-02", current_price=100,
         )
@@ -561,6 +580,18 @@ class SsiRawFeatureTests(unittest.TestCase):
             [], "2026-11-25", "Technology",
         )
         self.assertEqual(result["ratio_debt_equity"], 0)
+
+    def test_ssi_v3_buy_volume_and_value_do_not_masquerade_as_trade_count(self):
+        flow = features.flow_features(
+            [], [], [], [{"bid_price_1": 99, "bid_volume_1": 1000}],
+            [{"time": "2026-12-02", "total_buy": 1000,
+              "total_sell": 900, "total_trade_buy": 100_000,
+              "total_trade_sell": 90_000}],
+            signal_date="2026-12-02", current_price=100,
+        )
+        self.assertIsNone(flow["depth_average_trade_size"])
+        self.assertIsNone(flow["depth_wall_score"])
+        self.assertEqual(flow["depth_status"], "missing_trade_size")
 
 if __name__ == "__main__":
     unittest.main()
