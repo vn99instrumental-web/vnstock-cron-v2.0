@@ -619,6 +619,7 @@ def flow_features(
     insider: list[dict[str, Any]], order_book: list[dict[str, Any]],
     session: list[dict[str, Any]], active_session: list[dict[str, Any]] | None = None,
     signal_date: str | None = None, current_price: float | None = None,
+    trade_counts: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     buy = sell = unclassified = 0
     for row in insider:
@@ -638,6 +639,17 @@ def flow_features(
 
     average = None
     trade_size_source = None
+    current_trade_counts = [row for row in (trade_counts or []) if not signal_date or _date_text(row) == signal_date]
+    if current_trade_counts:
+        row = current_trade_counts[-1]
+        buy_volume = finite(_value(row, "total_buy_trade_volume")) or 0
+        sell_volume = finite(_value(row, "total_sell_trade_volume")) or 0
+        buy_count = finite(_value(row, "total_buy_trade")) or 0
+        sell_count = finite(_value(row, "total_sell_trade")) or 0
+        count = buy_count + sell_count
+        if count > 0 and buy_volume + sell_volume > 0:
+            average = (buy_volume + sell_volume) / count
+            trade_size_source = "SSI_V2_DAILY_STOCK_PRICE"
     if current_session:
         row = current_session[-1]
         # V3 securitiesSummary totalBuy/totalSell are share volumes and
@@ -645,8 +657,9 @@ def flow_features(
         # Only explicitly counted SSI observations can supply this denominator.
         volume_value = (finite(_value(row, "total_buy_trade_volume")) or 0) + (finite(_value(row, "total_sell_trade_volume")) or 0)
         count = (finite(_value(row, "total_buy_trade")) or 0) + (finite(_value(row, "total_sell_trade")) or 0)
-        average = volume_value / count if count else None
-        trade_size_source = "SSI_SESSION_STATS" if average else None
+        if average is None and count > 0 and volume_value > 0:
+            average = volume_value / count
+            trade_size_source = "SSI_SESSION_STATS"
     # A current fetch can still return the prior session's trade counts.
     # Match the provider's dated observation, not the HTTP fetch timestamp.
     current_active = [
@@ -908,6 +921,7 @@ def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str
             _rows(maps.get("insider_deal", {}), symbol), _rows(maps.get("order_book", {}), symbol),
             _rows(maps["session_stats"], symbol), _rows(maps["active_session"], symbol),
             signal_date, technical.get("price"),
+            trade_counts=_rows(maps.get("session_trade_counts", {}), symbol),
         )
         flow["foreign_selected_source"] = foreign_source
         if flow.get("ff_intra_ratio") is None and flow.get("ff_intra_net") is not None and technical.get("adtv_bil"):

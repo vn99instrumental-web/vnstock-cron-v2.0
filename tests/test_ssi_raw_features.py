@@ -345,6 +345,27 @@ class SsiRawFeatureTests(unittest.TestCase):
         self.assertEqual(result["depth_bid_volume"], 1000)
         self.assertEqual(result["depth_ask_volume"], 200)
 
+    def test_ssi_v2_same_session_trade_counts_supply_depth_denominator(self):
+        book = [{"bid_price_1": 99, "bid_volume_1": 1000,
+                 "ask_price_1": 101, "ask_volume_1": 200}]
+        trade_counts = [{"time": "2026-12-10", "total_buy_trade": 25,
+                         "total_buy_trade_volume": 5000, "total_sell_trade": 15,
+                         "total_sell_trade_volume": 3000}]
+        result = features.flow_features(
+            [], [], [], book, [], [], signal_date="2026-12-10", current_price=100,
+            trade_counts=trade_counts,
+        )
+        self.assertEqual(result["depth_trade_size_source"], "SSI_V2_DAILY_STOCK_PRICE")
+        self.assertEqual(result["depth_average_trade_size"], 200)
+        self.assertIsNotNone(result["depth_wall_score"])
+
+        stale = features.flow_features(
+            [], [], [], book, [], [], signal_date="2026-12-11", current_price=100,
+            trade_counts=trade_counts,
+        )
+        self.assertIsNone(stale["depth_average_trade_size"])
+        self.assertIsNone(stale["depth_wall_score"])
+
     def test_nested_fhsc_payloads_are_normalized(self):
         foreign = [{
             "time": "2026-12-02",

@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.error import HTTPError
 
 from scripts.ssi_direct_collector import (
-    DirectTransport, JsonClient, SsiClient, _specs, collect_release,
+    DirectTransport, JsonClient, SsiClient, SsiV2Client, _specs, collect_release,
     extract_rows, normalize_row,
 )
 
@@ -37,6 +37,13 @@ class FakeAuthHttp:
         return {"accessToken": "test-token"}
 
 
+class FakeV2:
+    def __init__(self): self.calls = []
+    def daily_stock_price(self, symbol, day):
+        self.calls.append((symbol, day))
+        return [{"time": day, "total_buy_trade": 25, "total_buy_trade_volume": 5000}]
+
+
 class MissingOhlcvTransport:
     def __init__(self): self.endpoints = []
 
@@ -60,6 +67,50 @@ class SsiDirectCollectorTests(unittest.TestCase):
     def test_camel_case_payload_is_normalized_to_feature_contract(self):
         row = normalize_row({"tradingDate":"2026-11-25", "openPrice":"100", "highestPrice":"103", "lowestPrice":"99", "closePrice":"102", "totalMatchVolume":"1000"})
         self.assertEqual((row["time"], row["open"], row["high"], row["low"], row["close"], row["volume"]), ("2026-11-25",100,103,99,102,1000))
+
+    def test_fastconnect_v2_daily_trade_counts_normalize_date_and_units(self):
+        row = normalize_row({
+            "TradingDate": "10/12/2026", "TotalBuyTrade": "25", "TotalBuyTradeVol": "5000",
+            "TotalSellTrade": "15", "TotalSellTradeVol": "3000", "Time": None,
+        })
+        self.assertEqual(row["time"], "2026-12-10")
+        self.assertEqual((row["total_buy_trade"], row["total_buy_trade_volume"]), (25, 5000))
+        self.assertEqual((row["total_sell_trade"], row["total_sell_trade_volume"]), (15, 3000))
+
+    def test_fastconnect_v2_uses_separate_optional_credentials(self):
+        config = {"http_timeout_seconds": 1, "http_max_attempts": 1, "ssi_rate_per_second": 100,
+                  "fhsc_rate_per_second": 100}
+        v2 = FakeV2()
+        transport = DirectTransport(config, ssi=self.ssi, fhsc=self.fhsc, ssi_v2=v2)
+        rows = transport.fetch("session_trade_counts", "SSI", "FPT", {"end": "2026-12-10"})
+        self.assertEqual(v2.calls, [("FPT", "2026-12-10")])
+        self.assertEqual(rows[0]["total_buy_trade"], 25)
+
+    def test_fastconnect_v2_auth_and_daily_request_contract(self):
+        config = {"http_timeout_seconds": 1, "http_max_attempts": 1, "ssi_rate_per_second": 100}
+        client = SsiV2Client(config, "v2-id", "v2-secret")
+        client.http.request = mock.Mock(side_effect=[
+            {"data": {"accessToken": "v2-token"}},
+            {"data": [{"TradingDate": "10/12/2026", "TotalBuyTrade": "25"}]},
+        ])
+        rows = client.daily_stock_price("FPT", "2026-12-10")
+        self.assertEqual(rows[0]["time"], "2026-12-10")
+        auth, daily = client.http.request.call_args_list
+        self.assertEqual(auth.args, ("POST", "/api/v2/Market/AccessToken"))
+        self.assertEqual(auth.kwargs["body"], {"consumerID": "v2-id", "consumerSecret": "v2-secret"})
+        self.assertEqual(daily.args, ("GET", "/api/v2/Market/DailyStockPrice"))
+        self.assertEqual(daily.kwargs["params"]["fromDate"], "10/12/2026")
+        self.assertEqual(daily.kwargs["params"]["toDate"], "10/12/2026")
+        self.assertEqual(daily.kwargs["headers"], {"Authorization": "Bearer v2-token"})
+
+    def test_fastconnect_v2_is_not_scheduled_without_credentials(self):
+        config = {"market_history_calendar_days": 90, "flow_history_calendar_days": 45,
+                  "universe": ["FPT"]}
+        self.assertNotIn("session_trade_counts", _specs(config, date(2026, 12, 10), "daily"))
+        enabled = _specs(config, date(2026, 12, 10), "daily", enable_ssi_v2=True)
+        self.assertEqual(enabled["session_trade_counts"], [("FPT", {
+            "start": "2026-12-10", "end": "2026-12-10",
+        })])
 
     def test_ssi_ohlcv_uses_official_v3_endpoint(self):
         rows = self.transport.fetch("ohlcv", "SSI", "FPT", {"start":"2026-01-01","end":"2026-11-25","interval":"1D"})

@@ -1,6 +1,12 @@
 # Gen 6 / SSI: việc còn pending
 
-Cập nhật: 2026-12-10. Repo: `vn99instrumental-web/vnstock-cron-v2.0`, `main` đã merge PR #101–#112. Quy tắc đích: [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md).
+Cập nhật: 2026-12-10. Repo: `vn99instrumental-web/vnstock-cron-v2.0`, `main` đã merge PR #101–#113. Quy tắc đích: [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md).
+
+## Việc ngoài Finhay đang triển khai
+
+- SSI FastConnect Data v2 [DailyStockPrice](https://guide.ssi.com.vn/ssi-products/fastconnect-data/api-specs) có `TotalBuyTrade`/`TotalSellTrade` (số lệnh) và `TotalBuyTradeVol`/`TotalSellTradeVol` (khối lượng). Collector SSI chuẩn bị đường lấy **tùy chọn** bằng `SSI_V2_CONSUMER_ID` và `SSI_V2_CONSUMER_SECRET` riêng, lưu provider raw trong namespace SSI, chỉ dùng đúng ngày quan sát để tự tính `depth_wall`. Không có credential hoặc bản ghi cùng phiên hợp lệ thì tiếp tục null/vàng; không lấy dữ liệu Gen 6.
+- CI chuẩn bị tính lại SSI từ immutable raw hiện có sau khi loại Gen 6 serving/cache khỏi checkout tạm. Đây là bài chứng minh tính toán/serving ở mức CI, không thay thế bài chạy live toàn luồng khi Gen 6 tắt. Bước báo cáo sức khỏe cặp Gen 6/SSI được tách thành quan sát `continue-on-error`, không chặn SSI publish.
+- Còn cần: quyền SSI v2 hợp lệ để xác minh trường số lệnh có dữ liệu thực tế; cùng observation Gen 6/SSI để so 17 signals, score, decision, display; kiểm chứng n8n graph active và UI sau đăng nhập; một cadence live SSI khi Gen 6 tắt. Không chạy lại FHSC rộng chỉ để thử các thay đổi trên.
 
 ## Bằng chứng mới và thứ tự xử lý 10/12
 
