@@ -311,6 +311,7 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
     if row.get("ohlcv_as_of") != signal_date:
         raise ValueError("SSI_MARKET_SIGNAL_DATE_MUST_MATCH_OHLCV_SESSION")
     evidence = {key: row.get(key) for key in INDICATOR_EVIDENCE_FIELDS}
+    evidence["industry"] = (row.get("fundamental_metrics") or {}).get("industry")
     regime = independent_regime(row)
     signals = independent_signals(row, regime)
     trade_factors = factor_values(signals, "trade", include_extras=include_extras)
@@ -428,6 +429,67 @@ def ic_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return result
 
 
+def buy_expectancy(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Completed SSI-owned outcomes grouped by the original buy decision."""
+    groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for row in rows:
+        if row.get("decision") in {"BUY", "STRONG BUY"} and finite(row.get("ret_5d")) is not None:
+            groups.setdefault((str(row["decision"]), str(row.get("confidence") or "LOW")), []).append(row)
+    result = []
+    for (decision, confidence), values in sorted(groups.items()):
+        ret5 = [float(row["ret_5d"]) for row in values]
+        ret10 = [float(row["ret_10d"]) for row in values if finite(row.get("ret_10d")) is not None]
+        result.append({
+            "decision": decision, "confidence": confidence, "n": len(values),
+            "avg_ret_1d": None, "avg_ret_5d": round(sum(ret5) / len(ret5), 4),
+            "avg_ret_10d": round(sum(ret10) / len(ret10), 4) if ret10 else None,
+            "avg_mfe": None, "avg_mae": None,
+            "winrate_5d": round(100 * sum(value > 0 for value in ret5) / len(ret5), 1),
+        })
+    return result
+
+
+def buy_robustness(rows: list[dict[str, Any]], latest_date: str) -> list[dict[str, Any]]:
+    """Count SSI-native BUY decisions in at most 15 observed market sessions."""
+    dates = sorted({str(row["signal_date"]) for row in rows if row.get("signal_date") and row["signal_date"] <= latest_date})[-15:]
+    window = [row for row in rows if row.get("signal_date") in dates]
+    latest_buys = {str(row["symbol"]) for row in window if row.get("signal_date") == latest_date
+                   and row.get("decision") in {"BUY", "STRONG BUY"}}
+    result = []
+    for symbol in sorted(latest_buys):
+        symbol_rows = [row for row in window if row.get("symbol") == symbol]
+        buy_dates = {str(row["signal_date"]) for row in symbol_rows if row.get("decision") in {"BUY", "STRONG BUY"}}
+        today = [row for row in symbol_rows if row.get("signal_date") == latest_date]
+        today_buy = [row for row in today if row.get("decision") in {"BUY", "STRONG BUY"}]
+        consecutive = 0
+        for day in reversed(dates):
+            if day not in buy_dates:
+                break
+            consecutive += 1
+        result.append({
+            "symbol": symbol, "total_days_15d": len({row["signal_date"] for row in symbol_rows}),
+            "buy_days_15d": len(buy_dates), "total_snaps_today": len(today),
+            "buy_snaps_today": len(today_buy),
+            "first_buy_snap_vn": min((str(row.get("snap_time"))[:5] for row in today_buy), default=None),
+            "consecutive_buy_days": consecutive,
+        })
+    return result
+
+
+def industry_ic(rows: list[dict[str, Any]], latest: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Five-session score IC by SSI reference industry, never using Gen6 rows."""
+    industry_by_symbol = {str(row["symbol"]): str((row.get("indicator_evidence") or {}).get("industry") or "")
+                          for row in latest}
+    pairs: dict[str, list[tuple[float, float]]] = {}
+    for row in rows:
+        industry = industry_by_symbol.get(str(row.get("symbol")), "")
+        ret5 = finite(row.get("ret_5d"))
+        score = finite(row.get("score_trade"))
+        if industry and ret5 is not None and score is not None:
+            pairs.setdefault(industry, []).append((score, ret5))
+    return {industry: {"ic": _pearson(values), "n": len(values)} for industry, values in sorted(pairs.items())}
+
+
 def _write_json(path: Path, value: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -455,7 +517,8 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
     raw_release_id = str(current_scored[0].get("raw_release_id") or "")
     if not RELEASE_RE.fullmatch(raw_release_id):
         raise RuntimeError(f"SSI_RAW_RELEASE_ID_INVALID:{raw_release_id}")
-    attach_outcomes(scored, load_release_ohlc(RAW_ROOT / "releases" / raw_release_id, verified=True))
+    ssi_ohlc = load_release_ohlc(RAW_ROOT / "releases" / raw_release_id, verified=True)
+    attach_outcomes(scored, ssi_ohlc)
     generated = datetime.now(timezone.utc).isoformat()
     version_payloads: dict[str, dict[str, Any]] = {}
 
@@ -502,6 +565,15 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
             "latest": latest,
             "history": compact_history,
             "ic": ic,
+            "expectancy": buy_expectancy(version_rows),
+            "robustness": buy_robustness(version_rows, latest_date),
+            "industry_ic": industry_ic(version_rows, latest),
+            "ohlc_status": {
+                "date": max((bar["date"] for symbol in ssi_ohlc for bar in ssi_ohlc[symbol]
+                             if bar["date"] <= latest_date), default=None),
+                "synced_at": current_scored[0].get("collected_at"),
+                "source": "SSI", "raw_release_id": raw_release_id,
+            },
         }
 
     primary = version_payloads[config["version"]]
@@ -558,6 +630,14 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
             },
         )
         _write_json(SSI_SERVING / "history" / f"{version}.json", {"version": version, "rows": payload["history"]})
+    for symbol in sorted({row["symbol"] for row in primary["latest"]}):
+        _write_json(
+            SSI_SERVING / "charts" / f"{symbol}.json",
+            {
+                "source": "SSI", "raw_release_id": raw_release_id, "symbol": symbol,
+                "ohlc": [bar for bar in ssi_ohlc.get(symbol, []) if bar["date"] <= current_date],
+            },
+        )
     _write_json(
         SSI_SERVING / "ic.json",
         {

@@ -41,6 +41,10 @@ export type SsiVersionPayload = {
   version: SsiScoringVersion; reference_profile: string; signal_date: string;
   summary: SsiSummary; latest: SsiLatestRow[]; history: SsiHistoryRow[];
   ic: Record<"ret_3d" | "ret_5d" | "ret_10d", { n: number; pearson: number | null }>;
+  expectancy?: Array<Record<string, unknown>>;
+  robustness?: Array<Record<string, unknown>>;
+  industry_ic?: Record<string, { ic: number | null; n: number }>;
+  ohlc_status?: { date: string | null; synced_at: string | null; source: "SSI"; raw_release_id: string };
 };
 export type SsiIndependentBundle = {
   schema_version: 2;
@@ -50,7 +54,8 @@ export type SsiIndependentBundle = {
   generated_at: string;
   signal_date: string;
   source_provenance: {
-    market: "SSI"; fundamental: "FHSC"; input_layer: "shared_raw"; calculation: string;
+    market: "SSI"; fundamental: "FHSC"; input_layer: "ssi_independent_raw"; calculation: string;
+    raw_release_id: string;
     bctc_engine: "ssi"; standalone: true; gen6_dependencies: [];
   };
   versions: Record<SsiScoringVersion, SsiVersionPayload>;

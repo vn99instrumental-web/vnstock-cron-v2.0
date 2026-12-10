@@ -80,19 +80,27 @@ export async function SsiAlignedDashboard({
   if (tab === "buy") {
     const data = await ssiServing.buy(currentVersion);
     const signals = (data.signals as unknown as BuySignal[]).map((row) => ({ ...row, companyName: getCompanyName(row.symbol) }));
+    const chartAvailable = signals.length > 0
+      && (await ssiServing.chart(currentVersion, signals[0].symbol)).ohlc.length > 0;
+    const missing = [
+      ...(!chartAvailable ? ["Biểu đồ OHLC SSI"] : []),
+      ...(data.expectancy.length === 0 ? ["Expectancy 5 phiên"] : []),
+      ...(data.robustness.length === 0 ? ["Robustness 15 phiên"] : []),
+      ...(!Object.values(data.industryIC).some((row) => row.ic != null) ? ["IC theo ngành"] : []),
+    ];
     return (
       <>
         <PageHeader title="Mua" desc={`${signals.length} tín hiệu BUY/STRONG BUY · ${dashboard.signal_date}`} actions={<VersionAction tab={tab} currentVersion={currentVersion} versions={versions} dates={versionDates} />} />
-        <MissingDataNotice items={["Biểu đồ OHLC độc lập", "Expectancy", "Robustness 15 phiên", "IC theo ngành"]} />
+        <MissingDataNotice items={missing} />
         <SourceNotice />
         <BuyBoard
           signals={signals}
-          expectancy={[]}
-          robustness={[]}
+          expectancy={data.expectancy as unknown as import("@/components/buy-board").ExpectancyRow[]}
+          robustness={data.robustness as unknown as import("@/components/buy-board").RobustnessRow[]}
           runId={String(data.latestBuy?.run_id ?? "")}
           runStartedAt={String(data.runRow?.started_at ?? dashboard.generated_at)}
           newestRunId={String(data.newestRun?.run_id ?? "")}
-          industryIC={{}}
+          industryIC={data.industryIC}
           currentVersion={currentVersion}
           dataSource="ssi"
         />

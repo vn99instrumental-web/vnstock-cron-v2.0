@@ -285,7 +285,7 @@ export const ssiServing = {
       signal_date: data.signal_date,
       run: run(data),
       signals: data.latest.map((row) => todaySignal(row, version)),
-      status: { ohlc: null, outcome: null, ic: null },
+      status: { ohlc: data.ohlc_status ?? null, outcome: null, ic: null },
     };
   },
   async buy(version: string): Promise<GitHubBuySnapshot> {
@@ -307,9 +307,9 @@ export const ssiServing = {
         changePct: normalizedPriceSnapshot(row).changePct,
       })),
       runRow: { started_at: data.generated_at },
-      expectancy: [],
-      robustness: [],
-      industryIC: {},
+      expectancy: data.expectancy ?? [],
+      robustness: data.robustness ?? [],
+      industryIC: data.industry_ic ?? {},
     };
   },
   async history(version: string): Promise<GitHubHistorySnapshot> {
@@ -387,6 +387,7 @@ export const ssiServing = {
   async chart(version: string, symbol: string): Promise<GitHubChartSnapshot> {
     assertSsiVersion(version);
     const normalized = symbol.toUpperCase();
+    if (!/^[A-Z0-9]{2,12}$/.test(normalized)) throw new Error("Invalid SSI symbol");
     const data = await dashboard(version);
     const signals = data.history.filter((row) => row.symbol === normalized).map((row) => ({
       signal_date: row.signal_date,
@@ -394,6 +395,22 @@ export const ssiServing = {
       decision: row.decision,
       price: row.price,
     }));
+    try {
+      const chart: unknown = JSON.parse(await fetchGitHubLedgerText(
+        `output/serving/ssi/current/charts/${normalized}.json`,
+      ));
+      if (isRecord(chart)
+        && chart.source === "SSI"
+        && chart.symbol === normalized
+        && chart.raw_release_id === data.source_provenance.raw_release_id
+        && Array.isArray(chart.ohlc)) {
+        return { ohlc: chart.ohlc.filter((row): row is Record<string, unknown> =>
+          isRecord(row) && typeof row.date === "string" && row.date <= data.signal_date
+          && ["open", "high", "low", "close"].every((key) => numeric(row[key]) != null)), signals };
+      }
+    } catch {
+      // Older deployments still show SSI-native signal points until a chart snapshot is published.
+    }
     return { ohlc: [], signals };
   },
 };

@@ -84,6 +84,21 @@ class SsiIndependentPipelineTests(unittest.TestCase):
         self.assertEqual(scored["signal_coverage"], 15)
         self.assertEqual(set(scored["missing_signals"]), {"insider", "depth_wall"})
         self.assertIsInstance(scored["score_trade"], float)
+
+    def test_buy_metrics_use_only_matured_ssi_history(self):
+        rows = [
+            {"symbol": "FPT", "signal_date": "2026-12-08", "snap_time": "14:25", "decision": "BUY",
+             "confidence": "HIGH", "score_trade": 70, "ret_5d": 4, "ret_10d": None},
+            {"symbol": "FPT", "signal_date": "2026-12-09", "snap_time": "14:25", "decision": "BUY",
+             "confidence": "HIGH", "score_trade": 60, "ret_5d": None, "ret_10d": None},
+            {"symbol": "FPT", "signal_date": "2026-12-10", "snap_time": "14:25", "decision": "BUY",
+             "confidence": "HIGH", "score_trade": 80, "ret_5d": -2, "ret_10d": None},
+        ]
+        self.assertEqual(module.buy_expectancy(rows)[0]["n"], 2)
+        self.assertEqual(module.buy_expectancy(rows)[0]["avg_ret_5d"], 1)
+        self.assertEqual(module.buy_robustness(rows, "2026-12-10")[0]["buy_days_15d"], 3)
+        latest = [{"symbol": "FPT", "indicator_evidence": {"industry": "Technology"}}]
+        self.assertEqual(module.industry_ic(rows, latest)["Technology"]["n"], 2)
         self.assertNotEqual(scored["decision"], "NOT_FOR_TRADING")
 
     def test_missing_phase_input_matches_gen6_neutral_zero(self):
