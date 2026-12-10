@@ -4,10 +4,17 @@ Cập nhật: 2026-12-10. Repo: `vn99instrumental-web/vnstock-cron-v2.0`, `main`
 
 ## Việc ngoài Finhay đang triển khai
 
+- SSI dashboard đang bổ sung chart OHLC từ raw SSI đã lưu, nhãn ngành từ SSI reference và expectancy/robustness/IC theo ngành chỉ từ scored history + outcome SSI. Các phép tính này không lấy Gen 6 hoặc Supabase V4; giá trị chưa đủ lịch sử/outcome vẫn null/vàng. Chạy calculation-only trên `raw_release_id` mới sau khi CI và weekly raw hoàn tất, không collect lại FHSC để thử UI.
 - SSI FastConnect Data v2 [DailyStockPrice](https://guide.ssi.com.vn/ssi-products/fastconnect-data/api-specs) có `TotalBuyTrade`/`TotalSellTrade` (số lệnh) và `TotalBuyTradeVol`/`TotalSellTradeVol` (khối lượng). Collector SSI chuẩn bị đường lấy **tùy chọn** bằng `SSI_V2_CONSUMER_ID` và `SSI_V2_CONSUMER_SECRET` riêng, lưu provider raw trong namespace SSI, chỉ dùng đúng ngày quan sát để tự tính `depth_wall`. Không có credential hoặc bản ghi cùng phiên hợp lệ thì tiếp tục null/vàng; không lấy dữ liệu Gen 6.
 - CI chuẩn bị tính lại SSI từ immutable raw hiện có sau khi loại Gen 6 serving/cache khỏi checkout tạm. Đây là bài chứng minh tính toán/serving ở mức CI, không thay thế bài chạy live toàn luồng khi Gen 6 tắt. Bước báo cáo sức khỏe cặp Gen 6/SSI được tách thành quan sát `continue-on-error`, không chặn SSI publish.
 - Kiểm tra UI đã đăng nhập ở `/ssi/buy` ngày 10/12: hiển thị 41 BUY/STRONG BUY nhưng banner báo không đọc được trạng thái tính toán SSI. Nguyên nhân xác định: web parser chỉ chấp nhận `schema_version=1`, còn production `output/calculation-status/{ssi,gen6,pair}.json` đã là schema 2 độc lập. Cập nhật parser để chấp nhận hai schema, giữ pair-health không chặn SSI; kiểm tra lại UI sau Vercel deploy.
 - Còn cần: quyền SSI v2 hợp lệ để xác minh trường số lệnh có dữ liệu thực tế; cùng observation Gen 6/SSI để so 17 signals, score, decision, display; kiểm chứng n8n graph active và UI sau đăng nhập; một cadence live SSI khi Gen 6 tắt. Không chạy lại FHSC rộng chỉ để thử các thay đổi trên.
+
+## Finhay key mới và một lần refresh BCTC 10/12
+
+- Probe [#48560490917](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/48560490917) trên GitHub Actions PASS: FPT trả annual income statement và cash flow 5 kỳ mỗi loại qua FHSC; active-session cũng trả dữ liệu nhưng `as_of=2026-11-13`, nên không dùng làm trade-size của 10/12. SSI V2 vẫn HTTP 400 với credential V3.
+- PR [#114](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/pull/114) đã merge vào `main` tại `7fff4af11654078ba3a3201634f3758315913e61`; CI source-boundary và web PASS trên code head. SSI calculation-only trong CI chạy khi loại bỏ Gen 6 cache/serving; pair monitor không còn chặn publish. Vercel deploy và UI live sau merge còn phải xác minh.
+- Đã dispatch **một** SSI weekly [#48561134971](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/48561134971) sau probe để lưu BCTC Finhay mới vào SSI-owned immutable raw. Đang thu thập; chỉ đánh dấu BCTC refreshed khi xác minh đủ 5 endpoint/100 mã và raw release được persist. Không chạy thêm weekly để thử tính toán.
 
 ## Bằng chứng mới và thứ tự xử lý 10/12
 
