@@ -465,13 +465,17 @@ class SsiRawFeatureTests(unittest.TestCase):
                 created_at=datetime(2026, 11, 25, 4, 30, tzinfo=timezone.utc),
             )
             release = root / "releases" / manifest["release_id"]
-            _, rows = features.build_feature_rows(release)
+            chart_history = {}
+            _, rows = features.build_feature_rows(release, chart_history=chart_history)
             self.assertEqual(len(rows), 1)
             row = rows[0]
             self.assertEqual(row["input_layer"], "ssi_independent_raw")
             self.assertEqual(row["feature_engine"], "ssi")
             self.assertEqual(row["raw_release_id"], manifest["release_id"])
             self.assertEqual(row["snap_time"], "11:30")
+            self.assertGreaterEqual(len(chart_history["FPT"]["ohlc"]), 200)
+            self.assertEqual(chart_history["FPT"]["ohlc"][-1]["date"], row["ohlcv_as_of"])
+            self.assertEqual(chart_history["FPT"]["provenance"]["history_source"], "ssi_raw")
             for key in (
                 "ema20", "ema50", "ema200", "rsi_14", "atr_14", "obv", "macd", "macd_signal",
                 "cmf", "willr_14", "bb_position", "price_vs_ema200_pct", "relative_return_20d",

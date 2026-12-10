@@ -846,7 +846,9 @@ def load_ssi_market_history_through(release_dir: Path) -> tuple[dict[str, list[d
     )
 
 
-def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+def build_feature_rows(
+    release_dir: Path, *, chart_history: dict[str, dict[str, Any]] | None = None,
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     manifest = verify_release(release_dir)
     market_session = resolve_market_session(release_dir, manifest)
     signal_date = str(market_session["market_signal_date"])
@@ -885,6 +887,14 @@ def build_feature_rows(release_dir: Path) -> tuple[dict[str, Any], list[dict[str
         technical = technical_features(ohlcv, index_return20, signal_date)
         if not technical or technical.get("ohlcv_as_of") != signal_date:
             continue
+        if chart_history is not None:
+            chart_history[symbol] = {
+                "ohlc": ohlcv,
+                "provenance": {
+                    **history_metadata,
+                    "history_bootstrap_id": bootstrap_manifest.get("bootstrap_id") if history_metadata["history_fallback_used"] and bootstrap_manifest else None,
+                },
+            }
         intraday_turnover = _intraday_turnover_bil(intraday_rows, signal_date)
         if intraday_turnover is not None:
             technical.update({
