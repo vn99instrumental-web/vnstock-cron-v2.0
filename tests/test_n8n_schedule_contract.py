@@ -112,7 +112,7 @@ class N8nScheduleContractTests(unittest.TestCase):
         text = SSI.read_text(encoding="utf-8")
         self.assertIn("Enforce monotonic SSI serving observation", text)
         self.assertIn('python -m scripts.ssi_serving_freshness --raw-release-id "$RAW_RELEASE_ID"', text)
-        self.assertEqual(text.count("if: steps.freshness.outputs.publish == 'true'"), 5)
+        self.assertEqual(text.count("if: steps.freshness.outputs.publish == 'true'"), 6)
         self.assertLess(
             text.index("Persist SSI raw before calculation"),
             text.index("Enforce monotonic SSI serving observation"),
