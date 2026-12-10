@@ -32,6 +32,8 @@ jobs:
       REQUESTED_RAW_RELEASE_ID: ${{ inputs.raw_release_id }}
       SSI_API_KEY: ${{ secrets.SSI_API_KEY }}
       SSI_API_SECRET: ${{ secrets.SSI_API_SECRET }}
+      SSI_V2_CONSUMER_ID: ${{ secrets.SSI_V2_CONSUMER_ID }}
+      SSI_V2_CONSUMER_SECRET: ${{ secrets.SSI_V2_CONSUMER_SECRET }}
       FINHAY_API_KEY: ${{ secrets.FINHAY_API_KEY }}
     steps:
       - uses: actions/checkout@v4
@@ -110,6 +112,10 @@ jobs:
             --cadence "$RAW_CADENCE" --signal-date "$signal_date" \
             --run-id "${{ github.run_id }}" \
             --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+      - name: Monitor independent pair health
+        if: steps.freshness.outputs.publish == 'true'
+        continue-on-error: true
+        run: |
           python -m scripts.calculation_status independent-pair \
             --run-id "${{ github.run_id }}" \
             --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

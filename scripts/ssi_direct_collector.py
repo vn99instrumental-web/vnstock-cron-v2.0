@@ -57,12 +57,18 @@ def normalize_row(row: dict[str, Any]) -> dict[str, Any]:
         "buy_foreign_quantity": "foreign_buy_volume", "sell_foreign_quantity": "foreign_sell_volume",
         "net_foreign_value": "foreign_net_value", "net_foreign_quantity": "foreign_net_volume",
         "stock_symbol": "symbol", "ticker": "symbol", "code": "symbol",
+        "total_buy_trade_vol": "total_buy_trade_volume",
+        "total_sell_trade_vol": "total_sell_trade_volume",
     }
     for source, target in aliases.items():
-        if target not in item and source in item:
+        if (target not in item or item[target] in (None, "")) and source in item:
             item[target] = item[source]
     if "time" in item:
-        item["time"] = str(item["time"]).replace("/", "-")
+        time_text = str(item["time"])
+        if re.fullmatch(r"\d{2}/\d{2}/\d{4}", time_text):
+            item["time"] = datetime.strptime(time_text, "%d/%m/%Y").date().isoformat()
+        else:
+            item["time"] = time_text.replace("/", "-")
     return item
 
 
@@ -192,6 +198,52 @@ class SsiClient:
             return self.http.request("GET", path, params=params, headers=self._headers())
 
 
+class SsiV2Client:
+    """Optional FastConnect Data v2 access with credentials distinct from v3."""
+
+    def __init__(self, config: dict[str, Any], consumer_id: str, consumer_secret: str) -> None:
+        self.consumer_id, self.consumer_secret = consumer_id, consumer_secret
+        self.http = JsonClient(
+            "https://fc-data.ssi.com.vn", timeout=int(config["http_timeout_seconds"]),
+            attempts=int(config["http_max_attempts"]), rate=float(config["ssi_rate_per_second"]),
+        )
+        self.token: str | None = None
+        self.lock = threading.Lock()
+
+    def _headers(self) -> dict[str, str]:
+        if not self.token:
+            with self.lock:
+                if not self.token:
+                    payload = self.http.request("POST", "/api/v2/Market/AccessToken", body={
+                        "consumerID": self.consumer_id, "consumerSecret": self.consumer_secret,
+                    })
+                    token = (payload.get("data") or {}).get("accessToken") or payload.get("accessToken")
+                    if not token:
+                        raise RuntimeError("SSI_V2_TOKEN_MISSING")
+                    self.token = str(token)
+        return {"Authorization": f"Bearer {self.token}"}
+
+    def daily_stock_price(self, symbol: str, day: str) -> list[dict[str, Any]]:
+        date_text = date.fromisoformat(day).strftime("%d/%m/%Y")
+        params = {
+            "symbol": symbol, "fromDate": date_text, "toDate": date_text,
+            "pageIndex": 1, "pageSize": 10,
+        }
+        try:
+            payload = self.http.request(
+                "GET", "/api/v2/Market/DailyStockPrice", params=params, headers=self._headers(),
+            )
+        except RuntimeError as exc:
+            if "_401" not in str(exc):
+                raise
+            with self.lock:
+                self.token = None
+            payload = self.http.request(
+                "GET", "/api/v2/Market/DailyStockPrice", params=params, headers=self._headers(),
+            )
+        return extract_rows(payload)
+
+
 class DirectTransport:
     SSI_PATHS = {
         "index_ohlcv": "/api/v3/data/ohlc", "ohlcv": "/api/v3/data/ohlc",
@@ -211,8 +263,10 @@ class DirectTransport:
         "cash_flow_annual": "/market/v2/financial-statement/statement",
     }
 
-    def __init__(self, config: dict[str, Any], *, ssi: SsiClient | None = None, fhsc: JsonClient | None = None) -> None:
+    def __init__(self, config: dict[str, Any], *, ssi: SsiClient | None = None, fhsc: JsonClient | None = None, ssi_v2: SsiV2Client | None = None) -> None:
         self.ssi = ssi or SsiClient(config)
+        v2_id, v2_secret = os.getenv("SSI_V2_CONSUMER_ID"), os.getenv("SSI_V2_CONSUMER_SECRET")
+        self.ssi_v2 = ssi_v2 or (SsiV2Client(config, v2_id, v2_secret) if v2_id and v2_secret else None)
         fhsc_key = os.getenv("FINHAY_API_KEY") or os.getenv("FHSC_API_KEY")
         if fhsc is None and not fhsc_key:
             raise RuntimeError("FHSC_CREDENTIAL_MISSING")
@@ -264,6 +318,10 @@ class DirectTransport:
         if source == "SSI":
             if not symbol:
                 raise ValueError("SSI_SYMBOL_REQUIRED")
+            if endpoint == "session_trade_counts":
+                if self.ssi_v2 is None:
+                    raise RuntimeError("SSI_V2_CREDENTIALS_MISSING")
+                return self.ssi_v2.daily_stock_price(symbol, str(parameters["end"]))
             params = (
                 self._ssi_params(symbol, parameters)
                 if endpoint in {"index_ohlcv", "ohlcv", "ohlcv_intraday"}
@@ -292,7 +350,7 @@ class DirectTransport:
         return extract_rows(self._cached("FHSC", path, params))
 
 
-def _specs(config: dict[str, Any], signal_date: date, cadence: str) -> dict[str, list[tuple[str | None, dict[str, Any]]]]:
+def _specs(config: dict[str, Any], signal_date: date, cadence: str, *, enable_ssi_v2: bool = False) -> dict[str, list[tuple[str | None, dict[str, Any]]]]:
     end = signal_date.isoformat()
     market_start = (signal_date - timedelta(days=int(config["market_history_calendar_days"]))).isoformat()
     flow_start = (signal_date - timedelta(days=int(config["flow_history_calendar_days"]))).isoformat()
@@ -305,6 +363,8 @@ def _specs(config: dict[str, Any], signal_date: date, cadence: str) -> dict[str,
         "session_stats": [(symbol, {"start": flow_start, "end": end, "interval": "1D"}) for symbol in symbols],
         "active_session": [(symbol, {}) for symbol in symbols],
     }
+    if enable_ssi_v2:
+        specs["session_trade_counts"] = [(symbol, {"start": end, "end": end}) for symbol in symbols]
     if cadence == "intraday":
         specs.update({"ohlcv_intraday": [(symbol, {"start": end, "end": end, "interval": "5m"}) for symbol in symbols], "order_book": [(symbol, {}) for symbol in symbols]})
     if cadence in {"daily", "weekly"}:
@@ -355,7 +415,7 @@ def collect_release(config: dict[str, Any], transport: DirectTransport, output_r
     fetched_at, datasets, values_by_endpoint = created_at.isoformat(), [], {}
     minimum = min(len(symbols), int(config["minimum_ohlcv_symbols"]))
     try:
-        for endpoint, calls in _specs(config, query_end, cadence).items():
+        for endpoint, calls in _specs(config, query_end, cadence, enable_ssi_v2=bool(getattr(transport, "ssi_v2", None))).items():
             source, relative = ENDPOINTS[endpoint]
             values = []
             with ThreadPoolExecutor(max_workers=max(1, int(config.get("max_workers", 4)))) as pool:

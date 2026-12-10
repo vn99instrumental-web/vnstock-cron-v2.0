@@ -37,6 +37,7 @@ ENDPOINTS = {
     "foreign_flow": ("SSI", "market/foreign-flow.jsonl"),
     "foreign_flow_fhsc": ("FHSC", "market/foreign-flow-fhsc.jsonl"),
     "session_stats": ("SSI", "market/session-stats.jsonl"),
+    "session_trade_counts": ("SSI", "market/session-trade-counts.jsonl"),
     "active_session": ("FHSC", "market/active-session.jsonl"),
     "balance_sheet": ("FHSC", "fundamental/balance-sheet.jsonl.gz"),
     "income_statement": ("FHSC", "fundamental/income-statement.jsonl.gz"),
