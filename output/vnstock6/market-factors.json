@@ -1,10 +1,10 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-10T02:36:29.330118+00:00",
+  "generated_at": "2026-12-10T03:36:18.991754+00:00",
   "source": "SSI_FAST+FHSC_SLOW",
   "symbols": {
     "ACB": {
-      "refreshed_at": "2026-12-10T02:26:59.088357+00:00",
+      "refreshed_at": "2026-12-10T03:26:49.936404+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -87,7 +87,7 @@
       }
     },
     "ANV": {
-      "refreshed_at": "2026-12-10T02:26:59.089517+00:00",
+      "refreshed_at": "2026-12-10T03:26:49.937895+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -170,7 +170,7 @@
       }
     },
     "BAF": {
-      "refreshed_at": "2026-12-10T02:26:59.091706+00:00",
+      "refreshed_at": "2026-12-10T03:26:49.938841+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -253,7 +253,7 @@
       }
     },
     "BCM": {
-      "refreshed_at": "2026-12-10T02:26:59.092835+00:00",
+      "refreshed_at": "2026-12-10T03:26:49.939694+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -330,7 +330,7 @@
       }
     },
     "BID": {
-      "refreshed_at": "2026-12-10T02:27:12.933815+00:00",
+      "refreshed_at": "2026-12-10T03:27:03.819070+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -407,7 +407,7 @@
       }
     },
     "BMP": {
-      "refreshed_at": "2026-12-10T02:27:14.605361+00:00",
+      "refreshed_at": "2026-12-10T03:27:05.490213+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -484,7 +484,7 @@
       }
     },
     "BSI": {
-      "refreshed_at": "2026-12-10T02:27:16.265708+00:00",
+      "refreshed_at": "2026-12-10T03:27:07.154566+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -561,7 +561,7 @@
       }
     },
     "BSR": {
-      "refreshed_at": "2026-12-10T02:27:17.933072+00:00",
+      "refreshed_at": "2026-12-10T03:27:08.818711+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -638,7 +638,7 @@
       }
     },
     "BVH": {
-      "refreshed_at": "2026-12-10T02:27:32.938334+00:00",
+      "refreshed_at": "2026-12-10T03:27:23.821654+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -721,7 +721,7 @@
       }
     },
     "BWE": {
-      "refreshed_at": "2026-12-10T02:27:34.603651+00:00",
+      "refreshed_at": "2026-12-10T03:27:25.485737+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -804,7 +804,7 @@
       }
     },
     "CII": {
-      "refreshed_at": "2026-12-10T02:27:36.264982+00:00",
+      "refreshed_at": "2026-12-10T03:27:27.154457+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -881,7 +881,7 @@
       }
     },
     "CMG": {
-      "refreshed_at": "2026-12-10T02:27:37.933305+00:00",
+      "refreshed_at": "2026-12-10T03:27:28.826232+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -964,7 +964,7 @@
       }
     },
     "CTD": {
-      "refreshed_at": "2026-12-10T02:27:52.934260+00:00",
+      "refreshed_at": "2026-12-10T03:27:43.819720+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -1047,7 +1047,7 @@
       }
     },
     "CTG": {
-      "refreshed_at": "2026-12-10T02:27:54.598225+00:00",
+      "refreshed_at": "2026-12-10T03:27:45.487268+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -1124,7 +1124,7 @@
       }
     },
     "CTR": {
-      "refreshed_at": "2026-12-10T02:27:56.274213+00:00",
+      "refreshed_at": "2026-12-10T03:27:47.153535+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -1201,7 +1201,7 @@
       }
     },
     "CTS": {
-      "refreshed_at": "2026-12-10T02:27:57.931963+00:00",
+      "refreshed_at": "2026-12-10T03:27:48.818034+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -1278,7 +1278,7 @@
       }
     },
     "DBC": {
-      "refreshed_at": "2026-12-10T02:28:12.934312+00:00",
+      "refreshed_at": "2026-12-10T03:28:03.818010+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -1361,7 +1361,7 @@
       }
     },
     "DCM": {
-      "refreshed_at": "2026-12-10T02:28:14.600176+00:00",
+      "refreshed_at": "2026-12-10T03:28:05.481907+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -1444,7 +1444,7 @@
       }
     },
     "DGW": {
-      "refreshed_at": "2026-12-10T02:28:16.268194+00:00",
+      "refreshed_at": "2026-12-10T03:28:07.150916+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -1527,7 +1527,7 @@
       }
     },
     "DIG": {
-      "refreshed_at": "2026-12-10T02:28:17.933273+00:00",
+      "refreshed_at": "2026-12-10T03:28:08.814855+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -1610,7 +1610,7 @@
       }
     },
     "DPM": {
-      "refreshed_at": "2026-12-10T02:28:32.931767+00:00",
+      "refreshed_at": "2026-12-10T03:28:23.816984+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -1687,7 +1687,7 @@
       }
     },
     "DSE": {
-      "refreshed_at": "2026-12-10T02:28:34.599040+00:00",
+      "refreshed_at": "2026-12-10T03:28:25.481847+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -1770,7 +1770,7 @@
       }
     },
     "DXG": {
-      "refreshed_at": "2026-12-10T02:28:36.277186+00:00",
+      "refreshed_at": "2026-12-10T03:28:27.161933+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -1853,7 +1853,7 @@
       }
     },
     "EIB": {
-      "refreshed_at": "2026-12-10T02:28:37.934069+00:00",
+      "refreshed_at": "2026-12-10T03:28:28.814571+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -1930,7 +1930,7 @@
       }
     },
     "EVF": {
-      "refreshed_at": "2026-12-10T02:28:52.932002+00:00",
+      "refreshed_at": "2026-12-10T03:28:43.814666+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -2013,7 +2013,7 @@
       }
     },
     "FPT": {
-      "refreshed_at": "2026-12-10T02:28:54.597758+00:00",
+      "refreshed_at": "2026-12-10T03:28:45.482260+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -2096,7 +2096,7 @@
       }
     },
     "FRT": {
-      "refreshed_at": "2026-12-10T02:28:56.275421+00:00",
+      "refreshed_at": "2026-12-10T03:28:47.147872+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -2179,7 +2179,7 @@
       }
     },
     "FTS": {
-      "refreshed_at": "2026-12-10T02:28:57.933730+00:00",
+      "refreshed_at": "2026-12-10T03:28:48.813906+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -2256,7 +2256,7 @@
       }
     },
     "GAS": {
-      "refreshed_at": "2026-12-10T02:29:12.933741+00:00",
+      "refreshed_at": "2026-12-10T03:29:03.817464+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -2339,7 +2339,7 @@
       }
     },
     "GEE": {
-      "refreshed_at": "2026-12-10T02:29:14.601410+00:00",
+      "refreshed_at": "2026-12-10T03:29:05.484182+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -2422,7 +2422,7 @@
       }
     },
     "GEX": {
-      "refreshed_at": "2026-12-10T02:29:16.266294+00:00",
+      "refreshed_at": "2026-12-10T03:29:07.150358+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -2499,7 +2499,7 @@
       }
     },
     "GMD": {
-      "refreshed_at": "2026-12-10T02:29:17.933685+00:00",
+      "refreshed_at": "2026-12-10T03:29:08.817333+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -2582,7 +2582,7 @@
       }
     },
     "GVR": {
-      "refreshed_at": "2026-12-10T02:29:32.933301+00:00",
+      "refreshed_at": "2026-12-10T03:29:23.821407+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -2659,7 +2659,7 @@
       }
     },
     "HAG": {
-      "refreshed_at": "2026-12-10T02:29:34.599745+00:00",
+      "refreshed_at": "2026-12-10T03:29:25.485063+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -2742,7 +2742,7 @@
       }
     },
     "HCM": {
-      "refreshed_at": "2026-12-10T02:29:36.266517+00:00",
+      "refreshed_at": "2026-12-10T03:29:27.161899+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -2825,7 +2825,7 @@
       }
     },
     "HDB": {
-      "refreshed_at": "2026-12-10T02:29:37.935978+00:00",
+      "refreshed_at": "2026-12-10T03:29:28.818153+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -2908,7 +2908,7 @@
       }
     },
     "HDG": {
-      "refreshed_at": "2026-12-10T02:29:52.931812+00:00",
+      "refreshed_at": "2026-12-10T03:29:43.821561+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -2991,7 +2991,7 @@
       }
     },
     "HHV": {
-      "refreshed_at": "2026-12-10T02:29:54.601407+00:00",
+      "refreshed_at": "2026-12-10T03:29:45.484490+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -3074,7 +3074,7 @@
       }
     },
     "HPG": {
-      "refreshed_at": "2026-12-10T02:29:56.270421+00:00",
+      "refreshed_at": "2026-12-10T03:29:47.154640+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -3157,7 +3157,7 @@
       }
     },
     "HSG": {
-      "refreshed_at": "2026-12-10T02:29:57.935308+00:00",
+      "refreshed_at": "2026-12-10T03:29:48.818789+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -3234,7 +3234,7 @@
       }
     },
     "HT1": {
-      "refreshed_at": "2026-12-10T02:30:12.934761+00:00",
+      "refreshed_at": "2026-12-10T03:30:03.819306+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -3311,7 +3311,7 @@
       }
     },
     "KBC": {
-      "refreshed_at": "2026-12-10T02:30:14.600286+00:00",
+      "refreshed_at": "2026-12-10T03:30:05.484426+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -3394,7 +3394,7 @@
       }
     },
     "KDC": {
-      "refreshed_at": "2026-12-10T02:30:16.266942+00:00",
+      "refreshed_at": "2026-12-10T03:30:07.153720+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -3477,7 +3477,7 @@
       }
     },
     "KDH": {
-      "refreshed_at": "2026-12-10T02:30:17.937246+00:00",
+      "refreshed_at": "2026-12-10T03:30:08.823850+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -3560,7 +3560,7 @@
       }
     },
     "KOS": {
-      "refreshed_at": "2026-12-10T02:30:32.933639+00:00",
+      "refreshed_at": "2026-12-10T03:30:23.819318+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -3643,7 +3643,7 @@
       }
     },
     "LPB": {
-      "refreshed_at": "2026-12-10T02:30:34.598189+00:00",
+      "refreshed_at": "2026-12-10T03:30:25.488336+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -3726,7 +3726,7 @@
       }
     },
     "MBB": {
-      "refreshed_at": "2026-12-10T02:30:36.267491+00:00",
+      "refreshed_at": "2026-12-10T03:30:27.154114+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -3809,7 +3809,7 @@
       }
     },
     "MCH": {
-      "refreshed_at": "2026-12-10T02:30:37.932886+00:00",
+      "refreshed_at": "2026-12-10T03:30:28.842453+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -3892,7 +3892,7 @@
       }
     },
     "MSB": {
-      "refreshed_at": "2026-12-10T02:30:52.936923+00:00",
+      "refreshed_at": "2026-12-10T03:30:43.819069+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -3975,7 +3975,7 @@
       }
     },
     "MSN": {
-      "refreshed_at": "2026-12-10T02:30:54.597921+00:00",
+      "refreshed_at": "2026-12-10T03:30:45.570521+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -4058,7 +4058,7 @@
       }
     },
     "MWG": {
-      "refreshed_at": "2026-12-10T02:30:56.268033+00:00",
+      "refreshed_at": "2026-12-10T03:30:47.153325+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -4141,7 +4141,7 @@
       }
     },
     "NAB": {
-      "refreshed_at": "2026-12-10T02:30:57.933999+00:00",
+      "refreshed_at": "2026-12-10T03:30:48.821933+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -4224,7 +4224,7 @@
       }
     },
     "NKG": {
-      "refreshed_at": "2026-12-10T02:31:12.934222+00:00",
+      "refreshed_at": "2026-12-10T03:31:03.822479+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -4307,7 +4307,7 @@
       }
     },
     "NLG": {
-      "refreshed_at": "2026-12-10T02:31:14.602373+00:00",
+      "refreshed_at": "2026-12-10T03:31:05.486916+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -4390,7 +4390,7 @@
       }
     },
     "NT2": {
-      "refreshed_at": "2026-12-10T02:31:16.277553+00:00",
+      "refreshed_at": "2026-12-10T03:31:07.151950+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -4467,7 +4467,7 @@
       }
     },
     "NVL": {
-      "refreshed_at": "2026-12-10T02:31:17.932036+00:00",
+      "refreshed_at": "2026-12-10T03:31:08.846342+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -4550,7 +4550,7 @@
       }
     },
     "OCB": {
-      "refreshed_at": "2026-12-10T02:31:32.932407+00:00",
+      "refreshed_at": "2026-12-10T03:31:23.829755+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -4633,7 +4633,7 @@
       }
     },
     "PAN": {
-      "refreshed_at": "2026-12-10T02:31:34.599033+00:00",
+      "refreshed_at": "2026-12-10T03:31:25.489151+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -4716,7 +4716,7 @@
       }
     },
     "PC1": {
-      "refreshed_at": "2026-12-10T02:31:36.267204+00:00",
+      "refreshed_at": "2026-12-10T03:31:27.152701+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -4799,7 +4799,7 @@
       }
     },
     "PDR": {
-      "refreshed_at": "2026-12-10T02:31:37.931885+00:00",
+      "refreshed_at": "2026-12-10T03:31:28.817429+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -4882,7 +4882,7 @@
       }
     },
     "PHR": {
-      "refreshed_at": "2026-12-10T02:31:52.944814+00:00",
+      "refreshed_at": "2026-12-10T03:31:43.818748+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -4965,7 +4965,7 @@
       }
     },
     "PLX": {
-      "refreshed_at": "2026-12-10T02:31:54.602786+00:00",
+      "refreshed_at": "2026-12-10T03:31:45.485726+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -5048,7 +5048,7 @@
       }
     },
     "PNJ": {
-      "refreshed_at": "2026-12-10T02:31:56.267356+00:00",
+      "refreshed_at": "2026-12-10T03:31:47.154597+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -5131,7 +5131,7 @@
       }
     },
     "POW": {
-      "refreshed_at": "2026-12-10T02:31:57.931933+00:00",
+      "refreshed_at": "2026-12-10T03:31:48.819505+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -5214,7 +5214,7 @@
       }
     },
     "PVD": {
-      "refreshed_at": "2026-12-10T02:32:12.933973+00:00",
+      "refreshed_at": "2026-12-10T03:32:03.875628+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -5297,7 +5297,7 @@
       }
     },
     "PVT": {
-      "refreshed_at": "2026-12-10T02:32:14.601967+00:00",
+      "refreshed_at": "2026-12-10T03:32:05.487568+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -5380,7 +5380,7 @@
       }
     },
     "REE": {
-      "refreshed_at": "2026-12-10T02:32:16.275324+00:00",
+      "refreshed_at": "2026-12-10T03:32:07.153471+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -5463,7 +5463,7 @@
       }
     },
     "SAB": {
-      "refreshed_at": "2026-12-10T02:32:17.933125+00:00",
+      "refreshed_at": "2026-12-10T03:32:08.819772+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -5540,7 +5540,7 @@
       }
     },
     "SBT": {
-      "refreshed_at": "2026-12-10T02:32:32.933984+00:00",
+      "refreshed_at": "2026-12-10T03:32:23.819700+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -5623,7 +5623,7 @@
       }
     },
     "SHB": {
-      "refreshed_at": "2026-12-10T02:32:34.601405+00:00",
+      "refreshed_at": "2026-12-10T03:32:25.487257+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -5706,7 +5706,7 @@
       }
     },
     "SIP": {
-      "refreshed_at": "2026-12-10T02:32:36.286199+00:00",
+      "refreshed_at": "2026-12-10T03:32:27.153219+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -5789,7 +5789,7 @@
       }
     },
     "SJS": {
-      "refreshed_at": "2026-12-10T02:32:37.932182+00:00",
+      "refreshed_at": "2026-12-10T03:32:28.820200+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -5872,7 +5872,7 @@
       }
     },
     "SSB": {
-      "refreshed_at": "2026-12-10T02:32:52.933136+00:00",
+      "refreshed_at": "2026-12-10T03:32:43.819237+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -5955,7 +5955,7 @@
       }
     },
     "SSI": {
-      "refreshed_at": "2026-12-10T02:32:54.598994+00:00",
+      "refreshed_at": "2026-12-10T03:32:45.486703+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -6038,7 +6038,7 @@
       }
     },
     "STB": {
-      "refreshed_at": "2026-12-10T02:32:56.266276+00:00",
+      "refreshed_at": "2026-12-10T03:32:47.153110+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -6121,7 +6121,7 @@
       }
     },
     "TAL": {
-      "refreshed_at": "2026-12-10T02:32:57.936551+00:00",
+      "refreshed_at": "2026-12-10T03:32:48.818498+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -6204,7 +6204,7 @@
       }
     },
     "TCB": {
-      "refreshed_at": "2026-12-10T02:33:12.934496+00:00",
+      "refreshed_at": "2026-12-10T03:33:03.826745+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -6286,7 +6286,7 @@
       }
     },
     "TCH": {
-      "refreshed_at": "2026-12-10T02:33:14.599756+00:00",
+      "refreshed_at": "2026-12-10T03:33:05.486962+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -6369,7 +6369,7 @@
       }
     },
     "TCX": {
-      "refreshed_at": "2026-12-10T02:33:16.267387+00:00",
+      "refreshed_at": "2026-12-10T03:33:07.153264+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -6452,7 +6452,7 @@
       }
     },
     "TPB": {
-      "refreshed_at": "2026-12-10T02:33:17.938494+00:00",
+      "refreshed_at": "2026-12-10T03:33:08.823900+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -6529,7 +6529,7 @@
       }
     },
     "VCB": {
-      "refreshed_at": "2026-12-10T02:33:32.947035+00:00",
+      "refreshed_at": "2026-12-10T03:33:23.819484+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -6612,7 +6612,7 @@
       }
     },
     "VCG": {
-      "refreshed_at": "2026-12-10T02:33:34.599970+00:00",
+      "refreshed_at": "2026-12-10T03:33:25.493172+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -6689,7 +6689,7 @@
       }
     },
     "VCI": {
-      "refreshed_at": "2026-12-10T02:33:36.266354+00:00",
+      "refreshed_at": "2026-12-10T03:33:27.156924+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -6772,7 +6772,7 @@
       }
     },
     "VCK": {
-      "refreshed_at": "2026-12-10T02:33:37.938117+00:00",
+      "refreshed_at": "2026-12-10T03:33:28.819389+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -6849,7 +6849,7 @@
       }
     },
     "VGC": {
-      "refreshed_at": "2026-12-10T02:33:52.933100+00:00",
+      "refreshed_at": "2026-12-10T03:33:43.820498+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -6926,7 +6926,7 @@
       }
     },
     "VHC": {
-      "refreshed_at": "2026-12-10T02:33:54.602250+00:00",
+      "refreshed_at": "2026-12-10T03:33:45.486894+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -7009,7 +7009,7 @@
       }
     },
     "VHM": {
-      "refreshed_at": "2026-12-10T02:33:56.266005+00:00",
+      "refreshed_at": "2026-12-10T03:33:47.155589+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -7091,7 +7091,7 @@
       }
     },
     "VIB": {
-      "refreshed_at": "2026-12-10T02:33:57.962579+00:00",
+      "refreshed_at": "2026-12-10T03:33:48.819361+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -7174,7 +7174,7 @@
       }
     },
     "VIC": {
-      "refreshed_at": "2026-12-10T02:34:12.933414+00:00",
+      "refreshed_at": "2026-12-10T03:34:03.818659+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -7257,7 +7257,7 @@
       }
     },
     "VIX": {
-      "refreshed_at": "2026-12-10T02:34:14.599127+00:00",
+      "refreshed_at": "2026-12-10T03:34:05.488419+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -7340,7 +7340,7 @@
       }
     },
     "VJC": {
-      "refreshed_at": "2026-12-10T02:34:16.265448+00:00",
+      "refreshed_at": "2026-12-10T03:34:07.153383+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -7423,7 +7423,7 @@
       }
     },
     "VND": {
-      "refreshed_at": "2026-12-10T02:34:17.931956+00:00",
+      "refreshed_at": "2026-12-10T03:34:08.820290+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -7500,7 +7500,7 @@
       }
     },
     "VNM": {
-      "refreshed_at": "2026-12-10T02:34:32.934112+00:00",
+      "refreshed_at": "2026-12-10T03:34:23.814390+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -7583,7 +7583,7 @@
       }
     },
     "VPB": {
-      "refreshed_at": "2026-12-10T02:34:34.601227+00:00",
+      "refreshed_at": "2026-12-10T03:34:25.486340+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -7666,7 +7666,7 @@
       }
     },
     "VPI": {
-      "refreshed_at": "2026-12-10T02:34:36.266724+00:00",
+      "refreshed_at": "2026-12-10T03:34:27.153409+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -7749,7 +7749,7 @@
       }
     },
     "VPL": {
-      "refreshed_at": "2026-12-10T02:34:37.932284+00:00",
+      "refreshed_at": "2026-12-10T03:34:28.816455+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -7832,7 +7832,7 @@
       }
     },
     "VPX": {
-      "refreshed_at": "2026-12-10T02:34:52.934945+00:00",
+      "refreshed_at": "2026-12-10T03:34:43.817460+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -7909,7 +7909,7 @@
       }
     },
     "VRE": {
-      "refreshed_at": "2026-12-10T02:34:54.611480+00:00",
+      "refreshed_at": "2026-12-10T03:34:45.483043+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -7986,7 +7986,7 @@
       }
     },
     "VSC": {
-      "refreshed_at": "2026-12-10T02:34:56.267902+00:00",
+      "refreshed_at": "2026-12-10T03:34:47.151918+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
@@ -8069,7 +8069,7 @@
       }
     },
     "VTP": {
-      "refreshed_at": "2026-12-10T02:34:57.942125+00:00",
+      "refreshed_at": "2026-12-10T03:34:48.814848+00:00",
       "errors": {
         "foreign_flow_ssi": {
           "type": "StaleOrEmptyData",
