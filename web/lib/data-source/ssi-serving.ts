@@ -285,7 +285,7 @@ export const ssiServing = {
       signal_date: data.signal_date,
       run: run(data),
       signals: data.latest.map((row) => todaySignal(row, version)),
-      status: { ohlc: null, outcome: null, ic: null },
+      status: { ohlc: data.ohlc_status ?? null, outcome: null, ic: null },
     };
   },
   async buy(version: string): Promise<GitHubBuySnapshot> {

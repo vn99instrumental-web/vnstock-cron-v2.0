@@ -568,6 +568,12 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
             "expectancy": buy_expectancy(version_rows),
             "robustness": buy_robustness(version_rows, latest_date),
             "industry_ic": industry_ic(version_rows, latest),
+            "ohlc_status": {
+                "date": max((bar["date"] for symbol in ssi_ohlc for bar in ssi_ohlc[symbol]
+                             if bar["date"] <= latest_date), default=None),
+                "synced_at": current_scored[0].get("collected_at"),
+                "source": "SSI", "raw_release_id": raw_release_id,
+            },
         }
 
     primary = version_payloads[config["version"]]

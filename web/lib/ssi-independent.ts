@@ -44,6 +44,7 @@ export type SsiVersionPayload = {
   expectancy?: Array<Record<string, unknown>>;
   robustness?: Array<Record<string, unknown>>;
   industry_ic?: Record<string, { ic: number | null; n: number }>;
+  ohlc_status?: { date: string | null; synced_at: string | null; source: "SSI"; raw_release_id: string };
 };
 export type SsiIndependentBundle = {
   schema_version: 2;

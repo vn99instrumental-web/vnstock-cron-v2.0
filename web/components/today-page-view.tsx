@@ -47,20 +47,20 @@ export async function TodayPageView({ forcedSource }: { forcedSource?: Dashboard
 
   const signalResponses = await Promise.all(activeVersions.map(async (version) => {
     const signalDate = versionDates[version];
-    if (!signalDate) return { version, data: [] as TodaySignal[], error: null };
+    if (!signalDate) return { version, data: [] as TodaySignal[], status: null, error: null };
     if (metadata.source !== "supabase") {
       try {
         const snapshot = await servingForSource(metadata.source).today(version);
-        return { version, data: snapshot.signals as unknown as TodaySignal[], error: null };
+        return { version, data: snapshot.signals as unknown as TodaySignal[], status: snapshot.status, error: null };
       } catch (error) {
-        return { version, data: [] as TodaySignal[], error };
+        return { version, data: [] as TodaySignal[], status: null, error };
       }
     }
     const client = createCachedPublicClient(`today-compare-${version}`, version);
     const response = await client.from("v4_signals").select(SIGNAL_COLUMNS)
       .eq("scoring_version", version).eq("signal_date", signalDate)
       .order("snap_time", { ascending: true });
-    return { version, data: (response.data ?? []) as TodaySignal[], error: response.error };
+    return { version, data: (response.data ?? []) as TodaySignal[], status: null, error: response.error };
   }));
   const failed = signalResponses.find((response) => response.error);
   if (failed) {
@@ -140,7 +140,7 @@ export async function TodayPageView({ forcedSource }: { forcedSource?: Dashboard
     }
   }
   const { data: ohlc } = metadata.source !== "supabase"
-    ? { data: null }
+    ? { data: signalResponses.map((response) => response.status?.ohlc).find(Boolean) ?? null }
     : await baseClient.from("v4_ohlc").select("date, synced_at").order("date", { ascending: false }).limit(1).maybeSingle();
   const ohlcRow = ohlc as { date?: string; synced_at?: string } | null;
   const statusItems: DataStatusItem[] = [
