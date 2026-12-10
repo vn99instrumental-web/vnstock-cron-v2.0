@@ -1,6 +1,8 @@
 # Project state - Gen 6 benchmark, SSI standalone
 
-Updated: 2026-12-08. Canonical repository: vn99instrumental-web/vnstock-cron-v2.0. `main` includes source separation PR #102, observation guard PR #103, index/FHSC wire fix PR #104, and FHSC wide BCTC normalization PR #105.
+Updated: 2026-12-10. Canonical repository: vn99instrumental-web/vnstock-cron-v2.0. `main` includes source separation PR #102, observation guard PR #103, index/FHSC wire fix PR #104, FHSC wide BCTC normalization PR #105, Gen 6 source credentials PR #106, annual FHSC wire fix PR #107, and Vercel serving-output build rule PR #108.
+
+Current verification: SSI weekly raw `20261208T162937Z-d06650ae` has FHSC quarterly and annual income/cash-flow success 100/100; Gen 6 vnstock run #48104338119 passed. SSI current serving 2026-12-10 still has 31 financial-symbol historical CFO bootstrap selections because official annual 2025 is older than FHSC TTM 2026-Q3. A correction to select the newest FHSC period and reject SSI V3 trade-value/volume fields as order counts is in progress. Production parity API still reports `INPUT_DRIFT` (Gen 6 14:34, SSI 14:25); signed-in UI and live n8n graph remain pending. See `docs/SSI_STANDALONE_PENDING_TASKS_20261125.md` for gates.
 
 Read docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md first. It is the canonical architecture contract.
 

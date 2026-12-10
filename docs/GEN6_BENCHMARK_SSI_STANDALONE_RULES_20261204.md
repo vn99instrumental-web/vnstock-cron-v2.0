@@ -94,12 +94,12 @@ At a scoring date:
 
 1. Reject a statement whose period or observation is after the scoring date.
 2. Keep usable non-financial quarterly data as first priority.
-3. For a financial symbol or missing usable quarterly CFO, prefer an eligible FHSC official annual CFO/profit pair. If the annual endpoint has no usable pair, derive a separately labeled TTM pair only from four consecutive FHSC quarters present in SSI-owned raw.
+3. For a financial symbol or missing usable quarterly CFO, compare eligible FHSC official annual CFO/profit with a separately labeled TTM pair from four consecutive FHSC quarters in SSI-owned raw. Select the newer reporting period; official annual wins an equal-period tie.
 4. Compare the selected FHSC pair with the immutable historical seed by period. The newer period wins; FHSC wins an equal-period tie. Never label quarterly TTM as an official annual statement.
 5. The BCTC seed is past-only and disappears naturally as usable provider data becomes newer.
 6. Record source, period, basis, bootstrap ID/use, scoring eligibility, and fallback reason.
 
-The one-time weekly release `20261207T025026Z-a7a4b6cf` verified quarterly balance/income/cash flow at 100/100 symbols, while both direct annual endpoints returned HTTP 400 at 100/100 with `period=annual_`. The read-only FHSC probe on 2026-12-08 found the working wire value `annual`; production 100-symbol refresh and coverage verification remain pending. TTM remains the explicit SSI-owned fallback until refreshed annual observations are verified.
+The one-time weekly release `20261207T025026Z-a7a4b6cf` verified quarterly balance/income/cash flow at 100/100 symbols, while both direct annual endpoints returned HTTP 400 at 100/100 with `period=annual_`. The read-only FHSC probe on 2026-12-08 found the working wire value `annual`; weekly release `20261208T162937Z-d06650ae` then verified both annual endpoints at 100/100 symbols. Historical bootstrap stays eligible only when its reporting period is newer than both the provider annual and provider TTM inputs.
 
 ### Independent calculation
 

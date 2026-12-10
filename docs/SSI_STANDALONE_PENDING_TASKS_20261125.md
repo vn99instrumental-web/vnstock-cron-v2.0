@@ -1,6 +1,14 @@
 # Gen 6 / SSI: việc còn pending
 
-Cập nhật: 2026-12-08. Repo: `vn99instrumental-web/vnstock-cron-v2.0`, `main` đã merge PR #101–#105. Quy tắc đích: [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md).
+Cập nhật: 2026-12-10. Repo: `vn99instrumental-web/vnstock-cron-v2.0`, `main` đã merge PR #101–#108. Quy tắc đích: [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md).
+
+## Bằng chứng mới và thứ tự xử lý 10/12
+
+- Gen 6 workflow thiếu source credentials đã được sửa trong PR #106; run [#48104338119](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/48104338119) collect qua vnstock, tính và publish thành công. SSI đã publish nhiều cadence trong lúc Gen 6 thất bại trước đó, chứng minh đường GitHub độc lập khi Gen 6 lỗi. Live n8n graph vẫn chưa đọc được.
+- SSI weekly [#48106291377](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/48106291377) lưu raw `20261208T162937Z-d06650ae`: quarterly income/cash và annual income/cash đều 100/100 thành công. PR #107 sửa FHSC wire `period=annual` sau probe một mã. SSI serving 10/12 vẫn dùng bootstrap cho 31 mã tài chính vì annual chính thức 2025 cũ hơn bootstrap 2026-Q3; cần chọn FHSC TTM 2026-Q3 khi mới hơn annual.
+- SSI V3 `securitiesSummary` có `totalBuy/totalSell` là **khối lượng cổ phiếu**, `totalTradeBuy/totalTradeSell` là **giá trị VND**, không phải số lệnh/khối lượng cho mẫu số `depth_wall`. Probe 08/12 trả các trường này bằng 0; FHSC active-session FPT có ngày 13/11. Không lấy dữ liệu Gen 6 hay dùng sai đơn vị để lấp tín hiệu; tiếp tục tìm SSI current-session order count hợp lệ.
+- PR #108 đã sửa Vercel Ignored Build Step để deploy khi `output/serving` đổi. Production Gen 6/SSI đều có build READY; API parity 10/12 vẫn HTTP 409 vì observation Gen 6 14:34 khác SSI 14:25. Đây là input drift, không phải kết quả so công thức. UI sau đăng nhập chưa xác minh.
+- Thứ tự tiếp theo: sửa chọn FHSC annual/TTM theo period và chặn alias trade-size V3 sai; CI; merge; calculation-only từ raw SSI đã lưu để publish thay đổi công thức, không recollect; xác minh Vercel READY/API. Sau đó điều tra nguồn trade count cùng phiên và observation alignment, rồi so 17 signals/score/decision/display.
 
 ## Trạng thái production hiện tại
 
