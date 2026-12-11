@@ -649,6 +649,32 @@ def normalize_ohlcv(frame: pd.DataFrame, symbol: str, market_source: str) -> lis
     return [rows[key] for key in sorted(rows)]
 
 
+def normalize_vnindex_points(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Repair kpoint rows in Gen6's own VNINDEX cache using point-scale rows as anchor.
+
+    Older vnstock SSI index observations were persisted as 1.x kpoints while
+    newer observations are 1xxx points.  Keeping both scales corrupts the
+    index EMAs and every profile's market-context signal.
+    """
+    point_rows = sum(500 <= (finite(row.get("close")) or 0) <= 5000 for row in rows)
+    if point_rows < 50:
+        return rows
+    normalized: list[dict[str, Any]] = []
+    for row in rows:
+        close = finite(row.get("close"))
+        if close is None or not 0.5 <= close <= 5:
+            normalized.append(row)
+            continue
+        prices = {key: finite(row.get(key)) for key in ("open", "high", "low", "close")}
+        if any(value is None or not 0.5 <= value <= 5 for value in prices.values()):
+            raise ValueError(f"GEN6_VNINDEX_AMBIGUOUS_PRICE_UNIT:{row.get('date')}")
+        normalized.append({
+            **row,
+            **{key: float(value) * 1000 for key, value in prices.items()},
+        })
+    return normalized
+
+
 def merge_ohlcv(symbol: str, incoming: list[dict[str, Any]]) -> list[dict[str, Any]]:
     path = OHLC_ROOT / f"{symbol}.json"
     existing = json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
@@ -881,7 +907,7 @@ def update_vnindex(market_source: str, today: date) -> list[dict[str, Any]]:
     incoming = normalize_ohlcv(frame, "VNINDEX", market_source)
     merged = {str(row["date"]): row for row in existing if row.get("date")}
     merged.update({row["date"]: row for row in incoming})
-    rows = [merged[key] for key in sorted(merged)][-900:]
+    rows = normalize_vnindex_points([merged[key] for key in sorted(merged)][-900:])
     VNINDEX_PATH.parent.mkdir(parents=True, exist_ok=True)
     VNINDEX_PATH.write_text(dumps_json(rows, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     return rows
@@ -991,11 +1017,12 @@ def run_native(
         index_rows, _ = select_ohlcv_history(
             index_incoming, existing_index, str(raw_session["market_signal_date"]),
         )
+        index_rows = normalize_vnindex_points(index_rows)
         persisted_index = {str(row["date"]): row for row in existing_index if row.get("date")}
         persisted_index.update({row["date"]: row for row in index_incoming})
         VNINDEX_PATH.parent.mkdir(parents=True, exist_ok=True)
         VNINDEX_PATH.write_text(
-            dumps_json([persisted_index[key] for key in sorted(persisted_index)][-900:], ensure_ascii=False, separators=(",", ":")),
+            dumps_json(normalize_vnindex_points([persisted_index[key] for key in sorted(persisted_index)][-900:]), ensure_ascii=False, separators=(",", ":")),
             encoding="utf-8",
         )
     else:
