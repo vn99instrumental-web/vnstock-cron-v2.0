@@ -1,6 +1,6 @@
 {
   "source": "SSI",
-  "raw_release_id": "20261211T005535Z-8cf7c130",
+  "raw_release_id": "20261211T022630Z-be00cba6",
   "symbol": "TCX",
   "ohlc": [
     {
@@ -2274,14 +2274,22 @@
       "low": 27.4,
       "close": 27.4,
       "volume": 909200.0
+    },
+    {
+      "date": "2026-12-11",
+      "open": 26.9,
+      "high": 27.25,
+      "low": 26.75,
+      "close": 27.25,
+      "volume": 156900.0
     }
   ],
   "history_provenance": {
     "history_policy_version": "ssi-input-policy-1.0.0",
     "history_source": "ssi_raw",
     "history_fallback_used": false,
-    "history_primary_rows": 284,
-    "history_selected_rows": 284,
+    "history_primary_rows": 285,
+    "history_selected_rows": 285,
     "history_bootstrap_id": null
   }
 }

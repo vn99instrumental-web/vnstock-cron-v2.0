@@ -1,6 +1,6 @@
 {
   "source": "SSI",
-  "raw_release_id": "20261211T005535Z-8cf7c130",
+  "raw_release_id": "20261211T022630Z-be00cba6",
   "symbol": "MCH",
   "ohlc": [
     {
@@ -5946,14 +5946,22 @@
       "low": 124.5,
       "close": 124.5,
       "volume": 303300.0
+    },
+    {
+      "date": "2026-12-11",
+      "open": 124.0,
+      "high": 124.0,
+      "low": 122.2,
+      "close": 122.6,
+      "volume": 47500.0
     }
   ],
   "history_provenance": {
     "history_policy_version": "ssi-input-policy-1.0.0",
     "history_source": "ssi_raw",
     "history_fallback_used": false,
-    "history_primary_rows": 743,
-    "history_selected_rows": 743,
+    "history_primary_rows": 744,
+    "history_selected_rows": 744,
     "history_bootstrap_id": null
   }
 }

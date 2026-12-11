@@ -1,6 +1,6 @@
 {
   "source": "SSI",
-  "raw_release_id": "20261211T005535Z-8cf7c130",
+  "raw_release_id": "20261211T022630Z-be00cba6",
   "symbol": "NLG",
   "ohlc": [
     {
@@ -5986,14 +5986,22 @@
       "low": 20.1,
       "close": 20.35,
       "volume": 664200.0
+    },
+    {
+      "date": "2026-12-11",
+      "open": 20.15,
+      "high": 20.15,
+      "low": 19.8,
+      "close": 20.05,
+      "volume": 98800.0
     }
   ],
   "history_provenance": {
     "history_policy_version": "ssi-input-policy-1.0.0",
     "history_source": "ssi_raw",
     "history_fallback_used": false,
-    "history_primary_rows": 748,
-    "history_selected_rows": 748,
+    "history_primary_rows": 749,
+    "history_selected_rows": 749,
     "history_bootstrap_id": null
   }
 }
