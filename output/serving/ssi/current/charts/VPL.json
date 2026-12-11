@@ -1,6 +1,6 @@
 {
   "source": "SSI",
-  "raw_release_id": "20261210T135243Z-7328938a",
+  "raw_release_id": "20261211T005535Z-8cf7c130",
   "symbol": "VPL",
   "ohlc": [
     {
@@ -3182,10 +3182,10 @@
   ],
   "history_provenance": {
     "history_policy_version": "ssi-input-policy-1.0.0",
-    "history_source": "ssi_raw+ssi_history_bootstrap",
-    "history_fallback_used": true,
-    "history_primary_rows": 70,
+    "history_source": "ssi_raw",
+    "history_fallback_used": false,
+    "history_primary_rows": 397,
     "history_selected_rows": 397,
-    "history_bootstrap_id": "history-20261201-41d73d1c"
+    "history_bootstrap_id": null
   }
 }
