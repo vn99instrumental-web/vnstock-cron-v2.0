@@ -193,6 +193,29 @@ class PipelineCadenceTest(unittest.TestCase):
                 "low": 99.0, "close": 105.0, "volume": 2500.0,
             }],
         )
+
+    def test_vnindex_cache_repairs_mixed_kpoints_without_changing_volume(self):
+        anchors = [
+            {"date": (date(2026, 7, 1) + timedelta(days=day)).isoformat(),
+             "open": 1700.0, "high": 1710.0, "low": 1690.0,
+             "close": 1700.0, "volume": 1_000_000.0}
+            for day in range(50)
+        ]
+        legacy = {"date": "2026-09-03", "open": 1.82182, "high": 1.84001,
+                  "low": 1.81002, "close": 1.82772, "volume": 2_000_000.0}
+        repaired = pipeline.normalize_vnindex_points(anchors + [legacy])
+        self.assertEqual(repaired[-1]["close"], 1827.72)
+        self.assertEqual(repaired[-1]["open"], 1821.82)
+        self.assertEqual(repaired[-1]["volume"], 2_000_000.0)
+        self.assertEqual(repaired[:50], anchors)
+        self.assertEqual(pipeline.normalize_vnindex_points(repaired), repaired)
+
+    def test_vnindex_cache_rejects_ambiguous_mixed_scale_row(self):
+        anchors = [{"close": 1700.0} for _ in range(50)]
+        with self.assertRaisesRegex(ValueError, "GEN6_VNINDEX_AMBIGUOUS_PRICE_UNIT"):
+            pipeline.normalize_vnindex_points(anchors + [{"date": "2026-09-03",
+                "open": 1821.82, "high": 1.84, "low": 1.81, "close": 1.82772}])
+
     def test_market_fetch_start_uses_recent_correction_window(self):
         with patch.object(Path, "exists", return_value=True), patch.object(
             Path, "read_text", return_value='[{"date":"2026-11-10"}]'
