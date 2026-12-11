@@ -1,0 +1,53 @@
+name: SSI historical calculation-only repair
+run-name: SSI historical rescore ${{ inputs.raw_release_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      raw_release_id:
+        description: Immutable SSI/FHSC market raw release to recalculate once
+        required: true
+        type: string
+
+concurrency:
+  group: ssi-historical-rescore
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  rescore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      RAW_RELEASE_ID: ${{ inputs.raw_release_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sync latest main
+        run: |
+          git fetch origin main
+          git checkout -B main origin/main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Recalculate one past SSI date from its own immutable raw
+        run: |
+          [[ "$RAW_RELEASE_ID" =~ ^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$ ]]
+          python -m scripts.validate_ssi_standalone --no-release
+          python -m scripts.rescore_ssi_historical_release --raw-release-id "$RAW_RELEASE_ID" --check-only
+          signal_date=$(python -m scripts.rescore_ssi_historical_release --raw-release-id "$RAW_RELEASE_ID" | python -c 'import json,sys; print(json.load(sys.stdin)["signal_date"])')
+          echo "SIGNAL_DATE=$signal_date" >> "$GITHUB_ENV"
+      - name: Publish only repaired SSI historical predictions
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "output/history/ssi-independent/predictions/$SIGNAL_DATE.jsonl"
+          git diff --cached --quiet && exit 0
+          git commit -m "data: rescore SSI historical $SIGNAL_DATE from $RAW_RELEASE_ID"
+          for attempt in 1 2 3 4 5; do
+            if git pull --rebase --autostash origin main && git push; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((attempt * 3))
+          done
+          exit 1
