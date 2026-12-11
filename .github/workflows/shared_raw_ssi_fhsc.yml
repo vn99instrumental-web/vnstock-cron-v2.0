@@ -34,12 +34,20 @@ jobs:
           RAW_RELEASE_ID: ${{ inputs.raw_release_id }}
           ENGINE: ${{ inputs.engine }}
         run: |
-          if [ "$ENGINE" = "both" ] || [ "$ENGINE" = "gen6" ]; then
-            gh workflow run gen6_e2e_production.yml --repo "$GITHUB_REPOSITORY" --ref main -f "cadence=$CADENCE"
-          fi
+          failed=0
           if [ "$ENGINE" = "both" ] || [ "$ENGINE" = "ssi" ]; then
             args=(workflow run ssi_e2e_production.yml --repo "$GITHUB_REPOSITORY" --ref main -f "cadence=$CADENCE")
             if [ -n "$RAW_RELEASE_ID" ]; then args+=(-f "raw_release_id=$RAW_RELEASE_ID"); fi
-            gh "${args[@]}"
+            if ! gh "${args[@]}"; then
+              echo "SSI dispatch failed" >&2
+              failed=1
+            fi
+          fi
+          if [ "$ENGINE" = "both" ] || [ "$ENGINE" = "gen6" ]; then
+            if ! gh workflow run gen6_e2e_production.yml --repo "$GITHUB_REPOSITORY" --ref main -f "cadence=$CADENCE"; then
+              echo "Gen6 dispatch failed; the independent SSI dispatch was still attempted" >&2
+              failed=1
+            fi
           fi
           echo "Legacy unified entry point only fans out; it no longer collects or calculates shared raw."
+          exit "$failed"
