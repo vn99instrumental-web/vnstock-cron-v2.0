@@ -100,6 +100,19 @@ class SsiIndependentPipelineTests(unittest.TestCase):
         latest = [{"symbol": "FPT", "indicator_evidence": {"industry": "Technology"}}]
         self.assertEqual(module.industry_ic(rows, latest)["Technology"]["n"], 2)
 
+    def test_outcomes_use_same_adjusted_ssi_close_basis_and_require_base_bar(self):
+        rows = [{"symbol": "SJS", "signal_date": "2026-12-01", "price": 53.3},
+                {"symbol": "SJS", "signal_date": "2026-11-30", "price": 53.5}]
+        prices = [{"date": "2026-12-01", "close": 34.03738}] + [
+            {"date": f"2026-12-{day:02d}", "close": close}
+            for day, close in ((2, 33.01562), (3, 32.5686), (4, 32.5), (7, 32.0), (8, 31.9))
+        ]
+        module.attach_outcomes(rows, {"SJS": prices})
+        self.assertEqual(rows[0]["outcome_base_close"], 34.03738)
+        self.assertEqual(rows[0]["ret_5d"], round((31.9 / 34.03738 - 1) * 100, 4))
+        self.assertIsNone(rows[1]["outcome_base_close"])
+        self.assertIsNone(rows[1]["ret_5d"])
+
     def test_missing_phase_input_matches_gen6_neutral_zero(self):
         row = self.sample()
         row["of_vol_spike_pct"] = None

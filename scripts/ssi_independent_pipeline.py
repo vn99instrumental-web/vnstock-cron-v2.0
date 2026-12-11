@@ -404,17 +404,26 @@ def load_stored_scored_history(before_date: str) -> list[dict[str, Any]]:
     return [latest[key] for key in sorted(latest)]
 
 def attach_outcomes(rows: list[dict[str, Any]], ohlc_by_symbol: dict[str, list[dict[str, Any]]]) -> None:
+    """Measure close-to-close returns on one SSI OHLC adjustment basis.
+
+    A provider can revise older OHLC for corporate actions. Dividing a later
+    adjusted close by a prediction's original, unadjusted snapshot price would
+    create a false return. Require the signal-date bar in the same SSI release.
+    """
     by_symbol: dict[str, list[dict[str, Any]]] = {}
     for row in rows:
         by_symbol.setdefault(row["symbol"], []).append(row)
     for symbol, predictions in by_symbol.items():
         prices = ohlc_by_symbol.get(symbol, [])
+        closes_by_date = {str(item.get("date")): finite(item.get("close")) for item in prices}
         for prediction in predictions:
             later = [item for item in prices if str(item.get("date")) > prediction["signal_date"]]
-            base = finite(prediction.get("price"))
+            base = closes_by_date.get(prediction["signal_date"])
+            prediction["outcome_base_close"] = base
             for horizon in (3, 5, 10):
                 key = f"ret_{horizon}d"
-                prediction[key] = round((finite(later[horizon - 1]["close"]) / base - 1) * 100, 4) if base and len(later) >= horizon else None
+                future_close = finite(later[horizon - 1].get("close")) if len(later) >= horizon else None
+                prediction[key] = round((future_close / base - 1) * 100, 4) if base and future_close else None
 
 
 def _pearson(pairs: list[tuple[float, float]]) -> float | None:
@@ -556,7 +565,7 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
         compact_history = [
             {key: row.get(key) for key in (
                 "pred_id", "symbol", "signal_date", "snap_time", "price", "score_trade", "score_hold",
-                "decision", "confidence", "signal_coverage", "ret_3d", "ret_5d", "ret_10d",
+                "decision", "confidence", "signal_coverage", "outcome_base_close", "ret_3d", "ret_5d", "ret_10d",
             )}
             for row in sorted(
                 version_rows,

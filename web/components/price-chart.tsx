@@ -32,7 +32,7 @@ function fmt(n: number): string {
 }
 function clamp(v: number, lo: number, hi: number) { return Math.max(lo, Math.min(hi, v)); }
 
-export interface BuyMarker { date: string; price: number; strong: boolean }
+export interface BuyMarker { date: string; price: number; strong: boolean; adjusted?: boolean }
 
 export const CHART_SIMPLE_LAYERS = { ema20: false, ema50: true, ema200: true, stLine: false, stBg: false, bb: false, pct: true, entry: true, zones: false };
 export type ChartLayerSelection = { [K in keyof typeof CHART_SIMPLE_LAYERS]: boolean };
@@ -412,7 +412,7 @@ export function PriceChart({
           return (
             <path key={k} d={`M ${px} ${py - r} L ${px + r} ${py} L ${px} ${py + r} L ${px - r} ${py} Z`}
               fill={BUYC} stroke="#fff" strokeWidth={1}>
-              <title>{mk.date} · {mk.strong ? "STRONG BUY" : "BUY"} @ {fmt(mk.price)}</title>
+              <title>{mk.date} · {mk.strong ? "STRONG BUY" : "BUY"} @ {fmt(mk.price)}{mk.adjusted ? " (giá điều chỉnh)" : ""}</title>
             </path>
           );
         })}
@@ -466,7 +466,7 @@ export function PriceChart({
                 {hoverBuys.map((mk, k) => (
                   <div key={k} className="flex items-center gap-1" style={{ color: BUYC }}>
                     <span aria-hidden>◆</span>
-                    <span>{mk.strong ? "STRONG BUY" : "BUY"}</span>
+                    <span>{mk.strong ? "STRONG BUY" : "BUY"}{mk.adjusted ? " · giá điều chỉnh" : ""}</span>
                     <span className="ml-auto">{fmt(mk.price)}</span>
                   </div>
                 ))}

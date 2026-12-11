@@ -32,7 +32,7 @@ export type SsiLatestRow = {
   source_provenance: { market: "SSI"; fundamental: "FHSC"; feature_layer: string; gen6_scores_consumed: false; gen6_signals_consumed: false };
 };
 
-export type SsiHistoryRow = Pick<SsiLatestRow, "pred_id" | "symbol" | "signal_date" | "snap_time" | "price" | "score_trade" | "score_hold" | "decision" | "confidence" | "signal_coverage"> & { ret_3d: number | null; ret_5d: number | null; ret_10d: number | null };
+export type SsiHistoryRow = Pick<SsiLatestRow, "pred_id" | "symbol" | "signal_date" | "snap_time" | "price" | "score_trade" | "score_hold" | "decision" | "confidence" | "signal_coverage"> & { outcome_base_close?: number | null; ret_3d: number | null; ret_5d: number | null; ret_10d: number | null };
 export type SsiSummary = {
   symbols: number; history_dates: number; history_rows: number; buy: number; sell: number;
   full_17_signal_rows: number; minimum_signal_coverage: number; scored_symbols: number;

@@ -331,7 +331,7 @@ export function BuyBoard({
         setMarkers(
           rows
             .filter((r) => r.decision === "BUY" || r.decision === "STRONG BUY")
-            .map((r) => ({ date: String(r.signal_date), price: num(r.price) ?? NaN, strong: r.decision === "STRONG BUY" }))
+            .map((r) => ({ date: String(r.signal_date), price: num(r.price) ?? NaN, strong: r.decision === "STRONG BUY", adjusted: r.adjusted_to_ohlc === true }))
             .filter((m) => Number.isFinite(m.price)),
         );
       } catch {
