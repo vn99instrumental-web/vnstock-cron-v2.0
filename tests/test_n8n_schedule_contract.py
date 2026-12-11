@@ -1,4 +1,8 @@
 import json
+import os
+import subprocess
+import tempfile
+import textwrap
 import unittest
 from pathlib import Path
 
@@ -7,9 +11,41 @@ N8N_EXPORT = ROOT / "n8n" / "shared-raw-ssi-fhsc-schedule.json"
 DISPATCHER = ROOT / ".github" / "workflows" / "unified_raw_gen6_ssi.yml"
 GEN6 = ROOT / ".github" / "workflows" / "gen6_e2e_production.yml"
 SSI = ROOT / ".github" / "workflows" / "ssi_e2e_production.yml"
+LEGACY_DISPATCHER = ROOT / ".github" / "workflows" / "shared_raw_ssi_fhsc.yml"
 
 
 class N8nScheduleContractTests(unittest.TestCase):
+    def test_live_legacy_fanout_attempts_ssi_when_gen6_dispatch_fails(self):
+        workflow = LEGACY_DISPATCHER.read_text(encoding="utf-8")
+        shell = textwrap.dedent(workflow.split("        run: |\n", 1)[1])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            calls = root / "calls.txt"
+            stub = root / "gh"
+            stub.write_text(
+                '#!/bin/sh\nprintf "%s\\n" "$*" >> "$CALLS"\n'
+                'case "$*" in *gen6_e2e_production.yml*) exit 1;; esac\n',
+                encoding="utf-8",
+            )
+            stub.chmod(0o755)
+            env = {
+                **os.environ,
+                "PATH": f"{root}{os.pathsep}{os.environ['PATH']}",
+                "CALLS": str(calls),
+                "GITHUB_REPOSITORY": "owner/repo",
+                "ENGINE": "both",
+                "CADENCE": "intraday",
+                "RAW_RELEASE_ID": "20261211T042637Z-3780f891",
+            }
+            result = subprocess.run(["bash", "-e", "-c", shell], env=env,
+                                    capture_output=True, text=True, check=False)
+            self.assertEqual(result.returncode, 1)
+            dispatched = calls.read_text(encoding="utf-8").splitlines()
+            self.assertEqual(len(dispatched), 2)
+            self.assertIn("ssi_e2e_production.yml", dispatched[0])
+            self.assertIn("raw_release_id=20261211T042637Z-3780f891", dispatched[0])
+            self.assertIn("gen6_e2e_production.yml", dispatched[1])
+
     def test_cadences_dispatch_only_canonical_orchestrator(self):
         value = json.loads(N8N_EXPORT.read_text(encoding="utf-8"))
         self.assertFalse(value["active"])
