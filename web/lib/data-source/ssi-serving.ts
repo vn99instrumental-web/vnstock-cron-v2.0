@@ -389,12 +389,21 @@ export const ssiServing = {
     const normalized = symbol.toUpperCase();
     if (!/^[A-Z0-9]{2,12}$/.test(normalized)) throw new Error("Invalid SSI symbol");
     const data = await dashboard(version);
-    const signals = data.history.filter((row) => row.symbol === normalized).map((row) => ({
-      signal_date: row.signal_date,
-      snap_time: row.snap_time,
-      decision: row.decision,
-      price: row.price,
-    }));
+    const signals = data.history.filter((row) => row.symbol === normalized).map((row) => {
+      const adjustedClose = numeric(row.outcome_base_close);
+      const originalPrice = numeric(row.price);
+      const adjustedToOhlc = row.signal_date < data.signal_date && adjustedClose != null
+        && originalPrice != null && originalPrice > 0
+        && Math.abs(adjustedClose / originalPrice - 1) > 0.15;
+      return {
+        signal_date: row.signal_date,
+        snap_time: row.snap_time,
+        decision: row.decision,
+        price: adjustedToOhlc ? adjustedClose : row.price,
+        original_price: adjustedToOhlc ? row.price : undefined,
+        adjusted_to_ohlc: adjustedToOhlc,
+      };
+    });
     try {
       const chart: unknown = JSON.parse(await fetchGitHubLedgerText(
         `output/serving/ssi/current/charts/${normalized}.json`,
