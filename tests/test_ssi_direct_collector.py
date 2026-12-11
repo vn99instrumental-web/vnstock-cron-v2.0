@@ -58,6 +58,27 @@ class MissingOhlcvTransport:
         raise AssertionError(f"slow endpoint called after OHLC failure: {endpoint}")
 
 
+class HistoricalSsiTransport:
+    def __init__(self): self.calls = []
+
+    def fetch(self, endpoint, source, symbol, parameters):
+        self.calls.append((endpoint, source, symbol, parameters))
+        if source != "SSI" or endpoint not in {"index_ohlcv", "ohlcv"}:
+            raise AssertionError("history may only fetch SSI OHLC")
+        from datetime import timedelta
+        return [{"time": (date(2025, 1, 1) + timedelta(days=day)).isoformat(),
+                 "open": 10000, "high": 10000, "low": 10000, "close": 10000, "volume": 1000}
+                for day in range(260)]
+
+
+class DailyAfterHistoryTransport:
+    def fetch(self, endpoint, source, symbol, parameters):
+        if endpoint in {"index_ohlcv", "ohlcv"}:
+            return [{"time": "2025-09-18", "open": 10000, "high": 10000,
+                     "low": 10000, "close": 10000, "volume": 1000}]
+        return []
+
+
 class SsiDirectCollectorTests(unittest.TestCase):
     def setUp(self):
         config = {"http_timeout_seconds":1, "http_max_attempts":1, "ssi_rate_per_second":100, "fhsc_rate_per_second":100}
@@ -111,6 +132,29 @@ class SsiDirectCollectorTests(unittest.TestCase):
         self.assertEqual(enabled["session_trade_counts"], [("FPT", {
             "start": "2026-12-10", "end": "2026-12-10",
         })])
+
+    def test_history_collects_only_ssi_ohlc_without_changing_current_pointer(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            config = {"history_calendar_days": 1100, "market_history_calendar_days": 90,
+                      "flow_history_calendar_days": 45, "minimum_ohlcv_symbols": 1,
+                      "max_workers": 1, "universe": ["FPT"]}
+            transport = HistoricalSsiTransport()
+            manifest = collect_release(config, transport, root, cadence="history",
+                                       signal_date=date(2025, 9, 17),
+                                       created_at=datetime(2025, 9, 17, 9, tzinfo=timezone.utc))
+            self.assertEqual([call[0] for call in transport.calls], ["index_ohlcv", "ohlcv"])
+            self.assertEqual(manifest["sources"], {"market": "SSI_DIRECT"})
+            self.assertFalse((root / "current.json").exists())
+            self.assertEqual(manifest["datasets"][1]["successful"], 1)
+            self.assertEqual(manifest["qc"]["checks"]["history_symbols_ge252"], 1)
+            daily = collect_release(config, DailyAfterHistoryTransport(), root, cadence="daily",
+                                    signal_date=date(2025, 9, 18),
+                                    created_at=datetime(2025, 9, 18, 9, tzinfo=timezone.utc))
+            from scripts.ssi_raw_features import load_ssi_market_history_through
+            equity, index = load_ssi_market_history_through(root / "releases" / daily["release_id"])
+            self.assertEqual(len(equity["FPT"]), 261)
+            self.assertEqual(len(index), 261)
 
     def test_ssi_ohlcv_uses_official_v3_endpoint(self):
         rows = self.transport.fetch("ohlcv", "SSI", "FPT", {"start":"2026-01-01","end":"2026-11-25","interval":"1D"})

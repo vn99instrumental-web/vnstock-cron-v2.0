@@ -263,17 +263,17 @@ class DirectTransport:
         "cash_flow_annual": "/market/v2/financial-statement/statement",
     }
 
-    def __init__(self, config: dict[str, Any], *, ssi: SsiClient | None = None, fhsc: JsonClient | None = None, ssi_v2: SsiV2Client | None = None) -> None:
+    def __init__(self, config: dict[str, Any], *, ssi: SsiClient | None = None, fhsc: JsonClient | None = None, ssi_v2: SsiV2Client | None = None, require_fhsc: bool = True) -> None:
         self.ssi = ssi or SsiClient(config)
         v2_id, v2_secret = os.getenv("SSI_V2_CONSUMER_ID"), os.getenv("SSI_V2_CONSUMER_SECRET")
         self.ssi_v2 = ssi_v2 or (SsiV2Client(config, v2_id, v2_secret) if v2_id and v2_secret else None)
         fhsc_key = os.getenv("FINHAY_API_KEY") or os.getenv("FHSC_API_KEY")
-        if fhsc is None and not fhsc_key:
+        if require_fhsc and fhsc is None and not fhsc_key:
             raise RuntimeError("FHSC_CREDENTIAL_MISSING")
-        self.fhsc = fhsc or JsonClient(
+        self.fhsc = fhsc or (JsonClient(
             "https://open-api.fhsc.com.vn", timeout=int(config["http_timeout_seconds"]), attempts=int(config["http_max_attempts"]),
             rate=float(config["fhsc_rate_per_second"]), default_headers={"X-FH-APIKEY": fhsc_key},
-        )
+        ) if fhsc_key else None)
         self._response_cache: dict[str, Any] = {}
         self._cache_lock = threading.Lock()
 
@@ -282,6 +282,8 @@ class DirectTransport:
         with self._cache_lock:
             if key in self._response_cache:
                 return self._response_cache[key]
+        if source == "FHSC" and self.fhsc is None:
+            raise RuntimeError("FHSC_CREDENTIAL_MISSING")
         payload = self.ssi.get(path, params) if source == "SSI" else self.fhsc.request("GET", path, params=params)
         with self._cache_lock:
             self._response_cache[key] = payload
@@ -352,7 +354,8 @@ class DirectTransport:
 
 def _specs(config: dict[str, Any], signal_date: date, cadence: str, *, enable_ssi_v2: bool = False) -> dict[str, list[tuple[str | None, dict[str, Any]]]]:
     end = signal_date.isoformat()
-    market_start = (signal_date - timedelta(days=int(config["market_history_calendar_days"]))).isoformat()
+    market_days = int(config["history_calendar_days"] if cadence == "history" else config["market_history_calendar_days"])
+    market_start = (signal_date - timedelta(days=market_days)).isoformat()
     flow_start = (signal_date - timedelta(days=int(config["flow_history_calendar_days"]))).isoformat()
     symbols = sorted({str(symbol).upper() for symbol in config["universe"]})
     specs = {
@@ -363,6 +366,8 @@ def _specs(config: dict[str, Any], signal_date: date, cadence: str, *, enable_ss
         "session_stats": [(symbol, {"start": flow_start, "end": end, "interval": "1D"}) for symbol in symbols],
         "active_session": [(symbol, {}) for symbol in symbols],
     }
+    if cadence == "history":
+        return {endpoint: specs[endpoint] for endpoint in ("index_ohlcv", "ohlcv")}
     if enable_ssi_v2:
         specs["session_trade_counts"] = [(symbol, {"start": end, "end": end}) for symbol in symbols]
     if cadence == "intraday":
@@ -397,7 +402,7 @@ def _release_id(created_at: datetime, signal_date: date, symbols: list[str], cad
 
 
 def collect_release(config: dict[str, Any], transport: DirectTransport, output_root: Path = RAW_ROOT, *, cadence: str = "weekly", signal_date: date | None = None, created_at: datetime | None = None, release_id: str | None = None) -> dict[str, Any]:
-    if cadence not in {"intraday", "daily", "weekly"}:
+    if cadence not in {"intraday", "daily", "weekly", "history"}:
         raise ValueError("SSI_RAW_CADENCE_INVALID")
     created_at = (created_at or datetime.now(UTC)).astimezone(UTC)
     query_end = signal_date or created_at.astimezone(ICT).date()
@@ -439,6 +444,10 @@ def collect_release(config: dict[str, Any], transport: DirectTransport, output_r
                 raise RuntimeError(
                     f"SSI_RAW_OHLCV_COVERAGE_BELOW_MINIMUM:{metadata['successful']}:{minimum}:{detail}"
                 )
+            if cadence == "history" and endpoint == "index_ohlcv":
+                short = [value.get("symbol") for value in values if value.get("status") == "success" and len({str(row.get("time") or "")[:10] for row in value["rows"]}) < 252]
+                if short:
+                    raise RuntimeError(f"SSI_HISTORY_INSUFFICIENT_BARS:{endpoint}:{len(short)}:{','.join(str(x) for x in short[:5])}")
         by_path = {item["path"]: item for item in datasets}
         ohlcv, index = by_path[ENDPOINTS["ohlcv"][1]], by_path[ENDPOINTS["index_ohlcv"][1]]
         if ohlcv["successful"] < minimum:
@@ -454,19 +463,24 @@ def collect_release(config: dict[str, Any], transport: DirectTransport, output_r
         if index["successful"] != 1:
             raise RuntimeError("SSI_RAW_VNINDEX_MISSING")
         session = derive_market_session(values_by_endpoint, query_end_date=query_end, cadence=cadence, collected_at=created_at, minimum_symbols=minimum)
+        history_coverage = sum(
+            value.get("status") == "success" and len({str(row.get("time") or "")[:10] for row in value["rows"]}) >= 252
+            for value in values_by_endpoint["ohlcv"]
+        ) if cadence == "history" else None
         manifest = {
             "schema_version": 1, "namespace": "ssi-independent-raw", "release_id": release_id,
             "created_at": fetched_at, "collected_at": fetched_at, "collection_query_end_date": query_end.isoformat(),
             "signal_date": session["market_signal_date"], **session, "cadence": cadence,
-            "sources": {"market": "SSI_DIRECT", "fundamental": "FHSC_DIRECT"}, "universe": symbols,
-            "datasets": datasets, "qc": {"status": "passed", "checks": {"ohlcv_successful": ohlcv["successful"], "ohlcv_minimum": minimum, "index_ohlcv_successful": index["successful"]}},
+            "sources": {"market": "SSI_DIRECT"} if cadence == "history" else {"market": "SSI_DIRECT", "fundamental": "FHSC_DIRECT"}, "universe": symbols,
+            "datasets": datasets, "qc": {"status": "passed", "checks": {"ohlcv_successful": ohlcv["successful"], "ohlcv_minimum": minimum, "index_ohlcv_successful": index["successful"], **({"history_symbols_ge252": history_coverage} if cadence == "history" else {})}},
             "contract": {"payload": "provider_rows_only", "calculated_fields": [], "immutable": True, "gen6_dependency": False, "vnstock_dependency": False},
         }
         (staging / "manifest.json").write_bytes(json.dumps(manifest, ensure_ascii=False, sort_keys=True, indent=2).encode("utf-8") + b"\n")
         final.parent.mkdir(parents=True, exist_ok=True)
         staging.rename(final)
         verify_release(final)
-        publish_pointer(output_root, release_id, fetched_at)
+        if cadence != "history":
+            publish_pointer(output_root, release_id, fetched_at)
         return manifest
     except Exception:
         if staging.exists():
@@ -477,7 +491,8 @@ def collect_release(config: dict[str, Any], transport: DirectTransport, output_r
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("command", choices=("collect", "verify"))
-    parser.add_argument("--cadence", choices=("intraday", "daily", "weekly"), default="daily")
+    parser.add_argument("--cadence", choices=("intraday", "daily", "weekly", "history"), default="daily")
+    parser.add_argument("--history-days", type=int, default=1100)
     parser.add_argument("--raw-release-id")
     parser.add_argument("--signal-date")
     args = parser.parse_args()
@@ -486,7 +501,11 @@ def main() -> int:
         result = verify_release(release)
     else:
         config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
-        result = collect_release(config, DirectTransport(config), cadence=args.cadence, signal_date=date.fromisoformat(args.signal_date) if args.signal_date else None)
+        if args.cadence == "history":
+            if not 400 <= args.history_days <= 1300:
+                raise ValueError("SSI_HISTORY_DAYS_OUT_OF_RANGE")
+            config["history_calendar_days"] = args.history_days
+        result = collect_release(config, DirectTransport(config, require_fhsc=args.cadence != "history"), cadence=args.cadence, signal_date=date.fromisoformat(args.signal_date) if args.signal_date else None)
     print(json.dumps({"release_id": result["release_id"], "signal_date": result["signal_date"], "cadence": result["cadence"]}, sort_keys=True))
     return 0
 

@@ -201,8 +201,12 @@ def verify_release(release_dir: Path) -> dict[str, Any]:
         raise ValueError("SSI_RAW_CONTRACT_MISMATCH")
     if release_dir.name != manifest.get("release_id") or not RELEASE_RE.fullmatch(release_dir.name):
         raise ValueError("SSI_RAW_RELEASE_ID_MISMATCH")
-    if manifest.get("cadence") not in {"intraday", "daily", "weekly"}:
+    if manifest.get("cadence") not in {"intraday", "daily", "weekly", "history"}:
         raise ValueError("SSI_RAW_CADENCE_INVALID")
+    if manifest.get("cadence") == "history":
+        paths = {item.get("path") for item in manifest.get("datasets", [])}
+        if paths != {ENDPOINTS["index_ohlcv"][1], ENDPOINTS["ohlcv"][1]} or manifest.get("sources") != {"market": "SSI_DIRECT"}:
+            raise ValueError("SSI_HISTORY_SOURCE_CONTRACT_INVALID")
     if manifest.get("qc", {}).get("status") != "passed":
         raise ValueError("SSI_RAW_QC_NOT_PASSED")
     if manifest.get("contract", {}).get("calculated_fields") != []:
