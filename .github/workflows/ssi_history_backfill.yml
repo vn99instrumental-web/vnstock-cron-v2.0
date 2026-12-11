@@ -1,0 +1,58 @@
+name: SSI direct OHLC history backfill
+run-name: SSI historical OHLC ${{ inputs.days }} days
+
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Calendar days of SSI daily OHLC history, one-time manual run
+        required: true
+        type: string
+        default: '1100'
+
+concurrency:
+  group: ssi-history-backfill
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      SSI_API_KEY: ${{ secrets.SSI_API_KEY }}
+      SSI_API_SECRET: ${{ secrets.SSI_API_SECRET }}
+      HISTORY_DAYS: ${{ inputs.days }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sync latest main
+        run: |
+          git fetch origin main
+          git checkout -B main origin/main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify source boundary and collect SSI-only history
+        run: |
+          test -n "$SSI_API_KEY" && test -n "$SSI_API_SECRET"
+          [[ "$HISTORY_DAYS" =~ ^[0-9]{3,4}$ ]]
+          python -m scripts.validate_ssi_standalone --no-release
+          python -m unittest tests.test_ssi_direct_collector tests.test_ssi_raw_store tests.test_ssi_raw_features -q
+          release_id=$(python -m scripts.ssi_direct_collector collect --cadence history --history-days "$HISTORY_DAYS" | python -c 'import json,sys; print(json.load(sys.stdin)["release_id"])')
+          python -m scripts.ssi_direct_collector verify --raw-release-id "$release_id"
+          echo "RELEASE_ID=$release_id" >> "$GITHUB_ENV"
+      - name: Persist immutable SSI provider history only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "output/ssi/raw/releases/$RELEASE_ID"
+          git diff --cached --quiet && exit 0
+          git commit -m "data: backfill SSI direct OHLC history $RELEASE_ID"
+          for attempt in 1 2 3 4 5; do
+            if git pull --rebase --autostash origin main && git push; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((attempt * 3))
+          done
+          exit 1

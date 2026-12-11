@@ -1,6 +1,11 @@
 # Gen 6 / SSI: việc còn pending
 
-Cập nhật: 2026-12-10. Repo: `vn99instrumental-web/vnstock-cron-v2.0`, `main` đã merge PR #101–#117. Quy tắc đích: [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md).
+Cập nhật: 2026-12-11. Repo: `vn99instrumental-web/vnstock-cron-v2.0`, `main` đã merge PR #101–#118. Quy tắc đích: [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md).
+
+## SSI direct OHLC history
+
+- Lịch sử hiện tại có 637 nến MBB nhờ SSI-owned pre-cutoff bootstrap. Backfill thủ công `ssi_history_backfill.yml` thu trực tiếp OHLC daily 1.100 ngày lịch từ SSI V3 cho 100 mã và VNINDEX, chỉ hai endpoint SSI, không gọi Finhay/Gen 6. Raw được hash và lưu như immutable SSI release `cadence=history`; không đổi `current.json`, không publish score giữa chừng. Một SSI daily release tiếp theo sẽ tự gom history release trước nó; cùng chuỗi đã chọn phục vụ scoring/chart. Kiểm tra provenance và số nến sau daily trước khi coi thay thế bootstrap quá khứ đã đạt.
+- [SSI V3 data-ohlc](https://developers.ssi.com.vn/en/docs/api-reference/data-ohlc) công bố daily từ khi mã bắt đầu giao dịch và hỗ trợ phân trang. Backfill giới hạn 400–1.300 ngày để một trang 1.000 bản ghi đủ cho khoảng thu thập đã chọn; nếu số nến thực tế thiếu, không được tuyên bố coverage đầy đủ.
 
 ## Việc ngoài Finhay đang triển khai
 
