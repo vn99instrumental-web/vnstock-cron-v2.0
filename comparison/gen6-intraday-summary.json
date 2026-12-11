@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "candidate_status": "PASS_DEGRADED",
-  "generated_at": "2026-12-11T03:36:14.379843+00:00",
+  "generated_at": "2026-12-11T04:36:20.499904+00:00",
   "run": {
-    "id": "48705630542",
-    "url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/48705630542"
+    "id": "48713075996",
+    "url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/48713075996"
   },
   "sources": {
     "reference": "SSI",
@@ -39,7 +39,7 @@
     "adx": 300,
     "supertrend": 300,
     "s_trend_st": 300,
-    "s_ff_net": 192,
+    "s_ff_net": 219,
     "s_of_phasefix": 300,
     "s_prop_5d": 300,
     "s_insider": 222,
@@ -48,7 +48,7 @@
   },
   "data_quality": {
     "schema_version": 1,
-    "generated_at": "2026-12-11T03:36:14.379470+00:00",
+    "generated_at": "2026-12-11T04:36:20.499476+00:00",
     "status": "WARN",
     "rows": 300,
     "total_serving_rows": 300,
@@ -57,8 +57,8 @@
       "price": 300,
       "adtv_bil": 300,
       "adtv_20d_bil": 300,
-      "ff_intra_net": 192,
-      "ff_intra_ratio": 192,
+      "ff_intra_net": 219,
+      "ff_intra_ratio": 219,
       "ema20": 300,
       "ema50": 300,
       "ema200": 300,
@@ -89,8 +89,8 @@
       "missing_order_book_symbols": 30
     },
     "optional_source_coverage": {
-      "ff_intra_net": 192,
-      "ff_intra_ratio": 192,
+      "ff_intra_net": 219,
+      "ff_intra_ratio": 219,
       "s_depth_wall": 171,
       "depth_average_trade_size": 171,
       "order_book_bid_price": 210,
