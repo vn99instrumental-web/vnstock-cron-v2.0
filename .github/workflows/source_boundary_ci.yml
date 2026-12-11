@@ -15,6 +15,8 @@ on:
       - 'tests/test_ssi_serving_freshness.py'
       - 'tests/test_ssi_direct_collector.py'
       - '.github/workflows/ssi_history_backfill.yml'
+      - '.github/workflows/ssi_historical_rescore.yml'
+      - 'scripts/rescore_ssi_historical_release.py'
       - 'tests/test_ssi_raw_features.py'
       - 'tests/test_ssi_independent_pipeline.py'
       - 'n8n/shared-raw-ssi-fhsc-schedule.json'
@@ -33,6 +35,8 @@ on:
       - 'tests/test_ssi_serving_freshness.py'
       - 'tests/test_ssi_direct_collector.py'
       - '.github/workflows/ssi_history_backfill.yml'
+      - '.github/workflows/ssi_historical_rescore.yml'
+      - 'scripts/rescore_ssi_historical_release.py'
       - 'tests/test_ssi_raw_features.py'
       - 'tests/test_ssi_independent_pipeline.py'
       - 'n8n/shared-raw-ssi-fhsc-schedule.json'
@@ -52,6 +56,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m unittest tests.test_n8n_schedule_contract tests.test_validate_ssi_standalone tests.test_ssi_serving_freshness tests.test_ssi_direct_collector tests.test_ssi_raw_features tests.test_ssi_independent_pipeline -q
+      - run: python -m scripts.rescore_ssi_historical_release --raw-release-id 20261202T080625Z-a48473f9 --check-only
       - run: python -m py_compile scripts/probe_ssi_provider_contract.py
   ssi_without_gen6:
     runs-on: ubuntu-latest
