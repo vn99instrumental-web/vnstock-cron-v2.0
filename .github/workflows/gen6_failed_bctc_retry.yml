@@ -1,0 +1,71 @@
+name: Gen6 failed BCTC targeted retry
+
+on:
+  workflow_dispatch:
+    inputs:
+      failed_from_run_id:
+        description: Exact Gen6 fundamental status run ID whose failed symbols should be retried
+        required: true
+        type: string
+
+concurrency:
+  group: gen6-e2e-production
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  retry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      HOME: /home/runner
+      DO_NOT_TRACK: "1"
+      FAILED_FROM_RUN_ID: ${{ inputs.failed_from_run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Sync latest main and exact failed status
+        run: |
+          git fetch origin main
+          git checkout -B main origin/main
+          [[ "$FAILED_FROM_RUN_ID" =~ ^[0-9]+$ ]]
+          test -f output/vnstock6/fundamental-status.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/cache@v4
+        with:
+          path: /home/runner/.venv_6x
+          key: vnstock-gen6-6.0.0-oapi0.1.1-quant1.0.0-${{ runner.os }}-python311
+      - name: Ensure vnstock Gen6 environment
+        run: |
+          test -x ~/.venv_6x/bin/python || python3 -m venv ~/.venv_6x
+          ~/.venv_6x/bin/python -m pip install -U --extra-index-url https://vnstocks.com/api/packages "vnstock==6.0.0" "vnstock-oapi==0.1.1" "vnstock_quant==1.0.0"
+      - name: Retry only failed Gen6 FHSC fundamentals through vnstock
+        env:
+          VNSTOCK_API_KEY: ${{ secrets.VNSTOCK_API_KEY }}
+          VNSTOCK_DEVICE_ID: ${{ secrets.VNSTOCK_DEVICE_ID }}
+          SSI_API_KEY: ${{ secrets.SSI_API_KEY }}
+          SSI_API_SECRET: ${{ secrets.SSI_API_SECRET }}
+          FHSC_API_KEY: ${{ secrets.FINHAY_API_KEY }}
+          FINHAY_API_KEY: ${{ secrets.FINHAY_API_KEY }}
+        run: |
+          ~/.venv_6x/bin/python scripts/verify_vnstock_account.py
+          ~/.venv_6x/bin/python scripts/vnstock6_native_pipeline.py fundamentals --failed-only --failed-from-run-id "$FAILED_FROM_RUN_ID"
+          ~/.venv_6x/bin/python scripts/validate_vnstock6_fundamentals.py
+      - name: Publish only Gen6 BCTC cache and retry status
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- output/vnstock6/fundamental-factors.json output/vnstock6/fundamental-status.json
+          git diff --cached --quiet && exit 0
+          git commit -m "data: retry failed Gen6 BCTC from $FAILED_FROM_RUN_ID"
+          for attempt in 1 2 3 4 5; do
+            if git pull --rebase --autostash origin main && git push; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((attempt * 3))
+          done
+          exit 1
