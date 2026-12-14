@@ -258,7 +258,10 @@ def fetch_symbol(
     fetch_session_stats: bool = True,
 ) -> dict[str, Any]:
     """Fetch fast endpoints and preserve slow FHSC factors between daily refreshes."""
-    start, end = (today - timedelta(days=35)).isoformat(), today.isoformat()
+    # FHSC has sparse per-symbol proprietary sessions. Use the same 45-calendar-
+    # day window as the independent SSI collector so a 20-session score can use
+    # 20 actual provider rows instead of silently scoring a shorter history.
+    start, end = (today - timedelta(days=45)).isoformat(), today.isoformat()
     cached_slow = cached_slow or {}
     cached_raw = cached_slow.get("raw") or {}
     cached_depth_current = cached_slow.get("depth_signal_date") == today.isoformat()
