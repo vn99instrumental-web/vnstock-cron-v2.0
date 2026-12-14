@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-14T16:23:08.106607+00:00",
+  "generated_at": "2026-12-14T16:56:38.683078+00:00",
   "status": "WARN",
   "rows": 300,
   "total_serving_rows": 300,
@@ -33,7 +33,7 @@
   "low_coverage": {},
   "warnings": {
     "stale_proprietary_symbols": 100,
-    "missing_insider_as_of_symbols": 46,
+    "missing_insider_as_of_symbols": 71,
     "estimated_turnover_symbols": 0,
     "single_input_growth_symbols": 32,
     "missing_same_session_depth_symbols": 100,
