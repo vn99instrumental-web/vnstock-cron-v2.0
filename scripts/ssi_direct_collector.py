@@ -118,6 +118,11 @@ class RateLimiter:
         if delay:
             time.sleep(delay)
 
+    def pause(self, seconds: float) -> None:
+        """Apply one provider cooldown to all concurrent requests on this client."""
+        with self.lock:
+            self.next_at = max(self.next_at, time.monotonic() + seconds)
+
 
 class JsonClient:
     def __init__(self, base_url: str, *, timeout: int, attempts: int, rate: float, default_headers: dict[str, str] | None = None) -> None:
@@ -154,9 +159,18 @@ class JsonClient:
                 last = RuntimeError(f"PROVIDER_HTTP_{exc.code}{suffix}")
                 if exc.code not in {408, 429, 500, 502, 503, 504}:
                     raise last from None
+                if attempt == self.attempts:
+                    break
                 retry_after = exc.headers.get("Retry-After")
-                delay = min(30.0, float(retry_after)) if retry_after and retry_after.isdigit() else min(8.0, 2 ** (attempt - 1))
-                time.sleep(delay)
+                body_retry = re.search(r"retry after\s+(\d+(?:\.\d+)?)\s+seconds?", detail, re.I)
+                provider_delay = max(
+                    float(retry_after) if retry_after and re.fullmatch(r"\d+(?:\.\d+)?", retry_after) else 0.0,
+                    float(body_retry.group(1)) if body_retry else 0.0,
+                )
+                if exc.code == 429:
+                    self.limiter.pause(min(60.0, max(provider_delay, 5.0 * attempt)))
+                else:
+                    time.sleep(min(8.0, max(provider_delay, 2 ** (attempt - 1))))
             except (URLError, TimeoutError, json.JSONDecodeError) as exc:
                 last = RuntimeError(f"PROVIDER_TRANSPORT_{type(exc).__name__}")
                 time.sleep(min(8.0, 2 ** (attempt - 1)))
@@ -271,7 +285,7 @@ class DirectTransport:
         if require_fhsc and fhsc is None and not fhsc_key:
             raise RuntimeError("FHSC_CREDENTIAL_MISSING")
         self.fhsc = fhsc or (JsonClient(
-            "https://open-api.fhsc.com.vn", timeout=int(config["http_timeout_seconds"]), attempts=int(config["http_max_attempts"]),
+            "https://open-api.fhsc.com.vn", timeout=int(config["http_timeout_seconds"]), attempts=int(config.get("fhsc_http_max_attempts", config["http_max_attempts"])),
             rate=float(config["fhsc_rate_per_second"]), default_headers={"X-FH-APIKEY": fhsc_key},
         ) if fhsc_key else None)
         self._response_cache: dict[str, Any] = {}

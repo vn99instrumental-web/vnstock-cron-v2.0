@@ -230,6 +230,20 @@ class SsiDirectCollectorTests(unittest.TestCase):
                 client.request("GET", "/path", params={"apiKey": "secret"})
         self.assertNotIn("secret", str(raised.exception))
 
+    def test_fhsc_429_body_pauses_shared_client_before_retry(self):
+        client = JsonClient("https://example.invalid", timeout=1, attempts=2, rate=100)
+        limited = HTTPError(
+            "https://example.invalid/market", 429, "rate limited", {},
+            io.BytesIO(b'{"message":"Rate limit exceeded. Retry after 3 seconds."}'),
+        )
+        response = mock.MagicMock()
+        response.__enter__.return_value.read.return_value = b'{"data":[]}'
+        with mock.patch("scripts.ssi_direct_collector.urlopen", side_effect=[limited, response]), \
+             mock.patch.object(client.limiter, "wait"), \
+             mock.patch.object(client.limiter, "pause") as pause:
+            self.assertEqual(client.request("GET", "/market"), {"data": []})
+        self.assertGreaterEqual(pause.call_args.args[0], 5.0)
+
     def test_ohlcv_failure_stops_before_slow_fhsc_endpoints(self):
         config = {
             "market_history_calendar_days": 90, "flow_history_calendar_days": 45,
