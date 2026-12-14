@@ -1,6 +1,6 @@
 {
   "source": "SSI",
-  "raw_release_id": "20261213T001652Z-e661d559",
+  "raw_release_id": "20261214T022631Z-762b4af0",
   "symbol": "GAS",
   "ohlc": [
     {
@@ -5994,14 +5994,22 @@
       "low": 69.2,
       "close": 69.3,
       "volume": 816200.0
+    },
+    {
+      "date": "2026-12-14",
+      "open": 69.3,
+      "high": 70.2,
+      "low": 69.3,
+      "close": 69.8,
+      "volume": 77100.0
     }
   ],
   "history_provenance": {
     "history_policy_version": "ssi-input-policy-1.0.0",
     "history_source": "ssi_raw",
     "history_fallback_used": false,
-    "history_primary_rows": 749,
-    "history_selected_rows": 749,
+    "history_primary_rows": 750,
+    "history_selected_rows": 750,
     "history_bootstrap_id": null
   }
 }
