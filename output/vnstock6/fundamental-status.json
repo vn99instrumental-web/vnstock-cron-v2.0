@@ -1,623 +1,929 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-03T01:43:40.922629+00:00",
+  "generated_at": "2026-12-14T03:12:51.498265+00:00",
   "reference_source": "SSI",
   "fundamental_source": "FHSC",
-  "input_layer": "shared_provider_raw",
-  "raw_release_id": "20261203T012130Z-6370b07f",
-  "raw_cadence": "daily",
   "configured_symbols": 100,
-  "reference_symbols_available": 2184,
+  "reference_symbols_available": 100,
   "symbols_requested": 100,
   "cache_symbols": 100,
-  "run_id": "47013728785",
+  "stale_only": false,
+  "check_updates": false,
+  "ttl_days": 30,
+  "run_id": "49197028889",
+  "update_detection": "full_materialize",
+  "probe_statement_types": [],
+  "probe_request_count": 0,
+  "max_workers": 4,
   "counts": {
-    "updated": 21,
-    "unchanged": 79,
+    "updated": 38,
+    "unchanged": 0,
     "failed": 0,
-    "failed_preserved": 0,
-    "material_changed": 21
+    "failed_preserved": 62,
+    "material_changed": 36,
+    "metadata_changed": 8,
+    "skipped_fresh": 0
   },
   "symbols": {
     "ACB": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "NetworkError",
+      "code": "VNSTOCK_SOURCE_NETWORK",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "ANV": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false
     },
     "BAF": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false
     },
     "BCM": {
-      "status": "unchanged",
-      "phase": "raw_release",
-      "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "BID": {
       "status": "updated",
-      "phase": "raw_release",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
       "material_changed": true,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": true
     },
     "BMP": {
-      "status": "unchanged",
-      "phase": "raw_release",
-      "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "BSI": {
-      "status": "unchanged",
-      "phase": "raw_release",
-      "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "BSR": {
-      "status": "unchanged",
-      "phase": "raw_release",
-      "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "BVH": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "BWE": {
-      "status": "updated",
-      "phase": "raw_release",
-      "material_changed": true,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
+      "material_changed": false,
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "CII": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "CMG": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "CTD": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "CTG": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "CTR": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "CTS": {
-      "status": "updated",
-      "phase": "raw_release",
-      "material_changed": true,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
+      "material_changed": false,
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "DBC": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "DCM": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "DGW": {
-      "status": "updated",
-      "phase": "raw_release",
-      "material_changed": true,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
+      "material_changed": false,
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "DIG": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "DPM": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "DSE": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "DXG": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "EIB": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "EVF": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "FPT": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "FRT": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "FTS": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "GAS": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "GEE": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "GEX": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "GMD": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "GVR": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "HAG": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "HCM": {
-      "status": "updated",
-      "phase": "raw_release",
-      "material_changed": true,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
+      "material_changed": false,
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "HDB": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "HDG": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "HHV": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "HPG": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "HSG": {
-      "status": "updated",
-      "phase": "raw_release",
-      "material_changed": true,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
+      "material_changed": false,
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "HT1": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "KBC": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "KDC": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "KDH": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "KOS": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "LPB": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "MBB": {
-      "status": "updated",
-      "phase": "raw_release",
-      "material_changed": true,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
+      "material_changed": false,
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "MCH": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "MSB": {
-      "status": "updated",
-      "phase": "raw_release",
-      "material_changed": true,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
+      "material_changed": false,
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "MSN": {
-      "status": "updated",
-      "phase": "raw_release",
-      "material_changed": true,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
+      "material_changed": false,
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "MWG": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "NAB": {
-      "status": "updated",
-      "phase": "raw_release",
-      "material_changed": true,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
+      "material_changed": false,
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "NKG": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "NLG": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "NT2": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "NVL": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "OCB": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "PAN": {
-      "status": "updated",
-      "phase": "raw_release",
-      "material_changed": true,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
+      "material_changed": false,
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "PC1": {
-      "status": "updated",
-      "phase": "raw_release",
-      "material_changed": true,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
+      "material_changed": false,
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "PDR": {
-      "status": "updated",
-      "phase": "raw_release",
-      "material_changed": true,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
+      "material_changed": false,
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "PHR": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "PLX": {
-      "status": "updated",
-      "phase": "raw_release",
-      "material_changed": true,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
+      "material_changed": false,
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "PNJ": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "POW": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "PVD": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "PVT": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "REE": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "SAB": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "SBT": {
-      "status": "unchanged",
-      "phase": "raw_release",
+      "status": "failed_preserved",
+      "attempt": 3,
+      "type": "RateLimitError",
+      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
       "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": false,
+      "probe_request_count": 0
     },
     "SHB": {
-      "status": "unchanged",
-      "phase": "raw_release",
-      "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "SIP": {
-      "status": "unchanged",
-      "phase": "raw_release",
-      "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "updated",
+      "attempt": 2,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "SJS": {
-      "status": "unchanged",
-      "phase": "raw_release",
-      "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "updated",
+      "attempt": 3,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "SSB": {
-      "status": "unchanged",
-      "phase": "raw_release",
-      "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "updated",
+      "attempt": 2,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "SSI": {
-      "status": "unchanged",
-      "phase": "raw_release",
-      "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "STB": {
       "status": "updated",
-      "phase": "raw_release",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
       "material_changed": true,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": true
     },
     "TAL": {
-      "status": "unchanged",
-      "phase": "raw_release",
-      "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "TCB": {
       "status": "updated",
-      "phase": "raw_release",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
       "material_changed": true,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": true
     },
     "TCH": {
-      "status": "unchanged",
-      "phase": "raw_release",
-      "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "TCX": {
-      "status": "unchanged",
-      "phase": "raw_release",
-      "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "TPB": {
-      "status": "unchanged",
-      "phase": "raw_release",
-      "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "VCB": {
-      "status": "unchanged",
-      "phase": "raw_release",
-      "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "VCG": {
-      "status": "unchanged",
-      "phase": "raw_release",
-      "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "VCI": {
-      "status": "unchanged",
-      "phase": "raw_release",
-      "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "VCK": {
-      "status": "unchanged",
-      "phase": "raw_release",
-      "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "VGC": {
-      "status": "unchanged",
-      "phase": "raw_release",
-      "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "VHC": {
-      "status": "unchanged",
-      "phase": "raw_release",
-      "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "VHM": {
-      "status": "unchanged",
-      "phase": "raw_release",
-      "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "VIB": {
-      "status": "unchanged",
-      "phase": "raw_release",
-      "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "VIC": {
       "status": "updated",
-      "phase": "raw_release",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
       "material_changed": true,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": true
     },
     "VIX": {
-      "status": "unchanged",
-      "phase": "raw_release",
-      "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "VJC": {
-      "status": "unchanged",
-      "phase": "raw_release",
-      "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "VND": {
       "status": "updated",
-      "phase": "raw_release",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
       "material_changed": true,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": true
     },
     "VNM": {
-      "status": "unchanged",
-      "phase": "raw_release",
-      "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "VPB": {
       "status": "updated",
-      "phase": "raw_release",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
       "material_changed": true,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": true
     },
     "VPI": {
-      "status": "unchanged",
-      "phase": "raw_release",
-      "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "VPL": {
-      "status": "unchanged",
-      "phase": "raw_release",
-      "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "VPX": {
-      "status": "unchanged",
-      "phase": "raw_release",
-      "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "VRE": {
       "status": "updated",
-      "phase": "raw_release",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
       "material_changed": true,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": true
     },
     "VSC": {
       "status": "updated",
-      "phase": "raw_release",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
       "material_changed": true,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "metadata_changed": true
     },
     "VTP": {
-      "status": "unchanged",
-      "phase": "raw_release",
-      "material_changed": false,
-      "raw_release_id": "20261203T012130Z-6370b07f"
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     }
   }
 }
