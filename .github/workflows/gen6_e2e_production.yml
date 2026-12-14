@@ -45,6 +45,22 @@ jobs:
         run: |
           test -x ~/.venv_6x/bin/python || python3 -m venv ~/.venv_6x
           ~/.venv_6x/bin/python -m pip install -U --extra-index-url https://vnstocks.com/api/packages "vnstock==6.0.0" "vnstock-oapi==0.1.1" "vnstock_quant==1.0.0"
+      - name: Refresh weekly Gen6 fundamentals
+        if: inputs.cadence == 'weekly'
+        continue-on-error: true
+        env:
+          VNSTOCK_API_KEY: ${{ secrets.VNSTOCK_API_KEY }}
+          VNSTOCK_DEVICE_ID: ${{ secrets.VNSTOCK_DEVICE_ID }}
+          SSI_API_KEY: ${{ secrets.SSI_API_KEY }}
+          SSI_API_SECRET: ${{ secrets.SSI_API_SECRET }}
+          FHSC_API_KEY: ${{ secrets.FINHAY_API_KEY }}
+          FINHAY_API_KEY: ${{ secrets.FINHAY_API_KEY }}
+        run: |
+          ~/.venv_6x/bin/python scripts/verify_vnstock_account.py
+          ~/.venv_6x/bin/python scripts/vnstock6_native_pipeline.py fundamentals --fundamental-limit 3
+          ~/.venv_6x/bin/python scripts/validate_vnstock6_fundamentals.py
+          ~/.venv_6x/bin/python scripts/vnstock6_native_pipeline.py fundamentals
+          ~/.venv_6x/bin/python scripts/validate_vnstock6_fundamentals.py
       - name: Collect and calculate Gen6 through vnstock
         env:
           VNSTOCK_API_KEY: ${{ secrets.VNSTOCK_API_KEY }}
@@ -61,10 +77,6 @@ jobs:
             ~/.venv_6x/bin/python scripts/vnstock6_native_pipeline.py run --intraday
             full_arg=""
           else
-            if [ "$RUN_CADENCE" = "weekly" ]; then
-              ~/.venv_6x/bin/python scripts/vnstock6_native_pipeline.py fundamentals
-              ~/.venv_6x/bin/python scripts/validate_vnstock6_fundamentals.py
-            fi
             ~/.venv_6x/bin/python scripts/vnstock6_native_pipeline.py run --refresh-slow-market
             ~/.venv_6x/bin/python scripts/vnstock6_native_pipeline.py evaluate
             full_arg="--full"

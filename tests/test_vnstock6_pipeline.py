@@ -133,13 +133,20 @@ class PipelineCadenceTest(unittest.TestCase):
         factors = {
             "FPT": {
                 "endpoint_sources": {"order_book": "FHSC"},
-                "raw": {"order_book": [{"bid_volume_1": 1200}], "average_trade_size": 100},
+                "raw": {"order_book": [{"bid_volume_1": 1200}], "average_trade_size": 100,
+                        "trade_size_as_of": "2026-11-18"},
                 "depth_status": "live_ready", "depth_signal_date": "2026-11-17",
             },
             "HPG": {
                 "endpoint_sources": {"order_book": "FHSC_SESSION_CACHE"},
                 "raw": {"order_book": [{"bid_volume_1": 900}]},
                 "depth_signal_date": "2026-11-17",
+            },
+            "VPB": {
+                "endpoint_sources": {"order_book": "FHSC"},
+                "raw": {"order_book": [{"bid_volume_1": 900}], "average_trade_size": 100,
+                        "trade_size_as_of": "2026-11-17"},
+                "depth_status": "live_ready", "depth_signal_date": "2026-11-17",
             },
         }
         pipeline.stamp_live_depth_metadata(
@@ -150,6 +157,7 @@ class PipelineCadenceTest(unittest.TestCase):
         self.assertEqual(factors["FPT"]["depth_captured_at"], "2026-11-18T02:35:00+00:00")
         self.assertEqual(factors["FPT"]["depth_status"], "live_scored")
         self.assertEqual(factors["HPG"]["depth_signal_date"], "2026-11-17")
+        self.assertEqual(factors["VPB"]["depth_signal_date"], "2026-11-17")
 
     def test_market_cache_writer_normalizes_nested_order_book(self):
         cache_path = Path(__file__).parent / ".tmp-market-factors.json"

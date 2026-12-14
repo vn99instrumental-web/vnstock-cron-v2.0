@@ -231,6 +231,7 @@ def stamp_live_depth_metadata(
         if (
             source != "FHSC" or value.get("depth_status") != "live_ready"
             or not raw.get("order_book") or finite(raw.get("average_trade_size")) is None
+            or raw.get("trade_size_as_of") != signal_date.isoformat()
         ):
             continue
         value.update({
@@ -502,6 +503,13 @@ def refresh_fundamental_cache(
         f"{counts['failed']} failed, {counts['failed_preserved']} preserved, "
         f"{counts['material_changed']} materially changed"
     )
+    failures: dict[str, int] = {}
+    for value in results.values():
+        if value["status"] in ("failed", "failed_preserved"):
+            reason = str(value.get("code") or value.get("type") or "UnknownError")
+            failures[reason] = failures.get(reason, 0) + 1
+    if failures:
+        print(f"VNStock6 fundamentals failure reasons: {dumps_json(dict(sorted(failures.items())))}")
     return status
 
 def refresh_fundamental_cache_from_raw(
@@ -1206,6 +1214,7 @@ def run_native(
         "depth_input_coverage": sum(
             bool((value.get("raw") or {}).get("order_book"))
             and finite((value.get("raw") or {}).get("average_trade_size")) is not None
+            and (value.get("raw") or {}).get("trade_size_as_of") == market_date.isoformat()
             for value in market_factors.values()
         ),
         "successful_symbols": successful_symbols, "prediction_rows": len(predictions),

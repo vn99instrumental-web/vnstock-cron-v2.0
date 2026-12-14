@@ -120,7 +120,7 @@ class MarketFactorTest(unittest.TestCase):
             "s_depth_wall": 2, "depth_signal_date": "2026-11-16",
             "depth_snap_time": "14:19", "depth_captured_at": "2026-11-16T07:19:00Z",
             "raw": {
-                "average_trade_size": 1000,
+                "average_trade_size": 1000, "trade_size_as_of": "2026-11-16",
                 "order_book": [{
                     "bid_price_1": 100, "bid_volume_1": 5000,
                     "ask_price_1": 101, "ask_volume_1": 1000,
@@ -133,6 +133,7 @@ class MarketFactorTest(unittest.TestCase):
         self.assertEqual(result["depth_snap_time"], "14:19")
         self.assertEqual(result["endpoint_rows"]["order_book"], 1)
         self.assertEqual(result["raw"]["average_trade_size"], 1000)
+        self.assertEqual(result["raw"]["trade_size_as_of"], "2026-11-16")
         self.assertEqual(result["raw"]["order_book"][0]["bid_volume_1"], 5000)
 
     def test_foreign_falls_back_and_depth_uses_fhsc_book(self):
@@ -177,6 +178,7 @@ class MarketFactorTest(unittest.TestCase):
         self.assertEqual(result["endpoint_sources"]["order_book"], "FHSC")
         self.assertEqual(result["s_ff_net"], 4)
         self.assertEqual(result["raw"]["average_trade_size"], 100)
+        self.assertEqual(result["raw"]["trade_size_as_of"], "2026-11-16")
 
 
     def test_intraday_preserves_slow_cache_without_calling_slow_endpoints(self):
@@ -314,7 +316,7 @@ class MarketFactorTest(unittest.TestCase):
             "s_depth_wall": 2, "depth_signal_date": "2026-11-20",
             "depth_snap_time": "09:35", "depth_captured_at": "2026-11-20T02:35:00Z",
             "raw": {
-                "average_trade_size": 100,
+                "average_trade_size": 100, "trade_size_as_of": "2026-11-20",
                 "order_book": [{"bid_price_1": 100, "bid_volume_1": 5_000, "ask_price_1": 100.5, "ask_volume_1": 4_000}],
             },
         }
@@ -323,6 +325,7 @@ class MarketFactorTest(unittest.TestCase):
         self.assertEqual(result["depth_status"], "same_session_cache")
         self.assertEqual(result["depth_snap_time"], "09:35")
         self.assertEqual(result["raw"]["average_trade_size"], 100)
+        self.assertEqual(result["raw"]["trade_size_as_of"], "2026-11-20")
         self.assertEqual(result["raw"]["order_book"][0]["bid_price_1"], 100)
         self.assertEqual(result["raw"]["observed_order_book"][0]["bid_price_1"], 101)
         self.assertEqual(result["endpoint_sources"]["observed_order_book"], "FHSC")
@@ -368,6 +371,33 @@ class MarketFactorTest(unittest.TestCase):
         self.assertIsNone(result["depth_signal_date"])
         self.assertEqual(result["raw"]["observed_order_book"][0]["bid_price_1"], 101)
         self.assertEqual(result["endpoint_sources"]["observed_order_book"], "FHSC")
+
+    def test_stale_fhsc_trade_size_does_not_score_live_book(self):
+        class Equity:
+            def foreign_flow(self, **kwargs): return []
+            def session_stats(self, **kwargs): raise RuntimeError("stats unavailable")
+            def active_session(self, **kwargs):
+                return [{"date": "2026-11-19", "buy": {"volume": 800, "order_count": 8},
+                         "sell": {"volume": 200, "order_count": 2}}]
+            def order_book(self, **kwargs):
+                return [{"bid_price_1": 100, "bid_volume_1": 5000,
+                         "ask_price_1": 101, "ask_volume_1": 1000}]
+
+        class Factory:
+            def equity(self, symbol): return Equity()
+
+        stale_cache = {
+            "s_depth_wall": 2, "depth_signal_date": "2026-11-20",
+            "depth_snap_time": "09:35", "depth_captured_at": "2026-11-20T02:35:00Z",
+            "raw": {"average_trade_size": 100, "trade_size_as_of": "2026-11-19",
+                    "order_book": [{"bid_price_1": 100, "bid_volume_1": 5000}]},
+        }
+        with patch("scripts.vnstock6_market_factors.Market", return_value=Factory()):
+            result = fetch_symbol("FPT", date(2026, 11, 20), stale_cache)
+        self.assertIsNone(result["s_depth_wall"])
+        self.assertEqual(result["depth_status"], "missing_trade_size")
+        self.assertEqual(result["errors"]["active_session_fhsc"]["as_of"], "2026-11-19")
+        self.assertEqual(result["raw"]["observed_order_book"][0]["bid_volume_1"], 5000)
 
     def test_nested_fhsc_values_and_sorted_sessions_are_supported(self):
         foreign = [{

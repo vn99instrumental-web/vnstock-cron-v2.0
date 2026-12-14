@@ -208,21 +208,7 @@ def market_factors_from_raw(
 
         stats_rows = rows_for_date(raw.rows("session_stats", symbol), signal_date)
         all_active_rows = raw.rows("active_session", symbol)
-        active_envelope = raw.envelope("active_session", symbol)
-        active_endpoint_is_current = (
-            str(active_envelope.get("fetched_at") or "")[:10] == signal_date.isoformat()
-        )
         active_rows = rows_for_date(all_active_rows, signal_date)
-        if not active_rows:
-            active_rows = [
-                row for row in all_active_rows
-                if (
-                    active_endpoint_is_current
-                    or not str(row.get("time") or row.get("date") or row.get("trading_date") or "")[:10]
-                    or str(row.get("updated_at") or row.get("captured_at") or "")[:10]
-                    == signal_date.isoformat()
-                )
-            ]
         average = average_trade_size(stats_rows)
         if stats_rows:
             turnover = session_turnover_value(stats_rows)
@@ -235,10 +221,16 @@ def market_factors_from_raw(
                 result["endpoint_sources"]["session_turnover"] = "SSI_SESSION_STATS"
             if average:
                 result["endpoint_sources"]["trade_size"] = "SSI"
+                result["raw"]["trade_size_as_of"] = signal_date.isoformat()
         if not average:
             average = average_trade_size(active_rows)
             if average:
                 result["endpoint_sources"]["trade_size"] = "FHSC"
+                result["raw"]["trade_size_as_of"] = signal_date.isoformat()
+            elif all_active_rows:
+                result["errors"]["active_session_fhsc"] = {
+                    "type": "StaleOrUndatedData", "required_date": signal_date.isoformat(),
+                }
 
         proprietary_rows = raw.rows("proprietary_flow", symbol)
         proprietary_envelope = raw.envelope("proprietary_flow", symbol)
@@ -277,12 +269,21 @@ def market_factors_from_raw(
         live_order_book = raw.rows("order_book", symbol) if fetch_depth else []
         order_envelope = raw.envelope("order_book", symbol)
         order_fallback = bool(order_envelope.get("resolved_from_release_id"))
+        order_row_date = str(
+            (live_order_book[-1].get("time") or live_order_book[-1].get("date") or "")
+            if live_order_book else ""
+        )[:10]
+        order_fetched_date = str(order_envelope.get("fetched_at") or "")[:10]
+        order_current = (
+            (not order_row_date or order_row_date == signal_date.isoformat())
+            and (not order_fallback or order_fetched_date == signal_date.isoformat())
+        )
         if live_order_book:
             observed_source = "FHSC_RAW_SESSION_CACHE" if order_fallback else "FHSC"
             result["endpoint_sources"]["observed_order_book"] = observed_source
             result["raw"]["observed_order_book"] = live_order_book
-        order_book = live_order_book
-        if live_order_book and average:
+        order_book = live_order_book if order_current else []
+        if order_book and average:
             result["endpoint_sources"]["order_book"] = (
                 "FHSC_RAW_SESSION_CACHE" if order_fallback else "FHSC"
             )
@@ -307,7 +308,10 @@ def market_factors_from_raw(
             else:
                 result["depth_status"] = "live_ready"
         else:
-            result["depth_status"] = "missing_trade_size" if live_order_book else "missing_order_book"
+            result["depth_status"] = (
+                "stale_order_book" if live_order_book and not order_current else
+                "missing_trade_size" if live_order_book else "missing_order_book"
+            )
         result["raw"].update({"average_trade_size": average, "order_book": order_book})
         result["endpoint_rows"] = {
             "foreign_flow": len(foreign_rows), "session_stats": len(stats_rows),
