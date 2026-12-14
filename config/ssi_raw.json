@@ -14,6 +14,7 @@
   "max_workers": 4,
   "http_timeout_seconds": 45,
   "http_max_attempts": 3,
+  "fhsc_http_max_attempts": 5,
   "ssi_rate_per_second": 8,
   "fhsc_rate_per_second": 0.5,
   "universe": [
