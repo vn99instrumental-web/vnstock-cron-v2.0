@@ -466,7 +466,8 @@ def refresh_fundamental_cache(
                     "metadata_changed": metadata_changed,
                 }, last_result
             if attempt < 3:
-                time.sleep(attempt)
+                error_code = (last_result.get("error") or {}).get("code")
+                time.sleep(60 if failed_only and error_code == "VNSTOCK_SOURCE_RATE_LIMITED" else attempt)
         return symbol, {
             "status": "failed_preserved" if previous else "failed",
             "attempt": 3,

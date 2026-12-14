@@ -502,6 +502,36 @@ class PipelineCadenceTest(unittest.TestCase):
                     )
             reference_factory.assert_not_called()
 
+    def test_failed_only_waits_for_source_rate_limit_before_retry(self):
+        config = {
+            "sources": {"reference": "ssi", "fundamental": "fhsc"},
+            "universe": ["FPT"],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            status_path = Path(directory) / "fundamental-status.json"
+            status_path.write_text(json.dumps({
+                "run_id": "49197028889", "symbols": {"FPT": {"status": "failed_preserved"}},
+            }), encoding="utf-8")
+            with patch.object(pipeline, "FUNDAMENTAL_STATUS_PATH", status_path), patch.object(
+                pipeline, "load_fundamental_cache", return_value={"FPT": {"fundamental": .2}}
+            ), patch.object(pipeline, "Reference") as reference_factory, patch.object(
+                pipeline, "fundamental_factors", side_effect=[
+                    {"error": {"code": "VNSTOCK_SOURCE_RATE_LIMITED"}},
+                    {"fundamental": .4},
+                ]
+            ) as fetch, patch.object(pipeline, "save_fundamental_cache"), patch.object(
+                pipeline.time, "sleep"
+            ) as delay, patch.object(Path, "write_text"):
+                reference_factory.return_value.equity.list.return_value = pd.DataFrame({
+                    "symbol": ["FPT"], "industry": ["Technology"],
+                })
+                status = pipeline.refresh_fundamental_cache(
+                    config, failed_only=True, failed_from_run_id="49197028889"
+                )
+        self.assertEqual(fetch.call_count, 2)
+        self.assertEqual([call.args[0] for call in delay.call_args_list], [7, 60])
+        self.assertEqual(status["counts"]["updated"], 1)
+
     def test_raw_run_rejects_calculated_fundamental_cache_from_other_lineage(self):
         lineage = {
             "balance_sheet": "release-a",
