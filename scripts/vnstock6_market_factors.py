@@ -71,7 +71,7 @@ def _sum(rows: list[dict[str, Any]], *names: str) -> float | None:
 def _net_value(row: dict[str, Any]) -> float | None:
     net = finite(_value(
         row, "foreign_net_value", "net_val", "net_value",
-        "total_foreign_net_value", "fr_net_value_total",
+        "total_foreign_net_value", "fr_net_value_total", "proprietary_net_value",
     ))
     if net is None:
         net = _nested_value(row, "net")
@@ -79,11 +79,11 @@ def _net_value(row: dict[str, Any]) -> float | None:
         return net
     buy = finite(_value(
         row, "foreign_buy_value", "buy_val", "buy_value",
-        "total_foreign_buy_value", "fr_buy_value_total",
+        "total_foreign_buy_value", "fr_buy_value_total", "proprietary_buy_value",
     ))
     sell = finite(_value(
         row, "foreign_sell_value", "sell_val", "sell_value",
-        "total_foreign_sell_value", "fr_sell_value_total",
+        "total_foreign_sell_value", "fr_sell_value_total", "proprietary_sell_value",
     ))
     buy = buy if buy is not None else _nested_value(row, "buy")
     sell = sell if sell is not None else _nested_value(row, "sell")
