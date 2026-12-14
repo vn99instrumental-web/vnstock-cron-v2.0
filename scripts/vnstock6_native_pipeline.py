@@ -41,6 +41,7 @@ PRED_ROOT = ROOT / "output" / "history" / "vnstock6" / "predictions"
 OUTCOME_ROOT = ROOT / "output" / "history" / "vnstock6" / "outcomes"
 OHLC_ROOT = ROOT / "output" / "ohlc"
 FUNDAMENTAL_CACHE = ROOT / "output" / "vnstock6" / "fundamental-factors.json"
+FUNDAMENTAL_STATUS_PATH = ROOT / "output" / "vnstock6" / "fundamental-status.json"
 LEGACY_FINANCE_CACHE = ROOT / "output" / "finance" / "cache.json"
 MARKET_FACTOR_CACHE = ROOT / "output" / "vnstock6" / "market-factors.json"
 VNINDEX_PATH = ROOT / "output" / "market" / "vnindex.json"
@@ -322,7 +323,8 @@ def stale_fundamental_symbols(
 
 def refresh_fundamental_cache(
     config: dict[str, Any], limit: int | None = None, stale_only: bool = False,
-    check_updates: bool = False,
+    check_updates: bool = False, failed_only: bool = False,
+    failed_from_run_id: str | None = None,
 ) -> dict[str, Any]:
     """Refresh FHSC statements or check the universe for changed reports.
 
@@ -334,16 +336,30 @@ def refresh_fundamental_cache(
     fundamental_source = source_config["fundamental"]
     factor_cache = load_fundamental_cache(fundamental_source)
     ttl_days = fundamental_ttl_days(config)
-    configured = list(config["universe"]) if check_updates else (
-        stale_fundamental_symbols(config, factor_cache)
-        if stale_only else list(config["universe"])
-    )
+    if failed_only:
+        if check_updates or stale_only or not failed_from_run_id:
+            raise ValueError("Gen6 failed-only retry requires one exact source run ID")
+        previous_status = json.loads(FUNDAMENTAL_STATUS_PATH.read_text(encoding="utf-8"))
+        if str(previous_status.get("run_id")) != str(failed_from_run_id):
+            raise ValueError("Gen6 failed-only retry source run ID mismatch")
+        prior_symbols = previous_status.get("symbols") or {}
+        configured = [
+            symbol for symbol in config["universe"]
+            if (prior_symbols.get(symbol) or {}).get("status") in {"failed", "failed_preserved"}
+        ]
+        if not configured:
+            raise ValueError("Gen6 failed-only retry has no failed symbols")
+    else:
+        configured = list(config["universe"]) if check_updates else (
+            stale_fundamental_symbols(config, factor_cache)
+            if stale_only else list(config["universe"])
+        )
 
     reference = Reference(reference_source).equity.list() if configured else pd.DataFrame()
     symbol_column = next((column for column in reference.columns if str(column).lower() == "symbol"), None)
     industry_column = next((column for column in reference.columns if str(column).lower() in {"industry", "industry_name", "icb_name", "icb_name3", "icb_name2"}), None)
     industry_map = {str(row[symbol_column]).upper(): str(row[industry_column]) for _, row in reference.iterrows()} if symbol_column and industry_column else {}
-    if stale_only:
+    if stale_only or failed_only:
         universe = list(config["universe"])
         selected = configured if limit is None else configured[:limit]
     else:
@@ -353,6 +369,10 @@ def refresh_fundamental_cache(
         selected = universe if limit is None else universe[:limit]
 
     def fetch_one(symbol: str) -> tuple[str, dict[str, Any], dict[str, Any] | None]:
+        if failed_only:
+            # The FHSC source is shared across workflows. Retry a small set
+            # serially with room for its per-source rate window to recover.
+            time.sleep(7)
         previous = factor_cache.get(symbol)
         probe: dict[str, Any] | None = None
         probe_attempt = 0
@@ -446,7 +466,8 @@ def refresh_fundamental_cache(
                     "metadata_changed": metadata_changed,
                 }, last_result
             if attempt < 3:
-                time.sleep(attempt)
+                error_code = (last_result.get("error") or {}).get("code")
+                time.sleep(60 if failed_only and error_code == "VNSTOCK_SOURCE_RATE_LIMITED" else attempt)
         return symbol, {
             "status": "failed_preserved" if previous else "failed",
             "attempt": 3,
@@ -459,7 +480,7 @@ def refresh_fundamental_cache(
 
     results: dict[str, Any] = {}
     workers = max(1, min(
-        int((config.get("fundamental_refresh") or {}).get("max_workers", 1)),
+        1 if failed_only else int((config.get("fundamental_refresh") or {}).get("max_workers", 1)),
         len(selected) or 1,
     ))
     with ThreadPoolExecutor(max_workers=workers, thread_name_prefix="vnstock6-fundamental") as executor:
@@ -479,15 +500,21 @@ def refresh_fundamental_cache(
         "material_changed": sum(bool(item.get("material_changed")) for item in results.values()),
         "metadata_changed": sum(bool(item.get("metadata_changed")) for item in results.values()),
         "skipped_fresh": len(config["universe"]) - len(configured) if stale_only else 0,
+        "skipped_not_failed": len(config["universe"]) - len(configured) if failed_only else 0,
     }
     status = {
         "schema_version": 1, "generated_at": datetime.now(timezone.utc).isoformat(),
         "reference_source": reference_source.upper(), "fundamental_source": fundamental_source.upper(),
         "configured_symbols": len(config["universe"]), "reference_symbols_available": len(universe),
         "symbols_requested": len(selected), "cache_symbols": len(factor_cache),
-        "stale_only": stale_only, "check_updates": check_updates, "ttl_days": ttl_days,
+        "stale_only": stale_only, "check_updates": check_updates,
+        "failed_only": failed_only, "failed_from_run_id": failed_from_run_id,
+        "ttl_days": ttl_days,
         "run_id": os.environ.get("GITHUB_RUN_ID"),
-        "update_detection": "fhsc_latest_statements_limit_1" if check_updates else "full_materialize",
+        "update_detection": (
+            "failed_only_vnstock_source" if failed_only else
+            "fhsc_latest_statements_limit_1" if check_updates else "full_materialize"
+        ),
         "probe_statement_types": list(STATEMENT_TYPES) if check_updates else [],
         "probe_request_count": sum(
             int(item.get("probe_request_count", 0)) for item in results.values()
@@ -495,7 +522,7 @@ def refresh_fundamental_cache(
         "max_workers": workers,
         "counts": counts, "symbols": results,
     }
-    status_path = ROOT / "output" / "vnstock6" / "fundamental-status.json"
+    status_path = FUNDAMENTAL_STATUS_PATH
     status_path.parent.mkdir(parents=True, exist_ok=True)
     status_path.write_text(dumps_json(status, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(
@@ -1272,6 +1299,8 @@ def main() -> None:
     parser.add_argument("--fundamental-limit", type=int)
     parser.add_argument("--stale-only", action="store_true")
     parser.add_argument("--check-updates", action="store_true")
+    parser.add_argument("--failed-only", action="store_true")
+    parser.add_argument("--failed-from-run-id")
     args = parser.parse_args()
     config = load_config()
     if args.command == "run":
@@ -1283,7 +1312,8 @@ def main() -> None:
             )
         else:
             refresh_fundamental_cache(
-                config, args.fundamental_limit, args.stale_only, args.check_updates
+                config, args.fundamental_limit, args.stale_only, args.check_updates,
+                args.failed_only, args.failed_from_run_id,
             )
     else:
         evaluate(config)

@@ -15,6 +15,7 @@ on:
       - tests/test_shared_raw_collector.py
       - tests/test_validate_vnstock6_fundamentals.py
       - .github/workflows/vnstock6_period_backfill_20261123.yml
+      - .github/workflows/gen6_failed_bctc_retry.yml
   push:
     branches: [main]
     paths:
