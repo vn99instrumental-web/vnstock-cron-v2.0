@@ -1,31 +1,520 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-14T03:12:51.498265+00:00",
+  "generated_at": "2026-12-14T10:34:21.569462+00:00",
   "reference_source": "SSI",
   "fundamental_source": "FHSC",
   "configured_symbols": 100,
   "reference_symbols_available": 100,
-  "symbols_requested": 100,
+  "symbols_requested": 62,
   "cache_symbols": 100,
   "stale_only": false,
   "check_updates": false,
+  "failed_only": true,
+  "failed_from_run_id": "49197028889",
   "ttl_days": 30,
-  "run_id": "49197028889",
-  "update_detection": "full_materialize",
+  "run_id": "49252797209",
+  "update_detection": "failed_only_vnstock_source",
   "probe_statement_types": [],
   "probe_request_count": 0,
-  "max_workers": 4,
+  "max_workers": 1,
   "counts": {
-    "updated": 38,
+    "updated": 61,
     "unchanged": 0,
     "failed": 0,
-    "failed_preserved": 62,
-    "material_changed": 36,
-    "metadata_changed": 8,
-    "skipped_fresh": 0
+    "failed_preserved": 1,
+    "material_changed": 60,
+    "metadata_changed": 12,
+    "skipped_fresh": 0,
+    "skipped_not_failed": 38
   },
   "symbols": {
     "ACB": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": false,
+      "metadata_changed": false
+    },
+    "BVH": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "BWE": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": true
+    },
+    "CII": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "CMG": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "CTD": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "CTG": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "CTR": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "CTS": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": true
+    },
+    "DBC": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "DCM": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "DGW": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": true
+    },
+    "DIG": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "DPM": {
+      "status": "updated",
+      "attempt": 3,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "DSE": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "DXG": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "EIB": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "EVF": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "FPT": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "FRT": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "FTS": {
+      "status": "updated",
+      "attempt": 3,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "GAS": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "GEE": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "GEX": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "GMD": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "GVR": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "HAG": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "HCM": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": true
+    },
+    "HDB": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "HDG": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "HHV": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "HPG": {
+      "status": "updated",
+      "attempt": 2,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "HSG": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": true
+    },
+    "HT1": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "KBC": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "KDC": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "KDH": {
+      "status": "updated",
+      "attempt": 2,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "KOS": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "LPB": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "MBB": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": true
+    },
+    "MCH": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "MSB": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": true
+    },
+    "MSN": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": true
+    },
+    "MWG": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "NAB": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": true
+    },
+    "NKG": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "NLG": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "NT2": {
+      "status": "updated",
+      "attempt": 2,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "NVL": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "OCB": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "PAN": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": true
+    },
+    "PC1": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": true
+    },
+    "PDR": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": true
+    },
+    "PHR": {
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
+    },
+    "PLX": {
       "status": "failed_preserved",
       "attempt": 3,
       "type": "NetworkError",
@@ -34,889 +523,61 @@
       "metadata_changed": false,
       "probe_request_count": 0
     },
-    "ANV": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": false,
-      "metadata_changed": false
-    },
-    "BAF": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": false,
-      "metadata_changed": false
-    },
-    "BCM": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
-    },
-    "BID": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": true
-    },
-    "BMP": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
-    },
-    "BSI": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
-    },
-    "BSR": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
-    },
-    "BVH": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "BWE": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "CII": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "CMG": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "CTD": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "CTG": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "CTR": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "CTS": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "DBC": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "DCM": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "DGW": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "DIG": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "DPM": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "DSE": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "DXG": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "EIB": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "EVF": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "FPT": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "FRT": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "FTS": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "GAS": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "GEE": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "GEX": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "GMD": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "GVR": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "HAG": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "HCM": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "HDB": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "HDG": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "HHV": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "HPG": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "HSG": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "HT1": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "KBC": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "KDC": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "KDH": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "KOS": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "LPB": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "MBB": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "MCH": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "MSB": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "MSN": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "MWG": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "NAB": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "NKG": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "NLG": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "NT2": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "NVL": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "OCB": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "PAN": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "PC1": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "PDR": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "PHR": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "PLX": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
     "PNJ": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
+      "status": "updated",
+      "attempt": 2,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "POW": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "PVD": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "PVT": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "REE": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "SAB": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
+      "status": "updated",
+      "attempt": 1,
+      "phase": "materialize",
+      "probe_attempt": 0,
+      "probe_request_count": 0,
+      "material_changed": true,
+      "metadata_changed": false
     },
     "SBT": {
-      "status": "failed_preserved",
-      "attempt": 3,
-      "type": "RateLimitError",
-      "code": "VNSTOCK_SOURCE_RATE_LIMITED",
-      "material_changed": false,
-      "metadata_changed": false,
-      "probe_request_count": 0
-    },
-    "SHB": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
-    },
-    "SIP": {
-      "status": "updated",
-      "attempt": 2,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
-    },
-    "SJS": {
-      "status": "updated",
-      "attempt": 3,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
-    },
-    "SSB": {
-      "status": "updated",
-      "attempt": 2,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
-    },
-    "SSI": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
-    },
-    "STB": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": true
-    },
-    "TAL": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
-    },
-    "TCB": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": true
-    },
-    "TCH": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
-    },
-    "TCX": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
-    },
-    "TPB": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
-    },
-    "VCB": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
-    },
-    "VCG": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
-    },
-    "VCI": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
-    },
-    "VCK": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
-    },
-    "VGC": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
-    },
-    "VHC": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
-    },
-    "VHM": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
-    },
-    "VIB": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
-    },
-    "VIC": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": true
-    },
-    "VIX": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
-    },
-    "VJC": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
-    },
-    "VND": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": true
-    },
-    "VNM": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
-    },
-    "VPB": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": true
-    },
-    "VPI": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
-    },
-    "VPL": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
-    },
-    "VPX": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
-    },
-    "VRE": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": true
-    },
-    "VSC": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": true
-    },
-    "VTP": {
       "status": "updated",
       "attempt": 1,
       "phase": "materialize",

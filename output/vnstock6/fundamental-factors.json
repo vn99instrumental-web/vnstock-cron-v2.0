@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-14T03:12:51.485945+00:00",
+  "generated_at": "2026-12-14T10:34:21.557872+00:00",
   "source": "FHSC",
   "calculation_engine": "vnstock_quant+shared_input_normalization",
   "calculation_version": "2.0.0",
@@ -60,8 +60,8 @@
       "cash_flow_period": "2026-Q3",
       "engine": "vnstock_quant.fa",
       "version": "1.1.0",
-      "checked_at": "2026-12-14T02:18:40.144288+00:00",
-      "refreshed_at": "2026-12-14T02:18:40.144288+00:00"
+      "checked_at": "2026-12-14T09:21:49.851535+00:00",
+      "refreshed_at": "2026-12-14T09:21:49.851535+00:00"
     },
     "ANV": {
       "fundamental": 0.5860348049535978,
@@ -481,49 +481,51 @@
       "refreshed_at": "2026-12-14T02:25:19.802704+00:00"
     },
     "BVH": {
-      "fundamental": 0.025849616237013928,
-      "growth": 0.14524730584788204,
-      "growth_revenue_yoy": 0.010925777373309353,
+      "fundamental": -0.35597471424188076,
+      "growth": 0.24679150220252666,
+      "growth_revenue_yoy": null,
       "growth_profit_yoy": 0.061697875550631665,
       "cash_flow": null,
       "cash_flow_score": null,
       "cash_flow_operating": 3229906065799.0,
-      "cash_flow_quality": null,
+      "cash_flow_quality": 3.8689131502079928,
       "industry": "Bảo hiểm nhân thọ",
       "fundamental_reason": null,
       "growth_reason": null,
       "cash_flow_reason": "sector_cash_flow_excluded",
       "ratios": {
-        "RT_PRT_ROE": 0.13023723429145512,
-        "RT_PRT_ROA": 0.011894441118314862,
-        "RT_PRT_GROSS_MARGIN": 0.014709245287921342,
-        "RT_PRT_NET_MARGIN": 0.08407087413980942,
+        "RT_PRT_ROE": 0.13323277382001353,
+        "RT_PRT_ROA": 0.011088524798020015,
         "RT_LQD_CR": 0.4576094242571367,
-        "RT_LEV_DE": 0.14562491726115687
+        "RT_LEV_DE": 10.203073109679153
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 9727,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 4686,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 3337,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
-      "statement_signature": "551b903636027ae2c4db45e3eee54e3938cd4b9145c505d184b41bac722fbdd5",
-      "fundamental_period": "2026-Q3",
+      "statement_signature": "58fed76dcb4de2a8179159e6ff0dabfb0f7f019f1cb533762e6051166b2c1595",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -531,87 +533,75 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:23:17.522667+00:00",
+      "refreshed_at": "2026-12-14T09:23:17.522667+00:00"
     },
     "BWE": {
-      "fundamental": 0.7101067421943229,
+      "fundamental": 0.6409563006265449,
       "growth": 1.0,
       "growth_revenue_yoy": 0.40414707462667376,
       "growth_profit_yoy": 0.4542724374629863,
-      "cash_flow": null,
-      "cash_flow_score": null,
-      "cash_flow_operating": null,
-      "cash_flow_quality": null,
+      "cash_flow": 0.5,
+      "cash_flow_score": 5,
+      "cash_flow_operating": 354891781489.0,
+      "cash_flow_quality": 0.8698062926695193,
       "industry": "Nước",
       "fundamental_reason": null,
       "growth_reason": null,
-      "cash_flow_reason": "shared_normalization_no_usable_cash_flow",
+      "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.17652066115893195,
-        "RT_PRT_ROA": 0.07696323370424059,
+        "RT_PRT_ROE": 0.1900617586917986,
+        "RT_PRT_ROA": 0.07811165922489312,
         "RT_PRT_GROSS_MARGIN": 0.43644568142086465,
         "RT_PRT_NET_MARGIN": 0.2511811212234975,
         "RT_LQD_CR": 1.2773050908954482,
-        "RT_LEV_DE": 0.3707642001380963
+        "RT_LEV_DE": 1.1500621280890009
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 5304,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 975,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
-          "status": "empty",
-          "rows": 0,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "status": "success",
+          "rows": 1872,
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
-      "statement_signature": "c76beef1a22429e0febca5ffe64636d2c70879c4f7df4db37c4ac301be778010",
-      "fundamental_period": "2026-Q3",
+      "statement_signature": "27d0a419cbad946344ed2125fe3c55da010b47c375552e2b899258c2406cfd69",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
-        "cash-flow": null
+        "cash-flow": "2026-Q3"
       },
       "latest_income_period": "2026-Q3",
-      "cash_flow_period": null,
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "cash_flow_period": "2026-Q3",
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:24:08.979832+00:00",
+      "refreshed_at": "2026-12-14T09:24:08.979832+00:00"
     },
     "CII": {
-      "fundamental": 0.27627082576284506,
+      "fundamental": 0.05556350760957133,
       "growth": 0.26110363271310977,
-      "growth_revenue_yoy": 0.261763355910795,
+      "growth_revenue_yoy": 0.2787530820156241,
       "growth_profit_yoy": -0.11944818364344512,
       "cash_flow": -1.0,
       "cash_flow_score": -10,
@@ -622,36 +612,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.021622171614727848,
-        "RT_PRT_ROA": 0.006548609547211103,
-        "RT_PRT_GROSS_MARGIN": 0.5540621980280684,
-        "RT_PRT_NET_MARGIN": 0.0790754707896458,
+        "RT_PRT_ROE": 0.011192362297209166,
+        "RT_PRT_ROA": 0.002576003240405218,
+        "RT_PRT_GROSS_MARGIN": 0.5732974199493688,
+        "RT_PRT_NET_MARGIN": 0.08182071172935179,
         "RT_LQD_CR": 1.5231205842660136,
-        "RT_LEV_DE": 0.5655062975873592
+        "RT_LEV_DE": 2.400540108936086
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1375,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "2ab2cca80ce28bc0a20c2975ca0fa1c6e0feecd88e41ed7c4b3896e954d0895e",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -659,23 +653,15 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:25:15.433125+00:00",
+      "refreshed_at": "2026-12-14T09:25:15.433125+00:00"
     },
     "CMG": {
-      "fundamental": 0.29760973937524154,
-      "growth": 0.1604735693062409,
-      "growth_revenue_yoy": 0.06578380740368428,
+      "fundamental": 0.12932751079647492,
+      "growth": 0.16042452735567325,
+      "growth_revenue_yoy": 0.06575928642840045,
       "growth_profit_yoy": 0.014452977249436172,
       "cash_flow": 0.5,
       "cash_flow_score": 5,
@@ -686,36 +672,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.12377349187537526,
-        "RT_PRT_ROA": 0.051278068507644936,
-        "RT_PRT_GROSS_MARGIN": 0.1818263593607913,
-        "RT_PRT_NET_MARGIN": 0.05118222970058986,
+        "RT_PRT_ROE": 0.11942024782147678,
+        "RT_PRT_ROA": 0.03713235194069537,
+        "RT_PRT_GROSS_MARGIN": 0.18182776893401484,
+        "RT_PRT_NET_MARGIN": 0.05118262648079687,
         "RT_LQD_CR": 1.3490499491608172,
-        "RT_LEV_DE": 0.38456642580679357
+        "RT_LEV_DE": 1.5903542820878152
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 9112,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1675,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 3216,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "42eb4cdb8e5bb1515bd0cabb7ab7bb2ec2f74cfbea169a401d015e3d0e6ff582",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -723,21 +713,13 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:26:36.926750+00:00",
+      "refreshed_at": "2026-12-14T09:26:36.926750+00:00"
     },
     "CTD": {
-      "fundamental": 0.030998870265393996,
+      "fundamental": -0.22941673090653092,
       "growth": 0.5720571734753794,
       "growth_revenue_yoy": 0.512196396900716,
       "growth_profit_yoy": 0.036028586737689716,
@@ -750,36 +732,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.08307793529692187,
-        "RT_PRT_ROA": 0.022132016703435512,
-        "RT_PRT_GROSS_MARGIN": 0.044179923736778294,
-        "RT_PRT_NET_MARGIN": 0.020939954627912958,
+        "RT_PRT_ROE": 0.08301901905518855,
+        "RT_PRT_ROA": 0.021471057040378848,
+        "RT_PRT_GROSS_MARGIN": 0.044180829185545,
+        "RT_PRT_NET_MARGIN": 0.020940383783386512,
         "RT_LQD_CR": 1.3269920658900651,
-        "RT_LEV_DE": 0.6692320213049855
+        "RT_LEV_DE": 3.1131481852398823
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1375,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "e7b7e15e2607f2787239169061a2cfcbaf988661df718d7d5e9b013783a031d2",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -787,61 +773,56 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:27:43.308001+00:00",
+      "refreshed_at": "2026-12-14T09:27:43.308001+00:00"
     },
     "CTG": {
-      "fundamental": 0.19704300777374084,
+      "fundamental": -0.08751016765223985,
       "growth": 1.0,
-      "growth_revenue_yoy": 0.2701540628461645,
+      "growth_revenue_yoy": null,
       "growth_profit_yoy": 0.27710240855085067,
       "cash_flow": null,
       "cash_flow_score": null,
       "cash_flow_operating": -17526748000000.0,
-      "cash_flow_quality": null,
+      "cash_flow_quality": -1.6122054362100826,
       "industry": "Ngân hàng",
       "fundamental_reason": null,
       "growth_reason": null,
       "cash_flow_reason": "sector_cash_flow_excluded",
       "ratios": {
-        "RT_PRT_ROE": 0.22643497446831085,
-        "RT_PRT_ROA": 0.014955109437831283,
-        "RT_PRT_NET_MARGIN": 0.5347556716535664,
-        "RT_LEV_DE": 14.54566979393428
+        "RT_PRT_ROE": 0.2193675415596546,
+        "RT_PRT_ROA": 0.014668204264979985,
+        "RT_LEV_DE": 13.228119634335256
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 5226,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1608,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 3283,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "a4e56ab9a48e2b1b8bd76e66318f5c933926104c00d687e9352df9e3d030a4b5",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -849,21 +830,13 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:29:05.242779+00:00",
+      "refreshed_at": "2026-12-14T09:29:05.242779+00:00"
     },
     "CTR": {
-      "fundamental": 0.27874048156667897,
+      "fundamental": 0.05471968646724338,
       "growth": 0.3033508322341323,
       "growth_revenue_yoy": 0.06601746341224657,
       "growth_profit_yoy": 0.08565795270481957,
@@ -876,36 +849,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.30320432128234936,
-        "RT_PRT_ROA": 0.07640621305160913,
+        "RT_PRT_ROE": 0.3048878612881158,
+        "RT_PRT_ROA": 0.07372796504734838,
         "RT_PRT_GROSS_MARGIN": 0.0672720322012612,
         "RT_PRT_NET_MARGIN": 0.041338039656681314,
         "RT_LQD_CR": 1.170376829195352,
-        "RT_LEV_DE": 1.0340299941849689
+        "RT_LEV_DE": 3.315893055099004
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1375,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "802d1246fc8a1e4e23f1a49429a752689f2884f008ab98fba6d4049f4a52e83c",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -913,87 +890,75 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:30:12.338452+00:00",
+      "refreshed_at": "2026-12-14T09:30:12.338452+00:00"
     },
     "CTS": {
-      "fundamental": 0.023257005555019066,
+      "fundamental": -0.006492759081637471,
       "growth": -1.0,
-      "growth_revenue_yoy": -0.3717106313353794,
+      "growth_revenue_yoy": null,
       "growth_profit_yoy": -0.981600650201663,
       "cash_flow": null,
       "cash_flow_score": null,
-      "cash_flow_operating": null,
-      "cash_flow_quality": null,
+      "cash_flow_operating": 379619477893.0,
+      "cash_flow_quality": 76.26980296171783,
       "industry": "Môi giới chứng khoán",
       "fundamental_reason": null,
       "growth_reason": null,
       "cash_flow_reason": "sector_cash_flow_excluded",
       "ratios": {
-        "RT_PRT_ROE": 0.03931198846351036,
-        "RT_PRT_ROA": 0.009810709089016456,
+        "RT_PRT_ROE": 0.03879145975971295,
+        "RT_PRT_ROA": 0.00903360037660825,
         "RT_PRT_GROSS_MARGIN": 0.5509540968502337,
         "RT_PRT_NET_MARGIN": 0.07333094258493969,
         "RT_LQD_CR": 1.3141030780088876,
-        "RT_LEV_DE": 2.709721672921719
+        "RT_LEV_DE": 2.9576934792559997
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 8850,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 4720,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
-          "status": "empty",
-          "rows": 0,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "status": "success",
+          "rows": 6018,
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
-      "statement_signature": "002e56062c5bf46e48e51964cd2bdbdc9653d87cbcbef19356b0753503534f9d",
-      "fundamental_period": "2026-Q3",
+      "statement_signature": "0a492d2202f1e2ebb9460f84f5e011be8e3a8838b72c9761f4eb1feda2ae2875",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
-        "cash-flow": null
+        "cash-flow": "2026-Q3"
       },
       "latest_income_period": "2026-Q3",
-      "cash_flow_period": null,
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "cash_flow_period": "2026-Q3",
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:31:25.292016+00:00",
+      "refreshed_at": "2026-12-14T09:31:25.292016+00:00"
     },
     "DBC": {
-      "fundamental": 0.26741058807407236,
-      "growth": -0.382012209148308,
-      "growth_revenue_yoy": 0.05899389542584599,
+      "fundamental": 0.22033114217050884,
+      "growth": -0.37739618342224057,
+      "growth_revenue_yoy": 0.061301908288879714,
       "growth_profit_yoy": -0.4163419812535226,
       "cash_flow": 1.0,
       "cash_flow_score": 10,
@@ -1004,36 +969,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.12160970401917082,
-        "RT_PRT_ROA": 0.05935367653272587,
-        "RT_PRT_GROSS_MARGIN": 0.14558100838580543,
-        "RT_PRT_NET_MARGIN": 0.06178735183593916,
+        "RT_PRT_ROE": 0.11992762287130662,
+        "RT_PRT_ROA": 0.05957117390892346,
+        "RT_PRT_GROSS_MARGIN": 0.1477026307191535,
+        "RT_PRT_NET_MARGIN": 0.06268780875011414,
         "RT_LQD_CR": 1.360973291253145,
-        "RT_LEV_DE": 0.6926026880676085
+        "RT_LEV_DE": 1.1253092686665813
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1375,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "9ae8b377e272b1800a56fcd08fd99aeaf9656998ebe223074a0f672a203c12fe",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -1041,23 +1010,15 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:32:32.424751+00:00",
+      "refreshed_at": "2026-12-14T09:32:32.424751+00:00"
     },
     "DCM": {
-      "fundamental": 0.7893718049660526,
+      "fundamental": 0.7509102113777528,
       "growth": 1.0,
-      "growth_revenue_yoy": 0.9376310425681493,
+      "growth_revenue_yoy": 0.9213714091355034,
       "growth_profit_yoy": 0.31813462535351067,
       "cash_flow": 1.0,
       "cash_flow_score": 10,
@@ -1068,36 +1029,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.242363058061697,
-        "RT_PRT_ROA": 0.14953467154555886,
-        "RT_PRT_GROSS_MARGIN": 0.2570488644109457,
-        "RT_PRT_NET_MARGIN": 0.1202663309610551,
+        "RT_PRT_ROE": 0.2384127137507057,
+        "RT_PRT_ROA": 0.13898064144652802,
+        "RT_PRT_GROSS_MARGIN": 0.2649673941215994,
+        "RT_PRT_NET_MARGIN": 0.12397120052773768,
         "RT_LQD_CR": 2.38090297500318,
-        "RT_LEV_DE": 0.24061025138175157
+        "RT_LEV_DE": 0.671324467607198
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 6392,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1175,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2256,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "a23765275a2a76962563e4a4ddbf277dbd0d2ce19c7262a921be6ab8807d0036",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -1105,23 +1070,15 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:33:33.114686+00:00",
+      "refreshed_at": "2026-12-14T09:33:33.114686+00:00"
     },
     "DGW": {
-      "fundamental": -0.1888959526081388,
+      "fundamental": 0.15892490274053847,
       "growth": 1.0,
-      "growth_revenue_yoy": 0.48426997113792214,
+      "growth_revenue_yoy": 0.4913796737995737,
       "growth_profit_yoy": 0.6509011507060611,
       "cash_flow": -1.0,
       "cash_flow_score": -10,
@@ -1132,56 +1089,56 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_GROSS_MARGIN": 0.09438556193338785,
-        "RT_PRT_NET_MARGIN": 0.02669987705752565
+        "RT_PRT_ROE": 0.2674422728877325,
+        "RT_PRT_ROA": 0.08270458549280879,
+        "RT_PRT_GROSS_MARGIN": 0.09660664929766674,
+        "RT_PRT_NET_MARGIN": 0.027328180352494885,
+        "RT_LQD_CR": 1.3326371970314135,
+        "RT_LEV_DE": 2.509764348183388
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
-          "status": "empty",
-          "rows": 0,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "status": "success",
+          "rows": 6392,
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1175,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2256,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
-      "statement_signature": "75a465813fa813387f1e37ae60ff814ec1a0821f6ca8c9d00c19c747b7516716",
-      "fundamental_period": "2026-Q3",
+      "statement_signature": "2f312374b7d758227d2aefb0abbe1df4b066ff9017b73951bbfb948a214a7754",
       "latest_statement_periods": {
-        "balance-sheet": null,
+        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:34:34.797128+00:00",
+      "refreshed_at": "2026-12-14T09:34:34.797128+00:00"
     },
     "DIG": {
-      "fundamental": 0.43455762542256887,
+      "fundamental": 0.32852989743703437,
       "growth": -1.0,
-      "growth_revenue_yoy": -0.5096175756200794,
+      "growth_revenue_yoy": -0.4315445543134232,
       "growth_profit_yoy": -0.6420785541805619,
       "cash_flow": -1.0,
       "cash_flow_score": -10,
@@ -1192,36 +1149,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.06270768969130563,
-        "RT_PRT_ROA": 0.029679035048881405,
-        "RT_PRT_GROSS_MARGIN": 0.20591072011230935,
-        "RT_PRT_NET_MARGIN": 0.13496098297424572,
+        "RT_PRT_ROE": 0.0610387470903807,
+        "RT_PRT_ROA": 0.031813507886501675,
+        "RT_PRT_GROSS_MARGIN": 0.19856688550787172,
+        "RT_PRT_NET_MARGIN": 0.1301475806585499,
         "RT_LQD_CR": 1.982248344840537,
-        "RT_LEV_DE": 0.06848684295358139
+        "RT_LEV_DE": 0.953871303735939
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1375,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "df027d7e6e0baf6378df63ccdb46e76c62dd0c738a4cee7a2416a4c3c3786480",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -1229,23 +1190,15 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:35:40.500501+00:00",
+      "refreshed_at": "2026-12-14T09:35:40.500501+00:00"
     },
     "DPM": {
-      "fundamental": 0.5390276893749468,
-      "growth": -0.24673971833838637,
-      "growth_revenue_yoy": 0.12663014083080681,
+      "fundamental": 0.5100890045524163,
+      "growth": -0.28588290065731226,
+      "growth_revenue_yoy": 0.10705854967134387,
       "growth_profit_yoy": -0.8117787161242158,
       "cash_flow": 1.0,
       "cash_flow_score": 10,
@@ -1256,36 +1209,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.14030381341941467,
-        "RT_PRT_ROA": 0.08620155623915304,
-        "RT_PRT_GROSS_MARGIN": 0.18837395507121282,
-        "RT_PRT_NET_MARGIN": 0.07834691801004516,
+        "RT_PRT_ROE": 0.13818090970720306,
+        "RT_PRT_ROA": 0.08664102335651311,
+        "RT_PRT_GROSS_MARGIN": 0.19130846523465808,
+        "RT_PRT_NET_MARGIN": 0.07956741490457697,
         "RT_LQD_CR": 2.296109707693053,
-        "RT_LEV_DE": 0.3192810198314733
+        "RT_LEV_DE": 0.5965521844886219
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1375,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "4c7851c506103e926f55eccbfcb743120c80812324f376bb2d6206aec91e463e",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -1293,63 +1250,59 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:37:42.229987+00:00",
+      "refreshed_at": "2026-12-14T09:37:42.229987+00:00"
     },
     "DSE": {
-      "fundamental": 0.09803188192564234,
-      "growth": -0.6423250642129701,
-      "growth_revenue_yoy": -0.07116253210648504,
+      "fundamental": 0.08492439321975392,
+      "growth": -1.0,
+      "growth_revenue_yoy": null,
       "growth_profit_yoy": -0.6882248075337284,
       "cash_flow": null,
       "cash_flow_score": null,
       "cash_flow_operating": -770424343336.0,
-      "cash_flow_quality": null,
+      "cash_flow_quality": -18.062573433112878,
       "industry": "Môi giới chứng khoán",
       "fundamental_reason": null,
       "growth_reason": null,
       "cash_flow_reason": "sector_cash_flow_excluded",
       "ratios": {
-        "RT_PRT_ROE": 0.029675415397625048,
-        "RT_PRT_ROA": 0.0097373874371089,
+        "RT_PRT_ROE": 0.02818759182726545,
+        "RT_PRT_ROA": 0.009405345071619444,
         "RT_PRT_GROSS_MARGIN": 0.3001339477473874,
         "RT_PRT_NET_MARGIN": 0.08347500403052599,
         "RT_LQD_CR": 1.5411555862673505,
-        "RT_LEV_DE": 1.7818303372818711
+        "RT_LEV_DE": 1.8786937055783437
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 6450,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 3440,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 4386,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "ef7f2f83b71f81ef3e8367bcf399194f1a9f90aa5829e8821d6a8dbf7895f289",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -1357,21 +1310,13 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:38:38.629532+00:00",
+      "refreshed_at": "2026-12-14T09:38:38.629532+00:00"
     },
     "DXG": {
-      "fundamental": 0.3994948023452161,
+      "fundamental": 0.2896771722740303,
       "growth": -1.0,
       "growth_revenue_yoy": -0.36103774607703565,
       "growth_profit_yoy": -0.9804110535725762,
@@ -1384,36 +1329,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.016789363826360877,
-        "RT_PRT_ROA": 0.00880753123062071,
-        "RT_PRT_GROSS_MARGIN": 0.4406122453006611,
-        "RT_PRT_NET_MARGIN": 0.07272866340468605,
+        "RT_PRT_ROE": 0.008021913313661717,
+        "RT_PRT_ROA": 0.0029105706969470837,
+        "RT_PRT_GROSS_MARGIN": 0.4752903254746741,
+        "RT_PRT_NET_MARGIN": 0.07845272225097505,
         "RT_LQD_CR": 2.2326914589182687,
-        "RT_LEV_DE": 0.10236826177766234
+        "RT_LEV_DE": 0.9497250057478529
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1375,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "22c327ec3742cc4dcc2f0dea6aa5ee4a2d1b4a06f3026f6116769cb866092f4d",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -1421,61 +1370,56 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:39:45.567369+00:00",
+      "refreshed_at": "2026-12-14T09:39:45.567369+00:00"
     },
     "EIB": {
-      "fundamental": -0.4886895797726208,
+      "fundamental": -0.6169810295384909,
       "growth": -1.0,
-      "growth_revenue_yoy": -0.2558399078229031,
+      "growth_revenue_yoy": null,
       "growth_profit_yoy": -0.6761729572194437,
       "cash_flow": null,
       "cash_flow_score": null,
       "cash_flow_operating": 8218127000000.0,
-      "cash_flow_quality": null,
+      "cash_flow_quality": 57.06953375647561,
       "industry": "Ngân hàng",
       "fundamental_reason": null,
       "growth_reason": null,
       "cash_flow_reason": "sector_cash_flow_excluded",
       "ratios": {
-        "RT_PRT_ROE": 0.00719050495721734,
-        "RT_PRT_ROA": 0.000768986678866823,
-        "RT_PRT_NET_MARGIN": 0.034403897156334906,
-        "RT_LEV_DE": 8.081643606105319
+        "RT_PRT_ROE": 0.007244058606124534,
+        "RT_PRT_ROA": 0.0007277216541624319,
+        "RT_LEV_DE": 8.067925159835259
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 5382,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1656,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 3283,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "e7ed528627925ffc5d066968950d7365f1fa36563bcde14156864efd77e77259",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -1483,23 +1427,15 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:41:06.901808+00:00",
+      "refreshed_at": "2026-12-14T09:41:06.901808+00:00"
     },
     "EVF": {
-      "fundamental": -0.027745306568527334,
-      "growth": 0.1616877785144375,
-      "growth_revenue_yoy": -0.01894766987260965,
+      "fundamental": -0.37445898057733995,
+      "growth": 0.3991662365193136,
+      "growth_revenue_yoy": null,
       "growth_profit_yoy": 0.0997915591298284,
       "cash_flow": 1.0,
       "cash_flow_score": 10,
@@ -1510,34 +1446,37 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.09740346611402316,
-        "RT_PRT_ROA": 0.011839653303925566,
-        "RT_PRT_NET_MARGIN": 0.45762851617812755,
-        "RT_LEV_DE": 8.383157936018687
+        "RT_PRT_ROE": 0.09662257248628378,
+        "RT_PRT_ROA": 0.011264472668753732,
+        "RT_LEV_DE": 7.995678312732496
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 3354,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1032,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2107,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "b50c70171635d3767e410568ab36d75a9b54db2166c8470d4841d5af98da3982",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -1545,23 +1484,15 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:42:03.843941+00:00",
+      "refreshed_at": "2026-12-14T09:42:03.843941+00:00"
     },
     "FPT": {
-      "fundamental": 0.8341657036125915,
-      "growth": -0.5137520606647401,
-      "growth_revenue_yoy": -0.19751725053587732,
+      "fundamental": 0.7927449841654841,
+      "growth": -0.5198170353322684,
+      "growth_revenue_yoy": -0.20054973786964148,
       "growth_profit_yoy": -0.05935877979649273,
       "cash_flow": 0.5,
       "cash_flow_score": 5,
@@ -1572,36 +1503,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.24798938726617445,
-        "RT_PRT_ROA": 0.13628844644730892,
-        "RT_PRT_GROSS_MARGIN": 0.32853324215544516,
-        "RT_PRT_NET_MARGIN": 0.17839890043853487,
+        "RT_PRT_ROE": 0.26018217238739716,
+        "RT_PRT_ROA": 0.13464538109992485,
+        "RT_PRT_GROSS_MARGIN": 0.32924271144468287,
+        "RT_PRT_NET_MARGIN": 0.17878415381583249,
         "RT_LQD_CR": 1.654606682554345,
-        "RT_LEV_DE": 0.32960714863621315
+        "RT_LEV_DE": 0.710502973168582
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1375,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "f4ef5b5f13d14a4ad5de851207969fd2532500aa5271e5933c014bd1faf000c9",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -1609,23 +1544,15 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:43:09.533055+00:00",
+      "refreshed_at": "2026-12-14T09:43:09.533055+00:00"
     },
     "FRT": {
-      "fundamental": 0.14149404301052737,
+      "fundamental": 0.08122821712623884,
       "growth": 1.0,
-      "growth_revenue_yoy": 0.3367354317023621,
+      "growth_revenue_yoy": 0.3371661915568118,
       "growth_profit_yoy": 1.1027485009228957,
       "cash_flow": 1.0,
       "cash_flow_score": 10,
@@ -1636,36 +1563,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.34083720517603017,
-        "RT_PRT_ROA": 0.0689776676376995,
-        "RT_PRT_GROSS_MARGIN": 0.19772505295892887,
-        "RT_PRT_NET_MARGIN": 0.027341016867967114,
+        "RT_PRT_ROE": 0.2910661328279585,
+        "RT_PRT_ROA": 0.050538379277814086,
+        "RT_PRT_GROSS_MARGIN": 0.19829632952149748,
+        "RT_PRT_NET_MARGIN": 0.0274200118253573,
         "RT_LQD_CR": 1.1879874981963852,
-        "RT_LEV_DE": 2.7991266148399414
+        "RT_LEV_DE": 3.6805290490599663
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 5304,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 975,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 1872,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "3084235ba735c61c2ab71783055dfee632d3b919c0a7f4e7340f084f7f0af214",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -1673,63 +1604,59 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:44:00.855982+00:00",
+      "refreshed_at": "2026-12-14T09:44:00.855982+00:00"
     },
     "FTS": {
-      "fundamental": 0.3612954421717864,
-      "growth": -0.58863633549499,
-      "growth_revenue_yoy": -0.044318167747494974,
+      "fundamental": 0.3585571298284489,
+      "growth": -1.0,
+      "growth_revenue_yoy": null,
       "growth_profit_yoy": -0.34991322800687197,
       "cash_flow": null,
       "cash_flow_score": null,
       "cash_flow_operating": -730783169207.0,
-      "cash_flow_quality": null,
+      "cash_flow_quality": -20.39645653403887,
       "industry": "Môi giới chứng khoán",
       "fundamental_reason": null,
       "growth_reason": null,
       "cash_flow_reason": "sector_cash_flow_excluded",
       "ratios": {
-        "RT_PRT_ROE": 0.0917462681024179,
-        "RT_PRT_ROA": 0.029389644131551703,
+        "RT_PRT_ROE": 0.0900402607132977,
+        "RT_PRT_ROA": 0.02912183823913875,
         "RT_PRT_GROSS_MARGIN": 0.443510987986179,
         "RT_PRT_NET_MARGIN": 0.30217295570614067,
         "RT_LQD_CR": 1.4668971353466127,
-        "RT_LEV_DE": 2.0547052319646153
+        "RT_LEV_DE": 2.0572686086807077
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 9450,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 5040,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 6426,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
-      "statement_signature": "4e7b4c41bd93d95323358f03430a29f42bfbb5baf29e34d394b947c76a452864",
-      "fundamental_period": "2026-Q3",
+      "statement_signature": "c86d0ca86ebd078f283d099ce43aedf0be2cf47858985c875e4c89a6d46eeb22",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -1737,23 +1664,15 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:47:22.302876+00:00",
+      "refreshed_at": "2026-12-14T09:47:22.302876+00:00"
     },
     "GAS": {
-      "fundamental": 0.6809586345777544,
-      "growth": 0.7276575197732487,
-      "growth_revenue_yoy": 0.11382875988662433,
+      "fundamental": 0.6383176370553131,
+      "growth": 0.725174735766076,
+      "growth_revenue_yoy": 0.11258736788303803,
       "growth_profit_yoy": 0.7486755951162039,
       "cash_flow": 1.0,
       "cash_flow_score": 10,
@@ -1764,36 +1683,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.21251861399259347,
-        "RT_PRT_ROA": 0.1506606536094975,
-        "RT_PRT_GROSS_MARGIN": 0.13606618141090138,
-        "RT_PRT_NET_MARGIN": 0.09090483322151091,
+        "RT_PRT_ROE": 0.21252763902019955,
+        "RT_PRT_ROA": 0.1495285549483535,
+        "RT_PRT_GROSS_MARGIN": 0.13619044477969597,
+        "RT_PRT_NET_MARGIN": 0.09098785268085549,
         "RT_LQD_CR": 3.3660285676509303,
-        "RT_LEV_DE": 0.022003849406661936
+        "RT_LEV_DE": 0.4074388521909087
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1375,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "fcfdd73797642998334b98659a12492750bc59e65c41ab55a47306a86e2c21b6",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -1801,23 +1724,15 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:48:28.639195+00:00",
+      "refreshed_at": "2026-12-14T09:48:28.639195+00:00"
     },
     "GEE": {
-      "fundamental": 0.5512678570294945,
+      "fundamental": 0.5022831323788814,
       "growth": 0.0,
-      "growth_revenue_yoy": 0.5015784983389213,
+      "growth_revenue_yoy": 0.5008713614982232,
       "growth_profit_yoy": -0.5499220053148952,
       "cash_flow": 1.0,
       "cash_flow_score": 10,
@@ -1828,36 +1743,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.3221277233070389,
-        "RT_PRT_ROA": 0.1575749608285957,
-        "RT_PRT_GROSS_MARGIN": 0.14721255996868707,
-        "RT_PRT_NET_MARGIN": 0.08087336581088003,
+        "RT_PRT_ROE": 0.3219110383457834,
+        "RT_PRT_ROA": 0.1403227488838362,
+        "RT_PRT_GROSS_MARGIN": 0.1482226595164083,
+        "RT_PRT_NET_MARGIN": 0.08142827872215364,
         "RT_LQD_CR": 1.6039687325968695,
-        "RT_LEV_DE": 0.7365514035507762
+        "RT_LEV_DE": 1.1890236518053572
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 2584,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 475,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 912,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "21a17f9ffbc67feb9b8f642a1ad48a0f9b0d1831ba494335efebf231ce1a3491",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -1865,23 +1784,15 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:48:59.309902+00:00",
+      "refreshed_at": "2026-12-14T09:48:59.309902+00:00"
     },
     "GEX": {
-      "fundamental": 0.29694155104839437,
+      "fundamental": 0.07293259059854502,
       "growth": 0.75874153890451,
-      "growth_revenue_yoy": 0.41909941972458675,
+      "growth_revenue_yoy": 0.41819291437507,
       "growth_profit_yoy": 0.129370769452255,
       "cash_flow": 1.0,
       "cash_flow_score": 10,
@@ -1892,36 +1803,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.10717191734304102,
-        "RT_PRT_ROA": 0.04518868564540038,
-        "RT_PRT_GROSS_MARGIN": 0.20246464085634983,
-        "RT_PRT_NET_MARGIN": 0.06536380605225883,
+        "RT_PRT_ROE": 0.05182061806224255,
+        "RT_PRT_ROA": 0.012094159090904907,
+        "RT_PRT_GROSS_MARGIN": 0.20478737059845403,
+        "RT_PRT_NET_MARGIN": 0.06611367751491305,
         "RT_LQD_CR": 1.4422457978023338,
-        "RT_LEV_DE": 0.5158276722103058
+        "RT_LEV_DE": 1.3793080436333427
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1375,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "cd1f1b8a00c54c80512ed0a5b25900c1d1e440db2ba55e41005f7140b11507bb",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -1929,21 +1844,13 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:50:05.002672+00:00",
+      "refreshed_at": "2026-12-14T09:50:05.002672+00:00"
     },
     "GMD": {
-      "fundamental": 0.9795175942185709,
+      "fundamental": 0.9219717404478597,
       "growth": 1.0,
       "growth_revenue_yoy": 0.4160846169925063,
       "growth_profit_yoy": 0.3558222344334201,
@@ -1956,36 +1863,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.21400718250211995,
-        "RT_PRT_ROA": 0.15653696920450047,
+        "RT_PRT_ROE": 0.19694732675939539,
+        "RT_PRT_ROA": 0.12892623305705297,
         "RT_PRT_GROSS_MARGIN": 0.43305157517513676,
         "RT_PRT_NET_MARGIN": 0.46296084060161613,
         "RT_LQD_CR": 2.378900642918885,
-        "RT_LEV_DE": 0.024413477054060877
+        "RT_LEV_DE": 0.37172760356321616
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1375,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "5ebf6200de9fa2a27c2ce75230d2d20d1c723ee8000a4e0b96f2b43b165e0c9f",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -1993,23 +1904,15 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:51:11.478282+00:00",
+      "refreshed_at": "2026-12-14T09:51:11.478282+00:00"
     },
     "GVR": {
-      "fundamental": 0.8218639109221174,
-      "growth": 0.5454794137830095,
-      "growth_revenue_yoy": 0.02273970689150473,
+      "fundamental": 0.7629766498078144,
+      "growth": 0.5456222296934703,
+      "growth_revenue_yoy": 0.022811114846735148,
       "growth_profit_yoy": 0.6819462569575596,
       "cash_flow": 1.0,
       "cash_flow_score": 10,
@@ -2020,36 +1923,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.14212972035768767,
-        "RT_PRT_ROA": 0.10548467995330374,
-        "RT_PRT_GROSS_MARGIN": 0.2967449537240054,
-        "RT_PRT_NET_MARGIN": 0.28221488350720075,
+        "RT_PRT_ROE": 0.14290053766768018,
+        "RT_PRT_ROA": 0.0951860216749408,
+        "RT_PRT_GROSS_MARGIN": 0.296937304032499,
+        "RT_PRT_NET_MARGIN": 0.2823978154129429,
         "RT_LQD_CR": 4.023717369574375,
-        "RT_LEV_DE": 0.020329476746296756
+        "RT_LEV_DE": 0.3660772590066065
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 4216,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 775,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 1488,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "f1872a4160b1d06b725eeab599bcb80e881add76c77a38c5da8fd8dbcdeb0e3f",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -2057,23 +1964,15 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:51:57.152325+00:00",
+      "refreshed_at": "2026-12-14T09:51:57.152325+00:00"
     },
     "HAG": {
-      "fundamental": 0.7863963676915998,
-      "growth": 0.18255545260019845,
-      "growth_revenue_yoy": 0.002727843357008375,
+      "fundamental": 0.7442924611930085,
+      "growth": 0.19138400700733227,
+      "growth_revenue_yoy": 0.0071421205605752824,
       "growth_profit_yoy": 0.08854988294309085,
       "cash_flow": 0.0,
       "cash_flow_score": 0,
@@ -2084,36 +1983,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.23337427694175653,
-        "RT_PRT_ROA": 0.12613903909095478,
-        "RT_PRT_GROSS_MARGIN": 0.3865146150357845,
-        "RT_PRT_NET_MARGIN": 0.5274008698726835,
+        "RT_PRT_ROE": 0.2218408838082795,
+        "RT_PRT_ROA": 0.12022022794753906,
+        "RT_PRT_GROSS_MARGIN": 0.38955849801477055,
+        "RT_PRT_NET_MARGIN": 0.5315542614094028,
         "RT_LQD_CR": 1.0086621928273483,
-        "RT_LEV_DE": 0.354513670231331
+        "RT_LEV_DE": 0.6701209646753643
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1375,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "63ad05409dd9cbd51158493db637425227a67be63de21cdb09d5b307a8731b63",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -2121,121 +2024,59 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:53:03.846158+00:00",
+      "refreshed_at": "2026-12-14T09:53:03.846158+00:00"
     },
     "HCM": {
-      "fundamental": 0.9438610283628435,
+      "fundamental": 0.34272037573192543,
       "growth": -1.0,
-      "growth_revenue_yoy": -0.2530565888237567,
+      "growth_revenue_yoy": null,
       "growth_profit_yoy": -0.3253182618573782,
       "cash_flow": null,
       "cash_flow_score": null,
       "cash_flow_operating": 6064382795768.0,
-      "cash_flow_quality": null,
+      "cash_flow_quality": 20.403568157085065,
       "industry": "Môi giới chứng khoán",
       "fundamental_reason": null,
       "growth_reason": null,
       "cash_flow_reason": "sector_cash_flow_excluded",
       "ratios": {
+        "RT_PRT_ROE": 0.08126047899216225,
+        "RT_PRT_ROA": 0.02756147069144548,
         "RT_PRT_GROSS_MARGIN": 0.3719305141814217,
-        "RT_PRT_NET_MARGIN": 0.2208452578639571
+        "RT_PRT_NET_MARGIN": 0.2208452578639571,
+        "RT_LQD_CR": 1.502361462922739,
+        "RT_LEV_DE": 1.9675242632715353
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
-          "status": "empty",
-          "rows": 0,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "status": "success",
+          "rows": 10650,
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 5680,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 7242,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
-      "statement_signature": "1127e7cee6d79439bee5be3f5b104c84b04fddd825c3f09b19855a503a50a2bc",
-      "fundamental_period": "2026-Q3",
-      "latest_statement_periods": {
-        "balance-sheet": null,
-        "income-statement": "2026-Q3",
-        "cash-flow": "2026-Q3"
-      },
-      "latest_income_period": "2026-Q3",
-      "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
-    },
-    "HDB": {
-      "fundamental": 0.2212048636506626,
-      "growth": 0.5333024172052139,
-      "growth_revenue_yoy": 0.19640354992360232,
-      "growth_profit_yoy": 0.07024765867900462,
-      "cash_flow": null,
-      "cash_flow_score": null,
-      "cash_flow_operating": 20277550000000.0,
-      "cash_flow_quality": null,
-      "industry": "Ngân hàng",
-      "fundamental_reason": null,
-      "growth_reason": null,
-      "cash_flow_reason": "sector_cash_flow_excluded",
-      "ratios": {
-        "RT_PRT_ROE": 0.24588912910640978,
-        "RT_PRT_ROA": 0.02078555636821204,
-        "RT_PRT_NET_MARGIN": 0.5368352048009816,
-        "RT_LEV_DE": 12.889108991030588
-      },
-      "quant_ratios_audit": {},
-      "statements": {
-        "balance_sheet": {
-          "status": "success",
-          "rows": 3354,
-          "schema_changes": [],
-          "identity_issue_count": 0
-        },
-        "income_statement": {
-          "status": "success",
-          "rows": 1032,
-          "schema_changes": [],
-          "identity_issue_count": 0
-        },
-        "cash_flow": {
-          "status": "success",
-          "rows": 2107,
-          "schema_changes": [],
-          "identity_issue_count": 0
-        }
-      },
-      "statement_signature": "8f459fb4e4b409256fb93f923d380d13aaeaa514a28edf1026e93fc1a61fc87c",
-      "fundamental_period": "2026-Q3",
+      "statement_signature": "b9181dbc2d72077268677d9e644734e535e109a01b3adef9b7898447693ac1bf",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -2243,23 +2084,72 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:54:29.592782+00:00",
+      "refreshed_at": "2026-12-14T09:54:29.592782+00:00"
+    },
+    "HDB": {
+      "fundamental": -0.06181305805997931,
+      "growth": 0.2809906347160185,
+      "growth_revenue_yoy": null,
+      "growth_profit_yoy": 0.07024765867900462,
+      "cash_flow": null,
+      "cash_flow_score": null,
+      "cash_flow_operating": 20277550000000.0,
+      "cash_flow_quality": 4.987499000780928,
+      "industry": "Ngân hàng",
+      "fundamental_reason": null,
+      "growth_reason": null,
+      "cash_flow_reason": "sector_cash_flow_excluded",
+      "ratios": {
+        "RT_PRT_ROE": 0.22314392918056491,
+        "RT_PRT_ROA": 0.018821437169303686,
+        "RT_LEV_DE": 11.119347817032086
+      },
+      "statements": {
+        "balance_sheet": {
+          "status": "success",
+          "rows": 3354,
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
+        },
+        "income_statement": {
+          "status": "success",
+          "rows": 1032,
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
+        },
+        "cash_flow": {
+          "status": "success",
+          "rows": 2107,
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
+        }
+      },
+      "statement_signature": "8f459fb4e4b409256fb93f923d380d13aaeaa514a28edf1026e93fc1a61fc87c",
+      "latest_statement_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "latest_income_period": "2026-Q3",
+      "cash_flow_period": "2026-Q3",
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:55:26.377546+00:00",
+      "refreshed_at": "2026-12-14T09:55:26.377546+00:00"
     },
     "HDG": {
-      "fundamental": 0.7367437377039608,
-      "growth": -0.8275034705351301,
-      "growth_revenue_yoy": -0.16375173526756504,
+      "fundamental": 0.6318707100025033,
+      "growth": -0.8228024103287175,
+      "growth_revenue_yoy": -0.16140120516435874,
       "growth_profit_yoy": -0.3227589352949688,
       "cash_flow": 0.5,
       "cash_flow_score": 5,
@@ -2270,36 +2160,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.1234593311191638,
-        "RT_PRT_ROA": 0.0715499425635083,
-        "RT_PRT_GROSS_MARGIN": 0.6942358491444653,
-        "RT_PRT_NET_MARGIN": 0.3860875857187359,
+        "RT_PRT_ROE": 0.1174074427597145,
+        "RT_PRT_ROA": 0.05605270251417277,
+        "RT_PRT_GROSS_MARGIN": 0.7012689543203775,
+        "RT_PRT_NET_MARGIN": 0.3899989288175116,
         "RT_LQD_CR": 1.657108479499042,
-        "RT_LEV_DE": 0.0686238141703334
+        "RT_LEV_DE": 0.661388928963918
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1375,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "73f5a9db8d1ac66dd9b03d54a9037eb4b4ee6e127704e855bdba28a286b81816",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -2307,21 +2201,13 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:56:32.750995+00:00",
+      "refreshed_at": "2026-12-14T09:56:32.750995+00:00"
     },
     "HHV": {
-      "fundamental": 0.3842732723243319,
+      "fundamental": 0.1475732935835025,
       "growth": 0.939725669461871,
       "growth_revenue_yoy": 0.21986283473093549,
       "growth_profit_yoy": 0.3964770041791399,
@@ -2334,36 +2220,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.06313401748919084,
-        "RT_PRT_ROA": 0.019567480464483308,
+        "RT_PRT_ROE": 0.06108544518349343,
+        "RT_PRT_ROA": 0.016680935249243325,
         "RT_PRT_GROSS_MARGIN": 0.4476038673167533,
         "RT_PRT_NET_MARGIN": 0.1897326377646113,
         "RT_LQD_CR": 0.6600904423379969,
-        "RT_LEV_DE": 0.06473302383509123
+        "RT_LEV_DE": 2.1204243866598325
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 3672,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 675,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 1296,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "6671c076f98c254239917de8deef79830546ea1f85f541764cabd7bdd05a30a0",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -2371,23 +2261,15 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:57:13.423305+00:00",
+      "refreshed_at": "2026-12-14T09:57:13.423305+00:00"
     },
     "HPG": {
-      "fundamental": 0.5076057308427674,
+      "fundamental": 0.46559609400341556,
       "growth": 1.0,
-      "growth_revenue_yoy": 0.7032477815471425,
+      "growth_revenue_yoy": 0.7088327978766036,
       "growth_profit_yoy": 1.060055004147097,
       "cash_flow": 1.0,
       "cash_flow_score": 10,
@@ -2398,36 +2280,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.19946417901576732,
-        "RT_PRT_ROA": 0.10435461202992447,
-        "RT_PRT_GROSS_MARGIN": 0.16985847375461546,
-        "RT_PRT_NET_MARGIN": 0.1262753322897224,
+        "RT_PRT_ROE": 0.19689785484582514,
+        "RT_PRT_ROA": 0.10169057575783036,
+        "RT_PRT_GROSS_MARGIN": 0.1717343616372609,
+        "RT_PRT_NET_MARGIN": 0.12766989542503893,
         "RT_LQD_CR": 1.1101343340452532,
-        "RT_LEV_DE": 0.5674448546266471
+        "RT_LEV_DE": 0.8951186230286656
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1375,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "6a28257ded4c5f92c77d4a371cd3ec4c65100b3e9703b59501ae8e27915f54dd",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -2435,83 +2321,75 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T09:58:53.912480+00:00",
+      "refreshed_at": "2026-12-14T09:58:53.912480+00:00"
     },
     "HSG": {
-      "fundamental": 0.4183398577303464,
-      "growth": null,
-      "growth_revenue_yoy": null,
-      "growth_profit_yoy": null,
-      "cash_flow": 0.5,
-      "cash_flow_score": 5,
+      "fundamental": 0.022728867754807185,
+      "growth": -0.014694047688860401,
+      "growth_revenue_yoy": 0.2426529761555698,
+      "growth_profit_yoy": -0.369349440683837,
+      "cash_flow": 1.0,
+      "cash_flow_score": 10,
       "cash_flow_operating": 731737878603.0,
-      "cash_flow_quality": null,
+      "cash_flow_quality": 13.160666243003758,
       "industry": "Thép và sản phẩm thép",
       "fundamental_reason": null,
-      "growth_reason": "insufficient_quarterly_growth_history",
+      "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
+        "RT_PRT_ROE": 0.05353239013652178,
+        "RT_PRT_ROA": 0.027915547106163206,
+        "RT_PRT_GROSS_MARGIN": 0.12629972609249904,
+        "RT_PRT_NET_MARGIN": 0.01652790762469002,
         "RT_LQD_CR": 1.2553796689888832,
-        "RT_LEV_DE": 0.6280499302922856
+        "RT_LEV_DE": 0.8978275360977324
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 9248,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
-          "status": "empty",
-          "rows": 0,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "status": "success",
+          "rows": 1700,
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 3072,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
-      "statement_signature": "3fde0cee48aaa9e9ee41c35fe5c13f6160720781591ff1784ff181eabba063cf",
-      "fundamental_period": "2026-Q3",
+      "statement_signature": "c369ee38eaeac7a370e4b81a34b4f0d7ffe3820135513ded2351ca6f1b6db168",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
-        "income-statement": null,
+        "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
-      "latest_income_period": null,
+      "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:00:14.619226+00:00",
+      "refreshed_at": "2026-12-14T10:00:14.619226+00:00"
     },
     "HT1": {
-      "fundamental": 0.13163616788602092,
-      "growth": 0.7724901183258104,
-      "growth_revenue_yoy": 0.15572678840211496,
+      "fundamental": 0.09565571499065216,
+      "growth": 0.8029628187001174,
+      "growth_revenue_yoy": 0.17096313858926848,
       "growth_profit_yoy": 0.23051827076079023,
       "cash_flow": 1.0,
       "cash_flow_score": 10,
@@ -2522,36 +2400,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.07653116982241816,
-        "RT_PRT_ROA": 0.04905531608919038,
-        "RT_PRT_GROSS_MARGIN": 0.126492338992658,
-        "RT_PRT_NET_MARGIN": 0.04499248400687343,
+        "RT_PRT_ROE": 0.07591428588537465,
+        "RT_PRT_ROA": 0.049282485165651535,
+        "RT_PRT_GROSS_MARGIN": 0.13650554006512902,
+        "RT_PRT_NET_MARGIN": 0.04855411305649445,
         "RT_LQD_CR": 0.7502540877147308,
-        "RT_LEV_DE": 0.07213336951909162
+        "RT_LEV_DE": 0.48974352332165816
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7344,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1350,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2592,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "6db0a81548b4fbf33505d2b5818483f57b038c5a716bcd582e916454fda26b19",
-      "fundamental_period": "2026-Q2",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q2",
         "income-statement": "2026-Q2",
@@ -2559,21 +2441,13 @@
       },
       "latest_income_period": "2026-Q2",
       "cash_flow_period": "2026-Q2",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:01:21.073313+00:00",
+      "refreshed_at": "2026-12-14T10:01:21.073313+00:00"
     },
     "KBC": {
-      "fundamental": 0.6317885855471685,
+      "fundamental": 0.448446308462908,
       "growth": 1.0,
       "growth_revenue_yoy": 1.3657081566168183,
       "growth_profit_yoy": 2.0046762274284977,
@@ -2586,36 +2460,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.0682665484772829,
-        "RT_PRT_ROA": 0.02573083576143918,
+        "RT_PRT_ROE": 0.0694886724110418,
+        "RT_PRT_ROA": 0.02397508487291773,
         "RT_PRT_GROSS_MARGIN": 0.4694535298958811,
         "RT_PRT_NET_MARGIN": 0.272580034543323,
         "RT_LQD_CR": 4.522174118591374,
-        "RT_LEV_DE": 0.11652138537529673
+        "RT_LEV_DE": 1.7459027893114536
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1375,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "ae06bc3e8b18dcd3a61a0c731cf777a1c9d76b85ab6eb6f30bce56244a665292",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -2623,23 +2501,15 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:02:27.444420+00:00",
+      "refreshed_at": "2026-12-14T10:02:27.444420+00:00"
     },
     "KDC": {
-      "fundamental": 0.29151896349404843,
-      "growth": 0.6247362221800778,
-      "growth_revenue_yoy": 0.062368111090038925,
+      "fundamental": 0.20431450941627305,
+      "growth": 0.6162011347558969,
+      "growth_revenue_yoy": 0.05810056737794844,
       "growth_profit_yoy": 2.2619986348665377,
       "cash_flow": 0.0,
       "cash_flow_score": 0,
@@ -2650,36 +2520,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.11930420828636609,
-        "RT_PRT_ROA": 0.06058107781128318,
-        "RT_PRT_GROSS_MARGIN": 0.19408623944278522,
-        "RT_PRT_NET_MARGIN": 0.08105484307531884,
+        "RT_PRT_ROE": 0.1152150275221856,
+        "RT_PRT_ROA": 0.05512961545167321,
+        "RT_PRT_GROSS_MARGIN": 0.19920898606847853,
+        "RT_PRT_NET_MARGIN": 0.08319421897879496,
         "RT_LQD_CR": 1.049231093823697,
-        "RT_LEV_DE": 0.49167912852423007
+        "RT_LEV_DE": 1.1855427271286378
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1375,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "1939b9fc95934388f47cf0944e498bc7c3584fa91e65551b21190ec2c05a7a83",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -2687,23 +2561,15 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:03:33.736347+00:00",
+      "refreshed_at": "2026-12-14T10:03:33.736347+00:00"
     },
     "KDH": {
-      "fundamental": 0.7308373719239839,
+      "fundamental": 0.5787224960007785,
       "growth": -1.0,
-      "growth_revenue_yoy": -0.9622833671819873,
+      "growth_revenue_yoy": -0.9622760664464756,
       "growth_profit_yoy": -0.6790410598597908,
       "cash_flow": 1.0,
       "cash_flow_score": 10,
@@ -2714,36 +2580,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.10134876220657983,
-        "RT_PRT_ROA": 0.053761803126336834,
-        "RT_PRT_GROSS_MARGIN": 0.6456048480392804,
-        "RT_PRT_NET_MARGIN": 0.862328464447988,
+        "RT_PRT_ROE": 0.09086779962061975,
+        "RT_PRT_ROA": 0.04332055213191916,
+        "RT_PRT_GROSS_MARGIN": 0.6751537078422275,
+        "RT_PRT_NET_MARGIN": 0.9017966050256963,
         "RT_LQD_CR": 7.198587424768497,
-        "RT_LEV_DE": 0.08148508336875852
+        "RT_LEV_DE": 1.1499358846726755
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1375,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "e6a684dd6f5c9f8b49a623dd67b0b547e16d489f06919a9304dc85823d8c206f",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -2751,21 +2621,13 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:05:10.305285+00:00",
+      "refreshed_at": "2026-12-14T10:05:10.305285+00:00"
     },
     "KOS": {
-      "fundamental": 0.0999501315910815,
+      "fundamental": 0.011321353257222536,
       "growth": -1.0,
       "growth_revenue_yoy": -0.6996101213978876,
       "growth_profit_yoy": -0.9734138284424012,
@@ -2778,36 +2640,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.007073486113736192,
-        "RT_PRT_ROA": 0.0033379855596892983,
+        "RT_PRT_ROE": 0.00714030981313413,
+        "RT_PRT_ROA": 0.0033321008912032264,
         "RT_PRT_GROSS_MARGIN": 0.12900603794365786,
         "RT_PRT_NET_MARGIN": 0.01211561277309051,
         "RT_LQD_CR": 2.2181076445310506,
-        "RT_LEV_DE": 0.3664632614546551
+        "RT_LEV_DE": 1.1646801659192512
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 5304,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 975,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 1872,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "57a4a74f6ba77ffc0eb5cf0a687f52db62163f2adb22f9d21e59056cd6c58cd3",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -2815,61 +2681,56 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:06:00.990554+00:00",
+      "refreshed_at": "2026-12-14T10:06:00.990554+00:00"
     },
     "LPB": {
-      "fundamental": 0.2175270038937055,
-      "growth": 0.352471058762748,
-      "growth_revenue_yoy": -0.07376447061862601,
+      "fundamental": -0.04426177642251983,
+      "growth": 1.0,
+      "growth_revenue_yoy": null,
       "growth_profit_yoy": 0.2894739128766184,
       "cash_flow": null,
       "cash_flow_score": null,
       "cash_flow_operating": 9860587000000.0,
-      "cash_flow_quality": null,
+      "cash_flow_quality": 2.7686262563016895,
       "industry": "Ngân hàng",
       "fundamental_reason": null,
       "growth_reason": null,
       "cash_flow_reason": "sector_cash_flow_excluded",
       "ratios": {
-        "RT_PRT_ROE": 0.2685499326225828,
-        "RT_PRT_ROA": 0.019608641245985752,
-        "RT_PRT_NET_MARGIN": 0.7341545203983721,
-        "RT_LEV_DE": 14.38229690676847
+        "RT_PRT_ROE": 0.2596425725545566,
+        "RT_PRT_ROA": 0.019377173658595242,
+        "RT_LEV_DE": 13.899182018828716
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 3666,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1128,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2303,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "41378c052df821e00f31f03c6091844082279cd8f4d8c2f17d7067d8dc4551e4",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -2877,85 +2738,72 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:07:01.674267+00:00",
+      "refreshed_at": "2026-12-14T10:07:01.674267+00:00"
     },
     "MBB": {
-      "fundamental": 0.2121305350647128,
+      "fundamental": -0.08411524034581341,
       "growth": 1.0,
-      "growth_revenue_yoy": 0.3729988105175741,
+      "growth_revenue_yoy": null,
       "growth_profit_yoy": 0.4226285553115703,
       "cash_flow": null,
       "cash_flow_score": null,
-      "cash_flow_operating": null,
-      "cash_flow_quality": null,
+      "cash_flow_operating": -12063094000000.0,
+      "cash_flow_quality": -1.4618613253015407,
       "industry": "Ngân hàng",
       "fundamental_reason": null,
       "growth_reason": null,
       "cash_flow_reason": "sector_cash_flow_excluded",
       "ratios": {
-        "RT_PRT_ROE": 0.22408743640366768,
-        "RT_PRT_ROA": 0.021035138472085338,
-        "RT_PRT_NET_MARGIN": 0.518754459735272,
-        "RT_LEV_DE": 11.26200312386586
+        "RT_PRT_ROE": 0.21248979278641938,
+        "RT_PRT_ROA": 0.01915111949758112,
+        "RT_LEV_DE": 10.196779868270816
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 4914,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1512,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
-          "status": "empty",
-          "rows": 0,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "status": "success",
+          "rows": 3087,
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
-      "statement_signature": "6b6f923bf73aca29e8f87197bcdf0636c013bac477bc39b1b7a98c7940d6dc06",
-      "fundamental_period": "2026-Q3",
+      "statement_signature": "02f2dffb23afc7592069173d793c27df226c2b8cfdbebce3bb640537babcf227",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
-        "cash-flow": null
+        "cash-flow": "2026-Q3"
       },
       "latest_income_period": "2026-Q3",
-      "cash_flow_period": null,
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "cash_flow_period": "2026-Q3",
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:08:18.092485+00:00",
+      "refreshed_at": "2026-12-14T10:08:18.092485+00:00"
     },
     "MCH": {
-      "fundamental": 0.8208362830717575,
-      "growth": 0.611037033264513,
-      "growth_revenue_yoy": 0.16434033163542572,
+      "fundamental": 0.7719287707489947,
+      "growth": 0.6087114366019755,
+      "growth_revenue_yoy": 0.16317753330415696,
       "growth_profit_yoy": 0.14117818499683077,
       "cash_flow": 1.0,
       "cash_flow_score": 10,
@@ -2966,36 +2814,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.4135664279351367,
-        "RT_PRT_ROA": 0.22028615593149428,
-        "RT_PRT_GROSS_MARGIN": 0.45181035051661617,
-        "RT_PRT_NET_MARGIN": 0.21599943420759876,
+        "RT_PRT_ROE": 0.4029313575427076,
+        "RT_PRT_ROA": 0.21486185143917855,
+        "RT_PRT_GROSS_MARGIN": 0.4553645333013232,
+        "RT_PRT_NET_MARGIN": 0.21769860172266187,
         "RT_LQD_CR": 1.1961317235963032,
-        "RT_LEV_DE": 0.40667103774863683
+        "RT_LEV_DE": 0.8468386486535033
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1375,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "c72975bc1bacf7762974981c627acb2222cb1198eb4be18f2006c6ce949fab89",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -3003,145 +2855,132 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:09:28.001675+00:00",
+      "refreshed_at": "2026-12-14T10:09:28.001675+00:00"
     },
     "MSB": {
-      "fundamental": 0.06104627408297586,
-      "growth": 0.9310137831774479,
-      "growth_revenue_yoy": 0.21550689158872394,
+      "fundamental": -0.2627944563581818,
+      "growth": 1.0,
+      "growth_revenue_yoy": null,
       "growth_profit_yoy": 0.2943239618233202,
       "cash_flow": null,
       "cash_flow_score": null,
-      "cash_flow_operating": null,
-      "cash_flow_quality": null,
+      "cash_flow_operating": -1634602000000.0,
+      "cash_flow_quality": -0.9911466326461933,
       "industry": "Ngân hàng",
       "fundamental_reason": null,
       "growth_reason": null,
       "cash_flow_reason": "sector_cash_flow_excluded",
       "ratios": {
-        "RT_PRT_ROE": 0.14334830382443642,
-        "RT_PRT_ROA": 0.015749045666852854,
-        "RT_PRT_NET_MARGIN": 0.49471796189851264,
-        "RT_LEV_DE": 8.994120002199208
+        "RT_PRT_ROE": 0.14037665060331733,
+        "RT_PRT_ROA": 0.01472845015226712,
+        "RT_LEV_DE": 8.389407526659012
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 3354,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1032,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
-          "status": "empty",
-          "rows": 0,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "status": "success",
+          "rows": 2009,
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
-      "statement_signature": "4273e0d182d6a6639220388950b976d61ac077f8144d8cdb2e79b0c5f50d03a2",
-      "fundamental_period": "2026-Q3",
+      "statement_signature": "8990afcdc5d00d85625f255b4dbdadeb8c2075d1bfa3b5fa0daf4c82e5f0d7b1",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
-        "cash-flow": null
+        "cash-flow": "2026-Q3"
       },
       "latest_income_period": "2026-Q3",
-      "cash_flow_period": null,
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "cash_flow_period": "2026-Q3",
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:10:25.571729+00:00",
+      "refreshed_at": "2026-12-14T10:10:25.571729+00:00"
     },
     "MSN": {
-      "fundamental": 0.15659824888640633,
-      "growth": null,
-      "growth_revenue_yoy": null,
-      "growth_profit_yoy": null,
+      "fundamental": 0.3562012069710689,
+      "growth": 1.0,
+      "growth_revenue_yoy": 0.7473702533747915,
+      "growth_profit_yoy": 1.439751371028947,
       "cash_flow": -1.0,
       "cash_flow_score": -10,
       "cash_flow_operating": -756971000000.0,
-      "cash_flow_quality": null,
+      "cash_flow_quality": -0.16629521585264934,
       "industry": "Thực phẩm",
       "fundamental_reason": null,
-      "growth_reason": "insufficient_quarterly_growth_history",
+      "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
+        "RT_PRT_ROE": 0.24453974060339562,
+        "RT_PRT_ROA": 0.06884775156372548,
+        "RT_PRT_GROSS_MARGIN": 0.3069715641081259,
+        "RT_PRT_NET_MARGIN": 0.11232032181894931,
         "RT_LQD_CR": 0.8089610714079848,
-        "RT_LEV_DE": 0.7436468604527582
+        "RT_LEV_DE": 1.8010586890304587
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
-          "status": "empty",
-          "rows": 0,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "status": "success",
+          "rows": 1375,
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
-      "statement_signature": "3071015b533cc0795ca725857424c7e3a0236aba7c46ee311e423ad0070b480e",
-      "fundamental_period": "2026-Q3",
+      "statement_signature": "8130bdb75d0a96dadddb3181bb594ebd776fd281c52dc184067a5f1fb951ae2e",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
-        "income-statement": null,
+        "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
-      "latest_income_period": null,
+      "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:11:31.964352+00:00",
+      "refreshed_at": "2026-12-14T10:11:31.964352+00:00"
     },
     "MWG": {
-      "fundamental": 0.6186838277009796,
+      "fundamental": 0.5765369017770349,
       "growth": 1.0,
-      "growth_revenue_yoy": 0.3194510996202846,
+      "growth_revenue_yoy": 0.32020749908372403,
       "growth_profit_yoy": 0.9740999662807943,
       "cash_flow": -1.0,
       "cash_flow_score": -10,
@@ -3152,36 +2991,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.2783428352466832,
-        "RT_PRT_ROA": 0.12486296126929086,
-        "RT_PRT_GROSS_MARGIN": 0.21282972509404052,
-        "RT_PRT_NET_MARGIN": 0.06127915743983543,
+        "RT_PRT_ROE": 0.2965360412328361,
+        "RT_PRT_ROA": 0.11760758280120823,
+        "RT_PRT_GROSS_MARGIN": 0.2140188601464845,
+        "RT_PRT_NET_MARGIN": 0.0616215400373027,
         "RT_LQD_CR": 1.825438963394772,
-        "RT_LEV_DE": 0.6597739207459391
+        "RT_LEV_DE": 1.0496548903507776
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1375,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "437caece47bd063b688b7553aeb1f9b5f6ecf812afbf34e5c1e88e942fc52a7f",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -3189,82 +3032,72 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:12:38.358901+00:00",
+      "refreshed_at": "2026-12-14T10:12:38.358901+00:00"
     },
     "NAB": {
-      "fundamental": 1.0,
-      "growth": 0.19115103475580764,
-      "growth_revenue_yoy": -0.134794386146603,
+      "fundamental": -0.16002207008875136,
+      "growth": 0.9214796140980273,
+      "growth_revenue_yoy": null,
       "growth_profit_yoy": 0.2303699035245068,
       "cash_flow": null,
       "cash_flow_score": null,
       "cash_flow_operating": -5773981000000.0,
-      "cash_flow_quality": null,
+      "cash_flow_quality": -4.550232398328687,
       "industry": "Ngân hàng",
       "fundamental_reason": null,
       "growth_reason": null,
       "cash_flow_reason": "sector_cash_flow_excluded",
       "ratios": {
-        "RT_PRT_NET_MARGIN": 0.5865424794234864
+        "RT_PRT_ROE": 0.19301346561913996,
+        "RT_PRT_ROA": 0.011320854848491692,
+        "RT_LEV_DE": 15.433028403076108
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
-          "status": "empty",
-          "rows": 0,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "status": "success",
+          "rows": 4602,
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1416,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2891,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
-      "statement_signature": "0dbeacf6db344b7120eb4d25a54bde76875155efd7e6605783e748b0879d029b",
-      "fundamental_period": "2026-Q3",
+      "statement_signature": "d26ab2de2a34b5473cd0db1dc6d99b376b98bc8c131abef7a515e80255c76504",
       "latest_statement_periods": {
-        "balance-sheet": null,
+        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:13:49.048449+00:00",
+      "refreshed_at": "2026-12-14T10:13:49.048449+00:00"
     },
     "NKG": {
-      "fundamental": -0.05968856724147421,
+      "fundamental": -0.14341556708115394,
       "growth": 1.0,
-      "growth_revenue_yoy": 0.44770667789992435,
+      "growth_revenue_yoy": 0.4502882426470063,
       "growth_profit_yoy": 1.5773539978033475,
       "cash_flow": 0.0,
       "cash_flow_score": 0,
@@ -3275,36 +3108,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.03145088897015765,
-        "RT_PRT_ROA": 0.01328243816156618,
-        "RT_PRT_GROSS_MARGIN": 0.06758431660572635,
-        "RT_PRT_NET_MARGIN": 0.015046611019663585,
+        "RT_PRT_ROE": 0.03172891806542685,
+        "RT_PRT_ROA": 0.013713748555320102,
+        "RT_PRT_GROSS_MARGIN": 0.06795394022348,
+        "RT_PRT_NET_MARGIN": 0.015128902046329806,
         "RT_LQD_CR": 1.2747549846150315,
-        "RT_LEV_DE": 0.8063561971577515
+        "RT_LEV_DE": 1.573807208523631
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1375,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "f2820b14d0167425583b8783916515f87d165cad62455715be30c2ec8a7afc2f",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -3312,21 +3149,13 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:14:54.748457+00:00",
+      "refreshed_at": "2026-12-14T10:14:54.748457+00:00"
     },
     "NLG": {
-      "fundamental": 0.5880153775451312,
+      "fundamental": 0.4986898786994541,
       "growth": -1.0,
       "growth_revenue_yoy": -0.825441290044372,
       "growth_profit_yoy": -0.9771232474104726,
@@ -3339,36 +3168,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.045944762328408446,
-        "RT_PRT_ROA": 0.025009586988684412,
+        "RT_PRT_ROE": 0.037630680723770994,
+        "RT_PRT_ROA": 0.01823451874372666,
         "RT_PRT_GROSS_MARGIN": 0.4170593160989039,
         "RT_PRT_NET_MARGIN": 0.1840940753209345,
         "RT_LQD_CR": 2.5532172634186447,
-        "RT_LEV_DE": 0.1146797346250802
+        "RT_LEV_DE": 0.7084358785968428
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1375,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "350fa7f0d3736ed90b5e1f34606a876b272e442dc2199e13c49ee21cfb796056",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -3376,21 +3209,13 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:16:02.121512+00:00",
+      "refreshed_at": "2026-12-14T10:16:02.121512+00:00"
     },
     "NT2": {
-      "fundamental": 0.6665022932754913,
+      "fundamental": 0.5804424418162656,
       "growth": 0.3866948983273788,
       "growth_revenue_yoy": 0.35713367365224147,
       "growth_profit_yoy": -0.0566525508363106,
@@ -3403,36 +3228,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.2699517402296591,
-        "RT_PRT_ROA": 0.12949617210959696,
+        "RT_PRT_ROE": 0.25859687042311785,
+        "RT_PRT_ROA": 0.1326051360866583,
         "RT_PRT_GROSS_MARGIN": 0.14943694178004782,
         "RT_PRT_NET_MARGIN": 0.13283452069865703,
         "RT_LQD_CR": 1.687275408354039,
-        "RT_LEV_DE": 0.3573593307184947
+        "RT_LEV_DE": 1.1318979938515255
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7344,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1350,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2592,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "61777c9553a5b26f019e10f89a5da36ef544f125370a009b9aed279952e1c070",
-      "fundamental_period": "2026-Q2",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q2",
         "income-statement": "2026-Q2",
@@ -3440,23 +3269,15 @@
       },
       "latest_income_period": "2026-Q2",
       "cash_flow_period": "2026-Q2",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:17:53.479308+00:00",
+      "refreshed_at": "2026-12-14T10:17:53.479308+00:00"
     },
     "NVL": {
-      "fundamental": 0.6379869956717273,
+      "fundamental": 0.38912743956481677,
       "growth": 1.0,
-      "growth_revenue_yoy": 2.0940749128760245,
+      "growth_revenue_yoy": 2.04201787033958,
       "growth_profit_yoy": 1.9558056136649709,
       "cash_flow": -1.0,
       "cash_flow_score": -10,
@@ -3467,36 +3288,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.11191045516789487,
-        "RT_PRT_ROA": 0.026303825438620067,
-        "RT_PRT_GROSS_MARGIN": 0.552521737345552,
-        "RT_PRT_NET_MARGIN": 0.5520002630151766,
+        "RT_PRT_ROE": 0.13099054217424633,
+        "RT_PRT_ROA": 0.02435864784331434,
+        "RT_PRT_GROSS_MARGIN": 0.5567808353462305,
+        "RT_PRT_NET_MARGIN": 0.5562553412459026,
         "RT_LQD_CR": 2.1425274868215145,
-        "RT_LEV_DE": 0.5079183176075291
+        "RT_LEV_DE": 2.901983112721256
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 5576,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1025,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 1968,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "11b2c2b1ed5f92d61f39610271a77d02b2943cca701788c88eaf23aa69244091",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -3504,61 +3329,56 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:18:49.165780+00:00",
+      "refreshed_at": "2026-12-14T10:18:49.165780+00:00"
     },
     "OCB": {
-      "fundamental": 0.03155146475595244,
-      "growth": 0.4234612603185197,
-      "growth_revenue_yoy": 0.14176558816041518,
+      "fundamental": -0.2968136423620341,
+      "growth": 0.2798601679953787,
+      "growth_revenue_yoy": null,
       "growth_profit_yoy": 0.06996504199884468,
       "cash_flow": null,
       "cash_flow_score": null,
       "cash_flow_operating": 16543775115647.0,
-      "cash_flow_quality": null,
+      "cash_flow_quality": 12.591795948456404,
       "industry": "Ngân hàng",
       "fundamental_reason": null,
       "growth_reason": null,
       "cash_flow_reason": "sector_cash_flow_excluded",
       "ratios": {
-        "RT_PRT_ROE": 0.13011011480404946,
-        "RT_PRT_ROA": 0.013371074159745066,
-        "RT_PRT_NET_MARGIN": 0.4468180479454892,
-        "RT_LEV_DE": 9.36270635978749
+        "RT_PRT_ROE": 0.128061717145034,
+        "RT_PRT_ROA": 0.013131810022427004,
+        "RT_LEV_DE": 8.798745726402675
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 3042,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 936,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 1911,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "6c93767cca9082872c87f7dfc8852d97a84381b7b6b92d1b87df6072ad5dcb71",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -3566,202 +3386,193 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:19:39.838874+00:00",
+      "refreshed_at": "2026-12-14T10:19:39.838874+00:00"
     },
     "PAN": {
-      "fundamental": null,
-      "growth": null,
-      "growth_revenue_yoy": null,
-      "growth_profit_yoy": null,
-      "cash_flow": 0.5,
-      "cash_flow_score": 5,
+      "fundamental": 0.6014818121635918,
+      "growth": 0.07937819720012973,
+      "growth_revenue_yoy": -0.21031090139993514,
+      "growth_profit_yoy": 0.2603724231388611,
+      "cash_flow": 1.0,
+      "cash_flow_score": 10,
       "cash_flow_operating": 640227851723.0,
-      "cash_flow_quality": null,
+      "cash_flow_quality": 1.9069348455816446,
       "industry": "Thực phẩm",
-      "fundamental_reason": "shared_normalization_no_usable_ratios",
-      "growth_reason": "insufficient_quarterly_growth_history",
-      "cash_flow_reason": null,
-      "ratios": {},
-      "quant_ratios_audit": {},
-      "statements": {
-        "balance_sheet": {
-          "status": "empty",
-          "rows": 0,
-          "schema_changes": [],
-          "identity_issue_count": 0
-        },
-        "income_statement": {
-          "status": "empty",
-          "rows": 0,
-          "schema_changes": [],
-          "identity_issue_count": 0
-        },
-        "cash_flow": {
-          "status": "success",
-          "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
-        }
-      },
-      "statement_signature": "a531ea1c1e9f33474d383b4239a56962882a2c8090b36ec119932fa8aee36a3d",
-      "fundamental_period": "2026-Q3",
-      "latest_statement_periods": {
-        "balance-sheet": null,
-        "income-statement": null,
-        "cash-flow": "2026-Q3"
-      },
-      "latest_income_period": null,
-      "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
-    },
-    "PC1": {
-      "fundamental": 0.46775321226519345,
-      "growth": 0.0,
-      "growth_revenue_yoy": -0.3055280785180172,
-      "growth_profit_yoy": 0.2624811636942661,
-      "cash_flow": null,
-      "cash_flow_score": null,
-      "cash_flow_operating": null,
-      "cash_flow_quality": null,
-      "industry": "Xây dựng",
       "fundamental_reason": null,
       "growth_reason": null,
-      "cash_flow_reason": "shared_normalization_no_usable_cash_flow",
-      "ratios": {
-        "RT_PRT_ROE": 0.17901741542455504,
-        "RT_PRT_ROA": 0.0646286958421455,
-        "RT_PRT_GROSS_MARGIN": 0.2149067084758943,
-        "RT_PRT_NET_MARGIN": 0.12196166136857324,
-        "RT_LQD_CR": 1.3863169768014592,
-        "RT_LEV_DE": 0.6182156206423248
-      },
-      "quant_ratios_audit": {},
-      "statements": {
-        "balance_sheet": {
-          "status": "success",
-          "rows": 7344,
-          "schema_changes": [],
-          "identity_issue_count": 0
-        },
-        "income_statement": {
-          "status": "success",
-          "rows": 1350,
-          "schema_changes": [],
-          "identity_issue_count": 0
-        },
-        "cash_flow": {
-          "status": "empty",
-          "rows": 0,
-          "schema_changes": [],
-          "identity_issue_count": 0
-        }
-      },
-      "statement_signature": "4388e2f78e383af3a95c25552ac891d3bd8f6e4b0de5a5957b1f2c9732679cf6",
-      "fundamental_period": "2026-Q2",
-      "latest_statement_periods": {
-        "balance-sheet": "2026-Q2",
-        "income-statement": "2026-Q2",
-        "cash-flow": null
-      },
-      "latest_income_period": "2026-Q2",
-      "cash_flow_period": null,
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
-    },
-    "PDR": {
-      "fundamental": 0.7294428307734505,
-      "growth": null,
-      "growth_revenue_yoy": null,
-      "growth_profit_yoy": null,
-      "cash_flow": 0.5,
-      "cash_flow_score": 5,
-      "cash_flow_operating": 2425052389393.0,
-      "cash_flow_quality": null,
-      "industry": "Bất động sản",
-      "fundamental_reason": null,
-      "growth_reason": "insufficient_quarterly_growth_history",
       "cash_flow_reason": null,
       "ratios": {
-        "RT_LQD_CR": 1.5662829309230168,
-        "RT_LEV_DE": 0.1610959040641737
+        "RT_PRT_ROE": 0.2227332305951865,
+        "RT_PRT_ROA": 0.0769748348287768,
+        "RT_PRT_GROSS_MARGIN": 0.21119734953577568,
+        "RT_PRT_NET_MARGIN": 0.1146306290787306,
+        "RT_LQD_CR": 1.9032995301318978,
+        "RT_LEV_DE": 0.7632138327189109
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
-          "status": "empty",
-          "rows": 0,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "status": "success",
+          "rows": 1375,
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
-      "statement_signature": "514cdd15e90f360b16be5f593912f64444dbe5a387eb4683b331b6fd0ce58f38",
-      "fundamental_period": "2026-Q3",
+      "statement_signature": "e39a8d5fd0fb3db2cdaa265a065289ee5a39d0eaaae509f3aef685bfd7476391",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
-        "income-statement": null,
+        "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
-      "latest_income_period": null,
+      "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-03T01:21:30.212286+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:20:45.535327+00:00",
+      "refreshed_at": "2026-12-14T10:20:45.535327+00:00"
+    },
+    "PC1": {
+      "fundamental": 0.30863031809827607,
+      "growth": 0.0,
+      "growth_revenue_yoy": -0.3055280785180172,
+      "growth_profit_yoy": 0.2624811636942661,
+      "cash_flow": 1.0,
+      "cash_flow_score": 10,
+      "cash_flow_operating": 545789131826.0,
+      "cash_flow_quality": 2.6269033541793703,
+      "industry": "Xây dựng",
+      "fundamental_reason": null,
+      "growth_reason": null,
+      "cash_flow_reason": null,
+      "ratios": {
+        "RT_PRT_ROE": 0.17877064296281503,
+        "RT_PRT_ROA": 0.04726614640118386,
+        "RT_PRT_GROSS_MARGIN": 0.2149067084758943,
+        "RT_PRT_NET_MARGIN": 0.12196166136857324,
+        "RT_LQD_CR": 1.3863169768014592,
+        "RT_LEV_DE": 1.7223061415091505
+      },
+      "statements": {
+        "balance_sheet": {
+          "status": "success",
+          "rows": 7344,
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
+        },
+        "income_statement": {
+          "status": "success",
+          "rows": 1350,
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
+        },
+        "cash_flow": {
+          "status": "success",
+          "rows": 2592,
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
+        }
+      },
+      "statement_signature": "244ad880230ffa28224a9279a7883f3ee07fadf3507111586066229db64c6b95",
+      "latest_statement_periods": {
+        "balance-sheet": "2026-Q2",
+        "income-statement": "2026-Q2",
+        "cash-flow": "2026-Q2"
+      },
+      "latest_income_period": "2026-Q2",
+      "cash_flow_period": "2026-Q2",
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:21:52.450586+00:00",
+      "refreshed_at": "2026-12-14T10:21:52.450586+00:00"
+    },
+    "PDR": {
+      "fundamental": 0.3022650745167536,
+      "growth": -1.0,
+      "growth_revenue_yoy": -0.9527419198106452,
+      "growth_profit_yoy": -0.8403592270421225,
+      "cash_flow": 1.0,
+      "cash_flow_score": 10,
+      "cash_flow_operating": 2425052389393.0,
+      "cash_flow_quality": 176.94806389268706,
+      "industry": "Bất động sản",
+      "fundamental_reason": null,
+      "growth_reason": null,
+      "cash_flow_reason": null,
+      "ratios": {
+        "RT_PRT_ROE": 0.04289243932973215,
+        "RT_PRT_ROA": 0.017791812894946864,
+        "RT_PRT_GROSS_MARGIN": 0.731887376141652,
+        "RT_PRT_NET_MARGIN": 1.0049312622771063,
+        "RT_LQD_CR": 1.5662829309230168,
+        "RT_LEV_DE": 2.029059610811318
+      },
+      "statements": {
+        "balance_sheet": {
+          "status": "success",
+          "rows": 7480,
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
+        },
+        "income_statement": {
+          "status": "success",
+          "rows": 1375,
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
+        },
+        "cash_flow": {
+          "status": "success",
+          "rows": 2640,
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
+        }
+      },
+      "statement_signature": "89f6f3c2549ce6b3d7c959854b0b5e6bd2b8d25edf4b04c0698c2686544b5dfb",
+      "latest_statement_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "latest_income_period": "2026-Q3",
+      "cash_flow_period": "2026-Q3",
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:22:58.835097+00:00",
+      "refreshed_at": "2026-12-14T10:22:58.835097+00:00"
     },
     "PHR": {
-      "fundamental": 0.9004213437345738,
+      "fundamental": 0.8509591188789346,
       "growth": 0.6330502898110919,
       "growth_revenue_yoy": 0.06652514490554595,
       "growth_profit_yoy": 0.6373433289650321,
@@ -3774,36 +3585,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.24152445508798126,
-        "RT_PRT_ROA": 0.16565893495659437,
-        "RT_PRT_GROSS_MARGIN": 0.2527819218623394,
-        "RT_PRT_NET_MARGIN": 0.5528677448806738,
+        "RT_PRT_ROE": 0.24658018332154613,
+        "RT_PRT_ROA": 0.16331975777760674,
+        "RT_PRT_GROSS_MARGIN": 0.2528871258518764,
+        "RT_PRT_NET_MARGIN": 0.5530978400236304,
         "RT_LQD_CR": 4.4914546400217095,
-        "RT_LEV_DE": 0.012899437562871456
+        "RT_LEV_DE": 0.45869068520084794
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1375,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "1a3bed216e2d9aa8a1a79d74461bb69afc6fb6d52b53c7f070ff854c598e22aa",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -3811,18 +3626,10 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:24:05.196669+00:00",
+      "refreshed_at": "2026-12-14T10:24:05.196669+00:00"
     },
     "PLX": {
       "fundamental": 0.07426578191991519,
@@ -3889,9 +3696,9 @@
       }
     },
     "PNJ": {
-      "fundamental": 0.46052501308559285,
-      "growth": -0.7814239885514065,
-      "growth_revenue_yoy": -0.14071199427570324,
+      "fundamental": 0.41439531502152965,
+      "growth": -0.7804531677056767,
+      "growth_revenue_yoy": -0.14022658385283837,
       "growth_profit_yoy": -1.520190763392827,
       "cash_flow": -0.5,
       "cash_flow_score": -5,
@@ -3902,36 +3709,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.13406481696419476,
-        "RT_PRT_ROA": 0.09084170790668145,
-        "RT_PRT_GROSS_MARGIN": 0.13523509570038098,
-        "RT_PRT_NET_MARGIN": 0.039491319662788286,
+        "RT_PRT_ROE": 0.12447939272769776,
+        "RT_PRT_ROA": 0.08285220014343596,
+        "RT_PRT_GROSS_MARGIN": 0.13661438752240174,
+        "RT_PRT_NET_MARGIN": 0.03989410012424758,
         "RT_LQD_CR": 2.6271901972767386,
-        "RT_LEV_DE": 0.3430288459520578
+        "RT_LEV_DE": 0.5248421711495211
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1375,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "10f4f2364935852356c1712a6b2517ca595f03a60d9071764539b289ad0c3be5",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -3939,23 +3750,15 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:28:01.065724+00:00",
+      "refreshed_at": "2026-12-14T10:28:01.065724+00:00"
     },
     "POW": {
-      "fundamental": 0.504249352042693,
+      "fundamental": 0.37870271605480527,
       "growth": 1.0,
-      "growth_revenue_yoy": 1.1351758558461968,
+      "growth_revenue_yoy": 1.1351713607718996,
       "growth_profit_yoy": 1.185960969134062,
       "cash_flow": 1.0,
       "cash_flow_score": 10,
@@ -3966,36 +3769,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.18644616273568557,
-        "RT_PRT_ROA": 0.07932146451395404,
-        "RT_PRT_GROSS_MARGIN": 0.16988090188180113,
-        "RT_PRT_NET_MARGIN": 0.13246572302606463,
+        "RT_PRT_ROE": 0.17866444823672759,
+        "RT_PRT_ROA": 0.0701716162503342,
+        "RT_PRT_GROSS_MARGIN": 0.16988100475791815,
+        "RT_PRT_NET_MARGIN": 0.13246580324437682,
         "RT_LQD_CR": 1.3828605133215737,
-        "RT_LEV_DE": 0.4692283301430696
+        "RT_LEV_DE": 1.3497726735414326
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 5168,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 950,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 1824,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "e5b1cc7ecf9b4fbc39a75f2af77244ccac6cbde20304a3726222e28913132e41",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -4003,23 +3810,15 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:28:51.745517+00:00",
+      "refreshed_at": "2026-12-14T10:28:51.745517+00:00"
     },
     "PVD": {
-      "fundamental": 0.25963552873456847,
+      "fundamental": 0.1789698030143636,
       "growth": 0.0,
-      "growth_revenue_yoy": 0.25019884263746106,
+      "growth_revenue_yoy": 0.2500932591011138,
       "growth_profit_yoy": -0.7050391904272337,
       "cash_flow": 0.0,
       "cash_flow_score": 0,
@@ -4030,36 +3829,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.054393523313245894,
-        "RT_PRT_ROA": 0.032852936648132394,
-        "RT_PRT_GROSS_MARGIN": 0.16170525195668797,
-        "RT_PRT_NET_MARGIN": 0.06704396507713857,
+        "RT_PRT_ROE": 0.05301392542517845,
+        "RT_PRT_ROA": 0.030765193215518488,
+        "RT_PRT_GROSS_MARGIN": 0.16198478369306982,
+        "RT_PRT_NET_MARGIN": 0.06715986060771142,
         "RT_LQD_CR": 1.5761876915534265,
-        "RT_LEV_DE": 0.06566073651547817
+        "RT_LEV_DE": 0.7415472454791567
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1375,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "65407a414a394ae6aebe9b5a7f3980dc20de67935a71d29da330f09dffd23382",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -4067,21 +3870,13 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:29:57.445052+00:00",
+      "refreshed_at": "2026-12-14T10:29:57.445052+00:00"
     },
     "PVT": {
-      "fundamental": 0.5670280169873849,
+      "fundamental": 0.45310799802563967,
       "growth": 1.0,
       "growth_revenue_yoy": 0.2694193578078756,
       "growth_profit_yoy": 0.40230725777040277,
@@ -4094,36 +3889,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.16058606675356538,
-        "RT_PRT_ROA": 0.08648344675044842,
+        "RT_PRT_ROE": 0.16619599270106836,
+        "RT_PRT_ROA": 0.0673470702533022,
         "RT_PRT_GROSS_MARGIN": 0.1546617572616444,
         "RT_PRT_NET_MARGIN": 0.09700136365488131,
         "RT_LQD_CR": 1.9058683540128827,
-        "RT_LEV_DE": 0.11845985235810058
+        "RT_LEV_DE": 0.8410322231673466
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1375,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "70d158da620dedead8c4ab9dd786c1eb086ad6fcf1d56a32bccd31c53bf19894",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -4131,23 +3930,15 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:31:03.147115+00:00",
+      "refreshed_at": "2026-12-14T10:31:03.147115+00:00"
     },
     "REE": {
-      "fundamental": 0.8118475619128565,
+      "fundamental": 0.6994264798971813,
       "growth": 0.7452656591472548,
-      "growth_revenue_yoy": 0.284355097809869,
+      "growth_revenue_yoy": 0.2811004076743189,
       "growth_profit_yoy": 0.12263282957362742,
       "cash_flow": 0.5,
       "cash_flow_score": 5,
@@ -4158,36 +3949,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.13517282178213916,
-        "RT_PRT_ROA": 0.08265013226829071,
-        "RT_PRT_GROSS_MARGIN": 0.3696346807153544,
-        "RT_PRT_NET_MARGIN": 0.3085568759360416,
+        "RT_PRT_ROE": 0.12760923662031343,
+        "RT_PRT_ROA": 0.06619318965662185,
+        "RT_PRT_GROSS_MARGIN": 0.3705331873833488,
+        "RT_PRT_NET_MARGIN": 0.30930691489328316,
         "RT_LQD_CR": 2.0752778549765196,
-        "RT_LEV_DE": 0.05009822492826078
+        "RT_LEV_DE": 0.6830754774902553
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1375,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "6c6728d015b58988cfa2333c08cb228b06385f39b4ae881d17a5b7401753a12d",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -4195,23 +3990,15 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:32:08.919363+00:00",
+      "refreshed_at": "2026-12-14T10:32:08.919363+00:00"
     },
     "SAB": {
-      "fundamental": 0.9326870084862415,
-      "growth": -0.10511621282255934,
-      "growth_revenue_yoy": 0.041410928723256246,
+      "fundamental": 0.9217059514668673,
+      "growth": -0.11101043345361106,
+      "growth_revenue_yoy": 0.03846381840773039,
       "growth_profit_yoy": -0.09396903513453592,
       "cash_flow": 1.0,
       "cash_flow_score": 10,
@@ -4222,36 +4009,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.20682602188538662,
-        "RT_PRT_ROA": 0.15931829576121245,
-        "RT_PRT_GROSS_MARGIN": 0.3738944976124411,
-        "RT_PRT_NET_MARGIN": 0.17871338552811747,
+        "RT_PRT_ROE": 0.22181618539456555,
+        "RT_PRT_ROA": 0.14854306017885263,
+        "RT_PRT_GROSS_MARGIN": 0.3799978602093215,
+        "RT_PRT_NET_MARGIN": 0.18163065925040905,
         "RT_LQD_CR": 3.1919921732731518,
-        "RT_LEV_DE": 0.004577983433513999
+        "RT_LEV_DE": 0.31910204450386953
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 6936,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1275,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2448,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "8d68638bce5a6686c031f946a29b1db947b5fc154d5050071ebb759bbdffcf66",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -4259,23 +4050,15 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:33:15.864053+00:00",
+      "refreshed_at": "2026-12-14T10:33:15.864053+00:00"
     },
     "SBT": {
-      "fundamental": -0.006728148801866253,
+      "fundamental": -0.12709610291827364,
       "growth": 0.06360319634841072,
-      "growth_revenue_yoy": 0.4161084436524607,
+      "growth_revenue_yoy": 0.4178198211382489,
       "growth_profit_yoy": -0.21819840182579464,
       "cash_flow": -1.0,
       "cash_flow_score": -10,
@@ -4286,36 +4069,40 @@
       "growth_reason": null,
       "cash_flow_reason": null,
       "ratios": {
-        "RT_PRT_ROE": 0.0661592492456287,
-        "RT_PRT_ROA": 0.021421640446558126,
-        "RT_PRT_GROSS_MARGIN": 0.09123340345635976,
-        "RT_PRT_NET_MARGIN": 0.027653672638750165,
+        "RT_PRT_ROE": 0.06744559684878446,
+        "RT_PRT_ROA": 0.020804518957609413,
+        "RT_PRT_GROSS_MARGIN": 0.09144687699031716,
+        "RT_PRT_NET_MARGIN": 0.027718378404417657,
         "RT_LQD_CR": 1.3103489163246782,
-        "RT_LEV_DE": 1.1507621116587257
+        "RT_LEV_DE": 2.2372940456805805
       },
-      "quant_ratios_audit": {},
       "statements": {
         "balance_sheet": {
           "status": "success",
           "rows": 7480,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "income_statement": {
           "status": "success",
           "rows": 1375,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         },
         "cash_flow": {
           "status": "success",
           "rows": 2640,
-          "schema_changes": [],
-          "identity_issue_count": 0
+          "schema_changes": [
+            "SCH-A02"
+          ],
+          "identity_issue_count": 4
         }
       },
       "statement_signature": "e0c18d5d2ca5f1f01d1cf75ca50e52a3514c37362de8ce5dbf7fdb4d8cda9432",
-      "fundamental_period": "2026-Q3",
       "latest_statement_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
@@ -4323,18 +4110,10 @@
       },
       "latest_income_period": "2026-Q3",
       "cash_flow_period": "2026-Q3",
-      "engine": "gen6_fundamental+shared_input_normalization",
-      "version": "2.0.0",
-      "normalization_policy_version": "shared-input-policy-2.0.0",
-      "checked_at": "2026-12-03T01:21:30.212286+00:00",
-      "refreshed_at": "2026-12-01T04:26:21.644635+00:00",
-      "raw_release_id": "20261203T012130Z-6370b07f",
-      "input_layer": "shared_provider_raw",
-      "raw_input_release_ids": {
-        "balance_sheet": "history-20261201-41d73d1c",
-        "income_statement": "history-20261201-41d73d1c",
-        "cash_flow": "history-20261201-41d73d1c"
-      }
+      "engine": "vnstock_quant.fa",
+      "version": "1.1.0",
+      "checked_at": "2026-12-14T10:34:21.557414+00:00",
+      "refreshed_at": "2026-12-14T10:34:21.557414+00:00"
     },
     "SHB": {
       "fundamental": -0.16346196666012158,
