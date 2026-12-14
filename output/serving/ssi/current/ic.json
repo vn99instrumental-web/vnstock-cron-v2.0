@@ -1,47 +1,47 @@
 {
   "primary_version": "ssi-v4.19-shadow-independent",
-  "generated_at": "2026-12-14T07:41:48.242754+00:00",
+  "generated_at": "2026-12-14T16:31:50.363104+00:00",
   "versions": {
     "ssi-v4.19-shadow-independent": {
       "ret_3d": {
-        "n": 800,
-        "pearson": -0.003234
+        "n": 900,
+        "pearson": -0.014694
       },
       "ret_5d": {
-        "n": 600,
-        "pearson": 0.023866
+        "n": 700,
+        "pearson": 0.019837
       },
       "ret_10d": {
-        "n": 100,
-        "pearson": -0.069578
+        "n": 200,
+        "pearson": -0.03614
       }
     },
     "ssi-v4.18-independent": {
       "ret_3d": {
-        "n": 1600,
-        "pearson": 0.073578
+        "n": 1700,
+        "pearson": 0.067859
       },
       "ret_5d": {
-        "n": 1400,
-        "pearson": 0.074788
+        "n": 1500,
+        "pearson": 0.071722
       },
       "ret_10d": {
-        "n": 900,
-        "pearson": 0.197185
+        "n": 1000,
+        "pearson": 0.186728
       }
     },
     "ssi-v4.17-independent": {
       "ret_3d": {
-        "n": 800,
-        "pearson": -0.014415
+        "n": 900,
+        "pearson": -0.019468
       },
       "ret_5d": {
-        "n": 600,
-        "pearson": -0.003488
+        "n": 700,
+        "pearson": 0.003916
       },
       "ret_10d": {
-        "n": 100,
-        "pearson": -0.025216
+        "n": 200,
+        "pearson": -0.018611
       }
     }
   }
