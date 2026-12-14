@@ -34,7 +34,7 @@ class FakeTransport:
         if endpoint == "session_stats":
             return [{"symbol": symbol, "time": "2026-11-25", "total_value": 1_000_000_000, "total_buy_trade_volume": 1000, "total_sell_trade_volume": 1000, "total_buy_trade": 10, "total_sell_trade": 10}]
         if endpoint == "active_session":
-            return [{"symbol": symbol, "active_buy_volume": 1000, "active_sell_volume": 1000, "buy_order_count": 10, "sell_order_count": 10}]
+            return [{"symbol": symbol, "date": "2026-11-25", "active_buy_volume": 1000, "active_sell_volume": 1000, "buy_order_count": 10, "sell_order_count": 10}]
         if endpoint == "reference":
             return [{"symbol": "FPT", "industry": "Technology"}, {"symbol": "HPG", "industry": "Materials"}]
         if endpoint in {"balance_sheet", "income_statement", "cash_flow"}:

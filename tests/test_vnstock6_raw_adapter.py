@@ -90,7 +90,7 @@ class Gen6RawAdapterTests(unittest.TestCase):
         self.assertNotIn("order_book", result["endpoint_sources"])
         self.assertEqual(result["endpoint_sources"]["observed_order_book"], "FHSC")
 
-    def test_current_endpoint_update_allows_previous_labelled_active_session(self):
+    def test_current_endpoint_update_cannot_relabel_previous_active_session(self):
         raw = self._market_raw({
             "active_session": {"FPT": {"rows": [{
                 "time": "2026-11-29T00:00:00+07:00",
@@ -108,9 +108,11 @@ class Gen6RawAdapterTests(unittest.TestCase):
             ]}},
         })
         result = market_factors_from_raw(raw, ["FPT"], date(2026, 11, 30))["FPT"]
-        self.assertEqual(result["raw"]["average_trade_size"], 100)
-        self.assertEqual(result["endpoint_sources"]["trade_size"], "FHSC")
-        self.assertEqual(result["endpoint_sources"]["order_book"], "FHSC")
+        self.assertIsNone(result["raw"]["average_trade_size"])
+        self.assertNotIn("trade_size", result["endpoint_sources"])
+        self.assertNotIn("order_book", result["endpoint_sources"])
+        self.assertEqual(result["depth_status"], "missing_trade_size")
+        self.assertEqual(result["endpoint_sources"]["observed_order_book"], "FHSC")
         self.assertEqual(result["s_insider"], 0)
         self.assertEqual(result["raw"]["insider_as_of"], "2026-06-12")
 
@@ -141,6 +143,25 @@ class Gen6RawAdapterTests(unittest.TestCase):
         self.assertIsNone(complete["depth_snap_time"])
         self.assertIsNone(complete["depth_captured_at"])
         self.assertNotIn("order_book", complete["endpoint_sources"])
+
+    def test_stale_order_book_fallback_is_observed_but_not_scored(self):
+        raw = self._market_raw({
+            "session_stats": {"FPT": {"rows": [{
+                "time": "2026-11-30", "total_buy_trade_volume": 1_000,
+                "total_sell_trade_volume": 1_000, "total_buy_trade": 10,
+                "total_sell_trade": 10,
+            }]}},
+            "order_book": {"FPT": {
+                "resolved_from_release_id": "20261129T070000Z-11111111",
+                "fetched_at": "2026-11-29T07:00:00Z",
+                "rows": [{"bid_price_1": 100, "bid_volume_1": 5_000}],
+            }},
+        })
+        result = market_factors_from_raw(raw, ["FPT"], date(2026, 11, 30))["FPT"]
+        self.assertEqual(result["raw"]["trade_size_as_of"], "2026-11-30")
+        self.assertEqual(result["depth_status"], "stale_order_book")
+        self.assertEqual(result["raw"]["order_book"], [])
+        self.assertEqual(result["raw"]["observed_order_book"][0]["bid_volume_1"], 5_000)
 
     def test_fundamental_frames_share_raw_normalization_but_keep_quant_audit(self):
         balance = pd.DataFrame({
