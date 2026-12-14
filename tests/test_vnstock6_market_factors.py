@@ -63,6 +63,23 @@ class MarketFactorTest(unittest.TestCase):
         self.assertEqual(score, 2)
         self.assertEqual(raw["proprietary_net_5d"], 7_500_000_000.0)
 
+    def test_proprietary_flow_reads_v6_net_value_column(self):
+        rows = [
+            {"time": f"2026-12-{day:02d}", "proprietary_net_value": 1_500_000_000.0}
+            for day in range(1, 11)
+        ]
+        score, raw = proprietary_score(rows)
+        self.assertEqual(score, 2)
+        self.assertEqual(raw["proprietary_net_5d"], 7_500_000_000.0)
+        self.assertEqual(raw["proprietary_usable_rows"], 10)
+        self.assertEqual(raw["proprietary_as_of"], "2026-12-10")
+
+    def test_proprietary_flow_v6_buy_sell_fallback(self):
+        rows = [{"proprietary_buy_value": 2_000_000_000, "proprietary_sell_value": 500_000_000} for _ in range(5)]
+        score, raw = proprietary_score(rows)
+        self.assertEqual(score, 2)
+        self.assertEqual(raw["proprietary_net_5d"], 7_500_000_000)
+
     def test_insider_flow_uses_existing_v4_counts(self):
         score, raw = insider_score([
             {"transaction_type": "Mua"},
