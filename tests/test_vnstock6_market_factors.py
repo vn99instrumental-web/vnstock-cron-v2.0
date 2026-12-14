@@ -222,12 +222,15 @@ class MarketFactorTest(unittest.TestCase):
         self.assertEqual(result["insider_deal_status"], "available")
 
     def test_daily_refresh_replaces_slow_cache(self):
+        requested = []
         class Equity:
             def foreign_flow(self, **kwargs): return []
             def session_stats(self, **kwargs): return []
             def active_session(self, **kwargs): return []
             def order_book(self, **kwargs): return []
-            def proprietary_flow(self, **kwargs): return [{"net_value": 1_500_000_000.0}] * 10
+            def proprietary_flow(self, **kwargs):
+                requested.append(kwargs)
+                return [{"net_value": 1_500_000_000.0}] * 10
             def insider_deal(self, **kwargs): return [{"transaction_type": "Mua"}] * 3
 
         class Factory:
@@ -240,6 +243,8 @@ class MarketFactorTest(unittest.TestCase):
         self.assertEqual(result["endpoint_sources"]["proprietary_flow"], "FHSC")
         self.assertEqual(result["proprietary_flow_status"], "available")
         self.assertEqual(result["insider_deal_status"], "available")
+        self.assertEqual(requested[0]["start"], "2026-10-02")
+        self.assertEqual(requested[0]["end"], "2026-11-16")
 
     def test_empty_slow_responses_are_distinct_from_zero_and_preserve_cache(self):
         class Equity:
