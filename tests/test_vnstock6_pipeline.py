@@ -241,6 +241,20 @@ class PipelineCadenceTest(unittest.TestCase):
                 "2025-07-01",
             )
 
+    def test_manual_equity_backfill_extends_vnstock_request_without_truncating_cache(self):
+        with patch.object(Path, "exists", return_value=True), patch.object(
+            Path, "read_text", return_value='[{"date":"2026-11-10"}]'
+        ):
+            self.assertEqual(
+                pipeline.market_fetch_start(
+                    "FPT", date(2026, 11, 13), 500,
+                    backfill_start=pipeline.EQUITY_HISTORY_BACKFILL_START,
+                ),
+                "2023-12-07",
+            )
+        with self.assertRaisesRegex(ValueError, "GEN6_EQUITY_HISTORY_BACKFILL_REQUIRES_NATIVE_POSTMARKET"):
+            pipeline.run_native({}, False, intraday=True, backfill_ohlcv=True)
+
     def test_cache_freshness_requires_timestamp_within_limit(self):
         fresh = {"version": "1.1.0", "refreshed_at": datetime.now(timezone.utc).isoformat()}
         stale = {"version": "1.1.0", "refreshed_at": (datetime.now(timezone.utc) - timedelta(days=15)).isoformat()}

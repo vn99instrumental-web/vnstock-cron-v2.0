@@ -10,6 +10,10 @@ on:
         type: choice
         options: [intraday, daily, weekly]
         default: intraday
+      backfill_ohlcv:
+        description: One-time vnstock equity OHLCV history backfill; weekly postmarket only
+        type: boolean
+        default: false
 
 concurrency:
   group: gen6-e2e-production
@@ -26,6 +30,7 @@ jobs:
       HOME: /home/runner
       DO_NOT_TRACK: "1"
       RUN_CADENCE: ${{ inputs.cadence }}
+      BACKFILL_OHLCV: ${{ inputs.backfill_ohlcv }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -72,12 +77,18 @@ jobs:
         run: |
           test -n "$VNSTOCK_API_KEY" && test -n "$VNSTOCK_DEVICE_ID"
           test -n "$SSI_API_KEY" && test -n "$SSI_API_SECRET" && test -n "$FHSC_API_KEY"
+          if [ "$BACKFILL_OHLCV" = "true" ] && [ "$RUN_CADENCE" != "weekly" ]; then
+            echo "Gen6 equity history backfill requires weekly postmarket cadence" >&2
+            exit 1
+          fi
           ~/.venv_6x/bin/python scripts/verify_vnstock_account.py
+          market_args=()
+          if [ "$BACKFILL_OHLCV" = "true" ]; then market_args+=(--backfill-ohlcv); fi
           if [ "$RUN_CADENCE" = "intraday" ]; then
             ~/.venv_6x/bin/python scripts/vnstock6_native_pipeline.py run --intraday
             full_arg=""
           else
-            ~/.venv_6x/bin/python scripts/vnstock6_native_pipeline.py run --refresh-slow-market
+            ~/.venv_6x/bin/python scripts/vnstock6_native_pipeline.py run --refresh-slow-market "${market_args[@]}"
             ~/.venv_6x/bin/python scripts/vnstock6_native_pipeline.py evaluate
             full_arg="--full"
           fi
