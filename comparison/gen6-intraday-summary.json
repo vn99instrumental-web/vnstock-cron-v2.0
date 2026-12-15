@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "candidate_status": "PASS_DEGRADED",
-  "generated_at": "2026-12-14T07:36:31.080190+00:00",
+  "generated_at": "2026-12-15T02:36:54.213422+00:00",
   "run": {
-    "id": "49235028789",
-    "url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/49235028789"
+    "id": "49446574983",
+    "url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/49446574983"
   },
   "sources": {
     "reference": "SSI",
     "market_counts": {
-      "SSI": 100
+      "SSI": 97
     },
     "fundamental": "FHSC"
   },
@@ -21,76 +21,73 @@
   ],
   "cutover_date": "2026-11-10",
   "universe_size": 100,
-  "successful_symbols": 100,
-  "serving_rows": 300,
+  "successful_symbols": 97,
+  "serving_rows": 291,
   "serving_rows_by_version": {
-    "v6.4.19-shadow": 100,
-    "v6.4.18": 100,
-    "v6.4.17": 100
+    "v6.4.19-shadow": 97,
+    "v6.4.18": 97,
+    "v6.4.17": 97
   },
-  "failed_symbol_count": 0,
-  "excluded_factor_counts": {
-    "fundamental": 1,
-    "growth": 12
-  },
-  "fundamental_scored_rows": 297,
-  "growth_scored_rows": 288,
+  "failed_symbol_count": 3,
+  "excluded_factor_counts": {},
+  "fundamental_scored_rows": 291,
+  "growth_scored_rows": 291,
   "indicator_coverage": {
-    "adx": 300,
-    "supertrend": 300,
-    "s_trend_st": 300,
-    "s_ff_net": 225,
-    "s_of_phasefix": 300,
-    "s_prop_5d": 300,
-    "s_insider": 222,
+    "adx": 291,
+    "supertrend": 291,
+    "s_trend_st": 291,
+    "s_ff_net": 222,
+    "s_of_phasefix": 291,
+    "s_prop_5d": 291,
+    "s_insider": 213,
     "s_depth_wall": 0,
-    "s_cf_core": 300
+    "s_cf_core": 291
   },
   "data_quality": {
     "schema_version": 1,
-    "generated_at": "2026-12-14T07:36:31.079739+00:00",
+    "generated_at": "2026-12-15T02:36:54.213080+00:00",
     "status": "WARN",
-    "rows": 300,
-    "total_serving_rows": 300,
+    "rows": 291,
+    "total_serving_rows": 291,
     "minimum_required_rows": 240,
     "field_coverage": {
-      "price": 300,
-      "adtv_bil": 300,
-      "adtv_20d_bil": 300,
-      "ff_intra_net": 225,
-      "ff_intra_ratio": 225,
-      "ema20": 300,
-      "ema50": 300,
-      "ema200": 300,
-      "rsi_14": 300,
-      "atr_14": 300,
-      "obv": 300,
-      "position_52w": 300,
+      "price": 291,
+      "adtv_bil": 291,
+      "adtv_20d_bil": 291,
+      "ff_intra_net": 222,
+      "ff_intra_ratio": 222,
+      "ema20": 291,
+      "ema50": 291,
+      "ema200": 291,
+      "rsi_14": 291,
+      "atr_14": 291,
+      "obv": 291,
+      "position_52w": 291,
       "s_depth_wall": 0,
       "depth_average_trade_size": 0,
       "order_book_bid_price": 192,
       "order_book_bid_volume": 192,
       "order_book_ask_price": 192,
       "order_book_ask_volume": 192,
-      "growth_input_count": 300
+      "growth_input_count": 291
     },
     "metadata_coverage": {
-      "growth_period": 288,
-      "cash_flow_period": 300
+      "growth_period": 291,
+      "cash_flow_period": 291
     },
     "low_coverage": {},
     "warnings": {
-      "stale_proprietary_symbols": 100,
-      "missing_insider_as_of_symbols": 1,
-      "estimated_turnover_symbols": 100,
-      "single_input_growth_symbols": 18,
-      "missing_same_session_depth_symbols": 100,
+      "stale_proprietary_symbols": 97,
+      "missing_insider_as_of_symbols": 68,
+      "estimated_turnover_symbols": 97,
+      "single_input_growth_symbols": 32,
+      "missing_same_session_depth_symbols": 97,
       "missing_cash_flow_overlay_symbols": 0,
-      "missing_order_book_symbols": 36
+      "missing_order_book_symbols": 33
     },
     "optional_source_coverage": {
-      "ff_intra_net": 225,
-      "ff_intra_ratio": 225,
+      "ff_intra_net": 222,
+      "ff_intra_ratio": 222,
       "s_depth_wall": 0,
       "depth_average_trade_size": 0,
       "order_book_bid_price": 192,
@@ -100,10 +97,10 @@
     },
     "optional_indicator_coverage": {
       "s_depth_wall": 0,
-      "s_cf_core": 300
+      "s_cf_core": 291
     },
     "optional_metadata_coverage": {
-      "cash_flow_period": 300
+      "cash_flow_period": 291
     },
     "invalid_values": [],
     "contracts": {
@@ -127,16 +124,17 @@
       "skipped_fresh": 0
     },
     "update_detection": "cache_reused",
-    "source_run_id": "49197028889",
-    "generated_at": "2026-12-14T03:12:51.498265+00:00",
+    "source_run_id": "49330869526",
+    "generated_at": "2026-12-14T16:11:32.869682+00:00",
     "last_refresh_counts": {
-      "updated": 38,
+      "updated": 1,
       "unchanged": 0,
       "failed": 0,
-      "failed_preserved": 62,
-      "material_changed": 36,
-      "metadata_changed": 8,
-      "skipped_fresh": 0
+      "failed_preserved": 0,
+      "material_changed": 1,
+      "metadata_changed": 1,
+      "skipped_fresh": 0,
+      "skipped_not_failed": 99
     }
   },
   "stages": {
