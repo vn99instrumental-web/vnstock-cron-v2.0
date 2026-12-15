@@ -1,6 +1,6 @@
 {
   "source": "SSI",
-  "raw_release_id": "20261214T161453Z-dcbcead9",
+  "raw_release_id": "20261215T022727Z-ca128901",
   "symbol": "KDC",
   "ohlc": [
     {
@@ -6002,14 +6002,22 @@
       "low": 49.35,
       "close": 50.0,
       "volume": 35800.0
+    },
+    {
+      "date": "2026-12-15",
+      "open": 50.0,
+      "high": 50.0,
+      "low": 50.0,
+      "close": 50.0,
+      "volume": 100.0
     }
   ],
   "history_provenance": {
     "history_policy_version": "ssi-input-policy-1.2.0",
     "history_source": "ssi_raw",
     "history_fallback_used": false,
-    "history_primary_rows": 750,
-    "history_selected_rows": 750,
+    "history_primary_rows": 751,
+    "history_selected_rows": 751,
     "history_bootstrap_id": null
   }
 }
