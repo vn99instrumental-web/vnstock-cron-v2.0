@@ -46,6 +46,7 @@ LEGACY_FINANCE_CACHE = ROOT / "output" / "finance" / "cache.json"
 MARKET_FACTOR_CACHE = ROOT / "output" / "vnstock6" / "market-factors.json"
 VNINDEX_PATH = ROOT / "output" / "market" / "vnindex.json"
 ICT = timezone(timedelta(hours=7))
+EQUITY_HISTORY_BACKFILL_START = date(2023, 12, 7)
 
 
 def scoring_snap_time(now: datetime, intraday: bool) -> str:
@@ -268,17 +269,21 @@ def save_fundamental_cache(source: str, factors: dict[str, Any]) -> None:
     )
 
 
-def market_fetch_start(symbol: str, today: date, history_days: int) -> str:
+def market_fetch_start(
+    symbol: str, today: date, history_days: int, *, backfill_start: date | None = None,
+) -> str:
     """Bootstrap full history once, then refetch only a correction window."""
     path = OHLC_ROOT / f"{symbol}.json"
     if path.exists():
         try:
             rows = json.loads(path.read_text(encoding="utf-8"))
             latest = max(date.fromisoformat(str(row["date"])[:10]) for row in rows if row.get("date"))
-            return (latest - timedelta(days=14)).isoformat()
+            start = latest - timedelta(days=14)
+            return min(start, backfill_start).isoformat() if backfill_start else start.isoformat()
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
             pass
-    return (today - timedelta(days=history_days)).isoformat()
+    start = today - timedelta(days=history_days)
+    return min(start, backfill_start).isoformat() if backfill_start else start.isoformat()
 
 
 def cache_entry_is_fresh(entry: dict[str, Any], max_age_days: int) -> bool:
@@ -1002,7 +1007,10 @@ def defer_unfinalized_daily_close(
 def run_native(
     config: dict[str, Any], force: bool, intraday: bool = False,
     refresh_slow_market: bool = False, raw_release_id: str | None = None,
+    backfill_ohlcv: bool = False,
 ) -> None:
+    if backfill_ohlcv and (intraday or raw_release_id):
+        raise ValueError("GEN6_EQUITY_HISTORY_BACKFILL_REQUIRES_NATIVE_POSTMARKET")
     now = datetime.now(ICT)
     today = now.date()
     if today.isoformat() < config["cutover_date"] and not force:
@@ -1140,7 +1148,10 @@ def run_native(
                         intraday_turnover = intraday_turnover_value(live_frame, market_date)
                         incoming.extend(live_rows)
                 else:
-                    start = market_fetch_start(symbol, today, int(config["history_days"]))
+                    start = market_fetch_start(
+                        symbol, today, int(config["history_days"]),
+                        backfill_start=EQUITY_HISTORY_BACKFILL_START if backfill_ohlcv else None,
+                    )
                     equity = Market(market_source).equity(symbol)
                     frame = equity.ohlcv(start=start, interval="1D", compat="v6")
                     incoming = normalize_ohlcv(frame, symbol, market_source)
@@ -1164,8 +1175,9 @@ def run_native(
                     merged = persisted_history
                     history_metadata = {
                         "history_policy_version": SHARED_INPUT_POLICY_VERSION,
-                        "history_source": "provider_incremental_cache",
+                        "history_source": "vnstock_equity_history_backfill" if backfill_ohlcv else "provider_incremental_cache",
                         "history_fallback_used": False,
+                        "history_selected_rows": len(merged),
                     }
                 symbol_market = dict(market_factors.get(symbol) or {})
                 if intraday_turnover is not None:
@@ -1183,6 +1195,8 @@ def run_native(
                     symbol, merged, versions, snap_time, factors, index_rows,
                     symbol_market, snapshot_at.isoformat(), run_kind,
                 )
+                for scored_row in scored_rows:
+                    scored_row.update(history_metadata)
                 if raw:
                     for scored_row in scored_rows:
                         scored_row["raw_release_id"] = raw.release_id
@@ -1300,6 +1314,7 @@ def main() -> None:
     parser.add_argument("--intraday", action="store_true")
     parser.add_argument("--refresh-slow-market", action="store_true")
     parser.add_argument("--raw-release-id")
+    parser.add_argument("--backfill-ohlcv", action="store_true")
     parser.add_argument("--fundamental-limit", type=int)
     parser.add_argument("--stale-only", action="store_true")
     parser.add_argument("--check-updates", action="store_true")
@@ -1308,7 +1323,10 @@ def main() -> None:
     args = parser.parse_args()
     config = load_config()
     if args.command == "run":
-        run_native(config, args.force, args.intraday, args.refresh_slow_market, args.raw_release_id)
+        run_native(
+            config, args.force, args.intraday, args.refresh_slow_market,
+            args.raw_release_id, args.backfill_ohlcv,
+        )
     elif args.command == "fundamentals":
         if args.raw_release_id:
             refresh_fundamental_cache_from_raw(
