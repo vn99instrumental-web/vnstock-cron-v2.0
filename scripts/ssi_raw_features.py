@@ -21,7 +21,7 @@ from scripts.ssi_normalization import (
 )
 
 
-FORMULA_VERSION = "ssi-raw-features-3.3.5"
+FORMULA_VERSION = "ssi-raw-features-3.3.6"
 ROOT = Path(__file__).resolve().parents[1]
 
 

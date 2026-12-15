@@ -7,7 +7,7 @@ import unicodedata
 from datetime import date
 from typing import Any, Iterable
 
-POLICY_VERSION = "ssi-input-policy-1.1.0"
+POLICY_VERSION = "ssi-input-policy-1.2.0"
 MIN_TECHNICAL_HISTORY = 252
 MAX_TECHNICAL_HISTORY = 900
 
@@ -176,7 +176,7 @@ def _growth(rows: list[dict[str, Any]], name: str) -> float | None:
 
 def _financial(industry: str | None) -> bool:
     text = unicodedata.normalize("NFKD", str(industry or "")).encode("ascii", "ignore").decode().lower()
-    return any(term in text for term in ("ngan hang", "chung khoan", "bao hiem", "dich vu tai chinh", "bank", "securities", "insurance", "financial services"))
+    return any(term in text for term in ("ngan hang", "chung khoan", "bao hiem", "dich vu tai chinh", "tai chinh ca nhan", "bank", "securities", "insurance", "financial services", "personal finance"))
 
 
 def _bank(industry: str | None) -> bool:
@@ -184,11 +184,16 @@ def _bank(industry: str | None) -> bool:
     return "ngan hang" in text or "bank" in text
 
 
+def _insurance_or_personal_finance(industry: str | None) -> bool:
+    text = unicodedata.normalize("NFKD", str(industry or "")).encode("ascii", "ignore").decode().lower()
+    return any(term in text for term in ("bao hiem", "insurance", "tai chinh ca nhan", "personal finance"))
+
+
 def canonical_fundamental_features(balance: list[dict[str, Any]], income: list[dict[str, Any]], cash: list[dict[str, Any]], signal_date: str, industry: str | None) -> dict[str, Any]:
     balance, income, cash = (_statement_rows(rows, signal_date) for rows in (balance, income, cash))
     revenue, gross, profit = _ttm(income, "revenue"), _ttm(income, "gross_profit"), _ttm(income, "net_profit")
     total_profit = _ttm(income, "net_profit_total")
-    latest_profit = _latest(income, "net_profit")
+    latest_profit = _latest(income, "net_profit_total")
     assets = _quarter_average(balance, "total_assets")
     equity = _quarter_average(balance, "equity") if _bank(industry) else _parent_equity_average(balance)
     debt = _latest(balance, "debt")
@@ -199,10 +204,16 @@ def canonical_fundamental_features(balance: list[dict[str, Any]], income: list[d
     periods = [period for period in periods if period]
     latest_period = f"{max(periods)[0]}-Q{max(periods)[1]}" if periods else None
     revenue_growth, profit_growth = _growth(income, "revenue"), _growth(income, "net_profit_total")
+    # Gen6's vnstock long-form financial statements do not expose a comparable
+    # IS_NET_REVENUE/IS_OPERATING_INCOME growth series for financial sectors.
+    # Keep FHSC raw revenue intact; exclude this derived growth input from SSI scoring.
+    if _financial(industry):
+        revenue_growth = None
     growth_inputs = [number for number in (revenue_growth, profit_growth) if number is not None]
     return {
         "ratio_roe": _ratio(profit, equity), "ratio_roa": _ratio(profit, assets),
-        "ratio_gross_margin": _ratio(gross, revenue), "ratio_net_margin": None if _bank(industry) else _ratio(total_profit, revenue),
+        "ratio_gross_margin": None if _insurance_or_personal_finance(industry) else _ratio(gross, revenue),
+        "ratio_net_margin": None if _bank(industry) or _insurance_or_personal_finance(industry) else _ratio(total_profit, revenue),
         "ratio_current": _ratio(_latest(balance, "current_assets"), _latest(balance, "current_liabilities")),
         "ratio_debt_equity": _ratio(debt, _latest(balance, "equity")), "growth_revenue_yoy": revenue_growth,
         "growth_profit_yoy": profit_growth,
