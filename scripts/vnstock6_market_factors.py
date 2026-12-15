@@ -512,6 +512,52 @@ def fetch_symbol(
     return result
 
 
+def retry_rate_limited_foreign(
+    factors: dict[str, dict[str, Any]], today: date, attempts: int = 3,
+) -> None:
+    """Retry only missing post-market FHSC foreign rows through Gen 6 vnstock.
+
+    The first concurrent pass may exhaust the provider's short rate window.
+    This serial pass does not recollect the other market factors or accept a
+    previous session as today's value.
+    """
+    start, end = (today - timedelta(days=45)).isoformat(), today.isoformat()
+    calls = 0
+    for symbol, value in factors.items():
+        error = (value.get("errors") or {}).get("foreign_flow_fhsc") or {}
+        if value.get("s_ff_net") is not None or error.get("code") != "VNSTOCK_SOURCE_RATE_LIMITED":
+            continue
+        for attempt in range(max(1, attempts)):
+            if calls:
+                time.sleep(1.0 if attempt == 0 else min(20.0, 5.0 * attempt))
+            calls += 1
+            try:
+                rows = _records(Market("fhsc").equity(symbol).foreign_flow(
+                    start=start, end=end, interval="1D", compat="v6", floating=2,
+                ))
+                current_rows = rows_for_date(rows, today)
+                score, raw = foreign_score(rows)
+                current_net = _net_value(_sort_by_date(current_rows)[-1]) if current_rows else None
+                if score is None or current_net is None:
+                    value["errors"]["foreign_flow_fhsc"] = {
+                        "type": "StaleOrEmptyData", "as_of": _as_of(_sort_by_date(rows)),
+                        "required_date": today.isoformat(),
+                    }
+                    break
+                raw["foreign_net_1d"] = current_net
+                raw["foreign_as_of"] = today.isoformat()
+                value["s_ff_net"] = score
+                value["raw"].update(raw)
+                value["endpoint_sources"]["foreign_flow"] = "FHSC"
+                value["endpoint_rows"]["foreign_flow"] = len(rows)
+                value["errors"].pop("foreign_flow_fhsc", None)
+                break
+            except Exception as exc:
+                value["errors"]["foreign_flow_fhsc"] = _error(exc)
+                if value["errors"]["foreign_flow_fhsc"].get("code") != "VNSTOCK_SOURCE_RATE_LIMITED":
+                    break
+
+
 def collect_market_factors(
     symbols: list[str], today: date, max_workers: int = 4,
     slow_cache: dict[str, dict[str, Any]] | None = None,
@@ -532,4 +578,7 @@ def collect_market_factors(
         ))
     for value in values:
         value["session_stats_probe"] = session_stats_probe
-    return dict(zip(symbols, values))
+    factors = dict(zip(symbols, values))
+    if not fetch_depth:
+        retry_rate_limited_foreign(factors, today)
+    return factors
