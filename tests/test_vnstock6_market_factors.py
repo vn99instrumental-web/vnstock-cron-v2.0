@@ -9,11 +9,64 @@ from scripts.vnstock6_market_factors import (
     insider_score,
     proprietary_score,
     probe_session_stats,
+    retry_rate_limited_foreign,
     session_turnover_value,
 )
 
 
 class MarketFactorTest(unittest.TestCase):
+    def test_postmarket_foreign_retry_recovers_only_rate_limited_current_rows(self):
+        class RateLimited(Exception):
+            code = "VNSTOCK_SOURCE_RATE_LIMITED"
+
+        calls = []
+
+        class Equity:
+            def __init__(self, symbol): self.symbol = symbol
+            def foreign_flow(self, **kwargs):
+                calls.append(self.symbol)
+                if self.symbol == "FPT" and calls.count("FPT") == 1:
+                    raise RateLimited("temporarily limited")
+                return [{
+                    "time": "2026-12-15" if self.symbol == "FPT" else "2026-12-14",
+                    "foreign_buy_value": 120, "foreign_sell_value": 20,
+                    "foreign_net_value": 100,
+                }]
+
+        class Factory:
+            def equity(self, symbol): return Equity(symbol)
+
+        factors = {
+            "FPT": {
+                "s_ff_net": None,
+                "raw": {}, "endpoint_sources": {}, "endpoint_rows": {"foreign_flow": 0},
+                "errors": {"foreign_flow_fhsc": {"code": "VNSTOCK_SOURCE_RATE_LIMITED"}},
+            },
+            "HPG": {
+                "s_ff_net": 2,
+                "raw": {}, "endpoint_sources": {"foreign_flow": "SSI"},
+                "endpoint_rows": {"foreign_flow": 1}, "errors": {},
+            },
+            "VNM": {
+                "s_ff_net": None,
+                "raw": {}, "endpoint_sources": {}, "endpoint_rows": {"foreign_flow": 0},
+                "errors": {"foreign_flow_fhsc": {"code": "VNSTOCK_SOURCE_RATE_LIMITED"}},
+            },
+        }
+        with patch("scripts.vnstock6_market_factors.Market", return_value=Factory()), patch(
+            "scripts.vnstock6_market_factors.time.sleep"
+        ):
+            retry_rate_limited_foreign(factors, date(2026, 12, 15), attempts=2)
+
+        self.assertEqual(calls, ["FPT", "FPT", "VNM"])
+        self.assertEqual(factors["FPT"]["s_ff_net"], 4)
+        self.assertEqual(factors["FPT"]["raw"]["foreign_as_of"], "2026-12-15")
+        self.assertEqual(factors["FPT"]["endpoint_sources"]["foreign_flow"], "FHSC")
+        self.assertNotIn("foreign_flow_fhsc", factors["FPT"]["errors"])
+        self.assertIsNone(factors["VNM"]["s_ff_net"])
+        self.assertEqual(factors["VNM"]["errors"]["foreign_flow_fhsc"]["required_date"], "2026-12-15")
+        self.assertEqual(factors["HPG"]["endpoint_sources"]["foreign_flow"], "SSI")
+
     def test_session_stats_probe_opens_circuit_after_three_empty_symbols(self):
         calls = []
 
