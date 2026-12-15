@@ -7,7 +7,7 @@ import unicodedata
 from datetime import date
 from typing import Any, Iterable
 
-POLICY_VERSION = "ssi-input-policy-1.0.0"
+POLICY_VERSION = "ssi-input-policy-1.1.0"
 MIN_TECHNICAL_HISTORY = 252
 MAX_TECHNICAL_HISTORY = 900
 
@@ -15,8 +15,10 @@ ALIASES = {
     "revenue": ("IS_NET_REVENUE", "IS_REVENUE", "IS_TOTAL_OPERATING_INCOME", "IS_NET_INTEREST_INCOME", "IS_TOTAL_NET_REVENUE_FROM_INSURANCE_BUSINESS"),
     "gross_profit": ("IS_GROSS_PROFIT", "IS_GROSS_INSURANCE_OPERATING_PROFIT"),
     "net_profit": ("IS_NET_PROFIT_AFTER_TAX_OF_PARENT", "IS_PROFIT_AFTER_TAX_FOR_SHAREHOLDERS_OF_PARENT_COMPANY", "IS_NET_PROFIT_AFTER_TAX", "IS_NET_PROFIT"),
+    "net_profit_total": ("IS_NET_PROFIT_AFTER_TAX", "IS_NET_PROFIT", "IS_NET_PROFIT_AFTER_TAX_OF_PARENT", "IS_PROFIT_AFTER_TAX_FOR_SHAREHOLDERS_OF_PARENT_COMPANY"),
     "total_assets": ("BS_TOTAL_ASSETS",), "current_assets": ("BS_SHORT_TERM_ASSETS", "BS_CURRENT_ASSETS"),
     "equity": ("BS_EQUITY", "BS_OWNER_S_EQUITY", "BS_OWNERS_EQUITY", "BS_TOTAL_EQUITY"),
+    "minority_interest": ("BS_MINORITY_INTEREST",),
     "liabilities": ("BS_TOTAL_LIABILITIES",), "current_liabilities": ("BS_SHORT_TERM_LIABILITIES", "BS_CURRENT_LIABILITIES"),
     "debt": ("BS_TOTAL_BORROWINGS", "BS_SHORT_TERM_BORROWINGS", "BS_LONG_TERM_BORROWINGS"),
     "cfo": ("CF_CASH_FLOW_FROM_OPERATING_ACTIVITIES", "CF_NET_CASH_FLOWS_FROM_OPERATING_ACTIVITIES", "CF_OPERATING"),
@@ -119,13 +121,16 @@ def _statement_rows(rows: list[dict[str, Any]], signal_date: str) -> list[dict[s
 
 
 def _line_series(rows: list[dict[str, Any]], aliases: Iterable[str]) -> list[tuple[tuple[int, int], float]]:
-    wanted, by_period = set(aliases), {}
+    priority = {item: index for index, item in enumerate(aliases)}
+    by_period: dict[tuple[int, int], tuple[int, float]] = {}
     for row in rows:
         item = str(value(row, "item_id", "id", "line_code") or "")
         period, number = period_key(value(row, "report_period", "period")), finite(value(row, "item_value", "value"))
-        if item in wanted and period and number is not None and period not in by_period:
-            by_period[period] = number
-    return sorted(by_period.items())
+        if item in priority and period and number is not None:
+            previous = by_period.get(period)
+            if previous is None or priority[item] < previous[0]:
+                by_period[period] = (priority[item], number)
+    return sorted((period, number) for period, (_, number) in by_period.items())
 
 
 def _latest(rows: list[dict[str, Any]], name: str) -> float | None:
@@ -138,13 +143,22 @@ def _ttm(rows: list[dict[str, Any]], name: str) -> float | None:
     return sum(number for _, number in series[-4:]) if len(series) >= 4 else None
 
 
-def _year_average(rows: list[dict[str, Any]], name: str) -> float | None:
+def _quarter_average(rows: list[dict[str, Any]], name: str) -> float | None:
     series = _line_series(rows, ALIASES[name])
     if not series:
         return None
-    current_period, current = series[-1]
-    prior = next((number for period, number in reversed(series[:-1]) if period == (current_period[0] - 1, current_period[1])), None)
-    return (current + prior) / 2 if prior is not None else current
+    # vnstock_quant's VN quarterly profile averages four quarter-end balances.
+    # Sparse direct statements retain their latest observation until refresh.
+    recent = series[-4:]
+    return sum(number for _, number in recent) / len(recent)
+
+
+def _parent_equity_average(rows: list[dict[str, Any]]) -> float | None:
+    equity = _line_series(rows, ALIASES["equity"])[-4:]
+    if not equity:
+        return None
+    minority = dict(_line_series(rows, ALIASES["minority_interest"]))
+    return sum(number - minority.get(period, 0) for period, number in equity) / len(equity)
 
 
 def _ratio(numerator: float | None, denominator: float | None) -> float | None:
@@ -165,11 +179,18 @@ def _financial(industry: str | None) -> bool:
     return any(term in text for term in ("ngan hang", "chung khoan", "bao hiem", "dich vu tai chinh", "bank", "securities", "insurance", "financial services"))
 
 
+def _bank(industry: str | None) -> bool:
+    text = unicodedata.normalize("NFKD", str(industry or "")).encode("ascii", "ignore").decode().lower()
+    return "ngan hang" in text or "bank" in text
+
+
 def canonical_fundamental_features(balance: list[dict[str, Any]], income: list[dict[str, Any]], cash: list[dict[str, Any]], signal_date: str, industry: str | None) -> dict[str, Any]:
     balance, income, cash = (_statement_rows(rows, signal_date) for rows in (balance, income, cash))
     revenue, gross, profit = _ttm(income, "revenue"), _ttm(income, "gross_profit"), _ttm(income, "net_profit")
+    total_profit = _ttm(income, "net_profit_total")
     latest_profit = _latest(income, "net_profit")
-    assets, equity = _year_average(balance, "total_assets"), _year_average(balance, "equity")
+    assets = _quarter_average(balance, "total_assets")
+    equity = _quarter_average(balance, "equity") if _bank(industry) else _parent_equity_average(balance)
     debt = _latest(balance, "debt")
     if debt is None:
         debt = _latest(balance, "liabilities")
@@ -177,13 +198,13 @@ def canonical_fundamental_features(balance: list[dict[str, Any]], income: list[d
     periods = [period_key(value(row, "report_period", "period")) for row in balance + income + cash]
     periods = [period for period in periods if period]
     latest_period = f"{max(periods)[0]}-Q{max(periods)[1]}" if periods else None
-    revenue_growth, profit_growth = _growth(income, "revenue"), _growth(income, "net_profit")
+    revenue_growth, profit_growth = _growth(income, "revenue"), _growth(income, "net_profit_total")
     growth_inputs = [number for number in (revenue_growth, profit_growth) if number is not None]
     return {
         "ratio_roe": _ratio(profit, equity), "ratio_roa": _ratio(profit, assets),
-        "ratio_gross_margin": _ratio(gross, revenue), "ratio_net_margin": _ratio(profit, revenue),
+        "ratio_gross_margin": _ratio(gross, revenue), "ratio_net_margin": None if _bank(industry) else _ratio(total_profit, revenue),
         "ratio_current": _ratio(_latest(balance, "current_assets"), _latest(balance, "current_liabilities")),
-        "ratio_debt_equity": _ratio(debt, equity), "growth_revenue_yoy": revenue_growth,
+        "ratio_debt_equity": _ratio(debt, _latest(balance, "equity")), "growth_revenue_yoy": revenue_growth,
         "growth_profit_yoy": profit_growth,
         "growth_effective_yoy": sum(max(-.25, min(.25, number)) for number in growth_inputs) / len(growth_inputs) if growth_inputs else None,
         "growth_input_count": len(growth_inputs), "growth_period": latest_period,
