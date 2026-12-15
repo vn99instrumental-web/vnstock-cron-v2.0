@@ -170,15 +170,23 @@ class SsiRawFeatureTests(unittest.TestCase):
             + statement("IS_NET_PROFIT_AFTER_TAX_OF_PARENT", [100, 10, 20, 30, 40])
             + statement("IS_NET_PROFIT_AFTER_TAX", [200, 12, 24, 36, 48])
         )
-        result = features.fundamental_features(balance, income, [], "2026-11-25", "Real Estate")
+        cash = statement("CF_CASH_FLOW_FROM_OPERATING_ACTIVITIES", [1, 2, 3, 4, 24])
+        result = features.fundamental_features(balance, income, cash, "2026-11-25", "Real Estate")
         self.assertAlmostEqual(result["ratio_roe"], 100 / 1150)
         self.assertAlmostEqual(result["ratio_roa"], 100 / 2250)
         self.assertAlmostEqual(result["ratio_net_margin"], 120 / 400)
         self.assertAlmostEqual(result["ratio_debt_equity"], 1000 / 1400)
         self.assertAlmostEqual(result["growth_profit_yoy"], 48 / 200 - 1)
+        self.assertAlmostEqual(result["cash_flow_quality"], 24 / 48)
         bank = features.fundamental_features(balance, income, [], "2026-11-25", "Bank")
         self.assertAlmostEqual(bank["ratio_roe"], 100 / 1250)
         self.assertIsNone(bank["ratio_net_margin"])
+        self.assertIsNone(bank["growth_revenue_yoy"])
+        for sector in ("Bảo hiểm nhân thọ", "Tài chính cá nhân"):
+            financial = features.fundamental_features(balance, income, [], "2026-11-25", sector)
+            self.assertIsNone(financial["ratio_gross_margin"])
+            self.assertIsNone(financial["ratio_net_margin"])
+            self.assertIsNone(financial["growth_revenue_yoy"])
 
     def test_fhsc_wide_minority_interest_is_kept_for_parent_equity(self):
         rows = features.normalize_fhsc_statement([
