@@ -18,6 +18,7 @@ except ModuleNotFoundError:
     from scripts.shared_normalization import POLICY_VERSION as SHARED_INPUT_POLICY_VERSION, canonical_fundamental_features, is_financial_industry
 
 RATIO_IDS=("RT_PRT_ROE","RT_PRT_ROA","RT_PRT_GROSS_MARGIN","RT_PRT_NET_MARGIN","RT_LQD_CR","RT_LEV_DE")
+CASH_FLOW_FORMULA_VERSION="vnstock-financial-ttm-1.0.0"
 
 def finite(value: Any) -> float | None:
     try:
@@ -171,6 +172,42 @@ def _growth(frames: list[pd.DataFrame], codes: tuple[str,...]) -> float | None:
     current,prior=finite(values.iloc[-1]["value"]),finite(values.iloc[-5]["value"])
     if current is None or prior in (None,0): return None
     return current/abs(prior)-(1 if prior>0 else -1)
+
+
+def _quarter_index(raw: Any) -> int | None:
+    value = str(raw or "").strip().upper()
+    match = re.fullmatch(r"(\d{4})[-/]?Q([1-4])", value)
+    if match:
+        return int(match.group(1)) * 4 + int(match.group(2)) - 1
+    match = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", value)
+    if match:
+        year, month, day = map(int, match.groups())
+        if 1 <= month <= 12 and 1 <= day <= 31:
+            return year * 4 + (month - 1) // 3
+    return None
+
+
+def _quarterly_ttm(frame: pd.DataFrame, codes: tuple[str, ...]) -> tuple[float, int] | None:
+    """Sum four consecutive quarterly values from vnstock's own FHSC frames."""
+    if frame is None or frame.empty or "period" not in frame or "value" not in frame:
+        return None
+    column = "id" if "id" in frame else "line_code" if "line_code" in frame else None
+    if column is None:
+        return None
+    priority = {code: rank for rank, code in enumerate(codes)}
+    values: dict[int, tuple[int, float]] = {}
+    for _, row in frame.iterrows():
+        code = str(row[column])
+        period, number = _quarter_index(row["period"]), finite(row["value"])
+        if code not in priority or period is None or number is None:
+            continue
+        previous = values.get(period)
+        if previous is None or priority[code] < previous[0]:
+            values[period] = priority[code], number
+    recent = sorted(values)[-4:]
+    if len(recent) != 4 or recent != list(range(recent[0], recent[0] + 4)):
+        return None
+    return sum(values[period][1] for period in recent), recent[-1]
 
 def fundamental_factors_from_frames(
     symbol: str, frames: list[pd.DataFrame], industry: str | None = None,
@@ -340,11 +377,21 @@ def fundamental_factors(
             if "period" in rows: rows=rows.sort_values("period")
             values=pd.to_numeric(rows.get("value"),errors="coerce").dropna(); return finite(values.iloc[-1]) if not values.empty else None
         cfo=latest_line(cash,("CF_CASH_FLOW_FROM_OPERATING_ACTIVITIES","CF_NET_CASH_FLOWS_FROM_OPERATING_ACTIVITIES","CF_OPERATING")); net_profit=latest_line(income,("IS_NET_PROFIT_AFTER_TAX_OF_PARENT","IS_NET_PROFIT_AFTER_TAX")); cf_quality=finite(cfo/net_profit) if cfo is not None and net_profit not in (None,0) else None
-        financial=_is_financial_industry(industry); cf_parts=[]
-        if industry and not financial and cfo is not None: cf_parts.append(5 if cfo>0 else -10)
-        if industry and not financial and cf_quality is not None: cf_parts.append(5 if cf_quality>1 else -5 if cf_quality<.5 else 0)
+        financial=_is_financial_industry(industry)
+        cash_flow_source="FHSC"
+        if financial:
+            cash_ttm=_quarterly_ttm(cash,("CF_CASH_FLOW_FROM_OPERATING_ACTIVITIES","CF_NET_CASH_FLOWS_FROM_OPERATING_ACTIVITIES","CF_OPERATING"))
+            profit_ttm=_quarterly_ttm(income,("IS_NET_PROFIT_AFTER_TAX","IS_NET_PROFIT_AFTER_TAX_OF_PARENT"))
+            if cash_ttm and profit_ttm and cash_ttm[1]==profit_ttm[1] and profit_ttm[0]!=0:
+                cfo=cash_ttm[0]
+                cf_quality=finite(cfo/profit_ttm[0])
+                cash_flow_source="FHSC_QUARTERLY_TTM"
+        cf_parts=[]
+        cash_flow_eligible=bool(industry) and (not financial or cash_flow_source=="FHSC_QUARTERLY_TTM")
+        if cash_flow_eligible and cfo is not None: cf_parts.append(5 if cfo>0 else -10)
+        if cash_flow_eligible and cf_quality is not None: cf_parts.append(5 if cf_quality>1 else -5 if cf_quality<.5 else 0)
         cf_score=max(-10,min(10,sum(cf_parts))) if cf_parts else None
-        return {"fundamental":sum(parts)/len(parts) if parts else None,"growth":sum(_clip(v/.25) for v in growth_values)/len(growth_values) if growth_values else None,"growth_revenue_yoy":growth_revenue_yoy,"growth_profit_yoy":growth_profit_yoy,"cash_flow":None if cf_score is None else cf_score/10,"cash_flow_score":cf_score,"cash_flow_operating":cfo,"cash_flow_quality":cf_quality,"industry":industry,"fundamental_reason":None if parts else "vnstock_quant_no_usable_ratios","growth_reason":None if growth_values else "insufficient_quarterly_growth_history","cash_flow_reason":None if cf_score is not None else "sector_cash_flow_excluded" if financial else "industry_unavailable" if not industry else "vnstock_quant_no_usable_cash_flow","ratios":ratios,"statements":statements,"statement_signature":statement_signature,**period_metadata,"engine":"vnstock_quant.fa","version":"1.1.0"}
+        return {"fundamental":sum(parts)/len(parts) if parts else None,"growth":sum(_clip(v/.25) for v in growth_values)/len(growth_values) if growth_values else None,"growth_revenue_yoy":growth_revenue_yoy,"growth_profit_yoy":growth_profit_yoy,"cash_flow":None if cf_score is None else cf_score/10,"cash_flow_score":cf_score,"cash_flow_operating":cfo,"cash_flow_quality":cf_quality,"cash_flow_source":cash_flow_source,"cash_flow_formula_version":CASH_FLOW_FORMULA_VERSION,"industry":industry,"fundamental_reason":None if parts else "vnstock_quant_no_usable_ratios","growth_reason":None if growth_values else "insufficient_quarterly_growth_history","cash_flow_reason":None if cf_score is not None else "sector_cash_flow_ttm_unavailable" if financial else "industry_unavailable" if not industry else "vnstock_quant_no_usable_cash_flow","ratios":ratios,"statements":statements,"statement_signature":statement_signature,**period_metadata,"engine":"vnstock_quant.fa","version":"1.2.0"}
     except Exception as exc:
         reason=getattr(exc,"code",None) or type(exc).__name__
         return {"fundamental":None,"growth":None,"cash_flow":None,"fundamental_reason":reason,"growth_reason":reason,"cash_flow_reason":reason,"ratios":{},"statements":statements,"engine":"vnstock_quant.fa","version":"1.1.0","error":{"type":type(exc).__name__,"code":getattr(exc,"code",None),"action":getattr(exc,"action",None)}}

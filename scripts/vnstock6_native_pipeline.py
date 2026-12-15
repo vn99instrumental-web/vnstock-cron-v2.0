@@ -21,9 +21,9 @@ import pandas as pd
 from vnstock import Fundamental, Market, Reference, sources
 from vnstock.errors import VnstockError
 
-from shared_normalization import POLICY_VERSION as SHARED_INPUT_POLICY_VERSION, select_ohlcv_history
+from shared_normalization import POLICY_VERSION as SHARED_INPUT_POLICY_VERSION, is_financial_industry, select_ohlcv_history
 from vnstock6_scoring import availability_score
-from vnstock6_quant import fundamental_factors, fundamental_factors_from_frames, technical_indicators
+from vnstock6_quant import CASH_FLOW_FORMULA_VERSION, fundamental_factors, fundamental_factors_from_frames, technical_indicators
 from vnstock6_fundamental_probe import STATEMENT_TYPES, latest_statement_probe
 from vnstock6_market_factors import collect_market_factors
 from vnstock6_raw_adapter import (
@@ -400,7 +400,11 @@ def refresh_fundamental_cache(
                 has_growth_inputs = all(
                     key in previous for key in ("growth_revenue_yoy", "growth_profit_yoy")
                 )
-                if previous_probe == probe["signature"] and has_growth_inputs:
+                has_current_financial_formula = (
+                    not is_financial_industry(industry_map.get(symbol))
+                    or previous.get("cash_flow_formula_version") == CASH_FLOW_FORMULA_VERSION
+                )
+                if previous_probe == probe["signature"] and has_growth_inputs and has_current_financial_formula:
                     value = dict(previous)
                     value["checked_at"] = datetime.now(timezone.utc).isoformat()
                     value["latest_statement_signature"] = probe["signature"]

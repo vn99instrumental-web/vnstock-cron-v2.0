@@ -2,9 +2,39 @@ import unittest
 from unittest.mock import patch
 import numpy as np
 import pandas as pd
-from scripts.vnstock6_quant import _growth, _is_financial_industry, _statement_signature, _latest_statement_period, fundamental_factors, technical_indicators
+from scripts.vnstock6_quant import _growth, _is_financial_industry, _quarterly_ttm, _statement_signature, _latest_statement_period, fundamental_factors, technical_indicators
 
 class QuantIndicatorsTest(unittest.TestCase):
+    def test_quarterly_ttm_requires_four_consecutive_provider_periods(self):
+        frame = pd.DataFrame({
+            "period": ["2025Q3", "2025Q4", "2026Q1", "2026Q2", "2026Q3"],
+            "id": ["CF_OPERATING"] * 5,
+            "value": [999, 2, 3, 4, 124],
+        })
+        self.assertEqual(_quarterly_ttm(frame, ("CF_OPERATING",)), (133, 2026 * 4 + 2))
+        self.assertIsNone(_quarterly_ttm(frame.drop(index=2), ("CF_OPERATING",)))
+
+    def test_financial_cash_flow_uses_vnstock_quarterly_ttm(self):
+        periods = ["2025Q3", "2025Q4", "2026Q1", "2026Q2", "2026Q3"]
+        balance = pd.DataFrame(columns=["period", "id", "value"])
+        income = pd.DataFrame({"period": periods, "id": ["IS_NET_PROFIT_AFTER_TAX"] * 5,
+                               "value": [100, 10, 20, 30, 40]})
+        cash = pd.DataFrame({"period": periods, "id": ["CF_OPERATING"] * 5,
+                             "value": [999, 2, 3, 4, 124]})
+        with patch("scripts.vnstock6_quant.Fundamental") as source, patch(
+            "scripts.vnstock6_quant.fa.Dataset.from_frames", return_value=object()
+        ), patch("scripts.vnstock6_quant.fa.ratios", return_value=pd.DataFrame()):
+            equity = source.return_value.equity.return_value
+            equity.balance_sheet.return_value = balance
+            equity.income_statement.return_value = income
+            equity.cash_flow.return_value = cash
+            result = fundamental_factors("ACB", "fhsc", "Ngân hàng")
+        self.assertNotIn("error", result)
+        self.assertEqual(result["cash_flow_operating"], 133)
+        self.assertAlmostEqual(result["cash_flow_quality"], 1.33)
+        self.assertEqual(result["cash_flow_score"], 10)
+        self.assertEqual(result["cash_flow_source"], "FHSC_QUARTERLY_TTM")
+
     def test_statement_signature_is_order_independent_and_value_sensitive(self):
         original=pd.DataFrame({"period":["2026Q1","2026Q2"],"id":["A","A"],"value":[1,2]})
         reordered=original.iloc[::-1].reset_index(drop=True)
