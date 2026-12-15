@@ -241,6 +241,26 @@ class SsiRawFeatureTests(unittest.TestCase):
         self.assertIsNone(features.quarterly_ttm_cashflow_seed(income[:-1], cash, "2026-12-07"))
         self.assertIsNone(features.quarterly_ttm_cashflow_seed(income, cash, "2026-06-30"))
 
+    def test_financial_ttm_prefers_total_profit_from_finhay_raw(self):
+        periods = [(2025, 4), (2026, 1), (2026, 2), (2026, 3)]
+        income = [
+            {"year": year, "quarter": quarter, "codongcuacongtyme": 10,
+             "loinhuansauthue": 12}
+            for year, quarter in periods
+        ]
+        cash = [
+            {"year": year, "quarter": quarter,
+             "luuchuyentienthuantucachoatdongsxkd": 20}
+            for year, quarter in periods
+        ]
+        ttm = features.quarterly_ttm_cashflow_seed(income, cash, "2026-12-07")
+        self.assertEqual(ttm["net_profit_annual"], 48)
+        result = features.fundamental_features(
+            [], income, cash, "2026-12-07", "Bank",
+            provider_annual_cashflow_seed=ttm,
+        )
+        self.assertAlmostEqual(result["cash_flow_quality"], 80 / 48)
+
     def test_newer_fhsc_ttm_beats_old_annual_and_history_seed(self):
         annual = {"period": "2025-Q4", "cash_flow_operating": 5,
                   "net_profit_annual": 5, "source": "FHSC_ANNUAL"}
