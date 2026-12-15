@@ -146,16 +146,46 @@ class SsiRawFeatureTests(unittest.TestCase):
         balance = transport.fetch("balance_sheet", "FHSC", "FPT", {})
         cash = transport.fetch("cash_flow", "FHSC", "FPT", {})
         result = features.fundamental_features(balance, income, cash, "2026-11-25", "Technology")
-        self.assertAlmostEqual(result["ratio_roe"], 51 / 220)
-        self.assertAlmostEqual(result["ratio_roa"], 51 / 550)
+        self.assertAlmostEqual(result["ratio_roe"], 51 / 225)
+        self.assertAlmostEqual(result["ratio_roa"], 51 / 555)
         self.assertAlmostEqual(result["ratio_gross_margin"], 0.4)
         self.assertAlmostEqual(result["ratio_net_margin"], 51 / 485)
         self.assertAlmostEqual(result["ratio_current"], 2.0)
+        self.assertAlmostEqual(result["ratio_debt_equity"], 360 / 240)
         self.assertAlmostEqual(result["growth_revenue_yoy"], 0.25)
         self.assertAlmostEqual(result["growth_profit_yoy"], 0.5)
         self.assertAlmostEqual(result["cash_flow_quality"], 1.2)
         self.assertEqual(result["fundamental_period"], "2026-Q3")
         self.assertEqual(result["fundamental_formula_version"], features.FORMULA_VERSION)
+
+    def test_quarterly_ratios_use_parent_equity_total_margin_and_latest_leverage(self):
+        balance = (
+            statement("BS_TOTAL_ASSETS", [2000, 2100, 2200, 2300, 2400])
+            + statement("BS_EQUITY", [1000, 1100, 1200, 1300, 1400])
+            + statement("BS_MINORITY_INTEREST", [100, 100, 100, 100, 100])
+            + statement("BS_TOTAL_LIABILITIES", [1000, 1000, 1000, 1000, 1000])
+        )
+        income = (
+            statement("IS_NET_REVENUE", [100, 100, 100, 100, 100])
+            + statement("IS_NET_PROFIT_AFTER_TAX_OF_PARENT", [100, 10, 20, 30, 40])
+            + statement("IS_NET_PROFIT_AFTER_TAX", [200, 12, 24, 36, 48])
+        )
+        result = features.fundamental_features(balance, income, [], "2026-11-25", "Real Estate")
+        self.assertAlmostEqual(result["ratio_roe"], 100 / 1150)
+        self.assertAlmostEqual(result["ratio_roa"], 100 / 2250)
+        self.assertAlmostEqual(result["ratio_net_margin"], 120 / 400)
+        self.assertAlmostEqual(result["ratio_debt_equity"], 1000 / 1400)
+        self.assertAlmostEqual(result["growth_profit_yoy"], 48 / 200 - 1)
+        bank = features.fundamental_features(balance, income, [], "2026-11-25", "Bank")
+        self.assertAlmostEqual(bank["ratio_roe"], 100 / 1250)
+        self.assertIsNone(bank["ratio_net_margin"])
+
+    def test_fhsc_wide_minority_interest_is_kept_for_parent_equity(self):
+        rows = features.normalize_fhsc_statement([
+            {"year": 2026, "quarter": 3, "vonchusohuu": 1400,
+             "loiichcodongkhongkiemsoat": 100},
+        ], "balance")
+        self.assertEqual(normalization._latest(rows, "minority_interest"), 100)
 
     def test_fhsc_wide_quarterly_statements_feed_ssi_ratios(self):
         periods = [(2025, 4), (2026, 1), (2026, 2), (2026, 3)]

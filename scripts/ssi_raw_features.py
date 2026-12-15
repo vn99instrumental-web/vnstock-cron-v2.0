@@ -21,7 +21,7 @@ from scripts.ssi_normalization import (
 )
 
 
-FORMULA_VERSION = "ssi-raw-features-3.3.4"
+FORMULA_VERSION = "ssi-raw-features-3.3.5"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -45,6 +45,7 @@ FHSC_STATEMENT_FIELDS = {
     "balance": (
         ("BS_TOTAL_ASSETS", ("tongcongtaisan", "tongtaisan")),
         ("BS_EQUITY", ("vonchusohuu", "vonchusohuu_tong")),
+        ("BS_MINORITY_INTEREST", ("loiichcodongkhongkiemsoat", "loiichcuacodongthieuso_bs")),
         ("BS_TOTAL_LIABILITIES", ("nophaitra", "tongnophaitra")),
         ("BS_SHORT_TERM_ASSETS", ("taisannganhan",)),
         ("BS_SHORT_TERM_LIABILITIES", ("nonganhan",)),
