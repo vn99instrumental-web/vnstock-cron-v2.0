@@ -21,7 +21,7 @@ from scripts.ssi_normalization import (
 )
 
 
-FORMULA_VERSION = "ssi-raw-features-3.3.6"
+FORMULA_VERSION = "ssi-raw-features-3.3.7"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -29,6 +29,7 @@ ALIASES = {
     "revenue": ("IS_NET_REVENUE", "IS_REVENUE", "IS_TOTAL_OPERATING_INCOME", "IS_NET_INTEREST_INCOME", "IS_TOTAL_NET_REVENUE_FROM_INSURANCE_BUSINESS"),
     "gross_profit": ("IS_GROSS_PROFIT", "IS_GROSS_INSURANCE_OPERATING_PROFIT"),
     "net_profit": ("IS_NET_PROFIT_AFTER_TAX_OF_PARENT", "IS_PROFIT_AFTER_TAX_FOR_SHAREHOLDERS_OF_PARENT_COMPANY", "IS_NET_PROFIT_AFTER_TAX", "IS_NET_PROFIT"),
+    "net_profit_total": ("IS_NET_PROFIT_AFTER_TAX", "IS_NET_PROFIT", "IS_NET_PROFIT_AFTER_TAX_OF_PARENT", "IS_PROFIT_AFTER_TAX_FOR_SHAREHOLDERS_OF_PARENT_COMPANY"),
     "total_assets": ("BS_TOTAL_ASSETS",),
     "current_assets": ("BS_SHORT_TERM_ASSETS", "BS_CURRENT_ASSETS"),
     "equity": ("BS_EQUITY", "BS_OWNER_S_EQUITY", "BS_OWNERS_EQUITY", "BS_TOTAL_EQUITY"),
@@ -163,15 +164,17 @@ def _statement_rows(rows: list[dict[str, Any]], signal_date: str) -> list[dict[s
 
 
 def _line_series(rows: list[dict[str, Any]], aliases: Iterable[str]) -> list[tuple[tuple[int, int], float]]:
-    wanted = set(aliases)
-    by_period: dict[tuple[int, int], float] = {}
+    priority = {item: rank for rank, item in enumerate(aliases)}
+    by_period: dict[tuple[int, int], tuple[int, float]] = {}
     for row in rows:
         item = str(_value(row, "item_id", "id", "line_code") or "")
         period = _period_key(_value(row, "report_period", "period"))
         value = finite(_value(row, "item_value", "value"))
-        if item in wanted and period and value is not None and period not in by_period:
-            by_period[period] = value
-    return sorted(by_period.items())
+        if item in priority and period and value is not None:
+            previous = by_period.get(period)
+            if previous is None or priority[item] < previous[0]:
+                by_period[period] = priority[item], value
+    return sorted((period, value) for period, (_, value) in by_period.items())
 
 
 def _latest(rows: list[dict[str, Any]], name: str) -> float | None:
@@ -217,7 +220,7 @@ def annual_cashflow_seed(
     """Build an SSI-owned annual CFO/profit input from the weekly FHSC raw endpoint."""
     income = _statement_rows(normalize_fhsc_statement(income_rows, "income", annual=True), signal_date)
     cash = _statement_rows(normalize_fhsc_statement(cash_rows, "cash", annual=True), signal_date)
-    profits = dict(_line_series(income, ALIASES["net_profit"]))
+    profits = dict(_line_series(income, ALIASES["net_profit_total"]))
     operating = dict(_line_series(cash, ALIASES["cfo"]))
     common = sorted(set(profits) & set(operating))
     if not common:
@@ -237,7 +240,7 @@ def quarterly_ttm_cashflow_seed(
     """Use four consecutive FHSC quarters only when the annual endpoint fails."""
     income = _statement_rows(normalize_fhsc_statement(income_rows, "income"), signal_date)
     cash = _statement_rows(normalize_fhsc_statement(cash_rows, "cash"), signal_date)
-    profits = dict(_line_series(income, ALIASES["net_profit"]))
+    profits = dict(_line_series(income, ALIASES["net_profit_total"]))
     operating = dict(_line_series(cash, ALIASES["cfo"]))
     common = sorted(set(profits) & set(operating))
     if len(common) < 4:
