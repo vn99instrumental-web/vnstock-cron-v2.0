@@ -1,61 +1,61 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-16T02:36:59.363268+00:00",
+  "generated_at": "2026-12-16T03:36:40.835234+00:00",
   "status": "WARN",
-  "rows": 294,
-  "total_serving_rows": 294,
+  "rows": 300,
+  "total_serving_rows": 300,
   "minimum_required_rows": 240,
   "field_coverage": {
-    "price": 294,
-    "adtv_bil": 294,
-    "adtv_20d_bil": 294,
-    "ff_intra_net": 222,
-    "ff_intra_ratio": 222,
-    "ema20": 294,
-    "ema50": 294,
-    "ema200": 294,
-    "rsi_14": 294,
-    "atr_14": 294,
-    "obv": 294,
-    "position_52w": 294,
+    "price": 300,
+    "adtv_bil": 300,
+    "adtv_20d_bil": 300,
+    "ff_intra_net": 201,
+    "ff_intra_ratio": 201,
+    "ema20": 300,
+    "ema50": 300,
+    "ema200": 300,
+    "rsi_14": 300,
+    "atr_14": 300,
+    "obv": 300,
+    "position_52w": 300,
     "s_depth_wall": 0,
     "depth_average_trade_size": 0,
-    "order_book_bid_price": 204,
-    "order_book_bid_volume": 204,
-    "order_book_ask_price": 204,
-    "order_book_ask_volume": 204,
-    "growth_input_count": 294
+    "order_book_bid_price": 192,
+    "order_book_bid_volume": 192,
+    "order_book_ask_price": 192,
+    "order_book_ask_volume": 192,
+    "growth_input_count": 300
   },
   "metadata_coverage": {
-    "growth_period": 294,
-    "cash_flow_period": 294
+    "growth_period": 300,
+    "cash_flow_period": 300
   },
   "low_coverage": {},
   "warnings": {
-    "stale_proprietary_symbols": 98,
-    "missing_insider_as_of_symbols": 69,
-    "estimated_turnover_symbols": 98,
+    "stale_proprietary_symbols": 100,
+    "missing_insider_as_of_symbols": 71,
+    "estimated_turnover_symbols": 100,
     "single_input_growth_symbols": 32,
-    "missing_same_session_depth_symbols": 98,
+    "missing_same_session_depth_symbols": 100,
     "missing_cash_flow_overlay_symbols": 0,
-    "missing_order_book_symbols": 30
+    "missing_order_book_symbols": 36
   },
   "optional_source_coverage": {
-    "ff_intra_net": 222,
-    "ff_intra_ratio": 222,
+    "ff_intra_net": 201,
+    "ff_intra_ratio": 201,
     "s_depth_wall": 0,
     "depth_average_trade_size": 0,
-    "order_book_bid_price": 204,
-    "order_book_bid_volume": 204,
-    "order_book_ask_price": 204,
-    "order_book_ask_volume": 204
+    "order_book_bid_price": 192,
+    "order_book_bid_volume": 192,
+    "order_book_ask_price": 192,
+    "order_book_ask_volume": 192
   },
   "optional_indicator_coverage": {
     "s_depth_wall": 0,
-    "s_cf_core": 294
+    "s_cf_core": 300
   },
   "optional_metadata_coverage": {
-    "cash_flow_period": 294
+    "cash_flow_period": 300
   },
   "invalid_values": [],
   "contracts": {
