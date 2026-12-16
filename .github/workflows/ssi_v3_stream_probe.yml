@@ -1,7 +1,6 @@
 name: Probe SSI V3 market stream scope
 
-on:
-  workflow_dispatch:
+on: workflow_dispatch
 
 permissions:
   contents: read
