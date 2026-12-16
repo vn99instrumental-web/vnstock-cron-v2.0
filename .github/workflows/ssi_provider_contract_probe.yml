@@ -7,12 +7,18 @@ on:
         description: Market date to check
         required: true
         type: string
+      stream_scope:
+        description: Probe SSI V3 WebSocket trade scope instead of REST contracts
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   probe:
+    if: ${{ !inputs.stream_scope }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -29,3 +35,24 @@ jobs:
         run: |
           test -n "$SSI_API_KEY" && test -n "$SSI_API_SECRET" && test -n "$FINHAY_API_KEY"
           python -m scripts.probe_ssi_provider_contract --day "$PROBE_DAY" --symbol FPT
+
+  stream_scope:
+    if: ${{ inputs.stream_scope }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SSI_API_KEY: ${{ secrets.SSI_API_KEY }}
+      SSI_API_SECRET: ${{ secrets.SSI_API_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install pinned WebSocket client
+        run: python -m pip install --no-deps --only-binary=:all: websocket-client==1.9.2
+      - name: List V3 stream permissions without persisting provider data
+        run: |
+          test -n "$SSI_API_KEY" && test -n "$SSI_API_SECRET"
+          python -m scripts.probe_ssi_v3_stream
