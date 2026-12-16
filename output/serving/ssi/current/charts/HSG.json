@@ -1,6 +1,6 @@
 {
   "source": "SSI",
-  "raw_release_id": "20261215T072637Z-539030b4",
+  "raw_release_id": "20261216T022636Z-8d1eb8b1",
   "symbol": "HSG",
   "ohlc": [
     {
@@ -6008,16 +6008,24 @@
       "open": 10.0,
       "high": 10.0,
       "low": 9.81,
-      "close": 9.96,
-      "volume": 4133000.0
+      "close": 9.84,
+      "volume": 4545100.0
+    },
+    {
+      "date": "2026-12-16",
+      "open": 9.87,
+      "high": 9.92,
+      "low": 9.87,
+      "close": 9.87,
+      "volume": 199800.0
     }
   ],
   "history_provenance": {
     "history_policy_version": "ssi-input-policy-1.2.0",
     "history_source": "ssi_raw",
     "history_fallback_used": false,
-    "history_primary_rows": 751,
-    "history_selected_rows": 751,
+    "history_primary_rows": 752,
+    "history_selected_rows": 752,
     "history_bootstrap_id": null
   }
 }

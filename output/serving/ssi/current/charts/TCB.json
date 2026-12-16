@@ -1,6 +1,6 @@
 {
   "source": "SSI",
-  "raw_release_id": "20261215T072637Z-539030b4",
+  "raw_release_id": "20261216T022636Z-8d1eb8b1",
   "symbol": "TCB",
   "ohlc": [
     {
@@ -6008,16 +6008,24 @@
       "open": 20.9,
       "high": 21.05,
       "low": 20.8,
-      "close": 20.95,
-      "volume": 7108400.0
+      "close": 21.0,
+      "volume": 7756700.0
+    },
+    {
+      "date": "2026-12-16",
+      "open": 20.85,
+      "high": 20.95,
+      "low": 20.7,
+      "close": 20.75,
+      "volume": 1313100.0
     }
   ],
   "history_provenance": {
     "history_policy_version": "ssi-input-policy-1.2.0",
     "history_source": "ssi_raw",
     "history_fallback_used": false,
-    "history_primary_rows": 751,
-    "history_selected_rows": 751,
+    "history_primary_rows": 752,
+    "history_selected_rows": 752,
     "history_bootstrap_id": null
   }
 }

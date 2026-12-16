@@ -1,6 +1,6 @@
 {
   "source": "SSI",
-  "raw_release_id": "20261215T072637Z-539030b4",
+  "raw_release_id": "20261216T022636Z-8d1eb8b1",
   "symbol": "CMG",
   "ohlc": [
     {
@@ -6009,15 +6009,23 @@
       "high": 24.25,
       "low": 22.2,
       "close": 24.25,
-      "volume": 2413600.0
+      "volume": 2557900.0
+    },
+    {
+      "date": "2026-12-16",
+      "open": 24.6,
+      "high": 25.15,
+      "low": 24.6,
+      "close": 24.85,
+      "volume": 464600.0
     }
   ],
   "history_provenance": {
     "history_policy_version": "ssi-input-policy-1.2.0",
     "history_source": "ssi_raw",
     "history_fallback_used": false,
-    "history_primary_rows": 751,
-    "history_selected_rows": 751,
+    "history_primary_rows": 752,
+    "history_selected_rows": 752,
     "history_bootstrap_id": null
   }
 }

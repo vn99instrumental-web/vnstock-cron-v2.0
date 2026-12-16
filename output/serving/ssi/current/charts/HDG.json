@@ -1,6 +1,6 @@
 {
   "source": "SSI",
-  "raw_release_id": "20261215T072637Z-539030b4",
+  "raw_release_id": "20261216T022636Z-8d1eb8b1",
   "symbol": "HDG",
   "ohlc": [
     {
@@ -6008,16 +6008,24 @@
       "open": 16.5,
       "high": 16.75,
       "low": 16.2,
-      "close": 16.35,
-      "volume": 1597700.0
+      "close": 16.3,
+      "volume": 1713100.0
+    },
+    {
+      "date": "2026-12-16",
+      "open": 16.3,
+      "high": 16.6,
+      "low": 16.3,
+      "close": 16.5,
+      "volume": 145800.0
     }
   ],
   "history_provenance": {
     "history_policy_version": "ssi-input-policy-1.2.0",
     "history_source": "ssi_raw",
     "history_fallback_used": false,
-    "history_primary_rows": 751,
-    "history_selected_rows": 751,
+    "history_primary_rows": 752,
+    "history_selected_rows": 752,
     "history_bootstrap_id": null
   }
 }

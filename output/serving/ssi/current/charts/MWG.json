@@ -1,6 +1,6 @@
 {
   "source": "SSI",
-  "raw_release_id": "20261215T072637Z-539030b4",
+  "raw_release_id": "20261216T022636Z-8d1eb8b1",
   "symbol": "MWG",
   "ohlc": [
     {
@@ -6009,15 +6009,23 @@
       "high": 70.7,
       "low": 69.8,
       "close": 70.4,
-      "volume": 2114000.0
+      "volume": 2221100.0
+    },
+    {
+      "date": "2026-12-16",
+      "open": 70.0,
+      "high": 70.0,
+      "low": 69.5,
+      "close": 69.8,
+      "volume": 173900.0
     }
   ],
   "history_provenance": {
     "history_policy_version": "ssi-input-policy-1.2.0",
     "history_source": "ssi_raw",
     "history_fallback_used": false,
-    "history_primary_rows": 751,
-    "history_selected_rows": 751,
+    "history_primary_rows": 752,
+    "history_selected_rows": 752,
     "history_bootstrap_id": null
   }
 }

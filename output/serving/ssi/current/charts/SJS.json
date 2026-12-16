@@ -1,6 +1,6 @@
 {
   "source": "SSI",
-  "raw_release_id": "20261215T072637Z-539030b4",
+  "raw_release_id": "20261216T022636Z-8d1eb8b1",
   "symbol": "SJS",
   "ohlc": [
     {
@@ -6008,16 +6008,24 @@
       "open": 31.2,
       "high": 32.7,
       "low": 31.2,
+      "close": 32.65,
+      "volume": 56400.0
+    },
+    {
+      "date": "2026-12-16",
+      "open": 32.7,
+      "high": 32.7,
+      "low": 32.7,
       "close": 32.7,
-      "volume": 40100.0
+      "volume": 200.0
     }
   ],
   "history_provenance": {
     "history_policy_version": "ssi-input-policy-1.2.0",
     "history_source": "ssi_raw",
     "history_fallback_used": false,
-    "history_primary_rows": 751,
-    "history_selected_rows": 751,
+    "history_primary_rows": 752,
+    "history_selected_rows": 752,
     "history_bootstrap_id": null
   }
 }

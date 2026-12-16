@@ -1,6 +1,6 @@
 {
   "source": "SSI",
-  "raw_release_id": "20261215T072637Z-539030b4",
+  "raw_release_id": "20261216T022636Z-8d1eb8b1",
   "symbol": "CTD",
   "ohlc": [
     {
@@ -6009,15 +6009,23 @@
       "high": 67.1,
       "low": 66.0,
       "close": 67.1,
-      "volume": 303800.0
+      "volume": 312200.0
+    },
+    {
+      "date": "2026-12-16",
+      "open": 66.5,
+      "high": 67.5,
+      "low": 66.5,
+      "close": 67.2,
+      "volume": 9400.0
     }
   ],
   "history_provenance": {
     "history_policy_version": "ssi-input-policy-1.2.0",
     "history_source": "ssi_raw",
     "history_fallback_used": false,
-    "history_primary_rows": 751,
-    "history_selected_rows": 751,
+    "history_primary_rows": 752,
+    "history_selected_rows": 752,
     "history_bootstrap_id": null
   }
 }

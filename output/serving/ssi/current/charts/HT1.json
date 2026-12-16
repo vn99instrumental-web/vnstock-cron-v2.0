@@ -1,6 +1,6 @@
 {
   "source": "SSI",
-  "raw_release_id": "20261215T072637Z-539030b4",
+  "raw_release_id": "20261216T022636Z-8d1eb8b1",
   "symbol": "HT1",
   "ohlc": [
     {
@@ -6006,18 +6006,26 @@
     {
       "date": "2026-12-15",
       "open": 12.45,
-      "high": 12.45,
+      "high": 12.6,
       "low": 12.3,
-      "close": 12.4,
-      "volume": 216500.0
+      "close": 12.6,
+      "volume": 262600.0
+    },
+    {
+      "date": "2026-12-16",
+      "open": 12.6,
+      "high": 12.6,
+      "low": 12.5,
+      "close": 12.5,
+      "volume": 8000.0
     }
   ],
   "history_provenance": {
     "history_policy_version": "ssi-input-policy-1.2.0",
     "history_source": "ssi_raw",
     "history_fallback_used": false,
-    "history_primary_rows": 751,
-    "history_selected_rows": 751,
+    "history_primary_rows": 752,
+    "history_selected_rows": 752,
     "history_bootstrap_id": null
   }
 }
