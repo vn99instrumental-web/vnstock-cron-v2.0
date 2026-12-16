@@ -56,7 +56,7 @@ class N8nScheduleContractTests(unittest.TestCase):
                 "25 9 * * 1-5", "25 10 * * 1-5", "25 11 * * 1-5",
                 "25 13 * * 1-5", "25 14 * * 1-5",
             ],
-            "Daily ICT weekdays": ["5 15 * * 1-5"],
+            "Daily ICT weekdays": ["30 23 * * 1-5"],
             "Weekly ICT Sunday": ["15 7 * * 0"],
         }
         for name, expressions in expected.items():
@@ -136,8 +136,8 @@ class N8nScheduleContractTests(unittest.TestCase):
         self.assertIn("scripts.calculation_status standalone", ssi)
         self.assertIn("--engine ssi", ssi)
         self.assertIn("scripts.calculation_status independent-pair", ssi)
-        self.assertIn("SSI_V2_CONSUMER_ID: ${{ secrets.SSI_V2_CONSUMER_ID }}", ssi)
-        self.assertIn("SSI_V2_CONSUMER_SECRET: ${{ secrets.SSI_V2_CONSUMER_SECRET }}", ssi)
+        self.assertNotIn("SSI_V2_CONSUMER_ID", ssi)
+        self.assertNotIn("SSI_V2_CONSUMER_SECRET", ssi)
         self.assertIn("- name: Monitor independent pair health\n        if: steps.freshness.outputs.publish == 'true'\n        continue-on-error: true", ssi)
         self.assertIn("output/calculation-status", gen6)
         self.assertIn("output/calculation-status", ssi)

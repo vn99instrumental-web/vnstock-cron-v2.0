@@ -1,6 +1,6 @@
 # n8n schedule - one owner, two independent data paths
 
-Updated: 2026-12-05.
+Updated: 2026-12-16.
 
 ## Repository export and migration target
 
@@ -14,23 +14,18 @@ Updated: 2026-12-05.
 
 ## Current live status
 
-Connector discovery on 2026-12-04 verified that workflow RPjyobbCgj9dcOLM is active and has three triggers. It also reported availableInMCP=false.
+The authenticated n8n editor showed that live workflow `RPjyobbCgj9dcOLM` still dispatched the legacy `shared_raw_ssi_fhsc.yml` from all three HTTP nodes. On 2026-12-16 the three URLs were changed **in place** to `unified_raw_gen6_ssi.yml/dispatches`, preserving the existing GitHub credential, bodies, and single schedule owner. The published version is `Independent Gen6 SSI dispatch 2026-12-16`.
 
-The connector therefore cannot return or update the live workflow definition. The observed 2026-12-04 cadence created separate Gen 6 native and SSI collection runs (for example Gen 6 `47266422160` and SSI `47266425441`). This does not verify the live graph against the export.
+The first automatic 11:25 ICT trigger created dispatcher [#49718052037](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/49718052037) at 04:25:01 UTC. It opened independent Gen 6 [#49718070689](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/49718070689) and SSI [#49718073696](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/49718073696) children. Their completion and publication checks remain pending.
 
-Until definition access is enabled or an authenticated n8n UI session is available:
-
-- keep the existing workflow active;
-- do not create a duplicate workflow;
-- do not claim live independent-source certification;
-- use the repository export as the desired contract.
+The 15:05 ICT daily dispatch on 15Dec found prior-day daily bars: Gen 6 deferred and SSI stored raw but skipped older serving. The active daily trigger was therefore moved to 23:30 ICT and published as `EOD finalized bars 23:30 ICT 2026-12-16`; reloading the editor confirmed the cron expression. Tonight's first actual EOD run remains to be verified. If the provider is still late at 23:30, preserve the newer serving and investigate a later source-ready time. No duplicate trigger was added.
 
 ## Schedule
 
 | Cadence | Asia/Ho_Chi_Minh schedule | Raw scope |
 |---|---|---|
 | intraday | Monday-Friday 09:25, 10:25, 11:25, 13:25, 14:25 | current market and flow; slow data from SSI-owned last-known-good |
-| daily | Monday-Friday 15:05 | post-market market and flow plus configured daily endpoints |
+| daily | Monday-Friday 23:30 | finalized daily market and flow plus configured daily endpoints |
 | weekly | Sunday 07:15 | full slow refresh, including FHSC annual income and cash-flow |
 
 n8n is the only schedule owner. GitHub production workflows are dispatch-only executors and must not add competing cron schedules.
@@ -44,7 +39,7 @@ n8n is the only schedule owner. GitHub production workflows are dispatch-only ex
          -> each job revalidates Vercel independently
          -> parity/drift report is non-blocking
 
-Neither dispatcher job has a dependency on the other, and each stages its own calculation status and serving files. A Gen 6-off end-to-end live check is pending.
+Neither dispatcher job has a dependency on the other, and each stages its own calculation status and serving files. A Gen 6-off end-to-end test previously passed through the legacy fan-out; repeat on the new live graph remains a separate gate.
 
 ## Slow BCTC policy
 
@@ -64,11 +59,11 @@ Neither dispatcher job has a dependency on the other, and each stages its own ca
 
 ## Live apply checklist
 
-When workflow definition access becomes available:
+For subsequent changes to the existing workflow:
 
 1. Open RPjyobbCgj9dcOLM.
 2. Export its current definition and preserve credentials/settings.
-3. If its graph differs from the reviewed export, update it to dispatch the unified workflow on `main`, which now launches the independent provider paths.
+3. Compare its graph with the reviewed export and preserve dispatch to the unified workflow on `main`.
 4. Rebind the existing GitHub credential to the three request nodes.
 5. Confirm timezone and all schedule expressions.
 6. Publish using the same workflow ID.

@@ -177,10 +177,15 @@ class PipelineCadenceTest(unittest.TestCase):
         self.assertEqual(record["bid_volume_1"], 1200)
         self.assertIsNone(record["ask_volume_1"])
 
-    def test_daily_close_uses_actual_execution_time(self):
+    def test_daily_close_uses_market_close_observation(self):
         now = datetime(2026, 11, 17, 8, 20, tzinfo=timezone.utc)
-        self.assertEqual(pipeline.scoring_snap_time(now, False), "08:20")
+        self.assertEqual(pipeline.scoring_snap_time(now, False), "15:00")
         self.assertEqual(pipeline.scoring_snap_time(now, True), "08:20")
+
+    def test_weekly_weekend_expects_latest_friday_session(self):
+        self.assertEqual(pipeline.expected_finalized_session(date(2026, 12, 20)), date(2026, 12, 18))
+        self.assertEqual(pipeline.expected_finalized_session(date(2026, 12, 19)), date(2026, 12, 18))
+        self.assertEqual(pipeline.expected_finalized_session(date(2026, 12, 16)), date(2026, 12, 16))
 
     def test_intraday_bars_are_aggregated_into_current_daily_candle(self):
         frame = pd.DataFrame(

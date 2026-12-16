@@ -50,8 +50,13 @@ EQUITY_HISTORY_BACKFILL_START = date(2023, 12, 7)
 
 
 def scoring_snap_time(now: datetime, intraday: bool) -> str:
-    """Record the real collection time for both intraday and post-market runs."""
-    return now.strftime("%H:%M")
+    """Label the market observation; snapshot_at retains the collection time."""
+    return now.strftime("%H:%M") if intraday else "15:00"
+
+
+def expected_finalized_session(today: date) -> date:
+    """A weekend weekly refresh expects Friday's finalized market bars."""
+    return today - timedelta(days=today.weekday() - 4) if today.weekday() >= 5 else today
 
 def load_config() -> dict[str, Any]:
     value = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
@@ -1078,9 +1083,10 @@ def run_native(
         date.fromisoformat(str(raw_session["market_signal_date"]))
         if raw_session else today if intraday else date.fromisoformat(str(index_rows[-1]["date"])[:10])
     )
-    if not raw and not intraday and market_date < today and not force:
+    expected_date = expected_finalized_session(today)
+    if not raw and not intraday and market_date < expected_date and not force:
         defer_unfinalized_daily_close(
-            today,
+            expected_date,
             market_date,
             raw.release_id if raw else None,
         )
