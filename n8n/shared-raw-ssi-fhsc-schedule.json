@@ -93,7 +93,7 @@
                                          "rule":  {
                                                       "interval":  [
                                                                        {
-                                                                           "expression":  "5 15 * * 1-5",
+                                                                           "expression":  "30 23 * * 1-5",
                                                                            "field":  "cronExpression"
                                                                        }
                                                                    ]
