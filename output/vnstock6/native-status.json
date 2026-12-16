@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-15T07:36:21.925640+00:00",
+  "generated_at": "2026-12-16T02:36:50.533877+00:00",
   "raw_release_id": null,
   "input_layer": "direct_provider",
   "raw_cadence": null,
@@ -14,7 +14,7 @@
   "sources": {
     "reference": "SSI",
     "market_counts": {
-      "SSI": 100
+      "SSI": 98
     },
     "fundamental": "FHSC"
   },
@@ -24,16 +24,16 @@
   "cash_flow_overlay_symbols": 31,
   "slow_market_cache_symbols": 100,
   "slow_market_refreshed": false,
-  "market_factor_date": "2026-12-15",
+  "market_factor_date": "2026-12-16",
   "fundamental_stale_cache_used": 0,
   "fundamental_symbols_refreshed": 0,
   "market_indicator_coverage": {
-    "s_ff_net": 73,
-    "s_of_phasefix": 100,
-    "s_prop_5d": 100,
-    "s_insider": 74,
+    "s_ff_net": 74,
+    "s_of_phasefix": 98,
+    "s_prop_5d": 98,
+    "s_insider": 72,
     "s_depth_wall": 0,
-    "s_cf_core": 100
+    "s_cf_core": 98
   },
   "session_stats_probe": {
     "status": "circuit_open_empty",
@@ -49,16 +49,30 @@
     ]
   },
   "depth_input_coverage": 0,
-  "successful_symbols": 100,
-  "prediction_rows": 300,
-  "vnindex_rows": 558,
-  "failed_symbols": [],
-  "records_added": 300,
-  "daily_close": {
-    "status": "deferred_source_not_finalized",
-    "expected_date": "2026-12-15",
-    "market_date": "2026-12-14",
-    "raw_release_id": null,
-    "checked_at": "2026-12-15T08:07:17.233539+00:00"
-  }
+  "successful_symbols": 98,
+  "prediction_rows": 294,
+  "vnindex_rows": 559,
+  "failed_symbols": [
+    {
+      "symbol": "BWE",
+      "attempts": [
+        {
+          "source": "SSI",
+          "type": "ValueError",
+          "code": null
+        }
+      ]
+    },
+    {
+      "symbol": "TAL",
+      "attempts": [
+        {
+          "source": "SSI",
+          "type": "ValueError",
+          "code": null
+        }
+      ]
+    }
+  ],
+  "records_added": 294
 }
