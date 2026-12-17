@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "candidate_status": "PASS_DEGRADED",
-  "generated_at": "2026-12-16T07:36:34.331820+00:00",
+  "generated_at": "2026-12-17T02:36:50.050806+00:00",
   "run": {
-    "id": "49743567816",
-    "url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/49743567816"
+    "id": "49959106587",
+    "url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/49959106587"
   },
   "sources": {
     "reference": "SSI",
@@ -36,7 +36,7 @@
     "adx": 300,
     "supertrend": 300,
     "s_trend_st": 300,
-    "s_ff_net": 231,
+    "s_ff_net": 225,
     "s_of_phasefix": 300,
     "s_prop_5d": 300,
     "s_insider": 222,
@@ -45,7 +45,7 @@
   },
   "data_quality": {
     "schema_version": 1,
-    "generated_at": "2026-12-16T07:36:34.331264+00:00",
+    "generated_at": "2026-12-17T02:36:50.050215+00:00",
     "status": "WARN",
     "rows": 300,
     "total_serving_rows": 300,
@@ -54,8 +54,8 @@
       "price": 300,
       "adtv_bil": 300,
       "adtv_20d_bil": 300,
-      "ff_intra_net": 231,
-      "ff_intra_ratio": 231,
+      "ff_intra_net": 225,
+      "ff_intra_ratio": 225,
       "ema20": 300,
       "ema50": 300,
       "ema200": 300,
@@ -65,10 +65,10 @@
       "position_52w": 300,
       "s_depth_wall": 0,
       "depth_average_trade_size": 0,
-      "order_book_bid_price": 192,
-      "order_book_bid_volume": 192,
-      "order_book_ask_price": 192,
-      "order_book_ask_volume": 192,
+      "order_book_bid_price": 189,
+      "order_book_bid_volume": 189,
+      "order_book_ask_price": 189,
+      "order_book_ask_volume": 189,
       "growth_input_count": 300
     },
     "metadata_coverage": {
@@ -83,17 +83,17 @@
       "single_input_growth_symbols": 32,
       "missing_same_session_depth_symbols": 100,
       "missing_cash_flow_overlay_symbols": 0,
-      "missing_order_book_symbols": 36
+      "missing_order_book_symbols": 37
     },
     "optional_source_coverage": {
-      "ff_intra_net": 231,
-      "ff_intra_ratio": 231,
+      "ff_intra_net": 225,
+      "ff_intra_ratio": 225,
       "s_depth_wall": 0,
       "depth_average_trade_size": 0,
-      "order_book_bid_price": 192,
-      "order_book_bid_volume": 192,
-      "order_book_ask_price": 192,
-      "order_book_ask_volume": 192
+      "order_book_bid_price": 189,
+      "order_book_bid_volume": 189,
+      "order_book_ask_price": 189,
+      "order_book_ask_volume": 189
     },
     "optional_indicator_coverage": {
       "s_depth_wall": 0,
