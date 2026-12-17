@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "candidate_status": "PASS_DEGRADED",
-  "generated_at": "2026-12-16T16:40:59.998079+00:00",
+  "generated_at": "2026-12-17T16:40:38.709202+00:00",
   "run": {
-    "id": "49846786333",
-    "url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/49846786333"
+    "id": "50101664391",
+    "url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/50101664391"
   },
   "sources": {
     "reference": "SSI",
@@ -47,7 +47,7 @@
   },
   "data_quality": {
     "schema_version": 1,
-    "generated_at": "2026-12-16T16:40:59.997572+00:00",
+    "generated_at": "2026-12-17T16:40:38.708664+00:00",
     "status": "WARN",
     "rows": 300,
     "total_serving_rows": 300,
@@ -79,7 +79,7 @@
     },
     "low_coverage": {},
     "warnings": {
-      "stale_proprietary_symbols": 5,
+      "stale_proprietary_symbols": 4,
       "missing_insider_as_of_symbols": 71,
       "estimated_turnover_symbols": 0,
       "single_input_growth_symbols": 32,
