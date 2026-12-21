@@ -19,8 +19,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -236,22 +241,26 @@
       },
       "n_supergroups_aligned": 3,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": null
+      "legacy_signals": {
+        "insider": null,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 45.01,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 45.01,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": 0.0,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 45.01,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 0.0,
+      "score_trade_legacy_depth": 45.01,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 45.01,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 0.0,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -308,8 +317,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -525,22 +539,26 @@
       },
       "n_supergroups_aligned": 2,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": null
+      "legacy_signals": {
+        "insider": null,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 35.88,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 35.88,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": 0.0,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 35.88,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 0.0,
+      "score_trade_legacy_depth": 35.88,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 35.88,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 0.0,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -597,8 +615,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -814,22 +837,26 @@
       },
       "n_supergroups_aligned": 2,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": null
+      "legacy_signals": {
+        "insider": null,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 44.46,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 44.46,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": 0.0,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 44.46,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 0.0,
+      "score_trade_legacy_depth": 44.46,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 44.46,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 0.0,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -886,8 +913,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -913,11 +945,11 @@
       "previous_close": 41.3,
       "regime": "DOWNTREND",
       "market_regime": "DOWNTREND",
-      "score_trade": 55.46,
-      "total_score": 55.46,
-      "score_hold": 29.44,
+      "score_trade": 52.43,
+      "total_score": 52.43,
+      "score_hold": 27.7,
       "decision": "STRONG BUY",
-      "confidence": "HIGH",
+      "confidence": "MEDIUM",
       "available_weight": 0.88,
       "configured_weight": 1.0,
       "missing_data_policy": "exclude_and_renormalize",
@@ -938,7 +970,7 @@
         "ff_net": 2.0,
         "of_phasefix": 0.0,
         "prop_5d": 2.0,
-        "insider": 2.0,
+        "insider": 0.0,
         "depth_wall": null,
         "fund_core": 5.1277,
         "cf_core": 2,
@@ -948,7 +980,7 @@
       "factors": {
         "mean_reversion": -0.002195454545454546,
         "breakout": 0.0,
-        "flow": 0.4,
+        "flow": 0.26666666666666666,
         "fundamental": 0.6409625,
         "growth": 1.0,
         "context": -0.5
@@ -956,7 +988,7 @@
       "hold_factors": {
         "mean_reversion": -0.002195454545454546,
         "breakout": 0.0,
-        "flow": 0.4,
+        "flow": 0.26666666666666666,
         "fundamental": 0.6409625,
         "growth": 1.0,
         "context": -0.5
@@ -1088,36 +1120,40 @@
       "factor_contributions": {
         "mean_reversion": -0.01247417355371901,
         "breakout": 0.0,
-        "flow": 9.09090909090909,
+        "flow": 6.06060606060606,
         "fundamental": 14.567329545454545,
         "growth": 31.818181818181813
       },
       "hold_factor_contributions": {
         "mean_reversion": -0.03579545454545455,
         "breakout": 0.0,
-        "flow": 5.217391304347827,
+        "flow": 3.4782608695652173,
         "fundamental": 13.933967391304348,
         "growth": 13.043478260869565,
         "context": -2.717391304347826
       },
-      "n_supergroups_aligned": 3,
+      "n_supergroups_aligned": 2,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": 0.0
+      "legacy_signals": {
+        "insider": 2.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 55.46,
-      "decision_shadow_depth": "STRONG BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 52.43,
-      "decision_shadow_insider": "STRONG BUY",
-      "_shadow_insider_delta": -3.03,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 55.46,
+      "decision_legacy_insider": "STRONG BUY",
+      "_legacy_insider_delta": 3.03,
+      "score_trade_legacy_depth": 52.43,
+      "decision_legacy_depth": "STRONG BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 55.46,
+      "decision_legacy": "STRONG BUY",
+      "_legacy_delta": 3.03,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -1174,8 +1210,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -1391,22 +1432,26 @@
       },
       "n_supergroups_aligned": 2,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": null
+      "legacy_signals": {
+        "insider": null,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 36.2,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 36.2,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": 0.0,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 36.2,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 0.0,
+      "score_trade_legacy_depth": 36.2,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 36.2,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 0.0,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -1463,8 +1508,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -1490,9 +1540,9 @@
       "previous_close": 28.2,
       "regime": "DOWNTREND",
       "market_regime": "DOWNTREND",
-      "score_trade": 46.73,
-      "total_score": 46.73,
-      "score_hold": 37.85,
+      "score_trade": 48.24,
+      "total_score": 48.24,
+      "score_hold": 38.72,
       "decision": "BUY",
       "confidence": "HIGH",
       "available_weight": 0.88,
@@ -1515,7 +1565,7 @@
         "ff_net": -4.0,
         "of_phasefix": 0.0,
         "prop_5d": 0.0,
-        "insider": -1.0,
+        "insider": 0.0,
         "depth_wall": null,
         "fund_core": 6.0073,
         "cf_core": 3,
@@ -1525,7 +1575,7 @@
       "factors": {
         "mean_reversion": 0.9537772727272728,
         "breakout": 0.0,
-        "flow": -0.3333333333333333,
+        "flow": -0.26666666666666666,
         "fundamental": 0.7509125,
         "growth": 1.0,
         "context": -0.5
@@ -1533,7 +1583,7 @@
       "hold_factors": {
         "mean_reversion": 0.9537772727272728,
         "breakout": 0.0,
-        "flow": -0.3333333333333333,
+        "flow": -0.26666666666666666,
         "fundamental": 0.7509125,
         "growth": 1.0,
         "context": -0.5
@@ -1665,36 +1715,40 @@
       "factor_contributions": {
         "mean_reversion": 5.419189049586777,
         "breakout": 0.0,
-        "flow": -7.575757575757574,
+        "flow": -6.06060606060606,
         "fundamental": 17.06619318181818,
         "growth": 31.818181818181813
       },
       "hold_factor_contributions": {
         "mean_reversion": 15.550716403162056,
         "breakout": 0.0,
-        "flow": -4.3478260869565215,
+        "flow": -3.4782608695652173,
         "fundamental": 16.324184782608697,
         "growth": 13.043478260869565,
         "context": -2.717391304347826
       },
       "n_supergroups_aligned": 3,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": 0.0
+      "legacy_signals": {
+        "insider": -1.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 46.73,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 48.24,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": 1.51,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 46.73,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": -1.51,
+      "score_trade_legacy_depth": 48.24,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 46.73,
+      "decision_legacy": "BUY",
+      "_legacy_delta": -1.51,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -1751,8 +1805,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -1778,9 +1837,9 @@
       "previous_close": 37.5,
       "regime": "DOWNTREND",
       "market_regime": "DOWNTREND",
-      "score_trade": 42.56,
-      "total_score": 42.56,
-      "score_hold": 27.29,
+      "score_trade": 38.02,
+      "total_score": 38.02,
+      "score_hold": 24.68,
       "decision": "BUY",
       "confidence": "MEDIUM",
       "available_weight": 0.88,
@@ -1803,7 +1862,7 @@
         "ff_net": -2.0,
         "of_phasefix": 2.0,
         "prop_5d": 0.0,
-        "insider": 2.0,
+        "insider": -1.0,
         "depth_wall": null,
         "fund_core": 1.2714,
         "cf_core": -3,
@@ -1813,7 +1872,7 @@
       "factors": {
         "mean_reversion": 0.7219227272727273,
         "breakout": 0.0,
-        "flow": 0.13333333333333333,
+        "flow": -0.06666666666666667,
         "fundamental": 0.158925,
         "growth": 1.0,
         "context": -0.5
@@ -1821,7 +1880,7 @@
       "hold_factors": {
         "mean_reversion": 0.7219227272727273,
         "breakout": 0.0,
-        "flow": 0.13333333333333333,
+        "flow": -0.06666666666666667,
         "fundamental": 0.158925,
         "growth": 1.0,
         "context": -0.5
@@ -1953,36 +2012,40 @@
       "factor_contributions": {
         "mean_reversion": 4.10183367768595,
         "breakout": 0.0,
-        "flow": 3.03030303030303,
+        "flow": -1.515151515151515,
         "fundamental": 3.6119318181818176,
         "growth": 31.818181818181813
       },
       "hold_factor_contributions": {
         "mean_reversion": 11.770479249011858,
         "breakout": 0.0,
-        "flow": 1.7391304347826086,
+        "flow": -0.8695652173913043,
         "fundamental": 3.454891304347826,
         "growth": 13.043478260869565,
         "context": -2.717391304347826
       },
       "n_supergroups_aligned": 2,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": -1.0
+      "legacy_signals": {
+        "insider": 2.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 42.56,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 38.02,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": -4.54,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 42.56,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 4.54,
+      "score_trade_legacy_depth": 38.02,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 42.56,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 4.54,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -2039,8 +2102,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -2066,9 +2134,9 @@
       "previous_close": 152.1,
       "regime": "DOWNTREND",
       "market_regime": "DOWNTREND",
-      "score_trade": 35.44,
-      "total_score": 35.44,
-      "score_hold": 21.85,
+      "score_trade": 33.92,
+      "total_score": 33.92,
+      "score_hold": 20.98,
       "decision": "BUY",
       "confidence": "MEDIUM",
       "available_weight": 0.88,
@@ -2091,7 +2159,7 @@
         "ff_net": -2.0,
         "of_phasefix": 0.0,
         "prop_5d": -3.0,
-        "insider": 1.0,
+        "insider": 0.0,
         "depth_wall": null,
         "fund_core": 0.6498,
         "cf_core": 3,
@@ -2101,7 +2169,7 @@
       "factors": {
         "mean_reversion": -0.12144090909090909,
         "breakout": 0.5,
-        "flow": -0.26666666666666666,
+        "flow": -0.3333333333333333,
         "fundamental": 0.081225,
         "growth": 1.0,
         "context": -0.5
@@ -2109,7 +2177,7 @@
       "hold_factors": {
         "mean_reversion": -0.12144090909090909,
         "breakout": 0.5,
-        "flow": -0.26666666666666666,
+        "flow": -0.3333333333333333,
         "fundamental": 0.081225,
         "growth": 1.0,
         "context": -0.5
@@ -2241,36 +2309,40 @@
       "factor_contributions": {
         "mean_reversion": -0.690005165289256,
         "breakout": 8.522727272727272,
-        "flow": -6.06060606060606,
+        "flow": -7.575757575757574,
         "fundamental": 1.8460227272727272,
         "growth": 31.818181818181813
       },
       "hold_factor_contributions": {
         "mean_reversion": -1.9800148221343872,
         "breakout": 15.217391304347828,
-        "flow": -3.4782608695652173,
+        "flow": -4.3478260869565215,
         "fundamental": 1.7657608695652174,
         "growth": 13.043478260869565,
         "context": -2.717391304347826
       },
       "n_supergroups_aligned": 2,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": 0.0
+      "legacy_signals": {
+        "insider": 1.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 35.44,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 33.92,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": -1.52,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 35.44,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 1.52,
+      "score_trade_legacy_depth": 33.92,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 35.44,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 1.52,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -2327,8 +2399,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -2543,22 +2620,26 @@
       },
       "n_supergroups_aligned": 3,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": 0.0
+      "legacy_signals": {
+        "insider": 0.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 42.11,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 42.11,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": 0.0,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 42.11,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 0.0,
+      "score_trade_legacy_depth": 42.11,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 42.11,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 0.0,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -2615,8 +2696,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -2832,22 +2918,26 @@
       },
       "n_supergroups_aligned": 2,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": null
+      "legacy_signals": {
+        "insider": null,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 33.09,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 33.09,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": 0.0,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 33.09,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 0.0,
+      "score_trade_legacy_depth": 33.09,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 33.09,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 0.0,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -2904,8 +2994,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -2931,9 +3026,9 @@
       "previous_close": 48.8,
       "regime": "DOWNTREND",
       "market_regime": "DOWNTREND",
-      "score_trade": 57.77,
-      "total_score": 57.77,
-      "score_hold": 41.24,
+      "score_trade": 54.74,
+      "total_score": 54.74,
+      "score_hold": 39.5,
       "decision": "STRONG BUY",
       "confidence": "HIGH",
       "available_weight": 0.88,
@@ -2956,7 +3051,7 @@
         "ff_net": 2.0,
         "of_phasefix": 0.0,
         "prop_5d": -3.0,
-        "insider": 2.0,
+        "insider": 0.0,
         "depth_wall": null,
         "fund_core": 7.3758,
         "cf_core": 2,
@@ -2966,7 +3061,7 @@
       "factors": {
         "mean_reversion": 0.6135545454545455,
         "breakout": 0.0,
-        "flow": 0.06666666666666667,
+        "flow": -0.06666666666666667,
         "fundamental": 0.921975,
         "growth": 1.0,
         "context": -0.5
@@ -2974,7 +3069,7 @@
       "hold_factors": {
         "mean_reversion": 0.6135545454545455,
         "breakout": 0.0,
-        "flow": 0.06666666666666667,
+        "flow": -0.06666666666666667,
         "fundamental": 0.921975,
         "growth": 1.0,
         "context": -0.5
@@ -3106,36 +3201,40 @@
       "factor_contributions": {
         "mean_reversion": 3.486105371900826,
         "breakout": 0.0,
-        "flow": 1.515151515151515,
+        "flow": -1.515151515151515,
         "fundamental": 20.95397727272727,
         "growth": 31.818181818181813
       },
       "hold_factor_contributions": {
         "mean_reversion": 10.003606719367587,
         "breakout": 0.0,
-        "flow": 0.8695652173913043,
+        "flow": -0.8695652173913043,
         "fundamental": 20.042934782608693,
         "growth": 13.043478260869565,
         "context": -2.717391304347826
       },
       "n_supergroups_aligned": 3,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": 0.0
+      "legacy_signals": {
+        "insider": 2.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 57.77,
-      "decision_shadow_depth": "STRONG BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 54.74,
-      "decision_shadow_insider": "STRONG BUY",
-      "_shadow_insider_delta": -3.03,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 57.77,
+      "decision_legacy_insider": "STRONG BUY",
+      "_legacy_insider_delta": 3.03,
+      "score_trade_legacy_depth": 54.74,
+      "decision_legacy_depth": "STRONG BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 57.77,
+      "decision_legacy": "STRONG BUY",
+      "_legacy_delta": 3.03,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -3192,8 +3291,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -3409,22 +3513,26 @@
       },
       "n_supergroups_aligned": 3,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": null
+      "legacy_signals": {
+        "insider": null,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 30.74,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 30.74,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": 0.0,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 30.74,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 0.0,
+      "score_trade_legacy_depth": 30.74,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 30.74,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 0.0,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -3481,8 +3589,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -3508,9 +3621,9 @@
       "previous_close": 13.65,
       "regime": "DOWNTREND",
       "market_regime": "DOWNTREND",
-      "score_trade": 37.54,
-      "total_score": 37.54,
-      "score_hold": 29.84,
+      "score_trade": 34.51,
+      "total_score": 34.51,
+      "score_hold": 28.1,
       "decision": "BUY",
       "confidence": "HIGH",
       "available_weight": 0.88,
@@ -3533,7 +3646,7 @@
         "ff_net": 2.0,
         "of_phasefix": 4.0,
         "prop_5d": 0.0,
-        "insider": 2.0,
+        "insider": 0.0,
         "depth_wall": null,
         "fund_core": 5.9543,
         "cf_core": 0,
@@ -3543,7 +3656,7 @@
       "factors": {
         "mean_reversion": 0.42460909090909094,
         "breakout": 0.0,
-        "flow": 0.5333333333333333,
+        "flow": 0.4,
         "fundamental": 0.7442875,
         "growth": 0.19138,
         "context": -0.5
@@ -3551,7 +3664,7 @@
       "hold_factors": {
         "mean_reversion": 0.42460909090909094,
         "breakout": 0.0,
-        "flow": 0.5333333333333333,
+        "flow": 0.4,
         "fundamental": 0.7442875,
         "growth": 0.19138,
         "context": -0.5
@@ -3683,36 +3796,40 @@
       "factor_contributions": {
         "mean_reversion": 2.412551652892562,
         "breakout": 0.0,
-        "flow": 12.12121212121212,
+        "flow": 9.09090909090909,
         "fundamental": 16.915625,
         "growth": 6.089363636363635
       },
       "hold_factor_contributions": {
         "mean_reversion": 6.922974308300395,
         "breakout": 0.0,
-        "flow": 6.956521739130435,
+        "flow": 5.217391304347827,
         "fundamental": 16.18016304347826,
         "growth": 2.496260869565217,
         "context": -2.717391304347826
       },
       "n_supergroups_aligned": 3,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": 0.0
+      "legacy_signals": {
+        "insider": 2.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 37.54,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 34.51,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": -3.03,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 37.54,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 3.03,
+      "score_trade_legacy_depth": 34.51,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 37.54,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 3.03,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -3769,8 +3886,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -3796,9 +3918,9 @@
       "previous_close": 8.9,
       "regime": "DOWNTREND",
       "market_regime": "DOWNTREND",
-      "score_trade": 44.24,
-      "total_score": 44.24,
-      "score_hold": 30.37,
+      "score_trade": 41.21,
+      "total_score": 41.21,
+      "score_hold": 28.63,
       "decision": "BUY",
       "confidence": "MEDIUM",
       "available_weight": 0.88,
@@ -3821,7 +3943,7 @@
         "ff_net": -4.0,
         "of_phasefix": 4.0,
         "prop_5d": 2.0,
-        "insider": 2.0,
+        "insider": 0.0,
         "depth_wall": null,
         "fund_core": 1.1806,
         "cf_core": 2,
@@ -3831,7 +3953,7 @@
       "factors": {
         "mean_reversion": 0.8672909090909091,
         "breakout": 0.0,
-        "flow": 0.26666666666666666,
+        "flow": 0.13333333333333333,
         "fundamental": 0.147575,
         "growth": 0.93972,
         "context": -0.5
@@ -3839,7 +3961,7 @@
       "hold_factors": {
         "mean_reversion": 0.8672909090909091,
         "breakout": 0.0,
-        "flow": 0.26666666666666666,
+        "flow": 0.13333333333333333,
         "fundamental": 0.147575,
         "growth": 0.93972,
         "context": -0.5
@@ -3971,36 +4093,40 @@
       "factor_contributions": {
         "mean_reversion": 4.927789256198347,
         "breakout": 0.0,
-        "flow": 6.06060606060606,
+        "flow": 3.03030303030303,
         "fundamental": 3.3539772727272728,
         "growth": 29.900181818181814
       },
       "hold_factor_contributions": {
         "mean_reversion": 14.140612648221342,
         "breakout": 0.0,
-        "flow": 3.4782608695652173,
+        "flow": 1.7391304347826086,
         "fundamental": 3.2081521739130436,
         "growth": 12.257217391304348,
         "context": -2.717391304347826
       },
       "n_supergroups_aligned": 2,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": 0.0
+      "legacy_signals": {
+        "insider": 2.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 44.24,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 41.21,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": -3.03,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 44.24,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 3.03,
+      "score_trade_legacy_depth": 41.21,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 44.24,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 3.03,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -4057,8 +4183,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -4084,9 +4215,9 @@
       "previous_close": 19.8,
       "regime": "DOWNTREND",
       "market_regime": "DOWNTREND",
-      "score_trade": 45.73,
-      "total_score": 45.73,
-      "score_hold": 33.48,
+      "score_trade": 47.25,
+      "total_score": 47.25,
+      "score_hold": 34.35,
       "decision": "BUY",
       "confidence": "HIGH",
       "available_weight": 0.88,
@@ -4109,7 +4240,7 @@
         "ff_net": 2.0,
         "of_phasefix": 2.0,
         "prop_5d": -3.0,
-        "insider": -2.0,
+        "insider": -1.0,
         "depth_wall": null,
         "fund_core": 3.7248,
         "cf_core": 3,
@@ -4119,7 +4250,7 @@
       "factors": {
         "mean_reversion": 0.8528318181818182,
         "breakout": 0.0,
-        "flow": -0.06666666666666667,
+        "flow": 0.0,
         "fundamental": 0.4656,
         "growth": 1.0,
         "context": -0.5
@@ -4127,7 +4258,7 @@
       "hold_factors": {
         "mean_reversion": 0.8528318181818182,
         "breakout": 0.0,
-        "flow": -0.06666666666666667,
+        "flow": 0.0,
         "fundamental": 0.4656,
         "growth": 1.0,
         "context": -0.5
@@ -4259,36 +4390,40 @@
       "factor_contributions": {
         "mean_reversion": 4.845635330578512,
         "breakout": 0.0,
-        "flow": -1.515151515151515,
+        "flow": 0.0,
         "fundamental": 10.581818181818182,
         "growth": 31.818181818181813
       },
       "hold_factor_contributions": {
         "mean_reversion": 13.904866600790514,
         "breakout": 0.0,
-        "flow": -0.8695652173913043,
+        "flow": 0.0,
         "fundamental": 10.121739130434783,
         "growth": 13.043478260869565,
         "context": -2.717391304347826
       },
       "n_supergroups_aligned": 3,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": -1.0
+      "legacy_signals": {
+        "insider": -2.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 45.73,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 47.25,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": 1.52,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 45.73,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": -1.52,
+      "score_trade_legacy_depth": 47.25,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 45.73,
+      "decision_legacy": "BUY",
+      "_legacy_delta": -1.52,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -4345,8 +4480,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -4562,22 +4702,26 @@
       },
       "n_supergroups_aligned": 2,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": null
+      "legacy_signals": {
+        "insider": null,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 30.36,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 30.36,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": 0.0,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 30.36,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 0.0,
+      "score_trade_legacy_depth": 30.36,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 30.36,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 0.0,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -4634,8 +4778,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -4661,9 +4810,9 @@
       "previous_close": 26.0,
       "regime": "DOWNTREND",
       "market_regime": "DOWNTREND",
-      "score_trade": 40.65,
-      "total_score": 40.65,
-      "score_hold": 30.08,
+      "score_trade": 36.1,
+      "total_score": 36.1,
+      "score_hold": 27.47,
       "decision": "BUY",
       "confidence": "HIGH",
       "available_weight": 0.88,
@@ -4686,7 +4835,7 @@
         "ff_net": -4.0,
         "of_phasefix": 0.0,
         "prop_5d": -2.0,
-        "insider": 2.0,
+        "insider": -1.0,
         "depth_wall": null,
         "fund_core": 3.5876,
         "cf_core": -3,
@@ -4696,7 +4845,7 @@
       "factors": {
         "mean_reversion": 0.8267818181818182,
         "breakout": 0.0,
-        "flow": -0.26666666666666666,
+        "flow": -0.4666666666666667,
         "fundamental": 0.44845,
         "growth": 1.0,
         "context": -0.5
@@ -4704,7 +4853,7 @@
       "hold_factors": {
         "mean_reversion": 0.8267818181818182,
         "breakout": 0.0,
-        "flow": -0.26666666666666666,
+        "flow": -0.4666666666666667,
         "fundamental": 0.44845,
         "growth": 1.0,
         "context": -0.5
@@ -4836,324 +4985,40 @@
       "factor_contributions": {
         "mean_reversion": 4.697623966942148,
         "breakout": 0.0,
-        "flow": -6.06060606060606,
+        "flow": -10.606060606060606,
         "fundamental": 10.192045454545454,
         "growth": 31.818181818181813
       },
       "hold_factor_contributions": {
         "mean_reversion": 13.480138339920948,
         "breakout": 0.0,
-        "flow": -3.4782608695652173,
+        "flow": -6.08695652173913,
         "fundamental": 9.748913043478261,
         "growth": 13.043478260869565,
         "context": -2.717391304347826
       },
       "n_supergroups_aligned": 3,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": -1.0
+      "legacy_signals": {
+        "insider": 2.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 40.65,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 36.1,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": -4.55,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 40.65,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 4.55,
+      "score_trade_legacy_depth": 36.1,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 40.65,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 4.55,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
-        }
-      },
-      "source_provenance": {
-        "market": "SSI",
-        "fundamental": "FHSC",
-        "feature_layer": "ssi-raw-features-3.3.8",
-        "raw_release_id": "20261221T072708Z-4aa48cfd",
-        "raw_input_release_ids": {
-          "reference": "20261221T072708Z-4aa48cfd",
-          "index_ohlcv": "20261221T072708Z-4aa48cfd",
-          "ohlcv": "20261221T072708Z-4aa48cfd",
-          "ohlcv_intraday": "20261221T072708Z-4aa48cfd",
-          "foreign_flow": "20261221T072708Z-4aa48cfd",
-          "foreign_flow_fhsc": "20261221T072708Z-4aa48cfd",
-          "session_stats": "20261221T072708Z-4aa48cfd",
-          "active_session": "20261221T072708Z-4aa48cfd",
-          "balance_sheet": "20261220T001646Z-c0e65ded",
-          "income_statement": "20261220T001646Z-c0e65ded",
-          "income_statement_annual": "20261220T001646Z-c0e65ded",
-          "cash_flow": "20261220T001646Z-c0e65ded",
-          "cash_flow_annual": "20261220T001646Z-c0e65ded",
-          "order_book": "20261221T072708Z-4aa48cfd",
-          "proprietary_flow": "20261220T001646Z-c0e65ded",
-          "insider_deal": "20261220T001646Z-c0e65ded"
-        },
-        "input_layer": "ssi_independent_raw",
-        "bctc_engine": "ssi",
-        "bctc_history_bootstrap_id": "bctc-20261201-db4f32f7",
-        "bctc_history_bootstrap_used": false,
-        "standalone": true,
-        "gen6_dependencies": [],
-        "gen6_scores_consumed": false,
-        "gen6_signals_consumed": false
-      },
-      "outcome_base_close": null,
-      "ret_3d": null,
-      "ret_5d": null,
-      "ret_10d": null
-    },
-    {
-      "pred_id": "ssi_0012ba9fa062156e8728",
-      "symbol": "LPB",
-      "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "snapshot_at": "2026-12-21T14:25:00+07:00",
-      "market_observed_at": "2026-12-21T14:25:00+07:00",
-      "collected_at": "2026-12-21T07:27:08.583154+00:00",
-      "collection_cadence": "intraday",
-      "scoring_version": "ssi-v4.19-shadow-independent",
-      "reference_profile": "v6.4.19-shadow",
-      "profile_extras": false,
-      "pipeline_generation": "SSI_INDEPENDENT_2",
-      "market_source": "SSI",
-      "fundamental_source": "FHSC",
-      "data_origin": "ssi_raw_independent_calculation",
-      "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
-      "signal_contract_version": "gen6-ssi-signal-v1",
-      "input_feature_version": "ssi-raw-features-3.3.8",
-      "raw_release_id": "20261221T072708Z-4aa48cfd",
-      "input_layer": "ssi_independent_raw",
-      "raw_input_release_ids": {
-        "reference": "20261221T072708Z-4aa48cfd",
-        "index_ohlcv": "20261221T072708Z-4aa48cfd",
-        "ohlcv": "20261221T072708Z-4aa48cfd",
-        "ohlcv_intraday": "20261221T072708Z-4aa48cfd",
-        "foreign_flow": "20261221T072708Z-4aa48cfd",
-        "foreign_flow_fhsc": "20261221T072708Z-4aa48cfd",
-        "session_stats": "20261221T072708Z-4aa48cfd",
-        "active_session": "20261221T072708Z-4aa48cfd",
-        "balance_sheet": "20261220T001646Z-c0e65ded",
-        "income_statement": "20261220T001646Z-c0e65ded",
-        "income_statement_annual": "20261220T001646Z-c0e65ded",
-        "cash_flow": "20261220T001646Z-c0e65ded",
-        "cash_flow_annual": "20261220T001646Z-c0e65ded",
-        "order_book": "20261221T072708Z-4aa48cfd",
-        "proprietary_flow": "20261220T001646Z-c0e65ded",
-        "insider_deal": "20261220T001646Z-c0e65ded"
-      },
-      "price": 33.05,
-      "previous_close": 34.2,
-      "regime": "DOWNTREND",
-      "market_regime": "DOWNTREND",
-      "score_trade": 25.16,
-      "total_score": 25.16,
-      "score_hold": 14.01,
-      "decision": "BUY",
-      "confidence": "MEDIUM",
-      "available_weight": 0.88,
-      "configured_weight": 1.0,
-      "missing_data_policy": "exclude_and_renormalize",
-      "signal_coverage": 16,
-      "signal_count": 17,
-      "missing_signals": [
-        "depth_wall"
-      ],
-      "signals": {
-        "willr_mr": 6.0,
-        "bb_mr": 0.0,
-        "overext_ema": 3.0,
-        "rs_reversal": 0.3056,
-        "deep_dd": 4.0,
-        "dist_52w": 0.0,
-        "trend_st": -2.0,
-        "vol_ratio_h": 0.0,
-        "ff_net": -4.0,
-        "of_phasefix": 0.0,
-        "prop_5d": -3.0,
-        "insider": 1.0,
-        "depth_wall": null,
-        "fund_core": -0.3541,
-        "cf_core": 3,
-        "growth_core": 5.0,
-        "mkt_context": -1.0
-      },
-      "factors": {
-        "mean_reversion": 0.6048,
-        "breakout": 0.0,
-        "flow": -0.4,
-        "fundamental": -0.0442625,
-        "growth": 1.0,
-        "context": -0.5
-      },
-      "hold_factors": {
-        "mean_reversion": 0.6048,
-        "breakout": 0.0,
-        "flow": -0.4,
-        "fundamental": -0.0442625,
-        "growth": 1.0,
-        "context": -0.5
-      },
-      "indicator_evidence": {
-        "ema20": 34.034599992429136,
-        "ema50": 36.39952904555622,
-        "ema200": 41.989791951142564,
-        "adx": 24.16462155697361,
-        "supertrend": 36.42019701594607,
-        "rsi_14": 40.65589143569984,
-        "atr_14": 1.140433698974262,
-        "atr_pct": 3.4506314643699305,
-        "obv": 429445800.0,
-        "macd": -0.6812545797716467,
-        "macd_signal": -0.8834874483663941,
-        "macd_histogram": 0.20223286859474743,
-        "return_20d": -3.50364963503651,
-        "vnindex_return_20d": -2.739669274748169,
-        "relative_return_20d": -0.763980360288341,
-        "vol_ma_ratio": 1.1801423508740583,
-        "adtv_bil": 66.391665,
-        "session_turnover_bil": 66.391665,
-        "adtv_20d_bil": 56.55096725,
-        "session_volume": 1981400.0,
-        "high_52w": 58.5,
-        "low_52w": 32.0,
-        "position_52w": 0.039622641509433856,
-        "price_vs_ema200_pct": -21.29039353551574,
-        "willr_14": -80.35714285714295,
-        "stoch_k": 19.64285714285706,
-        "bb_mid": 33.677499999999995,
-        "bb_lower": 32.43352451792649,
-        "bb_upper": 34.9214754820735,
-        "bb_position": 0.24778441816471383,
-        "cmf": -0.1419007492459949,
-        "of_vol_spike_pct": -15.577332765232214,
-        "entry": 33.05,
-        "stop": 31.339349451538602,
-        "tp1": 35.33086739794852,
-        "tp2": 36.47130109692279,
-        "ohlcv_as_of": "2026-12-21",
-        "foreign_net_5d": -59219410000.0,
-        "foreign_net_20d": -14480622800.0,
-        "foreign_buy_5d": 36105885000.0,
-        "foreign_sell_5d": 95325295000.0,
-        "foreign_as_of": "2026-12-21",
-        "ff_intra_net": -24688650000.0,
-        "ff_intra_ratio": -0.3718636970469109,
-        "proprietary_net_5d": -5572135000.0,
-        "proprietary_net_20d": 299398790000.0,
-        "proprietary_net_prev_5d": 11150725000.0,
-        "proprietary_usable_rows": 20,
-        "proprietary_as_of": "2026-12-18",
-        "insider_buy_count": 1,
-        "insider_sell_count": 0,
-        "insider_unclassified_count": 0,
-        "insider_as_of": "2026-07-23",
-        "depth_wall_score": null,
-        "depth_bid_price": null,
-        "depth_bid_volume": null,
-        "depth_ask_price": null,
-        "depth_ask_volume": null,
-        "depth_bid_ask_ratio": null,
-        "depth_average_trade_size": null,
-        "depth_bid_multiple": null,
-        "depth_ask_multiple": null,
-        "order_book_bid_price": 33.0,
-        "order_book_bid_volume": 15600.0,
-        "order_book_ask_price": 33.05,
-        "order_book_ask_volume": 5200.0,
-        "depth_trade_size_source": null,
-        "depth_status": "missing_trade_size",
-        "order_book_observed_source": "FHSC",
-        "order_flow_source": "SSI_OHLCV_PHASE_VOLUME",
-        "ratio_roe": 0.2596425725545566,
-        "ratio_roa": 0.019377173658595242,
-        "ratio_gross_margin": null,
-        "ratio_net_margin": null,
-        "ratio_current": null,
-        "ratio_debt_equity": 13.899182018828716,
-        "growth_revenue_yoy": null,
-        "growth_profit_yoy": 0.2894739128766184,
-        "growth_effective_yoy": 0.25,
-        "growth_input_count": 1,
-        "growth_period": "2026-Q3",
-        "cash_flow_operating": 25546499000000.0,
-        "cash_flow_quality": 2.1126801668476958,
-        "cash_flow_source": "FHSC_QUARTERLY_TTM",
-        "cash_flow_period": "2026-Q3",
-        "cash_flow_basis": "quarterly_ttm_provider_raw",
-        "cash_flow_bootstrap_used": false,
-        "cash_flow_bootstrap_id": null,
-        "cash_flow_scoring_eligible": true,
-        "cash_flow_fallback_reason": "financial_sector_quarterly_ttm_policy",
-        "fundamental_period": "2026-Q3",
-        "fundamental_formula_version": "ssi-raw-features-3.3.8",
-        "vnindex_close": 1643.33,
-        "vnindex_ema20": 1667.936653529509,
-        "vnindex_ema50": 1698.5785836485788,
-        "vnindex_ema200": 1735.3681059980365,
-        "vnindex_as_of": "2026-12-18",
-        "technical_formula_version": "ssi-raw-features-3.3.8",
-        "flow_formula_version": "ssi-raw-features-3.3.8",
-        "depth_tape_wall_score": null,
-        "depth_tape_status": "tape_missing",
-        "depth_tape_average_trade_size": null,
-        "depth_tape_bid_price": null,
-        "depth_tape_bid_volume": null,
-        "depth_tape_ask_price": null,
-        "depth_tape_ask_volume": null,
-        "depth_tape_bid_multiple": null,
-        "depth_tape_ask_multiple": null,
-        "depth_tape_active_trades": null,
-        "depth_tape_volume_coverage": null,
-        "depth_tape_observed_at": null,
-        "depth_tape_snapshot_kind": null,
-        "depth_tape_snapshot_label": null,
-        "depth_tape_snapshot_sha256": null,
-        "depth_tape_min_active_trades": 30,
-        "insider_90d_buy_count": 0,
-        "insider_90d_sell_count": 0,
-        "insider_90d_net_shares": 0.0,
-        "insider_90d_status": "no_deals_in_window",
-        "insider_window_days": 90,
-        "insider_source_release_id": "20261220T001646Z-c0e65ded",
-        "industry": "Ngân hàng"
-      },
-      "factor_contributions": {
-        "mean_reversion": 3.436363636363636,
-        "breakout": 0.0,
-        "flow": -9.09090909090909,
-        "fundamental": -1.005965909090909,
-        "growth": 31.818181818181813
-      },
-      "hold_factor_contributions": {
-        "mean_reversion": 9.86086956521739,
-        "breakout": 0.0,
-        "flow": -5.217391304347827,
-        "fundamental": -0.9622282608695653,
-        "growth": 13.043478260869565,
-        "context": -2.717391304347826
-      },
-      "n_supergroups_aligned": 2,
-      "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": 0.0
-      },
-      "score_trade_shadow_depth": 25.16,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 23.64,
-      "decision_shadow_insider": "NEUTRAL",
-      "_shadow_insider_delta": -1.52,
-      "shadow_contract": {
-        "adr": "ADR-016",
-        "production_effect": false,
-        "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -5210,8 +5075,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -5426,22 +5296,26 @@
       },
       "n_supergroups_aligned": 2,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": 2.0
+      "legacy_signals": {
+        "insider": 2.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 33.27,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 33.27,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": 0.0,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 33.27,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 0.0,
+      "score_trade_legacy_depth": 33.27,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 33.27,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 0.0,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -5498,8 +5372,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -5525,9 +5404,9 @@
       "previous_close": 113.4,
       "regime": "DOWNTREND",
       "market_regime": "DOWNTREND",
-      "score_trade": 36.53,
-      "total_score": 36.53,
-      "score_hold": 34.83,
+      "score_trade": 35.02,
+      "total_score": 35.02,
+      "score_hold": 33.96,
       "decision": "BUY",
       "confidence": "HIGH",
       "available_weight": 0.88,
@@ -5550,7 +5429,7 @@
         "ff_net": -4.0,
         "of_phasefix": -4.0,
         "prop_5d": 2.0,
-        "insider": 2.0,
+        "insider": 1.0,
         "depth_wall": null,
         "fund_core": 6.1754,
         "cf_core": 3,
@@ -5560,7 +5439,7 @@
       "factors": {
         "mean_reversion": 1.0,
         "breakout": 0.0,
-        "flow": -0.26666666666666666,
+        "flow": -0.3333333333333333,
         "fundamental": 0.771925,
         "growth": 0.60872,
         "context": -0.5
@@ -5568,7 +5447,7 @@
       "hold_factors": {
         "mean_reversion": 1.0,
         "breakout": 0.0,
-        "flow": -0.26666666666666666,
+        "flow": -0.3333333333333333,
         "fundamental": 0.771925,
         "growth": 0.60872,
         "context": -0.5
@@ -5700,36 +5579,40 @@
       "factor_contributions": {
         "mean_reversion": 5.681818181818181,
         "breakout": 0.0,
-        "flow": -6.06060606060606,
+        "flow": -7.575757575757574,
         "fundamental": 17.543749999999996,
         "growth": 19.368363636363636
       },
       "hold_factor_contributions": {
         "mean_reversion": 16.304347826086957,
         "breakout": 0.0,
-        "flow": -3.4782608695652173,
+        "flow": -4.3478260869565215,
         "fundamental": 16.780978260869563,
         "growth": 7.939826086956522,
         "context": -2.717391304347826
       },
       "n_supergroups_aligned": 3,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": 1.0
+      "legacy_signals": {
+        "insider": 2.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 36.53,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 35.02,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": -1.51,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 36.53,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 1.51,
+      "score_trade_legacy_depth": 35.02,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 36.53,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 1.51,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -5786,8 +5669,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -5813,9 +5701,9 @@
       "previous_close": 15.9,
       "regime": "DOWNTREND",
       "market_regime": "DOWNTREND",
-      "score_trade": 29.48,
-      "total_score": 29.48,
-      "score_hold": 17.43,
+      "score_trade": 30.99,
+      "total_score": 30.99,
+      "score_hold": 18.3,
       "decision": "BUY",
       "confidence": "MEDIUM",
       "available_weight": 0.88,
@@ -5838,7 +5726,7 @@
         "ff_net": -4.0,
         "of_phasefix": 0.0,
         "prop_5d": 0.0,
-        "insider": -2.0,
+        "insider": -1.0,
         "depth_wall": null,
         "fund_core": -2.1024,
         "cf_core": 3,
@@ -5848,7 +5736,7 @@
       "factors": {
         "mean_reversion": -0.7606999999999999,
         "breakout": 1.0,
-        "flow": -0.4,
+        "flow": -0.3333333333333333,
         "fundamental": -0.2628,
         "growth": 1.0,
         "context": -0.5
@@ -5856,7 +5744,7 @@
       "hold_factors": {
         "mean_reversion": -0.7606999999999999,
         "breakout": 1.0,
-        "flow": -0.4,
+        "flow": -0.3333333333333333,
         "fundamental": -0.2628,
         "growth": 1.0,
         "context": -0.5
@@ -5988,36 +5876,40 @@
       "factor_contributions": {
         "mean_reversion": -4.32215909090909,
         "breakout": 17.045454545454543,
-        "flow": -9.09090909090909,
+        "flow": -7.575757575757574,
         "fundamental": -5.972727272727271,
         "growth": 31.818181818181813
       },
       "hold_factor_contributions": {
         "mean_reversion": -12.402717391304346,
         "breakout": 30.434782608695656,
-        "flow": -5.217391304347827,
+        "flow": -4.3478260869565215,
         "fundamental": -5.713043478260869,
         "growth": 13.043478260869565,
         "context": -2.717391304347826
       },
       "n_supergroups_aligned": 2,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": -1.0
+      "legacy_signals": {
+        "insider": -2.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 29.48,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 30.99,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": 1.51,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 29.48,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": -1.51,
+      "score_trade_legacy_depth": 30.99,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 29.48,
+      "decision_legacy": "BUY",
+      "_legacy_delta": -1.51,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -6074,8 +5966,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -6101,9 +5998,9 @@
       "previous_close": 65.5,
       "regime": "DOWNTREND",
       "market_regime": "DOWNTREND",
-      "score_trade": 40.72,
-      "total_score": 40.72,
-      "score_hold": 30.83,
+      "score_trade": 36.18,
+      "total_score": 36.18,
+      "score_hold": 28.22,
       "decision": "BUY",
       "confidence": "HIGH",
       "available_weight": 0.88,
@@ -6126,7 +6023,7 @@
         "ff_net": -4.0,
         "of_phasefix": 2.0,
         "prop_5d": -3.0,
-        "insider": 2.0,
+        "insider": -1.0,
         "depth_wall": null,
         "fund_core": 2.8496,
         "cf_core": -3,
@@ -6136,7 +6033,7 @@
       "factors": {
         "mean_reversion": 0.9426454545454545,
         "breakout": 0.0,
-        "flow": -0.2,
+        "flow": -0.4,
         "fundamental": 0.3562,
         "growth": 1.0,
         "context": -0.5
@@ -6144,7 +6041,7 @@
       "hold_factors": {
         "mean_reversion": 0.9426454545454545,
         "breakout": 0.0,
-        "flow": -0.2,
+        "flow": -0.4,
         "fundamental": 0.3562,
         "growth": 1.0,
         "context": -0.5
@@ -6276,36 +6173,40 @@
       "factor_contributions": {
         "mean_reversion": 5.3559400826446275,
         "breakout": 0.0,
-        "flow": -4.545454545454545,
+        "flow": -9.09090909090909,
         "fundamental": 8.095454545454546,
         "growth": 31.818181818181813
       },
       "hold_factor_contributions": {
         "mean_reversion": 15.369219367588931,
         "breakout": 0.0,
-        "flow": -2.6086956521739135,
+        "flow": -5.217391304347827,
         "fundamental": 7.743478260869566,
         "growth": 13.043478260869565,
         "context": -2.717391304347826
       },
       "n_supergroups_aligned": 3,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": -1.0
+      "legacy_signals": {
+        "insider": 2.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 40.72,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 36.18,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": -4.54,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 40.72,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 4.54,
+      "score_trade_legacy_depth": 36.18,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 40.72,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 4.54,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -6362,8 +6263,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -6389,9 +6295,9 @@
       "previous_close": 69.3,
       "regime": "DOWNTREND",
       "market_regime": "DOWNTREND",
-      "score_trade": 47.21,
-      "total_score": 47.21,
-      "score_hold": 32.91,
+      "score_trade": 42.67,
+      "total_score": 42.67,
+      "score_hold": 30.3,
       "decision": "BUY",
       "confidence": "HIGH",
       "available_weight": 0.88,
@@ -6414,7 +6320,7 @@
         "ff_net": 0.0,
         "of_phasefix": 0.0,
         "prop_5d": -3.0,
-        "insider": 2.0,
+        "insider": -1.0,
         "depth_wall": null,
         "fund_core": 4.6123,
         "cf_core": -3,
@@ -6424,7 +6330,7 @@
       "factors": {
         "mean_reversion": 0.6695590909090909,
         "breakout": 0.0,
-        "flow": -0.06666666666666667,
+        "flow": -0.26666666666666666,
         "fundamental": 0.5765375,
         "growth": 1.0,
         "context": -0.5
@@ -6432,7 +6338,7 @@
       "hold_factors": {
         "mean_reversion": 0.6695590909090909,
         "breakout": 0.0,
-        "flow": -0.06666666666666667,
+        "flow": -0.26666666666666666,
         "fundamental": 0.5765375,
         "growth": 1.0,
         "context": -0.5
@@ -6564,36 +6470,40 @@
       "factor_contributions": {
         "mean_reversion": 3.8043130165289254,
         "breakout": 0.0,
-        "flow": -1.515151515151515,
+        "flow": -6.06060606060606,
         "fundamental": 13.103125,
         "growth": 31.818181818181813
       },
       "hold_factor_contributions": {
         "mean_reversion": 10.916724308300395,
         "breakout": 0.0,
-        "flow": -0.8695652173913043,
+        "flow": -3.4782608695652173,
         "fundamental": 12.533423913043478,
         "growth": 13.043478260869565,
         "context": -2.717391304347826
       },
       "n_supergroups_aligned": 3,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": -1.0
+      "legacy_signals": {
+        "insider": 2.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 47.21,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 42.67,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": -4.54,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 47.21,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 4.54,
+      "score_trade_legacy_depth": 42.67,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 47.21,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 4.54,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -6650,8 +6560,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -6866,22 +6781,26 @@
       },
       "n_supergroups_aligned": 3,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": 2.0
+      "legacy_signals": {
+        "insider": 2.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 46.36,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 46.36,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": 0.0,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 46.36,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 0.0,
+      "score_trade_legacy_depth": 46.36,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 46.36,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 0.0,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -6938,8 +6857,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -7155,22 +7079,26 @@
       },
       "n_supergroups_aligned": 2,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": null
+      "legacy_signals": {
+        "insider": null,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 27.04,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 27.04,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": 0.0,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 27.04,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 0.0,
+      "score_trade_legacy_depth": 27.04,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 27.04,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 0.0,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -7227,8 +7155,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -7443,22 +7376,26 @@
       },
       "n_supergroups_aligned": 3,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": -2.0
+      "legacy_signals": {
+        "insider": -2.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 44.05,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 44.05,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": 0.0,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 44.05,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 0.0,
+      "score_trade_legacy_depth": 44.05,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 44.05,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 0.0,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -7515,8 +7452,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -7542,9 +7484,9 @@
       "previous_close": 28.15,
       "regime": "DOWNTREND",
       "market_regime": "DOWNTREND",
-      "score_trade": 42.41,
-      "total_score": 42.41,
-      "score_hold": 35.91,
+      "score_trade": 40.89,
+      "total_score": 40.89,
+      "score_hold": 35.04,
       "decision": "BUY",
       "confidence": "HIGH",
       "available_weight": 0.88,
@@ -7567,7 +7509,7 @@
         "ff_net": 0.0,
         "of_phasefix": -2.0,
         "prop_5d": 0.0,
-        "insider": 1.0,
+        "insider": 0.0,
         "depth_wall": null,
         "fund_core": 6.8077,
         "cf_core": 0,
@@ -7577,7 +7519,7 @@
       "factors": {
         "mean_reversion": 0.7815909090909091,
         "breakout": 0.0,
-        "flow": -0.06666666666666667,
+        "flow": -0.13333333333333333,
         "fundamental": 0.8509625,
         "growth": 0.63306,
         "context": -0.5
@@ -7585,7 +7527,7 @@
       "hold_factors": {
         "mean_reversion": 0.7815909090909091,
         "breakout": 0.0,
-        "flow": -0.06666666666666667,
+        "flow": -0.13333333333333333,
         "fundamental": 0.8509625,
         "growth": 0.63306,
         "context": -0.5
@@ -7717,36 +7659,40 @@
       "factor_contributions": {
         "mean_reversion": 4.440857438016528,
         "breakout": 0.0,
-        "flow": -1.515151515151515,
+        "flow": -3.03030303030303,
         "fundamental": 19.340056818181814,
         "growth": 20.142818181818175
       },
       "hold_factor_contributions": {
         "mean_reversion": 12.743330039525691,
         "breakout": 0.0,
-        "flow": -0.8695652173913043,
+        "flow": -1.7391304347826086,
         "fundamental": 18.499184782608694,
         "growth": 8.257304347826086,
         "context": -2.717391304347826
       },
       "n_supergroups_aligned": 3,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": 0.0
+      "legacy_signals": {
+        "insider": 1.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 42.41,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 40.89,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": -1.52,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 42.41,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 1.52,
+      "score_trade_legacy_depth": 40.89,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 42.41,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 1.52,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -7803,8 +7749,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -7830,9 +7781,9 @@
       "previous_close": 29.4,
       "regime": "DOWNTREND",
       "market_regime": "DOWNTREND",
-      "score_trade": 32.97,
-      "total_score": 32.97,
-      "score_hold": 22.08,
+      "score_trade": 31.46,
+      "total_score": 31.46,
+      "score_hold": 21.21,
       "decision": "BUY",
       "confidence": "MEDIUM",
       "available_weight": 0.88,
@@ -7855,7 +7806,7 @@
         "ff_net": -2.0,
         "of_phasefix": 0.0,
         "prop_5d": 0.0,
-        "insider": 1.0,
+        "insider": 0.0,
         "depth_wall": null,
         "fund_core": -0.915,
         "cf_core": -3,
@@ -7865,7 +7816,7 @@
       "factors": {
         "mean_reversion": 0.9269818181818181,
         "breakout": 0.0,
-        "flow": -0.06666666666666667,
+        "flow": -0.13333333333333333,
         "fundamental": -0.114375,
         "growth": 1.0,
         "context": -0.5
@@ -7873,7 +7824,7 @@
       "hold_factors": {
         "mean_reversion": 0.9269818181818181,
         "breakout": 0.0,
-        "flow": -0.06666666666666667,
+        "flow": -0.13333333333333333,
         "fundamental": -0.114375,
         "growth": 1.0,
         "context": -0.5
@@ -8005,36 +7956,40 @@
       "factor_contributions": {
         "mean_reversion": 5.26694214876033,
         "breakout": 0.0,
-        "flow": -1.515151515151515,
+        "flow": -3.03030303030303,
         "fundamental": -2.599431818181818,
         "growth": 31.818181818181813
       },
       "hold_factor_contributions": {
         "mean_reversion": 15.11383399209486,
         "breakout": 0.0,
-        "flow": -0.8695652173913043,
+        "flow": -1.7391304347826086,
         "fundamental": -2.4864130434782608,
         "growth": 13.043478260869565,
         "context": -2.717391304347826
       },
       "n_supergroups_aligned": 2,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": 0.0
+      "legacy_signals": {
+        "insider": 1.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 32.97,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 31.46,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": -1.51,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 32.97,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 1.51,
+      "score_trade_legacy_depth": 31.46,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 32.97,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 1.51,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -8091,8 +8046,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -8118,9 +8078,9 @@
       "previous_close": 12.95,
       "regime": "DOWNTREND",
       "market_regime": "DOWNTREND",
-      "score_trade": 47.84,
-      "total_score": 47.84,
-      "score_hold": 32.87,
+      "score_trade": 44.81,
+      "total_score": 44.81,
+      "score_hold": 31.14,
       "decision": "BUY",
       "confidence": "HIGH",
       "available_weight": 0.88,
@@ -8143,7 +8103,7 @@
         "ff_net": 0.0,
         "of_phasefix": 0.0,
         "prop_5d": 0.0,
-        "insider": 2.0,
+        "insider": 0.0,
         "depth_wall": null,
         "fund_core": 3.0296,
         "cf_core": 3,
@@ -8153,7 +8113,7 @@
       "factors": {
         "mean_reversion": 0.7713545454545454,
         "breakout": 0.0,
-        "flow": 0.13333333333333333,
+        "flow": 0.0,
         "fundamental": 0.3787,
         "growth": 1.0,
         "context": -0.5
@@ -8161,7 +8121,7 @@
       "hold_factors": {
         "mean_reversion": 0.7713545454545454,
         "breakout": 0.0,
-        "flow": 0.13333333333333333,
+        "flow": 0.0,
         "fundamental": 0.3787,
         "growth": 1.0,
         "context": -0.5
@@ -8293,36 +8253,40 @@
       "factor_contributions": {
         "mean_reversion": 4.382696280991734,
         "breakout": 0.0,
-        "flow": 3.03030303030303,
+        "flow": 0.0,
         "fundamental": 8.60681818181818,
         "growth": 31.818181818181813
       },
       "hold_factor_contributions": {
         "mean_reversion": 12.576432806324108,
         "breakout": 0.0,
-        "flow": 1.7391304347826086,
+        "flow": 0.0,
         "fundamental": 8.232608695652173,
         "growth": 13.043478260869565,
         "context": -2.717391304347826
       },
       "n_supergroups_aligned": 3,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": 0.0
+      "legacy_signals": {
+        "insider": 2.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 47.84,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 44.81,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": -3.03,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 47.84,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 3.03,
+      "score_trade_legacy_depth": 44.81,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 47.84,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 3.03,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -8379,8 +8343,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -8406,11 +8375,11 @@
       "previous_close": 19.5,
       "regime": "DOWNTREND",
       "market_regime": "DOWNTREND",
-      "score_trade": 46.65,
-      "total_score": 46.65,
-      "score_hold": 19.28,
+      "score_trade": 48.17,
+      "total_score": 48.17,
+      "score_hold": 20.15,
       "decision": "BUY",
-      "confidence": "MEDIUM",
+      "confidence": "HIGH",
       "available_weight": 0.88,
       "configured_weight": 1.0,
       "missing_data_policy": "exclude_and_renormalize",
@@ -8431,7 +8400,7 @@
         "ff_net": 0.0,
         "of_phasefix": 2.0,
         "prop_5d": 3.0,
-        "insider": -1.0,
+        "insider": 0.0,
         "depth_wall": null,
         "fund_core": 3.6249,
         "cf_core": 3,
@@ -8441,7 +8410,7 @@
       "factors": {
         "mean_reversion": -0.2680727272727273,
         "breakout": 0.0,
-        "flow": 0.26666666666666666,
+        "flow": 0.3333333333333333,
         "fundamental": 0.4531125,
         "growth": 1.0,
         "context": -0.5
@@ -8449,7 +8418,7 @@
       "hold_factors": {
         "mean_reversion": -0.2680727272727273,
         "breakout": 0.0,
-        "flow": 0.26666666666666666,
+        "flow": 0.3333333333333333,
         "fundamental": 0.4531125,
         "growth": 1.0,
         "context": -0.5
@@ -8581,36 +8550,40 @@
       "factor_contributions": {
         "mean_reversion": -1.5231404958677686,
         "breakout": 0.0,
-        "flow": 6.06060606060606,
+        "flow": 7.575757575757574,
         "fundamental": 10.29801136363636,
         "growth": 31.818181818181813
       },
       "hold_factor_contributions": {
         "mean_reversion": -4.370750988142293,
         "breakout": 0.0,
-        "flow": 3.4782608695652173,
+        "flow": 4.3478260869565215,
         "fundamental": 9.850271739130433,
         "growth": 13.043478260869565,
         "context": -2.717391304347826
       },
-      "n_supergroups_aligned": 2,
+      "n_supergroups_aligned": 3,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": 0.0
+      "legacy_signals": {
+        "insider": -1.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 46.65,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 48.17,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": 1.52,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 46.65,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": -1.52,
+      "score_trade_legacy_depth": 48.17,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 46.65,
+      "decision_legacy": "BUY",
+      "_legacy_delta": -1.52,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -8667,8 +8640,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -8694,10 +8672,10 @@
       "previous_close": 44.6,
       "regime": "DOWNTREND",
       "market_regime": "DOWNTREND",
-      "score_trade": 50.72,
-      "total_score": 50.72,
-      "score_hold": 33.21,
-      "decision": "STRONG BUY",
+      "score_trade": 49.2,
+      "total_score": 49.2,
+      "score_hold": 32.34,
+      "decision": "BUY",
       "confidence": "HIGH",
       "available_weight": 0.88,
       "configured_weight": 1.0,
@@ -8719,7 +8697,7 @@
         "ff_net": 2.0,
         "of_phasefix": 2.0,
         "prop_5d": 0.0,
-        "insider": 2.0,
+        "insider": 1.0,
         "depth_wall": null,
         "fund_core": 5.5954,
         "cf_core": 2,
@@ -8729,7 +8707,7 @@
       "factors": {
         "mean_reversion": 0.35480454545454543,
         "breakout": 0.0,
-        "flow": 0.4,
+        "flow": 0.3333333333333333,
         "fundamental": 0.699425,
         "growth": 0.74526,
         "context": -0.5
@@ -8737,7 +8715,7 @@
       "hold_factors": {
         "mean_reversion": 0.35480454545454543,
         "breakout": 0.0,
-        "flow": 0.4,
+        "flow": 0.3333333333333333,
         "fundamental": 0.699425,
         "growth": 0.74526,
         "context": -0.5
@@ -8869,36 +8847,40 @@
       "factor_contributions": {
         "mean_reversion": 2.0159349173553713,
         "breakout": 0.0,
-        "flow": 9.09090909090909,
+        "flow": 7.575757575757574,
         "fundamental": 15.896022727272724,
         "growth": 23.71281818181818
       },
       "hold_factor_contributions": {
         "mean_reversion": 5.784856719367588,
         "breakout": 0.0,
-        "flow": 5.217391304347827,
+        "flow": 4.3478260869565215,
         "fundamental": 15.204891304347823,
         "growth": 9.720782608695652,
         "context": -2.717391304347826
       },
       "n_supergroups_aligned": 4,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": 1.0
+      "legacy_signals": {
+        "insider": 2.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 50.72,
-      "decision_shadow_depth": "STRONG BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 49.2,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": -1.52,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 50.72,
+      "decision_legacy_insider": "STRONG BUY",
+      "_legacy_insider_delta": 1.52,
+      "score_trade_legacy_depth": 49.2,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 50.72,
+      "decision_legacy": "STRONG BUY",
+      "_legacy_delta": 1.52,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -8955,8 +8937,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -9171,22 +9158,26 @@
       },
       "n_supergroups_aligned": 2,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": 2.0
+      "legacy_signals": {
+        "insider": 2.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 31.34,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 31.34,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": 0.0,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 31.34,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 0.0,
+      "score_trade_legacy_depth": 31.34,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 31.34,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 0.0,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -9243,8 +9234,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -9270,9 +9266,9 @@
       "previous_close": 32.2,
       "regime": "DOWNTREND",
       "market_regime": "DOWNTREND",
-      "score_trade": 61.69,
-      "total_score": 61.69,
-      "score_hold": 35.46,
+      "score_trade": 63.21,
+      "total_score": 63.21,
+      "score_hold": 36.33,
       "decision": "STRONG BUY",
       "confidence": "HIGH",
       "available_weight": 0.88,
@@ -9295,7 +9291,7 @@
         "ff_net": 4.0,
         "of_phasefix": 4.0,
         "prop_5d": 0.0,
-        "insider": -2.0,
+        "insider": -1.0,
         "depth_wall": null,
         "fund_core": 7.3094,
         "cf_core": 2,
@@ -9305,7 +9301,7 @@
       "factors": {
         "mean_reversion": 0.00313181818181818,
         "breakout": 0.0,
-        "flow": 0.4,
+        "flow": 0.4666666666666667,
         "fundamental": 0.913675,
         "growth": 1.0,
         "context": -0.5
@@ -9313,7 +9309,7 @@
       "hold_factors": {
         "mean_reversion": 0.00313181818181818,
         "breakout": 0.0,
-        "flow": 0.4,
+        "flow": 0.4666666666666667,
         "fundamental": 0.913675,
         "growth": 1.0,
         "context": -0.5
@@ -9445,324 +9441,40 @@
       "factor_contributions": {
         "mean_reversion": 0.017794421487603292,
         "breakout": 0.0,
-        "flow": 9.09090909090909,
+        "flow": 10.606060606060606,
         "fundamental": 20.765340909090906,
         "growth": 31.818181818181813
       },
       "hold_factor_contributions": {
         "mean_reversion": 0.051062252964426846,
         "breakout": 0.0,
-        "flow": 5.217391304347827,
+        "flow": 6.08695652173913,
         "fundamental": 19.862499999999997,
         "growth": 13.043478260869565,
         "context": -2.717391304347826
       },
       "n_supergroups_aligned": 3,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": -1.0
+      "legacy_signals": {
+        "insider": -2.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 61.69,
-      "decision_shadow_depth": "STRONG BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 63.21,
-      "decision_shadow_insider": "STRONG BUY",
-      "_shadow_insider_delta": 1.52,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 61.69,
+      "decision_legacy_insider": "STRONG BUY",
+      "_legacy_insider_delta": -1.52,
+      "score_trade_legacy_depth": 63.21,
+      "decision_legacy_depth": "STRONG BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 61.69,
+      "decision_legacy": "STRONG BUY",
+      "_legacy_delta": -1.52,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
-        }
-      },
-      "source_provenance": {
-        "market": "SSI",
-        "fundamental": "FHSC",
-        "feature_layer": "ssi-raw-features-3.3.8",
-        "raw_release_id": "20261221T072708Z-4aa48cfd",
-        "raw_input_release_ids": {
-          "reference": "20261221T072708Z-4aa48cfd",
-          "index_ohlcv": "20261221T072708Z-4aa48cfd",
-          "ohlcv": "20261221T072708Z-4aa48cfd",
-          "ohlcv_intraday": "20261221T072708Z-4aa48cfd",
-          "foreign_flow": "20261221T072708Z-4aa48cfd",
-          "foreign_flow_fhsc": "20261221T072708Z-4aa48cfd",
-          "session_stats": "20261221T072708Z-4aa48cfd",
-          "active_session": "20261221T072708Z-4aa48cfd",
-          "balance_sheet": "20261220T001646Z-c0e65ded",
-          "income_statement": "20261220T001646Z-c0e65ded",
-          "income_statement_annual": "20261220T001646Z-c0e65ded",
-          "cash_flow": "20261220T001646Z-c0e65ded",
-          "cash_flow_annual": "20261220T001646Z-c0e65ded",
-          "order_book": "20261221T072708Z-4aa48cfd",
-          "proprietary_flow": "20261220T001646Z-c0e65ded",
-          "insider_deal": "20261220T001646Z-c0e65ded"
-        },
-        "input_layer": "ssi_independent_raw",
-        "bctc_engine": "ssi",
-        "bctc_history_bootstrap_id": "bctc-20261201-db4f32f7",
-        "bctc_history_bootstrap_used": false,
-        "standalone": true,
-        "gen6_dependencies": [],
-        "gen6_scores_consumed": false,
-        "gen6_signals_consumed": false
-      },
-      "outcome_base_close": null,
-      "ret_3d": null,
-      "ret_5d": null,
-      "ret_10d": null
-    },
-    {
-      "pred_id": "ssi_6ceea9a1ec1e38b6928f",
-      "symbol": "SSB",
-      "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "snapshot_at": "2026-12-21T14:25:00+07:00",
-      "market_observed_at": "2026-12-21T14:25:00+07:00",
-      "collected_at": "2026-12-21T07:27:08.583154+00:00",
-      "collection_cadence": "intraday",
-      "scoring_version": "ssi-v4.19-shadow-independent",
-      "reference_profile": "v6.4.19-shadow",
-      "profile_extras": false,
-      "pipeline_generation": "SSI_INDEPENDENT_2",
-      "market_source": "SSI",
-      "fundamental_source": "FHSC",
-      "data_origin": "ssi_raw_independent_calculation",
-      "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
-      "signal_contract_version": "gen6-ssi-signal-v1",
-      "input_feature_version": "ssi-raw-features-3.3.8",
-      "raw_release_id": "20261221T072708Z-4aa48cfd",
-      "input_layer": "ssi_independent_raw",
-      "raw_input_release_ids": {
-        "reference": "20261221T072708Z-4aa48cfd",
-        "index_ohlcv": "20261221T072708Z-4aa48cfd",
-        "ohlcv": "20261221T072708Z-4aa48cfd",
-        "ohlcv_intraday": "20261221T072708Z-4aa48cfd",
-        "foreign_flow": "20261221T072708Z-4aa48cfd",
-        "foreign_flow_fhsc": "20261221T072708Z-4aa48cfd",
-        "session_stats": "20261221T072708Z-4aa48cfd",
-        "active_session": "20261221T072708Z-4aa48cfd",
-        "balance_sheet": "20261220T001646Z-c0e65ded",
-        "income_statement": "20261220T001646Z-c0e65ded",
-        "income_statement_annual": "20261220T001646Z-c0e65ded",
-        "cash_flow": "20261220T001646Z-c0e65ded",
-        "cash_flow_annual": "20261220T001646Z-c0e65ded",
-        "order_book": "20261221T072708Z-4aa48cfd",
-        "proprietary_flow": "20261220T001646Z-c0e65ded",
-        "insider_deal": "20261220T001646Z-c0e65ded"
-      },
-      "price": 14.5,
-      "previous_close": 14.95,
-      "regime": "DOWNTREND",
-      "market_regime": "DOWNTREND",
-      "score_trade": 26.49,
-      "total_score": 26.49,
-      "score_hold": 13.74,
-      "decision": "BUY",
-      "confidence": "MEDIUM",
-      "available_weight": 0.88,
-      "configured_weight": 1.0,
-      "missing_data_policy": "exclude_and_renormalize",
-      "signal_coverage": 16,
-      "signal_count": 17,
-      "missing_signals": [
-        "depth_wall"
-      ],
-      "signals": {
-        "willr_mr": 6.0,
-        "bb_mr": 5.0,
-        "overext_ema": 2.2424,
-        "rs_reversal": -0.022,
-        "deep_dd": 4.0,
-        "dist_52w": 0.0,
-        "trend_st": -2.0,
-        "vol_ratio_h": 0.0,
-        "ff_net": 0.0,
-        "of_phasefix": 0.0,
-        "prop_5d": -2.0,
-        "insider": 2.0,
-        "depth_wall": null,
-        "fund_core": -3.4419,
-        "cf_core": 3,
-        "growth_core": 5.0,
-        "mkt_context": -1.0
-      },
-      "factors": {
-        "mean_reversion": 0.7827454545454544,
-        "breakout": 0.0,
-        "flow": 0.0,
-        "fundamental": -0.4302375,
-        "growth": 1.0,
-        "context": -0.5
-      },
-      "hold_factors": {
-        "mean_reversion": 0.7827454545454544,
-        "breakout": 0.0,
-        "flow": 0.0,
-        "fundamental": -0.4302375,
-        "growth": 1.0,
-        "context": -0.5
-      },
-      "indicator_evidence": {
-        "ema20": 14.972864096950424,
-        "ema50": 15.463280440314875,
-        "ema200": 15.671400607227444,
-        "adx": 22.165718795631616,
-        "supertrend": 16.146361961243365,
-        "rsi_14": 41.73820232302133,
-        "atr_14": 0.5625780516871977,
-        "atr_pct": 3.8798486323255013,
-        "obv": 88536200.0,
-        "macd": -0.19998313724556738,
-        "macd_signal": -0.2027931108409653,
-        "macd_histogram": 0.002809973595397919,
-        "return_20d": -2.684563758389269,
-        "vnindex_return_20d": -2.739669274748169,
-        "relative_return_20d": 0.05510551635889982,
-        "vol_ma_ratio": 1.046136725687325,
-        "adtv_bil": 40.313,
-        "session_turnover_bil": 40.313,
-        "adtv_20d_bil": 39.57118225,
-        "session_volume": 2745000.0,
-        "high_52w": 24.8,
-        "low_52w": 13.233715,
-        "position_52w": 0.10948070188483162,
-        "price_vs_ema200_pct": -7.474766529082344,
-        "willr_14": -80.76923076923077,
-        "stoch_k": 19.23076923076922,
-        "bb_mid": 15.022500000000003,
-        "bb_lower": 14.163736353820218,
-        "bb_upper": 15.881263646179788,
-        "bb_position": 0.19578358240690155,
-        "cmf": 0.1364649608959249,
-        "of_vol_spike_pct": -3.9798515098250107,
-        "entry": 14.5,
-        "stop": 13.656132922469203,
-        "tp1": 15.625156103374396,
-        "tp2": 16.187734155061595,
-        "ohlcv_as_of": "2026-12-21",
-        "foreign_net_5d": 350990000.0,
-        "foreign_net_20d": -3138595450.0,
-        "foreign_buy_5d": 27547045000.0,
-        "foreign_sell_5d": 27196055000.0,
-        "foreign_as_of": "2026-12-21",
-        "ff_intra_net": 735765000.0,
-        "ff_intra_ratio": 0.01825130851090219,
-        "proprietary_net_5d": -2241582000.0,
-        "proprietary_net_20d": -4444015000.0,
-        "proprietary_net_prev_5d": 6421737000.0,
-        "proprietary_usable_rows": 20,
-        "proprietary_as_of": "2026-12-18",
-        "insider_buy_count": 14,
-        "insider_sell_count": 6,
-        "insider_unclassified_count": 0,
-        "insider_as_of": "2026-10-23",
-        "depth_wall_score": null,
-        "depth_bid_price": null,
-        "depth_bid_volume": null,
-        "depth_ask_price": null,
-        "depth_ask_volume": null,
-        "depth_bid_ask_ratio": null,
-        "depth_average_trade_size": null,
-        "depth_bid_multiple": null,
-        "depth_ask_multiple": null,
-        "order_book_bid_price": 14.35,
-        "order_book_bid_volume": 9800.0,
-        "order_book_ask_price": 14.4,
-        "order_book_ask_volume": 300.0,
-        "depth_trade_size_source": null,
-        "depth_status": "missing_trade_size",
-        "order_book_observed_source": "FHSC",
-        "order_flow_source": "SSI_OHLCV_PHASE_VOLUME",
-        "ratio_roe": 0.07789230745827144,
-        "ratio_roa": 0.007868519844326216,
-        "ratio_gross_margin": null,
-        "ratio_net_margin": null,
-        "ratio_current": null,
-        "ratio_debt_equity": 8.928088784999511,
-        "growth_revenue_yoy": null,
-        "growth_profit_yoy": 0.34956061014252904,
-        "growth_effective_yoy": 0.25,
-        "growth_input_count": 1,
-        "growth_period": "2026-Q3",
-        "cash_flow_operating": 18531293000000.0,
-        "cash_flow_quality": 5.688265218577751,
-        "cash_flow_source": "FHSC_QUARTERLY_TTM",
-        "cash_flow_period": "2026-Q3",
-        "cash_flow_basis": "quarterly_ttm_provider_raw",
-        "cash_flow_bootstrap_used": false,
-        "cash_flow_bootstrap_id": null,
-        "cash_flow_scoring_eligible": true,
-        "cash_flow_fallback_reason": "financial_sector_quarterly_ttm_policy",
-        "fundamental_period": "2026-Q3",
-        "fundamental_formula_version": "ssi-raw-features-3.3.8",
-        "vnindex_close": 1643.33,
-        "vnindex_ema20": 1667.936653529509,
-        "vnindex_ema50": 1698.5785836485788,
-        "vnindex_ema200": 1735.3681059980365,
-        "vnindex_as_of": "2026-12-18",
-        "technical_formula_version": "ssi-raw-features-3.3.8",
-        "flow_formula_version": "ssi-raw-features-3.3.8",
-        "depth_tape_wall_score": null,
-        "depth_tape_status": "tape_missing",
-        "depth_tape_average_trade_size": null,
-        "depth_tape_bid_price": null,
-        "depth_tape_bid_volume": null,
-        "depth_tape_ask_price": null,
-        "depth_tape_ask_volume": null,
-        "depth_tape_bid_multiple": null,
-        "depth_tape_ask_multiple": null,
-        "depth_tape_active_trades": null,
-        "depth_tape_volume_coverage": null,
-        "depth_tape_observed_at": null,
-        "depth_tape_snapshot_kind": null,
-        "depth_tape_snapshot_label": null,
-        "depth_tape_snapshot_sha256": null,
-        "depth_tape_min_active_trades": 30,
-        "insider_90d_buy_count": 1,
-        "insider_90d_sell_count": 6,
-        "insider_90d_net_shares": 6854051.0,
-        "insider_90d_status": "window_scored",
-        "insider_window_days": 90,
-        "insider_source_release_id": "20261220T001646Z-c0e65ded",
-        "industry": "Ngân hàng"
-      },
-      "factor_contributions": {
-        "mean_reversion": 4.4474173553719,
-        "breakout": 0.0,
-        "flow": 0.0,
-        "fundamental": -9.778124999999998,
-        "growth": 31.818181818181813
-      },
-      "hold_factor_contributions": {
-        "mean_reversion": 12.762154150197626,
-        "breakout": 0.0,
-        "flow": 0.0,
-        "fundamental": -9.352989130434782,
-        "growth": 13.043478260869565,
-        "context": -2.717391304347826
-      },
-      "n_supergroups_aligned": 2,
-      "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": -2.0
-      },
-      "score_trade_shadow_depth": 26.49,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 20.43,
-      "decision_shadow_insider": "NEUTRAL",
-      "_shadow_insider_delta": -6.06,
-      "shadow_contract": {
-        "adr": "ADR-016",
-        "production_effect": false,
-        "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -9819,8 +9531,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -10035,22 +9752,26 @@
       },
       "n_supergroups_aligned": 2,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": 2.0
+      "legacy_signals": {
+        "insider": 2.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 33.79,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 33.79,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": 0.0,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 33.79,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 0.0,
+      "score_trade_legacy_depth": 33.79,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 33.79,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 0.0,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -10107,8 +9828,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -10134,9 +9860,9 @@
       "previous_close": 11.8,
       "regime": "DOWNTREND",
       "market_regime": "DOWNTREND",
-      "score_trade": 50.42,
-      "total_score": 50.42,
-      "score_hold": 37.02,
+      "score_trade": 54.97,
+      "total_score": 54.97,
+      "score_hold": 39.62,
       "decision": "STRONG BUY",
       "confidence": "HIGH",
       "available_weight": 0.88,
@@ -10159,7 +9885,7 @@
         "ff_net": -2.0,
         "of_phasefix": 4.0,
         "prop_5d": 0.0,
-        "insider": -2.0,
+        "insider": 1.0,
         "depth_wall": null,
         "fund_core": 4.9125,
         "cf_core": -3,
@@ -10169,7 +9895,7 @@
       "factors": {
         "mean_reversion": 0.8181818181818182,
         "breakout": 0.0,
-        "flow": 0.0,
+        "flow": 0.2,
         "fundamental": 0.6140625,
         "growth": 1.0,
         "context": -0.5
@@ -10177,7 +9903,7 @@
       "hold_factors": {
         "mean_reversion": 0.8181818181818182,
         "breakout": 0.0,
-        "flow": 0.0,
+        "flow": 0.2,
         "fundamental": 0.6140625,
         "growth": 1.0,
         "context": -0.5
@@ -10309,36 +10035,40 @@
       "factor_contributions": {
         "mean_reversion": 4.6487603305785115,
         "breakout": 0.0,
-        "flow": 0.0,
+        "flow": 4.545454545454545,
         "fundamental": 13.955965909090907,
         "growth": 31.818181818181813
       },
       "hold_factor_contributions": {
         "mean_reversion": 13.339920948616601,
         "breakout": 0.0,
-        "flow": 0.0,
+        "flow": 2.6086956521739135,
         "fundamental": 13.349184782608695,
         "growth": 13.043478260869565,
         "context": -2.717391304347826
       },
       "n_supergroups_aligned": 3,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": 1.0
+      "legacy_signals": {
+        "insider": -2.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 50.42,
-      "decision_shadow_depth": "STRONG BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 54.97,
-      "decision_shadow_insider": "STRONG BUY",
-      "_shadow_insider_delta": 4.55,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 50.42,
+      "decision_legacy_insider": "STRONG BUY",
+      "_legacy_insider_delta": -4.55,
+      "score_trade_legacy_depth": 54.97,
+      "decision_legacy_depth": "STRONG BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 50.42,
+      "decision_legacy": "STRONG BUY",
+      "_legacy_delta": -4.55,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -10395,8 +10125,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -10422,9 +10157,9 @@
       "previous_close": 27.2,
       "regime": "DOWNTREND",
       "market_regime": "DOWNTREND",
-      "score_trade": 36.75,
-      "total_score": 36.75,
-      "score_hold": 33.95,
+      "score_trade": 33.72,
+      "total_score": 33.72,
+      "score_hold": 32.21,
       "decision": "BUY",
       "confidence": "HIGH",
       "available_weight": 0.88,
@@ -10447,7 +10182,7 @@
         "ff_net": 0.0,
         "of_phasefix": 2.0,
         "prop_5d": 0.0,
-        "insider": 2.0,
+        "insider": 0.0,
         "depth_wall": null,
         "fund_core": 5.5334,
         "cf_core": -3,
@@ -10457,7 +10192,7 @@
       "factors": {
         "mean_reversion": 0.8599318181818183,
         "breakout": 0.0,
-        "flow": 0.26666666666666666,
+        "flow": 0.13333333333333333,
         "fundamental": 0.691675,
         "growth": 0.31706,
         "context": -0.5
@@ -10465,7 +10200,7 @@
       "hold_factors": {
         "mean_reversion": 0.8599318181818183,
         "breakout": 0.0,
-        "flow": 0.26666666666666666,
+        "flow": 0.13333333333333333,
         "fundamental": 0.691675,
         "growth": 0.31706,
         "context": -0.5
@@ -10597,36 +10332,40 @@
       "factor_contributions": {
         "mean_reversion": 4.885976239669422,
         "breakout": 0.0,
-        "flow": 6.06060606060606,
+        "flow": 3.03030303030303,
         "fundamental": 15.719886363636363,
         "growth": 10.088272727272726
       },
       "hold_factor_contributions": {
         "mean_reversion": 14.020627470355732,
         "breakout": 0.0,
-        "flow": 3.4782608695652173,
+        "flow": 1.7391304347826086,
         "fundamental": 15.03641304347826,
         "growth": 4.135565217391305,
         "context": -2.717391304347826
       },
       "n_supergroups_aligned": 3,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": 0.0
+      "legacy_signals": {
+        "insider": 2.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 36.75,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 33.72,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": -3.03,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 36.75,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 3.03,
+      "score_trade_legacy_depth": 33.72,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 36.75,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 3.03,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -10683,8 +10422,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -10900,22 +10644,26 @@
       },
       "n_supergroups_aligned": 2,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": null
+      "legacy_signals": {
+        "insider": null,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 33.74,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 33.74,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": 0.0,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 33.74,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 0.0,
+      "score_trade_legacy_depth": 33.74,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 33.74,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 0.0,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -10972,8 +10720,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -11189,22 +10942,26 @@
       },
       "n_supergroups_aligned": 4,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": null
+      "legacy_signals": {
+        "insider": null,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 51.8,
-      "decision_shadow_depth": "STRONG BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 51.8,
-      "decision_shadow_insider": "STRONG BUY",
-      "_shadow_insider_delta": 0.0,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 51.8,
+      "decision_legacy_insider": "STRONG BUY",
+      "_legacy_insider_delta": 0.0,
+      "score_trade_legacy_depth": 51.8,
+      "decision_legacy_depth": "STRONG BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 51.8,
+      "decision_legacy": "STRONG BUY",
+      "_legacy_delta": 0.0,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -11261,8 +11018,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -11288,18 +11050,17 @@
       "previous_close": 55.4,
       "regime": "DOWNTREND",
       "market_regime": "DOWNTREND",
-      "score_trade": 41.23,
-      "total_score": 41.23,
-      "score_hold": 27.04,
+      "score_trade": 41.93,
+      "total_score": 41.93,
+      "score_hold": 27.44,
       "decision": "BUY",
       "confidence": "HIGH",
       "available_weight": 0.88,
       "configured_weight": 1.0,
       "missing_data_policy": "exclude_and_renormalize",
-      "signal_coverage": 15,
+      "signal_coverage": 16,
       "signal_count": 17,
       "missing_signals": [
-        "insider",
         "depth_wall"
       ],
       "signals": {
@@ -11314,7 +11075,7 @@
         "ff_net": 0.0,
         "of_phasefix": 0.0,
         "prop_5d": -3.0,
-        "insider": null,
+        "insider": 0.0,
         "depth_wall": null,
         "fund_core": 4.1115,
         "cf_core": 3,
@@ -11324,7 +11085,7 @@
       "factors": {
         "mean_reversion": 0.5245409090909091,
         "breakout": 0.0,
-        "flow": -0.23076923076923078,
+        "flow": -0.2,
         "fundamental": 0.5139375,
         "growth": 1.0,
         "context": -0.5
@@ -11332,7 +11093,7 @@
       "hold_factors": {
         "mean_reversion": 0.5245409090909091,
         "breakout": 0.0,
-        "flow": -0.23076923076923078,
+        "flow": -0.2,
         "fundamental": 0.5139375,
         "growth": 1.0,
         "context": -0.5
@@ -11464,36 +11225,40 @@
       "factor_contributions": {
         "mean_reversion": 2.980346074380165,
         "breakout": 0.0,
-        "flow": -5.244755244755245,
+        "flow": -4.545454545454545,
         "fundamental": 11.680397727272727,
         "growth": 31.818181818181813
       },
       "hold_factor_contributions": {
         "mean_reversion": 8.55229743083004,
         "breakout": 0.0,
-        "flow": -3.0100334448160533,
+        "flow": -2.6086956521739135,
         "fundamental": 11.172554347826088,
         "growth": 13.043478260869565,
         "context": -2.717391304347826
       },
       "n_supergroups_aligned": 3,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": 0.0
+      "legacy_signals": {
+        "insider": null,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 41.23,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 41.93,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": 0.7,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 41.23,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": -0.7,
+      "score_trade_legacy_depth": 41.93,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 41.23,
+      "decision_legacy": "BUY",
+      "_legacy_delta": -0.7,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -11550,8 +11315,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -11577,9 +11347,9 @@
       "previous_close": 13.2,
       "regime": "DOWNTREND",
       "market_regime": "DOWNTREND",
-      "score_trade": 36.45,
-      "total_score": 36.45,
-      "score_hold": 15.55,
+      "score_trade": 34.93,
+      "total_score": 34.93,
+      "score_hold": 14.68,
       "decision": "BUY",
       "confidence": "MEDIUM",
       "available_weight": 0.88,
@@ -11602,7 +11372,7 @@
         "ff_net": 2.0,
         "of_phasefix": 4.0,
         "prop_5d": 3.0,
-        "insider": 2.0,
+        "insider": 1.0,
         "depth_wall": null,
         "fund_core": -1.8069,
         "cf_core": 3,
@@ -11612,7 +11382,7 @@
       "factors": {
         "mean_reversion": 0.24294545454545455,
         "breakout": 0.0,
-        "flow": 0.7333333333333333,
+        "flow": 0.6666666666666666,
         "fundamental": -0.2258625,
         "growth": 0.73956,
         "context": -0.5
@@ -11620,7 +11390,7 @@
       "hold_factors": {
         "mean_reversion": 0.24294545454545455,
         "breakout": 0.0,
-        "flow": 0.7333333333333333,
+        "flow": 0.6666666666666666,
         "fundamental": -0.2258625,
         "growth": 0.73956,
         "context": -0.5
@@ -11752,36 +11522,40 @@
       "factor_contributions": {
         "mean_reversion": 1.3803719008264461,
         "breakout": 0.0,
-        "flow": 16.666666666666664,
+        "flow": 15.151515151515149,
         "fundamental": -5.133238636363635,
         "growth": 23.531454545454544
       },
       "hold_factor_contributions": {
         "mean_reversion": 3.9610671936758894,
         "breakout": 0.0,
-        "flow": 9.565217391304346,
+        "flow": 8.695652173913043,
         "fundamental": -4.910054347826087,
         "growth": 9.646434782608695,
         "context": -2.717391304347826
       },
       "n_supergroups_aligned": 2,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": 1.0
+      "legacy_signals": {
+        "insider": 2.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 36.45,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 34.93,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": -1.52,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 36.45,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 1.52,
+      "score_trade_legacy_depth": 34.93,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 36.45,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 1.52,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -11838,8 +11612,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -12054,22 +11833,26 @@
       },
       "n_supergroups_aligned": 2,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": -1.0
+      "legacy_signals": {
+        "insider": -1.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 36.6,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 36.6,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": 0.0,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 36.6,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 0.0,
+      "score_trade_legacy_depth": 36.6,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 36.6,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 0.0,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -12126,8 +11909,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -12153,9 +11941,9 @@
       "previous_close": 52.0,
       "regime": "DOWNTREND",
       "market_regime": "DOWNTREND",
-      "score_trade": 37.94,
-      "total_score": 37.94,
-      "score_hold": 24.87,
+      "score_trade": 36.43,
+      "total_score": 36.43,
+      "score_hold": 24.0,
       "decision": "BUY",
       "confidence": "MEDIUM",
       "available_weight": 0.88,
@@ -12178,7 +11966,7 @@
         "ff_net": 0.0,
         "of_phasefix": 2.0,
         "prop_5d": -3.0,
-        "insider": 1.0,
+        "insider": 0.0,
         "depth_wall": null,
         "fund_core": 7.2078,
         "cf_core": 3,
@@ -12188,7 +11976,7 @@
       "factors": {
         "mean_reversion": 0.060195454545454545,
         "breakout": 0.0,
-        "flow": 0.0,
+        "flow": -0.06666666666666667,
         "fundamental": 0.900975,
         "growth": 0.5382,
         "context": -0.5
@@ -12196,7 +11984,7 @@
       "hold_factors": {
         "mean_reversion": 0.060195454545454545,
         "breakout": 0.0,
-        "flow": 0.0,
+        "flow": -0.06666666666666667,
         "fundamental": 0.900975,
         "growth": 0.5382,
         "context": -0.5
@@ -12328,36 +12116,40 @@
       "factor_contributions": {
         "mean_reversion": 0.34201962809917347,
         "breakout": 0.0,
-        "flow": 0.0,
+        "flow": -1.515151515151515,
         "fundamental": 20.476704545454545,
         "growth": 17.124545454545455
       },
       "hold_factor_contributions": {
         "mean_reversion": 0.981447628458498,
         "breakout": 0.0,
-        "flow": 0.0,
+        "flow": -0.8695652173913043,
         "fundamental": 19.58641304347826,
         "growth": 7.02,
         "context": -2.717391304347826
       },
       "n_supergroups_aligned": 2,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": 0.0
+      "legacy_signals": {
+        "insider": 1.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 37.94,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 36.43,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": -1.51,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 37.94,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 1.51,
+      "score_trade_legacy_depth": 36.43,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 37.94,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 1.51,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -12414,8 +12206,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -12441,9 +12238,9 @@
       "previous_close": 19.75,
       "regime": "DOWNTREND",
       "market_regime": "DOWNTREND",
-      "score_trade": 26.87,
-      "total_score": 26.87,
-      "score_hold": 18.47,
+      "score_trade": 25.35,
+      "total_score": 25.35,
+      "score_hold": 17.6,
       "decision": "BUY",
       "confidence": "MEDIUM",
       "available_weight": 0.88,
@@ -12466,7 +12263,7 @@
         "ff_net": 0.0,
         "of_phasefix": 2.0,
         "prop_5d": -3.0,
-        "insider": 1.0,
+        "insider": 0.0,
         "depth_wall": null,
         "fund_core": -1.4404,
         "cf_core": 3,
@@ -12476,7 +12273,7 @@
       "factors": {
         "mean_reversion": 0.8881045454545454,
         "breakout": 0.0,
-        "flow": 0.0,
+        "flow": -0.06666666666666667,
         "fundamental": -0.18005,
         "growth": 0.81436,
         "context": -0.5
@@ -12484,7 +12281,7 @@
       "hold_factors": {
         "mean_reversion": 0.8881045454545454,
         "breakout": 0.0,
-        "flow": 0.0,
+        "flow": -0.06666666666666667,
         "fundamental": -0.18005,
         "growth": 0.81436,
         "context": -0.5
@@ -12616,36 +12413,40 @@
       "factor_contributions": {
         "mean_reversion": 5.046048553719007,
         "breakout": 0.0,
-        "flow": 0.0,
+        "flow": -1.515151515151515,
         "fundamental": -4.092045454545454,
         "growth": 25.911454545454543
       },
       "hold_factor_contributions": {
         "mean_reversion": 14.47996541501976,
         "breakout": 0.0,
-        "flow": 0.0,
+        "flow": -0.8695652173913043,
         "fundamental": -3.9141304347826087,
         "growth": 10.62208695652174,
         "context": -2.717391304347826
       },
       "n_supergroups_aligned": 2,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": 0.0
+      "legacy_signals": {
+        "insider": 1.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 26.87,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 25.35,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": -1.52,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 26.87,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 1.52,
+      "score_trade_legacy_depth": 25.35,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 26.87,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 1.52,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -12702,8 +12503,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -12729,9 +12535,9 @@
       "previous_close": 91.0,
       "regime": "DOWNTREND",
       "market_regime": "DOWNTREND",
-      "score_trade": 33.38,
-      "total_score": 33.38,
-      "score_hold": 21.58,
+      "score_trade": 31.86,
+      "total_score": 31.86,
+      "score_hold": 20.71,
       "decision": "BUY",
       "confidence": "HIGH",
       "available_weight": 0.88,
@@ -12754,7 +12560,7 @@
         "ff_net": -4.0,
         "of_phasefix": -2.0,
         "prop_5d": -1.0,
-        "insider": 1.0,
+        "insider": 0.0,
         "depth_wall": null,
         "fund_core": 2.5912,
         "cf_core": 3,
@@ -12764,7 +12570,7 @@
       "factors": {
         "mean_reversion": 0.5785909090909092,
         "breakout": 0.0,
-        "flow": -0.4,
+        "flow": -0.4666666666666667,
         "fundamental": 0.3239,
         "growth": 1.0,
         "context": -0.5
@@ -12772,7 +12578,7 @@
       "hold_factors": {
         "mean_reversion": 0.5785909090909092,
         "breakout": 0.0,
-        "flow": -0.4,
+        "flow": -0.4666666666666667,
         "fundamental": 0.3239,
         "growth": 1.0,
         "context": -0.5
@@ -12904,36 +12710,40 @@
       "factor_contributions": {
         "mean_reversion": 3.2874483471074383,
         "breakout": 0.0,
-        "flow": -9.09090909090909,
+        "flow": -10.606060606060606,
         "fundamental": 7.361363636363636,
         "growth": 31.818181818181813
       },
       "hold_factor_contributions": {
         "mean_reversion": 9.433547430830039,
         "breakout": 0.0,
-        "flow": -5.217391304347827,
+        "flow": -6.08695652173913,
         "fundamental": 7.041304347826087,
         "growth": 13.043478260869565,
         "context": -2.717391304347826
       },
       "n_supergroups_aligned": 3,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": 0.0
+      "legacy_signals": {
+        "insider": 1.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 33.38,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 31.86,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": -1.52,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 33.38,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 1.52,
+      "score_trade_legacy_depth": 31.86,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 33.38,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 1.52,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -12990,8 +12800,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -13207,22 +13022,26 @@
       },
       "n_supergroups_aligned": 3,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": null
+      "legacy_signals": {
+        "insider": null,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 33.63,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 33.63,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": 0.0,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 33.63,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 0.0,
+      "score_trade_legacy_depth": 33.63,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 33.63,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 0.0,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -13279,8 +13098,13 @@
       "fundamental_source": "FHSC",
       "data_origin": "ssi_raw_independent_calculation",
       "calculation_engine": "ssi_independent_python",
-      "calculation_version": "2.4.4",
+      "calculation_version": "2.5.0",
       "signal_contract_version": "gen6-ssi-signal-v1",
+      "signal_definition_version": "ssi-signal-defs-2",
+      "signal_definitions": {
+        "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+        "depth_wall": "ssi_v3_trade_tape_same_session_complete_only"
+      },
       "input_feature_version": "ssi-raw-features-3.3.8",
       "raw_release_id": "20261221T072708Z-4aa48cfd",
       "input_layer": "ssi_independent_raw",
@@ -13306,9 +13130,9 @@
       "previous_close": 42.5,
       "regime": "DOWNTREND",
       "market_regime": "DOWNTREND",
-      "score_trade": 29.97,
-      "total_score": 29.97,
-      "score_hold": 12.8,
+      "score_trade": 26.94,
+      "total_score": 26.94,
+      "score_hold": 11.06,
       "decision": "BUY",
       "confidence": "MEDIUM",
       "available_weight": 0.88,
@@ -13331,7 +13155,7 @@
         "ff_net": 0.0,
         "of_phasefix": 0.0,
         "prop_5d": 0.0,
-        "insider": 2.0,
+        "insider": 0.0,
         "depth_wall": null,
         "fund_core": -0.4513,
         "cf_core": -3,
@@ -13341,7 +13165,7 @@
       "factors": {
         "mean_reversion": 0.24595,
         "breakout": 0.0,
-        "flow": 0.13333333333333333,
+        "flow": 0.0,
         "fundamental": -0.0564125,
         "growth": 0.8429800000000001,
         "context": -0.5
@@ -13349,7 +13173,7 @@
       "hold_factors": {
         "mean_reversion": 0.24595,
         "breakout": 0.0,
-        "flow": 0.13333333333333333,
+        "flow": 0.0,
         "fundamental": -0.0564125,
         "growth": 0.8429800000000001,
         "context": -0.5
@@ -13481,36 +13305,40 @@
       "factor_contributions": {
         "mean_reversion": 1.3974431818181818,
         "breakout": 0.0,
-        "flow": 3.03030303030303,
+        "flow": 0.0,
         "fundamental": -1.2821022727272726,
         "growth": 26.82209090909091
       },
       "hold_factor_contributions": {
         "mean_reversion": 4.010054347826086,
         "breakout": 0.0,
-        "flow": 1.7391304347826086,
+        "flow": 0.0,
         "fundamental": -1.226358695652174,
         "growth": 10.995391304347827,
         "context": -2.717391304347826
       },
       "n_supergroups_aligned": 1,
       "confluence_bonus": 0,
-      "shadow_signals": {
-        "depth_wall": null,
-        "insider": 0.0
+      "legacy_signals": {
+        "insider": 2.0,
+        "depth_wall": null
       },
-      "score_trade_shadow_depth": 29.97,
-      "decision_shadow_depth": "BUY",
-      "_shadow_depth_delta": 0.0,
-      "score_trade_shadow_insider": 26.94,
-      "decision_shadow_insider": "BUY",
-      "_shadow_insider_delta": -3.03,
-      "shadow_contract": {
-        "adr": "ADR-016",
+      "score_trade_legacy_insider": 29.97,
+      "decision_legacy_insider": "BUY",
+      "_legacy_insider_delta": 3.03,
+      "score_trade_legacy_depth": 26.94,
+      "decision_legacy_depth": "BUY",
+      "_legacy_depth_delta": 0.0,
+      "score_trade_legacy": 29.97,
+      "decision_legacy": "BUY",
+      "_legacy_delta": 3.03,
+      "legacy_contract": {
+        "adr": "ADR-017",
         "production_effect": false,
+        "purpose": "gen6_comparison",
         "variants": {
-          "depth": "depth_wall",
-          "insider": "insider"
+          "insider": "insider",
+          "depth": "depth_wall"
         }
       },
       "source_provenance": {
@@ -13555,7 +13383,7 @@
     "symbols": 100,
     "history_dates": 17,
     "history_rows": 1700,
-    "buy": 47,
+    "buy": 45,
     "sell": 18,
     "full_17_signal_rows": 0,
     "minimum_signal_coverage": 15,
