@@ -22,13 +22,18 @@ on:
         required: false
         type: string
         default: ""
+      fhsc_pagination_symbols:
+        description: Comma-separated symbols to probe FHSC insider paging (structure only)
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
 
 jobs:
   probe:
-    if: ${{ !inputs.stream_scope && inputs.tape_smoke_minutes == '' }}
+    if: ${{ !inputs.stream_scope && inputs.tape_smoke_minutes == '' && inputs.fhsc_pagination_symbols == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -47,7 +52,7 @@ jobs:
           python -m scripts.probe_ssi_provider_contract --day "$PROBE_DAY" --symbol FPT
 
   stream_scope:
-    if: ${{ inputs.stream_scope && inputs.tape_smoke_minutes == '' }}
+    if: ${{ inputs.stream_scope && inputs.tape_smoke_minutes == '' && inputs.fhsc_pagination_symbols == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
@@ -101,3 +106,23 @@ jobs:
           path: output/ssi/raw/trade-tape
           if-no-files-found: ignore
           retention-days: 7
+
+  fhsc_pagination:
+    if: ${{ inputs.fhsc_pagination_symbols != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      FINHAY_API_KEY: ${{ secrets.FINHAY_API_KEY }}
+      PROBE_SYMBOLS: ${{ inputs.fhsc_pagination_symbols }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Probe FHSC insider paging without persisting provider data
+        run: |
+          test -n "$FINHAY_API_KEY"
+          [[ "$PROBE_SYMBOLS" =~ ^[A-Z0-9]{3}(,[A-Z0-9]{3}){0,7}$ ]]
+          python -m scripts.probe_fhsc_pagination --symbols "$PROBE_SYMBOLS"

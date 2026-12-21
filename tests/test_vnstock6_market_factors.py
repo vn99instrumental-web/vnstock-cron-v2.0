@@ -299,6 +299,30 @@ class MarketFactorTest(unittest.TestCase):
         self.assertEqual(requested[0]["start"], "2026-10-02")
         self.assertEqual(requested[0]["end"], "2026-11-16")
 
+    def test_daily_refresh_retries_transient_insider_error(self):
+        attempts = []
+        class Equity:
+            def foreign_flow(self, **kwargs): return []
+            def proprietary_flow(self, **kwargs): return [{"net_value": 1_500_000_000.0}] * 10
+            def insider_deal(self, **kwargs):
+                attempts.append(1)
+                if len(attempts) == 1:
+                    raise RuntimeError("temporary FHSC failure")
+                return [{"transaction_type": "Mua"}] * 3
+
+        class Factory:
+            def equity(self, symbol): return Equity()
+
+        with patch("scripts.vnstock6_market_factors.Market", return_value=Factory()), \
+             patch("scripts.vnstock6_market_factors.time.sleep"):
+            result = fetch_symbol(
+                "FPT", date(2026, 11, 16), {}, refresh_slow=True, fetch_depth=False, slow_retries=3,
+            )
+        self.assertEqual(len(attempts), 2)
+        self.assertEqual(result["s_insider"], 2)
+        self.assertEqual(result["insider_deal_status"], "available")
+        self.assertNotIn("insider_deal_fhsc", result["errors"])
+
     def test_empty_slow_responses_are_distinct_from_zero_and_preserve_cache(self):
         class Equity:
             def foreign_flow(self, **kwargs): return []

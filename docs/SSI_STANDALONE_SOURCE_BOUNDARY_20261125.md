@@ -48,7 +48,7 @@ Sau khi khởi tạo:
 
 - SSI direct: reference, OHLCV, intraday, foreign/session data trước.
 - Finhay (FHSC) direct: BCTC, order book, proprietary, insider và endpoint SSI không có.
-- BCTC current refresh weekly; intraday/daily dùng SSI-owned last-known-good.
+- BCTC refresh 1 lần/ngày ở daily 23:30 + weekly (ADR-015); intraday dùng SSI-owned last-known-good.
 - Missing giữ null/excluded và highlight vàng; không dùng calculated Gen 6 để bù.
 
 ## Acceptance

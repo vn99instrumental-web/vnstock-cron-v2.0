@@ -26,7 +26,7 @@ The 15:05 ICT daily dispatch on 15Dec found prior-day daily bars: Gen 6 deferred
 | Cadence | Asia/Ho_Chi_Minh schedule | Raw scope |
 |---|---|---|
 | intraday | Monday-Friday 09:25, 10:25, 11:25, 13:25, 14:25 | current market and flow; slow data from SSI-owned last-known-good |
-| daily | Monday-Friday 23:30 | finalized daily market and flow plus configured daily endpoints |
+| daily | Monday-Friday 23:30 | finalized daily market and flow, proprietary/insider (all FHSC pages), BCTC once per day |
 | weekly | Sunday 07:15 | full slow refresh, including FHSC annual income and cash-flow |
 | trade tape (shadow) | Monday-Friday 09:05, one job until 14:50 | SSI V3 `trade.<symbol>` ticks for the 100-symbol universe; aggregates per symbol; not read by scoring |
 
@@ -46,7 +46,7 @@ Neither dispatcher job has a dependency on the other, and each stages its own ca
 ## Slow BCTC policy
 
 - Weekly collection includes income_statement_annual and cash_flow_annual from FHSC with period=year.
-- Intraday and daily do not repeat these slow calls.
+- Since 2026-12-21 (ADR-015) daily also refreshes the five FHSC statement endpoints once per trading day; intraday never calls them.
 - They reuse verified SSI-owned last-known-good data.
 - Historical annual CFO/net-profit bootstrap is immutable and never refreshed from Gen 6.
 - A calculation retry must not recollect BCTC.

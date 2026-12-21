@@ -1,0 +1,85 @@
+# Audit chỉ báo SSI & Gen 6 — 21/12/2026
+
+> Phạm vi: 17 tín hiệu × 100 mã × 3 version (v4.17, v4.18, v4.19-shadow) của cả hai engine.
+> Nguồn số liệu: serving `main` lúc 11:25 ICT (SSI raw `20261221T042639Z-b2a480a1`, Gen 6 release `20261221T043615Z`), raw FHSC/SSI đã lưu, log run Gen 6 [#50727925069](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/50727925069) và probe FHSC [#50731544617](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/50731544617).
+
+## 1. Kết luận
+
+- **Không mã nào đủ 17/17 tín hiệu ở cả hai engine.** SSI có 74 mã đạt 16/17 và 26 mã đạt 15/17. Gen 6 có 73 mã 16/17 và 27 mã 15/17.
+- **Ba lỗ hổng chung của hai engine:**
+  - `depth_wall` trống 100/100.
+  - `insider` trống 26/100.
+  - BCTC Q3/2026 chưa có cho 3 mã.
+- **Hai lỗi chỉ có ở SSI:** insider bị cắt ở 20 dòng (24 mã), và insider cũ hơn 12 tháng được "hồi sinh" qua fallback (3 mã).
+- **Ba lỗi chỉ có ở Gen 6:** BCTC cũ 7 ngày, slow-flow cũ 4 ngày, và lỗi nguồn không retry.
+- Sau khi so 100 mã, **SSI và Gen 6 cùng quyết định ở 88/100 mã** (v4.18). Các lệch lớn có nguyên nhân rõ, xem mục 4.
+
+## 2. Danh sách chỉ báo thiếu / lỗi
+
+| # | Chỉ báo | Engine | Mức độ (số mã) | Nguyên nhân gốc (đã kiểm bằng data) | Cách khắc phục | Trạng thái |
+|---|---|---|---|---|---|---|
+| 1 | `depth_wall` | SSI + Gen 6 | 100/100 trống, `missing_trade_size` | Mẫu số "cỡ lệnh trung bình" phải **cùng phiên**. FHSC `active-session` luôn trả phiên **T-1**: 12/12 release gần nhất đều lệch ngày, ví dụ release 21/12 trả số của 18/12, `updated_at` 19/12 08:58. SSI V3 `securitiesSummary` không có số lệnh khớp. SSI V2 cần consumer ID mà dự án chưa có. | Trade tape SSI V3 (shadow) lấy được cỡ lệnh cùng phiên. Smoke 10 phút cho 100% tick có bên mua/bán, cỡ lệnh trung vị 932 cp. Từ hôm nay n8n chạy tape tự động 09:05→14:50. Chỉ nối vào điểm sau ≥30 phiên shadow. | Thu thập từ 21/12; **chưa chấm** |
+| 2a | `insider` | SSI | 24/100 bị cắt đúng 20 dòng | FHSC phân trang cố định 20 dòng/trang và trả `data.pagination.total_pages`. Collector chỉ đọc trang 1. Ví dụ: DXG có 2 trang, MBB có 8 trang. Gen 6 (vnstock) đọc đủ trang nên DXG ra 40 dòng ở Gen 6, 20 dòng ở SSI → SSI chấm +2, Gen 6 chấm −1. | Collector đọc mọi trang (trần 30 trang), loại trùng theo `disclosure_id`, ghi `provider_pagination` vào envelope raw. | **Đã sửa** (PR này) |
+| 2b | `insider` | SSI | 3 mã chấm bằng giao dịch đã quá 12 tháng: STB, VPI, VPL | FHSC chỉ giữ khoảng 12 tháng. Khi giao dịch cũ (ví dụ STB 09/12/2025) rời cửa sổ, FHSC trả rỗng. Fallback raw lại lấy release 08/12 và chấm STB −1 bằng dữ liệu 1 năm tuổi. | Rỗng **có xác nhận phân trang** (`total_pages=0`) được coi là kết quả hợp lệ và chặn fallback về release cũ hơn. | **Đã sửa** (PR này) |
+| 2c | `insider` | SSI + Gen 6 | 26/100 trống (cùng tập mã) | 25 mã FHSC trả rỗng ở cả 22/22 release từ 02/12 tới 20/12. Probe BID cho `total_pages=0`, tức FHSC xác nhận không có giao dịch. VHM có 4 dòng nhưng toàn `TRANSFER_OUT` (chuyển nhượng, không phải mua/bán) nên không phân loại được. | Hiện "không có giao dịch" được coi là **thiếu** (loại khỏi trọng số). Muốn coi là **0 điểm** thì phải đổi luật chấm điểm. | **Đề xuất**, chờ duyệt + shadow |
+| 2d | `insider` | Gen 6 | 25/100 `source_error` (dùng cache cũ) | Lượt refresh daily 17/12 gọi insider **1 lần, không retry**. Proprietary thì có retry 3 lần. | Thêm retry 3 lần có backoff, giống proprietary. | **Đã sửa** (PR này) |
+| 3 | BCTC Q3/2026 (`fund_core`, `growth_core`, `cf_core`) | SSI + Gen 6 | 3 mã còn ở Q2: HT1, NT2, PC1 | Raw FHSC 20/12 của 3 mã chỉ có tới 2026-Q2. Đây là khoảng trống từ phía FHSC, không phải lỗi tính. Thêm nữa, BCTC chỉ được gọi ở **weekly**, nên báo cáo FHSC đăng trễ phải chờ tới Chủ nhật kế tiếp. | BCTC SSI gọi **1 lần/ngày** trong lượt daily 23:30, cùng weekly. Báo cáo mới vào hệ thống chậm nhất sau một ngày. | **Đã sửa** cadence; dữ liệu chờ FHSC |
+| 4 | BCTC Gen 6 | Gen 6 | 100/100 dùng cache 14/12 | Weekly 20/12 và daily 18/12 fail vì vnstock tụt tier free. Bước fundamentals log `cache_reused`, nguồn run 49330869526 (14/12). | Chạy Gen 6 weekly **1 lần** tối 21/12, sau daily 23:30. Không chạy giữa phiên, vì cadence weekly ghi snapshot "daily" bằng nến chưa chốt. | Đã hẹn 23:40 ICT |
+| 5 | `prop_5d` | Gen 6 | 100/100 `stale_proprietary` (cache 17/12) | Cùng nguyên nhân với mục 4. 18/100 mã lệch \|Δ\|>1 so với SSI, vốn dùng dữ liệu 18/12. | Tự hết sau lượt daily 23:30 tối nay (tier silver đã bật lại). | Chờ run tối nay |
+| 6 | `ff_net` | Gen 6 | 1/100 (HDG) | Một lần gọi foreign-flow lỗi, không retry. Không có lỗi tương tự ở SSI. | Retry 1 lần khi gặp exception (không retry khi dữ liệu cũ/rỗng). | **Đã sửa** (PR này) |
+| 7 | `cf_core` EVF | SSI | 1/100 | Hai hàm phân loại ngành lệch nhau. `ssi_normalization` coi "Tài chính cá nhân" là tài chính, nên CFO/LNST = None. `ssi_raw_features` không coi là tài chính, nên chấm CFO quý đơn lẻ, ra +2. Nếu thống nhất thì EVF dùng TTM: CFO 4 quý = −34 tỷ, ra **−3**. | Thêm "tài chính cá nhân" vào hai hàm còn lại. Việc này đổi điểm production của EVF nên **không** gộp vào đợt này. | **Đề xuất**, chờ duyệt + shadow |
+
+Các ô trống **đúng thiết kế**, không phải lỗi:
+
+- **Ngân hàng (19–20 mã):** không có `ratio_gross_margin` và `ratio_current`.
+- **Ngân hàng + chứng khoán + bảo hiểm (32 mã):** không có `growth_revenue_yoy`. Pipeline cố ý bỏ input này, để khớp benchmark.
+- **`vnindex_as_of` = 18/12:** chế độ `regime_method=prior_close_only` dùng giá đóng cửa phiên trước.
+- **`proprietary_as_of` = 18/12:** FHSC công bố tự doanh sau phiên.
+
+## 3. Thay đổi trong đợt này (chỉ tầng dữ liệu; công thức chấm điểm không đổi)
+
+| File | Thay đổi | Test |
+|---|---|---|
+| `scripts/ssi_direct_collector.py` | Insider đọc mọi trang FHSC; envelope có `provider_pagination`; BCTC (5 endpoint) chạy ở daily + weekly, intraday không gọi | `FhscInsiderPagingTests` (4), `test_runtime_ohlcv_window_is_incremental` |
+| `scripts/ssi_raw_store.py` | `_verified_empty`: rỗng có xác nhận không bị thay bằng release cũ, và chặn đường fallback | `test_confirmed_empty_insider_does_not_resurrect_older_deals` |
+| `scripts/vnstock6_market_factors.py` | Gen 6 insider retry 3 lần; foreign-flow retry 1 lần khi exception | `test_daily_refresh_retries_transient_insider_error` |
+| `scripts/probe_fhsc_pagination.py` + job `fhsc_pagination` trong `ssi_provider_contract_probe.yml` | Probe cấu trúc phân trang; chỉ in số dòng, số trang, khoảng ngày | — |
+| `.github/workflows/source_boundary_ci.yml` | Thêm `tests.test_ssi_raw_store` vào CI | — |
+
+**Tác động dự kiến** từ lượt daily 23:30 tối 21/12, lượt đầu tiên có code mới:
+
+- Số giao dịch insider của khoảng 24 mã tăng lên bằng số dòng thật của FHSC. Điểm `insider` có thể đổi ở một phần trong số này, theo hướng khớp Gen 6.
+- STB/VPI/VPL chuyển từ có điểm (dữ liệu 2025) sang trống.
+- Mỗi daily gọi thêm khoảng 500 request BCTC và một số trang insider.
+
+## 4. Đối chiếu SSI ↔ Gen 6 (v4.18, 21/12)
+
+| Tín hiệu | So được | Bằng nhau | Lệch >1 | Giải thích |
+|---|---|---|---|---|
+| willr/bb/deep_dd/trend/dist_52w/mkt_context | 100 | 94–100 | 0–6 | Hai engine chụp ở hai thời điểm khác nhau: SSI 11:25, Gen 6 10:55 |
+| of_phasefix / vol_ratio_h | 100 | 75 / 92 | 25 / 8 | Như trên (khối lượng trong phiên) |
+| prop_5d | 100 | 67 | 18 | Cache tự doanh Gen 6 cũ (mục 5) |
+| insider | 74 | 69 | 1 | DXG/TCH: SSI bị cắt 20 dòng (mục 2a) |
+| cf_core | 100 | 92 | 7 | 7 mã tài chính. Gen 6 `legacy_finance_cache` thực chất là CFO/LNST **năm 2025**: SSI −10.426/4.107 = −2,54, khớp số Gen 6. Gen 6 lại gắn nhãn 2026-Q3. SSI dùng TTM Q4/25–Q3/26, mới hơn, nên SSI đúng theo chính sách "kỳ mới nhất thắng" |
+| depth_wall | 0 | — | — | Mục 1 |
+
+## 5. Việc chờ quyết định (cần duyệt; không tự làm)
+
+1. **Insider "không có giao dịch" = 0 điểm thay vì thiếu.**
+   - Lợi: 25 mã đạt 16/17 tín hiệu.
+   - Hại: đổi trọng số; cần shadow ≥30 phiên.
+2. **Cửa sổ thời gian cho insider (ví dụ 90 ngày).**
+   - Hiện tại đếm mọi giao dịch FHSC còn giữ, tức khoảng 12 tháng. Ví dụ ACB còn chấm giao dịch 06/2026.
+   - Lợi: tín hiệu "nóng" hơn.
+   - Hại: đổi công thức; cần shadow.
+3. **EVF thống nhất phân loại tài chính** (mục 7). Điểm cf_core đổi từ +2 sang −3; cần shadow.
+4. **`depth_wall` từ trade tape:** sau ≥30 phiên tape (sớm nhất khoảng đầu 02/2027), so `average_active_trade_size` với mẫu số cũ rồi mới nối vào điểm.
+
+## 6. Lịch chạy liên quan
+
+| Lượt | Thời điểm | Mục đích |
+|---|---|---|
+| Trade tape | 21/12 11:5x→14:50 (thủ công, run 50731090674), sau đó n8n 09:05 mỗi ngày giao dịch | Dữ liệu cỡ lệnh cùng phiên |
+| SSI + Gen 6 daily (n8n) | 21/12 23:30 | Lượt đầu có insider đủ trang + BCTC daily; Gen 6 refresh slow-flow |
+| Gen 6 weekly (1 lần) | 21/12 ~23:40, xếp hàng sau daily | Refresh BCTC Gen 6 cũ từ 14/12 |
+| Kiểm tra | 22/12 sáng | Đo lại mục 2a–2d, 3–6 bằng data mới |

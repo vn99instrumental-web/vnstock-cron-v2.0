@@ -80,7 +80,8 @@ On `main`, `unified_raw_gen6_ssi.yml` dispatches native Gen 6 and direct SSI as 
 
 - Weekly refreshes balance sheet, quarterly income/cash flow, and the slow annual income_statement_annual and cash_flow_annual endpoints.
 - FHSC direct statement requests use `period=quarterly` for quarterly endpoints and `period=annual` for annual endpoints. Raw envelopes retain those exact wire parameters. The live one-symbol probe on 2026-12-08 accepted `annual` and rejected `annual_` despite its misleading 400 message.
-- Intraday and daily do not repeat slow annual calls; they use SSI-owned last-known-good data.
+- Since 2026-12-21 (ADR-015) the daily cadence (23:30 ICT, once per trading day) also refreshes all five statement endpoints, so a late FHSC filing is picked up within one day. Intraday never requests statements; it uses SSI-owned last-known-good data.
+- FHSC insider history is paged (20 rows per page); the collector reads every page and records `provider_pagination`. A provider-confirmed empty answer (`total_pages=0`) is an observation and is never replaced by an older release.
 - An endpoint/symbol error does not erase the previous valid observation.
 - Source repair may collect and persist new SSI raw. Calculation-only retries reuse an existing verified SSI `raw_release_id`; they do not recollect or read Gen 6 calculated artifacts.
 

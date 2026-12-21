@@ -343,33 +343,50 @@ def fetch_symbol(
                 if attempt + 1 < max(1, slow_retries):
                     time.sleep(0.5 * (attempt + 1))
         result["insider_deal_checked_at"] = checked_at
-        try:
-            insider_rows = _records(Market("fhsc").equity(symbol).insider_deal(compat="v6", floating=2))
-            score, raw = insider_score(insider_rows)
-            if score is None:
-                status = "empty_response_unverified" if not insider_rows else "unclassified_response"
-                result["insider_deal_status"] = status
-                result["raw"].update(raw)
-                result["errors"]["insider_deal_fhsc"] = {"type": status}
-            else:
-                result["s_insider"], result["endpoint_sources"]["insider_deal"] = score, "FHSC"
-                result["raw"].update(raw)
-                result["insider_deal_status"] = (
-                    "available_with_unclassified"
-                    if finite(raw.get("insider_unclassified_count")) else "available"
-                )
-                result["insider_deal_refreshed_at"] = checked_at
-                result["errors"].pop("insider_deal_fhsc", None)
-        except Exception as exc:
-            result["insider_deal_status"] = "source_error"
-            result["errors"]["insider_deal_fhsc"] = _error(exc)
+        # Same bounded retry as proprietary flow: the 17/12 daily refresh left
+        # 25/100 symbols at insider_deal_status=source_error on one attempt.
+        for attempt in range(max(1, slow_retries)):
+            try:
+                insider_rows = _records(Market("fhsc").equity(symbol).insider_deal(compat="v6", floating=2))
+                score, raw = insider_score(insider_rows)
+                if score is None:
+                    status = "empty_response_unverified" if not insider_rows else "unclassified_response"
+                    result["insider_deal_status"] = status
+                    result["raw"].update(raw)
+                    result["errors"]["insider_deal_fhsc"] = {"type": status}
+                else:
+                    result["s_insider"], result["endpoint_sources"]["insider_deal"] = score, "FHSC"
+                    result["raw"].update(raw)
+                    result["insider_deal_status"] = (
+                        "available_with_unclassified"
+                        if finite(raw.get("insider_unclassified_count")) else "available"
+                    )
+                    result["insider_deal_refreshed_at"] = checked_at
+                    result["errors"].pop("insider_deal_fhsc", None)
+                break
+            except Exception as exc:
+                result["insider_deal_status"] = "source_error"
+                result["errors"]["insider_deal_fhsc"] = _error(exc)
+                if attempt + 1 < max(1, slow_retries):
+                    time.sleep(0.5 * (attempt + 1))
     foreign_rows: list[dict[str, Any]] = []
     ssi_foreign_rows: list[dict[str, Any]] = []
-    for source in ("ssi", "fhsc"):
+    def _foreign_rows(source: str) -> list[dict[str, Any]]:
+        # One retry on a transport/provider exception only (HDG lost ff_net on
+        # 21/12 to a single failed call). Stale or empty data is not retried.
         try:
-            candidate_rows = _records(Market(source).equity(symbol).foreign_flow(
+            return _records(Market(source).equity(symbol).foreign_flow(
                 start=start, end=end, interval="1D", compat="v6", floating=2
             ))
+        except Exception:
+            time.sleep(0.5)
+            return _records(Market(source).equity(symbol).foreign_flow(
+                start=start, end=end, interval="1D", compat="v6", floating=2
+            ))
+
+    for source in ("ssi", "fhsc"):
+        try:
+            candidate_rows = _foreign_rows(source)
             if source == "ssi":
                 ssi_foreign_rows = candidate_rows
             current_rows = rows_for_date(candidate_rows, today)

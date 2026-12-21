@@ -281,6 +281,20 @@ def _usable(value: dict[str, Any] | None) -> bool:
     return bool(isinstance(value, dict) and value.get("status") == "success" and value.get("rows"))
 
 
+def _verified_empty(value: dict[str, Any] | None) -> bool:
+    """An empty answer the provider itself confirmed (paged total_pages == 0).
+
+    FHSC keeps roughly twelve months of insider disclosures. When the last deal
+    ages out, the current answer is a confirmed empty list; falling back to an
+    older release would resurrect a deal from outside the provider window.
+    """
+    pagination = value.get("provider_pagination") if isinstance(value, dict) else None
+    return bool(
+        isinstance(value, dict) and value.get("status") == "empty" and not value.get("rows")
+        and isinstance(pagination, dict) and pagination.get("verified_empty") is True
+    )
+
+
 def read_endpoint_with_fallback(release_dir: Path, endpoint: str) -> tuple[list[dict[str, Any]], str | None]:
     if endpoint not in ENDPOINTS:
         raise ValueError(f"SSI_RAW_ENDPOINT_UNKNOWN:{endpoint}")
@@ -292,7 +306,10 @@ def read_endpoint_with_fallback(release_dir: Path, endpoint: str) -> tuple[list[
     by_symbol = {str(value.get("symbol") or "__all__").upper(): dict(value) for value in current}
     resolved_source_id = release_dir.name if any(_usable(value) for value in current) else None
     expected = {str(symbol).upper() for symbol in manifest.get("universe") or []} or set(by_symbol)
-    missing = {symbol for symbol in expected if not _usable(by_symbol.get(symbol))}
+    missing = {
+        symbol for symbol in expected
+        if not _usable(by_symbol.get(symbol)) and not _verified_empty(by_symbol.get(symbol))
+    }
     current_session = resolve_market_session(release_dir, manifest) if endpoint == "order_book" else None
     for manifest_path in sorted(release_dir.parent.glob("*/manifest.json"), reverse=True):
         candidate = manifest_path.parent
@@ -303,7 +320,9 @@ def read_endpoint_with_fallback(release_dir: Path, endpoint: str) -> tuple[list[
             continue
         values = {str(value.get("symbol") or "__all__").upper(): value for value in read_dataset(candidate, relative)}
         for symbol in sorted(missing):
-            if not _usable(values.get(symbol)):
+            # A newer provider-confirmed empty answer ends the search: older
+            # rows are outside the provider window, not missing data.
+            if not _usable(values.get(symbol)) and not _verified_empty(values.get(symbol)):
                 continue
             resolved = dict(values[symbol])
             resolved["resolved_from_release_id"] = candidate.name

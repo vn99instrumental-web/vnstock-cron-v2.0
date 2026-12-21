@@ -86,6 +86,47 @@ class SsiRawStoreTests(unittest.TestCase):
             self.assertEqual(resolved[0]["symbol"], "FPT")
             self.assertEqual(resolved[0]["resolution_policy"], "historical_ssi_bootstrap")
             self.assertEqual(resolved[0]["resolved_from_release_id"], bootstrap_id)
+    def test_confirmed_empty_insider_does_not_resurrect_older_deals(self):
+        """FHSC dropped STB's 2025-12-09 deal from its window; keep it dropped."""
+        class InsiderTransport(FakeTransport):
+            def __init__(self, insider_rows, pagination):
+                self.insider_rows, self.pagination = insider_rows, pagination
+
+            def fetch(self, endpoint, source, symbol, parameters):
+                if endpoint == "insider_deal":
+                    return list(self.insider_rows)
+                return super().fetch(endpoint, source, symbol, parameters)
+
+            def pagination_for(self, endpoint, symbol):
+                return self.pagination if endpoint == "insider_deal" else None
+
+        old_deal = [{"disclosure_id": "dc_old", "side": "TRADE_SELL", "execution": {"date": "2025-12-09"}}]
+        with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:
+            root = Path(temp)
+            collector.collect_release(
+                config(), InsiderTransport(old_deal, {"total_pages": 1, "verified_empty": False}), root,
+                cadence="daily", signal_date=date(2026, 12, 8),
+                created_at=datetime(2026, 12, 8, 16, 30, tzinfo=timezone.utc),
+            )
+            confirmed = collector.collect_release(
+                config(), InsiderTransport([], {"total_pages": 0, "verified_empty": True}), root,
+                cadence="daily", signal_date=date(2026, 12, 15),
+                created_at=datetime(2026, 12, 15, 16, 30, tzinfo=timezone.utc),
+            )
+            resolved, _ = store.read_endpoint_with_fallback(root / "releases" / confirmed["release_id"], "insider_deal")
+            self.assertEqual(resolved[0]["status"], "empty")
+            self.assertNotIn("resolved_from_release_id", resolved[0])
+            unverified = collector.collect_release(
+                config(), InsiderTransport([], None), root,
+                cadence="daily", signal_date=date(2026, 12, 16),
+                created_at=datetime(2026, 12, 16, 16, 30, tzinfo=timezone.utc),
+            )
+            # An unconfirmed empty answer searches older releases, but stops at
+            # the newer confirmed-empty release instead of the 2025 deal.
+            resolved, _ = store.read_endpoint_with_fallback(root / "releases" / unverified["release_id"], "insider_deal")
+            self.assertEqual(resolved[0]["resolved_from_release_id"], confirmed["release_id"])
+            self.assertEqual(resolved[0]["rows"], [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -158,3 +158,14 @@
 - **Quyết định:** Tạo bootstrap hiển thị bất biến `serving-history-20261221-f6b2376c` (cutoff 2026-12-21, nguồn Gen 6 serving history đến 18/12) bằng `migrate_ssi_serving_history_bootstrap.py --supersede serving-history-20261201-12e7f200`. Bản 01/12 giữ nguyên trên đĩa để truy vết. `ssiServing.chart()` ghép marker từ bootstrap chỉ vào ô (ngày, mã) mà SSI native thiếu, gắn `display_source=ssi_history_bootstrap`, `historical_only=true`, nhãn UI "lịch sử Gen 6"; giá marker căn theo nến SSI khi lệch >15%.
 - **Ranh giới:** Không dùng cho score, decision hiện hành, IC, expectancy hay analysis của SSI (contract test giữ `analysis()` không đọc bootstrap). Runtime SSI không đọc lại thư mục Gen 6; chỉ đọc bản sao trong namespace SSI.
 - **Hệ quả:** Chart v4.17/v4.19 có thêm 900 ô lịch sử (322/397 marker BUY), v4.18 thêm 100 ô (54 BUY). Từ 21/12 trở đi chỉ SSI native.
+
+## ADR-015 — Insider FHSC đọc đủ trang, rỗng có xác nhận là kết quả; BCTC SSI 1 lần/ngày (2026-12-21)
+- **Bối cảnh:** Audit 21/12 ([docs/INDICATOR_AUDIT_20261221.md](../INDICATOR_AUDIT_20261221.md)). Probe [#50731544617](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/50731544617) cho thấy FHSC `/trading/insider` phân trang cố định 20 dòng (`data.pagination.total_pages`; DXG 2 trang, MBB 8 trang, BID 0 trang). Collector SSI chỉ đọc trang 1, nên 24/100 mã bị cắt đúng 20 dòng, trong khi Gen 6 (vnstock) đọc đủ. FHSC giữ khoảng 12 tháng; khi giao dịch cũ rời cửa sổ thì fallback raw kéo lại giao dịch 2025 (STB, VPI, VPL). BCTC chỉ gọi ở weekly, nên báo cáo FHSC đăng trễ (HT1, NT2, PC1 còn Q2) phải chờ tới một tuần.
+- **Quyết định:**
+  1. Insider đọc mọi trang (trần 30), loại trùng theo `disclosure_id`, envelope raw ghi `provider_pagination`.
+  2. Rỗng có `total_pages=0` (`verified_empty`) là quan sát hợp lệ: không bị thay bằng release cũ và chặn đường fallback.
+  3. Năm endpoint BCTC chạy ở daily (23:30 ICT, 1 lần/ngày) và weekly; intraday không gọi.
+  4. Gen 6 insider retry 3 lần, foreign-flow retry 1 lần khi exception.
+- **Ranh giới:** Không đổi công thức hay trọng số. Rỗng vẫn là "thiếu", chưa thành 0 điểm. Chưa có cửa sổ thời gian insider. EVF giữ phân loại hiện tại. Cả ba điểm này là đề xuất riêng, cần duyệt và shadow ≥30 phiên. Release raw cũ không có `provider_pagination` nên vẫn theo luật fallback cũ; luật mới áp dụng từ release daily 21/12.
+- **Hệ quả:** Điểm `insider` của một phần trong khoảng 24 mã có thể đổi theo hướng khớp Gen 6. STB/VPI/VPL sẽ trống thay vì chấm bằng dữ liệu một năm tuổi. Daily gọi thêm khoảng 500 request BCTC FHSC.
+
