@@ -21,7 +21,7 @@ from scripts.ssi_normalization import (
 )
 
 
-FORMULA_VERSION = "ssi-raw-features-3.4.1"
+FORMULA_VERSION = "ssi-raw-features-3.5.0"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -811,6 +811,12 @@ def flow_features(
 
 # ── ADR-016/017 tape depth and windowed insider (production since ADR-017) ──
 TAPE_MIN_ACTIVE_TRADES = 30
+# ADR-020: a tape that missed part of the session (late join, reconnect gap)
+# is still used when the missing shares are exactly accounted for and the
+# captured ticks cover at least this share of the session volume. The average
+# trade size then comes from the captured trades only; the missing part is
+# dropped, never imputed.
+TAPE_MIN_PARTIAL_COVERAGE = 0.5
 INSIDER_WINDOW_DAYS = 90
 TAPE_DEPTH_FIELDS = (
     "depth_tape_wall_score", "depth_tape_status", "depth_tape_average_trade_size",
@@ -818,6 +824,8 @@ TAPE_DEPTH_FIELDS = (
     "depth_tape_bid_multiple", "depth_tape_ask_multiple", "depth_tape_active_trades",
     "depth_tape_volume_coverage", "depth_tape_observed_at", "depth_tape_snapshot_kind",
     "depth_tape_snapshot_label", "depth_tape_snapshot_sha256", "depth_tape_min_active_trades",
+    "depth_tape_quality", "depth_tape_pre_join_volume", "depth_tape_missed_volume",
+    "depth_tape_first_tick_at", "depth_tape_min_coverage",
 )
 INSIDER_WINDOW_FIELDS = (
     "insider_90d_buy_count", "insider_90d_sell_count", "insider_90d_net_shares",
@@ -838,19 +846,46 @@ def tape_row_complete(row: dict[str, Any]) -> bool:
     )
 
 
+def tape_row_accounted(row: dict[str, Any]) -> bool:
+    """Every share is either captured or a known, counted gap (ADR-020).
+
+    Captured ticks + volume before the join + volume lost in reconnect gaps
+    must add up to the provider's cumulative session volume, with no tick of
+    unknown size or contradictory cumulative. Then the captured ticks are a
+    clean sample of the session, only shorter than the full session.
+    """
+    reference = finite(row.get("reference_cumulative_volume"))
+    captured = finite(row.get("captured_volume"))
+    traded = sum(finite(row.get(key)) or 0 for key in (
+        "total_buy_trade_volume", "total_sell_trade_volume", "unclassified_trade_volume"))
+    pre_join = finite(row.get("pre_join_volume")) or 0
+    missed = finite(row.get("missed_volume")) or 0
+    return bool(
+        reference is not None and reference > 0 and captured is not None and captured > 0
+        and captured == traded and captured + pre_join + missed == reference
+        # A row whose counters show no gap must also carry the collector's flag.
+        and (pre_join + missed > 0 or row.get("complete") is True)
+        and all(finite(row.get(key)) == 0 for key in ("no_cumulative_ticks", "inconsistent"))
+    )
+
+
 def tape_depth_features(
     envelope: dict[str, Any] | None, order_book: list[dict[str, Any]], signal_date: str,
     current_price: float | None, *, min_active_trades: int = TAPE_MIN_ACTIVE_TRADES,
+    min_coverage: float = TAPE_MIN_PARTIAL_COVERAGE,
 ) -> dict[str, Any]:
-    """depth_wall with the same-session SSI trade tape as denominator (ADR-017).
+    """depth_wall with the same-session SSI trade tape as denominator (ADR-017/020).
 
     The wall formula is ``flow_features`` itself; only the denominator source
-    changes. A tape row is used only when every share of the session volume up
-    to the snapshot is accounted for (no late join, gap or inconsistency) and
-    enough active trades exist for a stable average trade size.
+    changes. A complete tape scores as ``tape_scored``. A tape that missed part
+    of the session scores as ``tape_partial_scored`` when the missing shares
+    are exactly accounted for and the captured part covers ``min_coverage`` of
+    the session volume; the average trade size then uses the captured trades
+    only. Both need enough active trades for a stable average.
     """
     result: dict[str, Any] = dict.fromkeys(TAPE_DEPTH_FIELDS)
     result["depth_tape_min_active_trades"] = min_active_trades
+    result["depth_tape_min_coverage"] = min_coverage
     envelope = envelope or {}
     selection = envelope.get("tape_selection") or {}
     result.update({
@@ -866,12 +901,20 @@ def tape_depth_features(
     active = int((finite(row.get("total_buy_trade")) or 0) + (finite(row.get("total_sell_trade")) or 0))
     reference = finite(row.get("reference_cumulative_volume"))
     captured = finite(row.get("captured_volume"))
+    coverage = captured / reference if captured is not None and reference else None
     result.update({
         "depth_tape_active_trades": active,
-        "depth_tape_volume_coverage": captured / reference if captured is not None and reference else None,
+        "depth_tape_volume_coverage": coverage,
         "depth_tape_observed_at": row.get("observed_at"),
+        "depth_tape_pre_join_volume": finite(row.get("pre_join_volume")),
+        "depth_tape_missed_volume": finite(row.get("missed_volume")),
+        "depth_tape_first_tick_at": row.get("first_tick_at"),
     })
-    if not tape_row_complete(row):
+    if tape_row_complete(row):
+        result["depth_tape_quality"] = "complete"
+    elif tape_row_accounted(row) and coverage is not None and coverage >= min_coverage:
+        result["depth_tape_quality"] = "partial"
+    else:
         result["depth_tape_status"] = "tape_incomplete"
         return result
     if active < min_active_trades:
@@ -884,7 +927,7 @@ def tape_depth_features(
         return result
     result.update({
         "depth_tape_wall_score": depth["depth_wall_score"],
-        "depth_tape_status": "tape_scored",
+        "depth_tape_status": "tape_scored" if result["depth_tape_quality"] == "complete" else "tape_partial_scored",
         "depth_tape_bid_price": depth["depth_bid_price"], "depth_tape_bid_volume": depth["depth_bid_volume"],
         "depth_tape_ask_price": depth["depth_ask_price"], "depth_tape_ask_volume": depth["depth_ask_volume"],
         "depth_tape_bid_multiple": depth["depth_bid_multiple"], "depth_tape_ask_multiple": depth["depth_ask_multiple"],

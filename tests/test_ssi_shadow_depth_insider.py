@@ -17,7 +17,7 @@ from scripts.ssi_independent_pipeline import (
 )
 from scripts.ssi_raw_features import (
     INSIDER_WINDOW_FIELDS, TAPE_DEPTH_FIELDS, _is_financial, insider_window_features,
-    tape_depth_features, tape_row_complete,
+    tape_depth_features, tape_row_accounted, tape_row_complete,
 )
 from scripts.ssi_trade_tape import ICT, TapeBook
 
@@ -126,6 +126,46 @@ class TapeDepthTests(unittest.TestCase):
             self.assertEqual(result["depth_tape_status"], "tape_incomplete", overrides)
             self.assertIsNone(result["depth_tape_wall_score"])
 
+    def test_late_join_with_accounted_gap_scores_from_captured_trades(self):
+        # Joined after 5,000 shares had traded: 60k captured of 65k (92%).
+        row = complete_row(complete=False, pre_join_volume=5_000, captured_volume=60_000,
+                           unclassified_trade=0, unclassified_trade_volume=0,
+                           first_tick_at=f"{DAY}T13:00:00+07:00")
+        self.assertFalse(tape_row_complete(row))
+        self.assertTrue(tape_row_accounted(row))
+        result = tape_depth_features(self.envelope(row), [book_row()], DAY, 100)
+        self.assertEqual(result["depth_tape_status"], "tape_partial_scored")
+        self.assertEqual(result["depth_tape_quality"], "partial")
+        self.assertEqual(result["depth_tape_average_trade_size"], 1000)  # captured trades only
+        self.assertEqual(result["depth_tape_wall_score"], 3.0)
+        self.assertEqual(result["depth_tape_pre_join_volume"], 5_000)
+        self.assertEqual(result["depth_tape_first_tick_at"], f"{DAY}T13:00:00+07:00")
+        self.assertAlmostEqual(result["depth_tape_volume_coverage"], 60 / 65)
+        self.assertEqual(_production_depth(result), 3.0)
+
+    def test_reconnect_gap_is_dropped_not_imputed(self):
+        row = complete_row(complete=False, missed_volume=5_000, captured_volume=60_000,
+                           unclassified_trade=0, unclassified_trade_volume=0, gap_events=1)
+        result = tape_depth_features(self.envelope(row), [book_row()], DAY, 100)
+        self.assertEqual(result["depth_tape_status"], "tape_partial_scored")
+        self.assertEqual(result["depth_tape_missed_volume"], 5_000)
+
+    def test_partial_tape_below_min_coverage_or_unaccounted_is_rejected(self):
+        low = complete_row(complete=False, pre_join_volume=40_000, captured_volume=25_000,
+                           total_buy_trade_volume=20_000, total_sell_trade_volume=5_000,
+                           unclassified_trade=0, unclassified_trade_volume=0)
+        self.assertTrue(tape_row_accounted(low))
+        result = tape_depth_features(self.envelope(low), [book_row()], DAY, 100)
+        self.assertEqual(result["depth_tape_status"], "tape_incomplete")
+        self.assertIsNone(result["depth_tape_wall_score"])
+        self.assertIsNone(_production_depth(result))
+        unaccounted = complete_row(complete=False, pre_join_volume=1_000, captured_volume=60_000,
+                                   unclassified_trade=0, unclassified_trade_volume=0)
+        self.assertFalse(tape_row_accounted(unaccounted))  # 60k + 1k != 65k
+        self.assertEqual(tape_depth_features(self.envelope(unaccounted), [book_row()], DAY, 100)["depth_tape_status"], "tape_incomplete")
+        flagless = complete_row(complete=False)
+        self.assertFalse(tape_row_accounted(flagless))
+
     def test_thin_other_session_missing_and_no_book(self):
         thin = complete_row(total_buy_trade=10, total_sell_trade=5)
         self.assertEqual(tape_depth_features(self.envelope(thin), [book_row()], DAY, 100)["depth_tape_status"], "tape_thin")
@@ -198,7 +238,7 @@ class ProductionDefinitionTests(unittest.TestCase):
         self.assertEqual(scored["_legacy_delta"], round(scored["score_trade_legacy"] - scored["score_trade"], 2))
         self.assertIn("score_trade_legacy_insider", scored)
         self.assertIn("score_trade_legacy_depth", scored)
-        self.assertEqual(scored["signal_definition_version"], "ssi-signal-defs-2")
+        self.assertEqual(scored["signal_definition_version"], "ssi-signal-defs-3")
         self.assertFalse(scored["legacy_contract"]["production_effect"])
         self.assertTrue(set(TAPE_DEPTH_FIELDS) | set(INSIDER_WINDOW_FIELDS) <= set(INDICATOR_EVIDENCE_FIELDS))
 

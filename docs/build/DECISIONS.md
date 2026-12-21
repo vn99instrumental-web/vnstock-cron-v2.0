@@ -266,3 +266,29 @@
   4. SSI `ff_intra_ratio` theo định nghĩa Gen 6: khối ngoại ròng / GTGD phiên, |tỷ lệ| > 1 thì để trống.
   5. Feature `ssi-raw-features-3.4.1`. `calculation_version` giữ 2.6.0 vì không trường nào ở đây vào điểm.
 - **Đo trên release 14:45 (tính lại cục bộ):** SSI `adtv_bil` khớp Gen 6 100/100 (trước 0/100), `ff_intra_ratio` 100/100 (trước 99/100). RSI/OBV/MACD/CMF/regime live không đổi 100/100. Gen 6 sau sửa: VNINDEX 1618,66 điểm, regime vẫn DOWNTREND `both_sessions_down`; cache 755 dòng về điểm, còn 0 dòng nghìn điểm.
+
+## ADR-020 — Tường thanh khoản dùng cả băng giao dịch thiếu một phần, khi phần thiếu được đếm chính xác (2026-12-22 03:00 ICT)
+- **Trạng thái:** ACCEPTED. Owner: "đề xuất hướng xử lý tối ưu nhất và triển khai… nếu thiếu các phiên thì xem xét khả năng loại 1 vài phiên nhưng vẫn giữ các data thu được làm input". Đi thẳng production theo tiền lệ ADR-017, không shadow.
+- **Bằng chứng (release daily `20261221T163159Z-29439aa2`):**
+  - `depth_wall` bị loại 100/100 mã ở cả SSI và Gen 6. Tất cả đều `tape_incomplete`: độ phủ khối lượng trung vị 62%, thấp nhất 22%, cao nhất 95%.
+  - Băng giao dịch không mất tick (`missed_volume` 0, `inconsistent` 0), nhưng 100/100 mã có `pre_join_volume` > 0. Tick đầu nằm trong 13:00–13:18, phần trước khi vào phiên chiếm 38,3% khối lượng.
+  - Nguyên nhân là ngày rollout: bộ thu tape merge lúc 11:48 (PR #144), lượt đầu chạy tay lúc 11:52. Việc đưa tape vào release merge lúc 14:37 (PR #146), production lúc 15:55 (PR #147). Lịch n8n 09:05 bật lúc 11:52 (đã kiểm: active, ICT, input dừng 14:50, 345 phút, persist). Các run intraday không lỗi phần SSI (7/7 thành công).
+  - Mẫu số theo định nghĩa cũ không có cùng ngày: SSI `session_stats` để số lệnh của ngày T bằng 0 trong ngày; FHSC `active_session` lúc 23:31 vẫn là 18/12. Gen 6 vì vậy 0% từ 14/12 (03–11/12: 44–66%).
+- **Quyết định:**
+  1. **Cách tính mới.** Một dòng tape thiếu một phần vẫn được dùng (`tape_partial_scored`, `depth_tape_quality = partial`) khi thoả đủ:
+     - (a) khối lượng ghi được + khối lượng trước khi vào phiên + khối lượng mất do đứt kết nối = khối lượng luỹ kế của sàn, đúng tới từng cổ phiếu;
+     - (b) không có tick sai số liệu hoặc thiếu luỹ kế;
+     - (c) phần ghi được phủ ≥ 50% khối lượng phiên (`TAPE_MIN_PARTIAL_COVERAGE`);
+     - (d) có ≥ 30 lệnh khớp chủ động (như cũ).
+     Cỡ lệnh trung bình chỉ lấy từ các lệnh ghi được. **Phần thiếu bị bỏ, không ước lượng bù.** Tape đủ thì vẫn là `tape_scored`.
+  2. Bằng chứng mới mỗi dòng: `depth_tape_quality`, `depth_tape_pre_join_volume`, `depth_tape_missed_volume`, `depth_tape_first_tick_at`, `depth_tape_min_coverage`.
+  3. Dashboard (`web/lib/interpret.ts`) nêu đúng lý do khi bị loại: % khối lượng ghi được, giờ bắt đầu, ngưỡng. Thôi hiển thị nhãn cũ "thiếu cỡ lệnh trung bình" chung chung. Khi được chấm, hiện tường theo tape, cỡ lệnh trung bình và độ phủ.
+  4. Phiên bản: `ssi-signal-defs-3` (`depth_wall` = `ssi_v3_trade_tape_same_session_accounted_min50pct`), calc 2.7.0, feature `ssi-raw-features-3.5.0`. Gen 6 giữ định nghĩa cũ (ADR-018). Parity so với bản đối chứng legacy của SSI nên không đổi.
+- **Mô phỏng trên release daily 21/12:**
+  - 85/100 mã được chấm (trước 0/100); 15 mã vẫn loại vì dưới 50%.
+  - Điểm tường: 0 có 45 mã, +1 có 16, −1 có 10, +2 có 10, −2 có 3, +3 có 1.
+  - Quyết định đổi: v4.18 có 2 mã (CII BUY→STRONG BUY, SAB NEUTRAL→BUY); v4.17 có 3 mã (KDH BUY→NEUTRAL, MSN NEUTRAL→BUY, POW BUY→STRONG BUY). v4.19 không đổi vì không dùng extras.
+  - SJS: cỡ lệnh trung bình 376 cp, tường mua 2.300 cp @31,70 (6,1 lần), không có tường bán trong ±2%, điểm 0.
+- **Rủi ro:**
+  - Cỡ lệnh lấy từ một phần phiên có thể lệch so với cả phiên (cỡ lệnh ATO/buổi sáng khác buổi chiều). Ngưỡng 50% giới hạn mức lệch. Theo dõi forward IC tách theo `depth_tape_quality`.
+  - Run daily vẫn đo tường trên sổ lệnh sau ATC (15:00:01). Chưa đổi; cần ADR riêng.

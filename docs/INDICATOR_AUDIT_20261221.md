@@ -257,3 +257,15 @@ Mọi thay đổi trên đến từ insider: release 14:25 chưa có tape nên d
 
 - **Lỗi đơn vị phát hiện thêm (Gen 6 raw):** VNINDEX ghi theo nghìn điểm (1,64333) và cache `output/market/vnindex.json` bị ghi đè 755/755 dòng. Regime không sai (chỉ dùng tỷ lệ). Đã sửa adapter (index giữ điểm) và luật tự sửa cache. Có test cho cả hai.
 - **Cần đo sau merge:** lượt raw kế tiếp phải ghi `vnindex_close` ≈ 1.6xx và cache 0 dòng < 5. Parity hiển thị kỳ vọng ≤ 2 dòng/profile (EVF) trước 23:30, 0 sau 23:30.
+
+### 10.2 Tường thanh khoản bị loại 100/100 mã ngày 21/12 (ADR-020)
+
+- **Hiện tượng:** dashboard ghi "thiếu cỡ lệnh trung bình; đã loại khỏi điểm" cho mọi mã (ví dụ SJS: B 1.800 @31,80 / A 1.000 @32,75).
+- **Nguyên nhân (đã kiểm trên raw):**
+  1. Băng giao dịch bắt đầu ghi lúc 13:00 vì tính năng ra đời giữa phiên: bộ thu merge 11:48, chạy tay 11:52, đưa vào release lúc 14:37, production lúc 15:55. Kết quả là 100/100 mã thiếu phiên sáng (38,3% khối lượng), nên không mã nào "đủ phiên".
+  2. Mẫu số theo định nghĩa cũ không có số liệu cùng ngày: số lệnh trong SSI session stats của ngày T bằng 0; FHSC active-session trễ tới 18/12.
+  3. Dashboard đọc trạng thái của định nghĩa cũ, nên ghi sai lý do.
+  - Run intraday không lỗi phần SSI (7/7). Hai lượt tổng lỗi lúc 09:25 và 10:25 là do job Gen 6, mà Gen 6 không dùng băng giao dịch.
+- **n8n:** đã kiểm, trigger "Trade tape ICT weekdays" lúc 09:05 thứ 2–6 đang active, giờ ICT, dispatch `ssi_trade_tape.yml` dừng 14:50, 345 phút, persist. Hôm nay runner khởi động 9 giây sau dispatch. Không cần sửa.
+- **Xử lý (ADR-020):** dùng băng giao dịch thiếu một phần khi phần thiếu được đếm chính xác và phần ghi được phủ ≥ 50% khối lượng phiên. Cỡ lệnh trung bình chỉ lấy từ phần ghi được. Dashboard nêu đúng lý do khi bị loại. Mô phỏng trên release 21/12: 85/100 mã được chấm; quyết định đổi 2 mã (v4.18) và 3 mã (v4.17).
+- **Đo sau merge:** lượt 22/12 phải có tick đầu ≤ 09:15 và phần lớn mã là `tape_scored` (đủ phiên). Nếu nhiều mã là `tape_partial_scored`, đọc `depth_tape_missed_volume` để tìm các lần đứt kết nối.

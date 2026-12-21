@@ -179,6 +179,44 @@ function textValue(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
 }
 
+const TAPE_SCORED = new Set(["tape_scored", "tape_partial_scored"]);
+
+function percent(value: number | null): string {
+  return value == null ? "—" : `${(value * 100).toLocaleString("vi-VN", { maximumFractionDigits: 0 })}%`;
+}
+
+function clockOf(value: unknown): string | undefined {
+  const text = textValue(value);
+  const match = text?.match(/T(\d{2}:\d{2})/);
+  return match ? match[1] : undefined;
+}
+
+// SSI depth_wall uses the same-session trade tape as its average-trade-size
+// denominator (ADR-017/020). Explain the actual tape reason, not the legacy one.
+function tapeExclusionReason(b: Record<string, unknown>): string | undefined {
+  const status = textValue(b.depth_tape_status);
+  if (!status || TAPE_SCORED.has(status)) return undefined;
+  const coverage = num(b.depth_tape_volume_coverage);
+  const minCoverage = num(b.depth_tape_min_coverage);
+  const firstTick = clockOf(b.depth_tape_first_tick_at);
+  const active = num(b.depth_tape_active_trades), minActive = num(b.depth_tape_min_active_trades);
+  switch (status) {
+    case "tape_incomplete":
+      return `thiếu cỡ lệnh trung bình: băng giao dịch chỉ ghi ${percent(coverage)} khối lượng phiên`
+        + `${firstTick ? ` (bắt đầu ${firstTick})` : ""}${minCoverage != null ? `, cần ≥ ${percent(minCoverage)}` : ""}`;
+    case "tape_thin":
+      return `thiếu cỡ lệnh trung bình: băng giao dịch có ${active ?? 0} lệnh khớp chủ động${minActive != null ? `, cần ≥ ${minActive}` : ""}`;
+    case "tape_missing":
+      return "thiếu cỡ lệnh trung bình: chưa có băng giao dịch của phiên";
+    case "tape_other_session":
+      return "thiếu cỡ lệnh trung bình: băng giao dịch không cùng phiên";
+    case "missing_order_book":
+      return "không có bid/ask cùng phiên";
+    default:
+      return `băng giao dịch: ${status}`;
+  }
+}
+
 function sourceStatusReason(key: string, b: Record<string, unknown>): string | undefined {
   if (key === "s_depth_wall") {
     const status = textValue(b.depth_status);
@@ -190,6 +228,9 @@ function sourceStatusReason(key: string, b: Record<string, unknown>): string | u
     const book = bidVolume != null || askVolume != null
       ? `${bookLabel} B ${volume(bidVolume)} cp @${price(bidPrice)} / A ${volume(askVolume)} cp @${price(askPrice)}`
       : undefined;
+    const tapeReason = tapeExclusionReason(b);
+    if (tapeReason)
+      return `${book ? `${book} · ` : ""}${tapeReason}; đã loại khỏi điểm`;
     if (status === "missing_trade_size")
       return `${book ? `${book} · ` : ""}thiếu cỡ lệnh trung bình; đã loại khỏi điểm`;
     if (status === "missing_order_book")
@@ -363,9 +404,13 @@ function rawAnnot(key: string, b: Record<string, unknown>): string | undefined {
       const currentBidVolume = g("order_book_bid_volume"), currentAskVolume = g("order_book_ask_volume");
       const currentBidPrice = g("order_book_bid_price"), currentAskPrice = g("order_book_ask_price");
       const observedSource = textValue(b.order_book_observed_source);
-      const wallBidVolume = g("depth_bid_volume"), wallAskVolume = g("depth_ask_volume");
-      const wallBidPrice = g("depth_bid_price"), wallAskPrice = g("depth_ask_price");
-      const ratio = g("depth_bid_ask_ratio");
+      const tapeStatus = textValue(b.depth_tape_status);
+      const tapeScored = tapeStatus != null && TAPE_SCORED.has(tapeStatus);
+      const wallKey = (field: string) => tapeScored ? `depth_tape_${field}` : `depth_${field}`;
+      const wallBidVolume = g(wallKey("bid_volume")), wallAskVolume = g(wallKey("ask_volume"));
+      const wallBidPrice = g(wallKey("bid_price")), wallAskPrice = g(wallKey("ask_price"));
+      const ratio = tapeScored ? null : g("depth_bid_ask_ratio");
+      const averageTrade = tapeScored ? g("depth_tape_average_trade_size") : g("depth_average_trade_size");
       if (currentBidVolume == null && currentAskVolume == null && wallBidVolume == null && wallAskVolume == null)
         return sourceStatusReason(key, b);
       const volume = (value: number | null) => value == null ? "—" : value.toLocaleString("vi-VN", { maximumFractionDigits: 0 });
@@ -375,6 +420,13 @@ function rawAnnot(key: string, b: Record<string, unknown>): string | undefined {
         parts.push(`${observedSource === "FHSC_SESSION_CACHE" ? "Bid/Ask cache cùng phiên" : "Bid/Ask hiện tại"} B ${volume(currentBidVolume)} cp${priceAt(currentBidPrice)} / A ${volume(currentAskVolume)} cp${priceAt(currentAskPrice)}`);
       if (wallBidVolume != null || wallAskVolume != null)
         parts.push(`Tường dùng chấm B ${volume(wallBidVolume)} cp${priceAt(wallBidPrice)} / A ${volume(wallAskVolume)} cp${priceAt(wallAskPrice)}${ratio != null ? ` · B/A ${ratio.toFixed(2)}x` : ""}`);
+      if (averageTrade != null) {
+        const partial = tapeStatus === "tape_partial_scored";
+        const coverage = g("depth_tape_volume_coverage");
+        parts.push(`Cỡ lệnh TB ${volume(averageTrade)} cp${tapeScored
+          ? (partial ? ` (băng giao dịch một phần, phủ ${percent(coverage)} KL phiên)` : " (băng giao dịch đủ phiên)")
+          : ""}`);
+      }
       return parts.join(" · ");
     }
     case "s_of_phasefix": {
