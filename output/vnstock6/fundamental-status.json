@@ -1,932 +1,1521 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-21T10:00:32.082722+00:00",
+  "generated_at": "2026-12-21T14:58:31.300449+00:00",
   "reference_source": "SSI",
   "fundamental_source": "FHSC",
+  "input_layer": "shared_provider_raw",
+  "raw_release_id": "20261221T144319Z-6ce946b9",
+  "raw_cadence": "intraday",
+  "basis": "gen6_native_vnstock_quant_same_period",
   "configured_symbols": 100,
-  "reference_symbols_available": 100,
   "symbols_requested": 100,
   "cache_symbols": 100,
-  "stale_only": false,
-  "check_updates": false,
-  "failed_only": false,
-  "failed_from_run_id": null,
-  "ttl_days": 30,
-  "run_id": "50758222686",
-  "update_detection": "full_materialize",
-  "probe_statement_types": [],
-  "probe_request_count": 0,
-  "max_workers": 4,
+  "run_id": "50827655469",
   "counts": {
-    "updated": 100,
-    "unchanged": 0,
-    "failed": 0,
-    "failed_preserved": 0,
-    "material_changed": 97,
-    "metadata_changed": 0,
-    "skipped_fresh": 0,
-    "skipped_not_failed": 0
+    "same_period": 100,
+    "period_mismatch": 0,
+    "native_unavailable": 0
   },
   "symbols": {
     "ACB": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": false,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "ANV": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": false,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "BAF": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": false,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "BCM": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "BID": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "BMP": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "BSI": {
-      "status": "updated",
-      "attempt": 2,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "BSR": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "BVH": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "BWE": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "CII": {
-      "status": "updated",
-      "attempt": 2,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "CMG": {
-      "status": "updated",
-      "attempt": 2,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "CTD": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "CTG": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "CTR": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "CTS": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "DBC": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "DCM": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "DGW": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "DIG": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "DPM": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "DSE": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "DXG": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "EIB": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "EVF": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "FPT": {
-      "status": "updated",
-      "attempt": 2,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "FRT": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "FTS": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "GAS": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "GEE": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "GEX": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "GMD": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "GVR": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "HAG": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "HCM": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "HDB": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "HDG": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "HHV": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "HPG": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "HSG": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "HT1": {
-      "status": "updated",
-      "attempt": 2,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q2",
+        "income-statement": "2026-Q2",
+        "cash-flow": "2026-Q2"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q2",
+        "income-statement": "2026-Q2",
+        "cash-flow": "2026-Q2"
+      }
     },
     "KBC": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "KDC": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "KDH": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "KOS": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "LPB": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "MBB": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "MCH": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "MSB": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "MSN": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "MWG": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "NAB": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "NKG": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "NLG": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "NT2": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q2",
+        "income-statement": "2026-Q2",
+        "cash-flow": "2026-Q2"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q2",
+        "income-statement": "2026-Q2",
+        "cash-flow": "2026-Q2"
+      }
     },
     "NVL": {
-      "status": "updated",
-      "attempt": 2,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "OCB": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "PAN": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "PC1": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q2",
+        "income-statement": "2026-Q2",
+        "cash-flow": "2026-Q2"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q2",
+        "income-statement": "2026-Q2",
+        "cash-flow": "2026-Q2"
+      }
     },
     "PDR": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "PHR": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "PLX": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "PNJ": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "POW": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "PVD": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "PVT": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "REE": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "SAB": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "SBT": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "SHB": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "SIP": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "SJS": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "SSB": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "SSI": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "STB": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "TAL": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "TCB": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "TCH": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "TCX": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "TPB": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "VCB": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "VCG": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "VCI": {
-      "status": "updated",
-      "attempt": 2,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "VCK": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "VGC": {
-      "status": "updated",
-      "attempt": 2,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "VHC": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "VHM": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "VIB": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "VIC": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "VIX": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "VJC": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "VND": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "VNM": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "VPB": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "VPI": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "VPL": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "VPX": {
-      "status": "updated",
-      "attempt": 2,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "VRE": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "VSC": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     },
     "VTP": {
-      "status": "updated",
-      "attempt": 1,
-      "phase": "materialize",
-      "probe_attempt": 0,
-      "probe_request_count": 0,
-      "material_changed": true,
-      "metadata_changed": false
+      "status": "same_period",
+      "phase": "raw_release",
+      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      },
+      "native_periods": {
+        "balance-sheet": "2026-Q3",
+        "income-statement": "2026-Q3",
+        "cash-flow": "2026-Q3"
+      }
     }
   }
 }
