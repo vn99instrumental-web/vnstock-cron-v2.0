@@ -21,7 +21,7 @@ from scripts.ssi_normalization import (
 )
 
 
-FORMULA_VERSION = "ssi-raw-features-3.3.8"
+FORMULA_VERSION = "ssi-raw-features-3.4.0"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -967,6 +967,100 @@ def prior_index_context(rows: list[dict[str, Any]], signal_date: str) -> tuple[d
     }, return20
 
 
+LIVE_REGIME_METHOD = "live_index_op2"
+LIVE_REGIME_FALLBACK_METHOD = "prior_close_ema_fallback"
+LIVE_REGIME_SIDEWAYS_C20 = 2.0
+LIVE_INDEX_FIELDS = (
+    "vnindex_live_close", "vnindex_live_as_of", "vnindex_live_source", "vnindex_prev_close",
+    "vnindex_chg_pct_today", "vnindex_chg_pct_yesterday", "vnindex_return_20d_live",
+    "market_regime_live", "market_regime_method", "market_regime_reason",
+)
+
+
+def classify_live_index_regime(
+    yesterday_pct: float | None, today_pct: float | None, return_20d: float | None,
+) -> tuple[str, str]:
+    """ADR-019: the v4.16-v4.18 live index regime (``classify_regime_op2``).
+
+    today = VNINDEX now vs yesterday's close; yesterday = yesterday's close vs
+    the close before it. Both in the same direction gives UPTREND/DOWNTREND.
+    A reversal follows today only when it is larger than yesterday's move,
+    otherwise SIDEWAYS. A flat 20-session index (|return| <= 2%) is SIDEWAYS
+    first. The index alone never yields RECOVERY or DEEP_DOWN.
+    """
+    y = yesterday_pct if yesterday_pct is not None else 0.0
+    t = today_pct if today_pct is not None else 0.0
+    c20 = return_20d if return_20d is not None else 0.0
+    if abs(c20) <= LIVE_REGIME_SIDEWAYS_C20:
+        return "SIDEWAYS", "flat_20d"
+    up = y >= 0.0 and t >= 0.0
+    down = y <= 0.0 and t <= 0.0
+    if up and down:
+        return "SIDEWAYS", "flat_two_sessions"
+    if up:
+        return "UPTREND", "both_sessions_up"
+    if down:
+        return "DOWNTREND", "both_sessions_down"
+    if abs(t) > abs(y):
+        return ("UPTREND" if t > 0 else "DOWNTREND"), "reversal_beyond_yesterday"
+    return "SIDEWAYS", "reversal_within_yesterday"
+
+
+def _index_level_scale(level: float, reference: float) -> float | None:
+    """Return the factor mapping a provider index level onto index points.
+
+    SSI's daily index series is in points; a 5m bar reported in another unit
+    is rescaled only when exactly one candidate lands within 15% of yesterday.
+    """
+    if not level or not reference:
+        return None
+    fits = [scale for scale in (1.0, 0.001, 1000.0) if 0.85 <= level * scale / reference <= 1.15]
+    return fits[0] if len(fits) == 1 else None
+
+
+def live_index_context(
+    index_history: list[dict[str, Any]], intraday_rows: list[dict[str, Any]], signal_date: str,
+) -> dict[str, Any]:
+    """Today's VNINDEX vs yesterday's close and the live regime (ADR-019).
+
+    Today's level is the daily bar dated ``signal_date`` when the provider has
+    one (post-close releases), else the latest 5m bar of that session. Without
+    either, every field stays null and scoring keeps the prior-close regime.
+    """
+    result: dict[str, Any] = dict.fromkeys(LIVE_INDEX_FIELDS)
+    prior = [row for row in index_history if row["date"] < signal_date]
+    closes = [float(row["close"]) for row in prior]
+    if len(closes) < 21 or not closes[-1] or not closes[-2] or not closes[-20]:
+        result["market_regime_reason"] = "insufficient_prior_vnindex_history"
+        return result
+    level = source = None
+    same_day = [row for row in index_history if row["date"] == signal_date]
+    if same_day:
+        level, source = float(same_day[-1]["close"]), "daily_bar"
+    else:
+        bars = _normalized_ohlcv(intraday_rows, signal_date)
+        if bars and bars[-1]["date"] == signal_date:
+            level, source = float(bars[-1]["close"]), "intraday_5m"
+    scale = _index_level_scale(level, closes[-1]) if level else None
+    if scale is None:
+        result["market_regime_reason"] = "vnindex_live_unavailable" if not level else "vnindex_live_unit_unresolved"
+        return result
+    level *= scale
+    # Rounded to 2 decimals as the v4.18 snapshot step did before classifying.
+    today_pct = round((level / closes[-1] - 1) * 100, 2)
+    yesterday_pct = (closes[-1] - closes[-2]) / closes[-2] * 100
+    return_20d = round((level / closes[-20] - 1) * 100, 2)
+    regime, reason = classify_live_index_regime(yesterday_pct, today_pct, return_20d)
+    result.update({
+        "vnindex_live_close": level, "vnindex_live_as_of": signal_date, "vnindex_live_source": source,
+        "vnindex_prev_close": closes[-1], "vnindex_chg_pct_today": today_pct,
+        "vnindex_chg_pct_yesterday": yesterday_pct, "vnindex_return_20d_live": return_20d,
+        "market_regime_live": regime, "market_regime_method": LIVE_REGIME_METHOD,
+        "market_regime_reason": reason,
+    })
+    return result
+
+
 def load_ssi_market_history_through(release_dir: Path) -> tuple[dict[str, list[dict[str, Any]]], list[dict[str, Any]]]:
     """Accumulate only SSI-owned releases through the requested immutable release.
 
@@ -1030,6 +1124,9 @@ def build_feature_rows(
         primary_index, fallback_index, signal_date,
     )
     market_context, index_return20 = prior_index_context(index_history, signal_date)
+    market_context.update(live_index_context(
+        index_history, _rows(maps.get("index_ohlcv_intraday", {}), "VNINDEX"), signal_date,
+    ))
     rows = []
     for symbol in manifest["universe"]:
         intraday_rows = _rows(maps.get("ohlcv_intraday", {}), symbol)

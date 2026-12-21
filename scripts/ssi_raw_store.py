@@ -34,6 +34,11 @@ ENDPOINTS = {
     "index_ohlcv": ("SSI", "market/vnindex-ohlcv.jsonl"),
     "ohlcv": ("SSI", "market/equity-ohlcv.jsonl"),
     "ohlcv_intraday": ("SSI", "market/equity-ohlcv-intraday.jsonl"),
+    # ADR-019: VNINDEX in-session 5m bars. SSI's daily index series has no
+    # bar for the open session, and the live market regime compares today's
+    # index level with yesterday's close. Optional: a failure never blocks a
+    # release, the regime then falls back to the prior-close classifier.
+    "index_ohlcv_intraday": ("SSI", "market/vnindex-ohlcv-intraday.jsonl"),
     "foreign_flow": ("SSI", "market/foreign-flow.jsonl"),
     "foreign_flow_fhsc": ("FHSC", "market/foreign-flow-fhsc.jsonl"),
     "session_stats": ("SSI", "market/session-stats.jsonl"),

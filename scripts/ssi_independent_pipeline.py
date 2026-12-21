@@ -16,7 +16,8 @@ from typing import Any, Iterable
 
 from scripts.ssi_raw_store import RAW_ROOT, RELEASE_RE, load_current_manifest
 from scripts.ssi_raw_features import (
-    FORMULA_VERSION, INSIDER_WINDOW_FIELDS, TAPE_DEPTH_FIELDS, _is_financial, build_feature_rows, load_release_ohlc,
+    FORMULA_VERSION, INSIDER_WINDOW_FIELDS, LIVE_INDEX_FIELDS, LIVE_REGIME_FALLBACK_METHOD, TAPE_DEPTH_FIELDS,
+    _is_financial, build_feature_rows, load_release_ohlc,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -57,7 +58,7 @@ INDICATOR_EVIDENCE_FIELDS = (
     "cash_flow_fallback_reason", "fundamental_period", "fundamental_formula_version",
     "vnindex_close", "vnindex_ema20", "vnindex_ema50", "vnindex_ema200", "vnindex_as_of",
     "technical_formula_version", "flow_formula_version",
-) + TAPE_DEPTH_FIELDS + INSIDER_WINDOW_FIELDS
+) + TAPE_DEPTH_FIELDS + INSIDER_WINDOW_FIELDS + LIVE_INDEX_FIELDS
 # ADR-017 (owner decision 2026-12-21, no shadow): production ``insider`` uses a
 # 90-day window with a provider-confirmed empty answer as neutral, and
 # production ``depth_wall`` uses the same-session SSI trade tape. The previous
@@ -113,6 +114,25 @@ def expected_fraction(snap_time: Any) -> float | None:
 
 
 def independent_regime(row: dict[str, Any]) -> str:
+    """Market regime used by gates and ``mkt_context`` (ADR-019).
+
+    The live index regime (today's VNINDEX vs yesterday's close) wins. Only
+    when today's level is unavailable does the prior-close EMA rule apply.
+    """
+    live = str(row.get("market_regime_live") or "")
+    if live in {"UPTREND", "SIDEWAYS", "DOWNTREND"}:
+        return live
+    return prior_close_regime(row)
+
+
+def regime_method(row: dict[str, Any]) -> str:
+    live = str(row.get("market_regime_live") or "")
+    if live in {"UPTREND", "SIDEWAYS", "DOWNTREND"}:
+        return str(row.get("market_regime_method"))
+    return LIVE_REGIME_FALLBACK_METHOD
+
+
+def prior_close_regime(row: dict[str, Any]) -> str:
     close = finite(row.get("vnindex_close"))
     ema20 = finite(row.get("vnindex_ema20"))
     ema50 = finite(row.get("vnindex_ema50"))
@@ -402,7 +422,7 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
         "reference_profile": profile["reference_profile"], "profile_extras": include_extras,
         "pipeline_generation": "SSI_INDEPENDENT_2", "market_source": "SSI",
         "fundamental_source": "FHSC", "data_origin": "ssi_raw_independent_calculation",
-        "calculation_engine": "ssi_independent_python", "calculation_version": "2.5.1",
+        "calculation_engine": "ssi_independent_python", "calculation_version": "2.6.0",
         "signal_contract_version": SIGNAL_CONTRACT_VERSION,
         "signal_definition_version": SIGNAL_DEFINITION_VERSION,
         "signal_definitions": dict(SIGNAL_DEFINITIONS),
@@ -410,7 +430,7 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
         "raw_release_id": row.get("raw_release_id"), "input_layer": "ssi_independent_raw",
         "raw_input_release_ids": row.get("raw_input_release_ids") or {},
         "price": finite(row.get("price")), "previous_close": finite(row.get("previous_close")),
-        "regime": regime, "market_regime": regime,
+        "regime": regime, "market_regime": regime, "regime_method": regime_method(row),
         "score_trade": trade["score"], "total_score": trade["score"], "score_hold": hold["score"],
         "decision": _decision(trade["score"], config["decision_thresholds"]),
         "confidence": _confidence(trade),

@@ -216,3 +216,26 @@ Mọi thay đổi trên đến từ insider: release 14:25 chưa có tape nên d
   - **Lệch đến từ adapter raw của Gen 6.** Adapter dùng bộ chuẩn hoá cũ thay vì `vnstock_quant`. Gói `vnstock_quant` bản Cộng đồng chỉ cho 30 phép tính/ngày, nên không thể tính lại mỗi chu kỳ.
   - **Sửa:** chu kỳ raw dùng lại kết quả `vnstock_quant` của chính Gen 6 khi kỳ BCTC trùng; khác kỳ thì để null. Mô phỏng: `fund_core` 100/100, `growth_core` 100/100, `cf_core` 99/100.
   - **Sửa kèm:** lệnh raw không còn ghi đè cache native; refresh BCTC native hằng tuần chạy cả trong chu kỳ shared-raw; Gen 6 xếp "Tài chính cá nhân" vào nhóm tài chính.
+
+## 10. Đợt 4 — việc owner giao tối 21/12 (ADR-019)
+
+| # | Yêu cầu owner | Bằng chứng kiểm trên data thật | Xử lý |
+|---|---|---|---|
+| A | "vnstock bản silver, có thể gọi `vnstock_quant` mỗi lần" | Probe run 50802783891 chạy bước quant **không có `VNSTOCK_API_KEY`**, nên rơi về bản Cộng đồng (30/ngày). Bước verify cùng job báo `tier: silver`, hết hạn 21/03/2027. Refresh native đã đăng nhập (run 50758222686) tính 100/100 mã, 0 lỗi. | Đính chính kết luận "quota 30/ngày" của ADR-018 phụ lục A. Gen 6 vẫn **không** tính `fa.ratios` trên frame raw (ROE/ROA trống 30/30 vì raw thiếu dòng), mà gọi `vnstock_quant` trên BCTC FHSC native mỗi ngày (mục B). |
+| B | "BCTC update mỗi ngày sau 15h" | SSI: run daily 23:30 đã thu BCTC quý + năm cho 100 mã (`_specs`, cadence daily/weekly). Gen 6: refresh native chỉ chạy weekly. | Gen 6 chạy `fundamentals --check-updates` ở run daily 23:30: dò chữ ký báo cáo, chỉ tính lại mã có báo cáo mới. Weekly vẫn tính lại toàn bộ. Lượt daily đầu sẽ tính lại 100 mã, vì cache chưa có chữ ký probe. |
+| C | "chuẩn hoá đơn vị của SSI giống Gen 6" | Serving 21/12 v4.18, 100 mã: **71/71** cặp trường số cùng tên có cùng đơn vị (trung vị tỷ lệ ≈ 1). Giá/entry/stop/TP/ATR/EMA/BB tính bằng nghìn đồng (ACB 19,25 ở cả hai). Dòng tiền khối ngoại/tự doanh/CFO tính bằng VND. Thanh khoản tính bằng tỷ. VNINDEX tính bằng điểm. Chart SSI cũng bằng nghìn đồng. 6 cặp còn lại là hai khái niệm khác nhau trùng tên (điểm factor SSI so với hệ số gate Gen 6). | **Không có lệch đơn vị.** Raw SSI giữ VND đúng như nhà cung cấp trả (bất biến), và cả hai bên chia 1.000 khi tính. Chênh lệch giá trị còn lại do khác **thời điểm** (SSI 14:25 so với Gen 6 native 15:00), ví dụ khối lượng phiên ACB 4,98 tr so với 6,10 tr. OBV khác vì mốc cộng dồn, không phải đơn vị. |
+| D1 | Insider thiếu 25 mã: SSI hay FHSC hay Gen 6 có data? | 22/22 release raw từ trước tới nay: FHSC trả `status=empty`, 0 dòng, không lỗi cho cả 25 mã (BCM, BID, BMP, BSI, BSR, CII, CTG, CTR, CTS, DPM, EIB, FTS, GEX, GVR, HSG, HT1, NT2, SAB, TPB, VCG, VCK, VGC, VND, VPX, VRE). Gen 6 lấy insider cũng từ FHSC: `empty_response_unverified`. SSI REST không có endpoint insider. | **Nguyên nhân:** nguồn FHSC không trả công bố nội bộ cho 25 mã này. Lý do "không có giao dịch thật" hay "FHSC không phủ mã" là **giả thuyết chưa kiểm chứng**, vì chưa có nguồn thứ ba. Release có insider gần nhất (weekly 20/12 00:16 UTC) thu **trước** khi phân trang/`verified_empty` (PR #145) merge lúc 05:43 UTC 21/12. Lượt daily 23:30 tối nay là lượt đầu: nếu FHSC báo `total_pages = 0` thì insider = 0 (trung tính) thay vì thiếu. |
+| D2 | Tự doanh trễ 1 phiên | `proprietary_as_of` = 18/12 cho 100 mã trong release 21/12 | **Chấp nhận** (owner). FHSC công bố tự doanh sau phiên; run daily 23:30 lấy phiên hôm đó. |
+| D3 | VNINDEX theo concept cũ | Mọi release intraday thiếu bar VNINDEX của phiên đang mở (ADR-019) | Regime live `t` so với `y` theo `classify_regime_op2`, cả hai bên tự tính, có bằng chứng ghi kèm từng dòng. Release 18/12 daily: 1643,33 (−0,32%), hôm trước −0,54% → DOWNTREND (`both_sessions_down`). |
+| D4 | KOS, PNJ giá sàn, thiếu 1 chiều | Release 14:27: KOS 2,67 / PNJ 13,30 (−6,97% so với tham chiếu, sàn HOSE −7%). Sổ lệnh `bids: []`, PNJ dư bán 5,57 tr cp tại giá sàn. | **Đúng như dự kiến, không lỗi.** Khi có cỡ lệnh trung bình, cả SSI và Gen 6 chấm `depth_wall = −3` (tường bán) cho sổ một chiều (có test). Hôm nay null là do thiếu cỡ lệnh/tape (`missing_trade_size`, `tape_missing`), không phải do giá sàn. |
+
+- **File thay đổi:**
+  - `scripts/ssi_raw_store.py`, `scripts/ssi_direct_collector.py`: endpoint `index_ohlcv_intraday`.
+  - `scripts/ssi_raw_features.py`, `scripts/ssi_independent_pipeline.py`: regime live, bằng chứng, calc 2.6.0.
+  - `scripts/vnstock6_v4_scoring.py`, `scripts/vnstock6_native_pipeline.py`: bản sao regime live của Gen 6.
+  - `.github/workflows/gen6_e2e_production.yml`: BCTC daily.
+  - `tests/test_live_index_regime.py`: so hai bản với hàm cũ trên 405 tổ hợp, cùng các ca 5 phút, bar ngày, đơn vị, fallback, sổ lệnh giá sàn, spec collector.
+- **Cần đo sau merge:**
+  1. Lượt intraday đầu (09:25 22/12): `vnindex_live_source = intraday_5m` hay fallback. Đây là phép thử giả thuyết SSI trả VNINDEX 5 phút.
+  2. Lượt daily 23:30: insider 25 mã đã thành `verified_empty` chưa; Gen 6 check-updates có `updated + unchanged = 100` không.
+  3. Parity: `mkt_context` khớp 100/100 giữa SSI legacy và Gen 6 trên cùng release.

@@ -262,7 +262,8 @@ class SsiV2Client:
 class DirectTransport:
     SSI_PATHS = {
         "index_ohlcv": "/api/v3/data/ohlc", "ohlcv": "/api/v3/data/ohlc",
-        "ohlcv_intraday": "/api/v3/data/ohlc", "foreign_flow": "/api/v3/data/securitiesSummary",
+        "ohlcv_intraday": "/api/v3/data/ohlc", "index_ohlcv_intraday": "/api/v3/data/ohlc",
+        "foreign_flow": "/api/v3/data/securitiesSummary",
         "session_stats": "/api/v3/data/securitiesSummary",
     }
     FHSC_PATHS = {
@@ -387,7 +388,7 @@ class DirectTransport:
                 return self.ssi_v2.daily_stock_price(symbol, str(parameters["end"]))
             params = (
                 self._ssi_params(symbol, parameters)
-                if endpoint in {"index_ohlcv", "ohlcv", "ohlcv_intraday"}
+                if endpoint in {"index_ohlcv", "ohlcv", "ohlcv_intraday", "index_ohlcv_intraday"}
                 else self._ssi_summary_params(symbol, parameters)
             )
             return extract_rows(self._cached("SSI", self.SSI_PATHS[endpoint], params))
@@ -435,6 +436,8 @@ def _specs(config: dict[str, Any], signal_date: date, cadence: str, *, enable_ss
         specs["session_trade_counts"] = [(symbol, {"start": end, "end": end}) for symbol in symbols]
     if cadence == "intraday":
         specs.update({"ohlcv_intraday": [(symbol, {"start": end, "end": end, "interval": "5m"}) for symbol in symbols], "order_book": [(symbol, {}) for symbol in symbols]})
+        # ADR-019: today's VNINDEX level for the live market regime.
+        specs["index_ohlcv_intraday"] = [("VNINDEX", {"start": end, "end": end, "interval": "5m"})]
     if cadence in {"daily", "weekly"}:
         specs.update({"proprietary_flow": [(symbol, {"start": flow_start, "end": end}) for symbol in symbols], "insider_deal": [(symbol, {}) for symbol in symbols]})
     if cadence in {"daily", "weekly"}:

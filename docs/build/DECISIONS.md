@@ -222,3 +222,30 @@
   3. **Gen 6 phân "Tài chính cá nhân" vào nhóm tài chính**, giống SSI từ ADR-017. Chỉ EVF được tính lại một lần ở refresh native kế tiếp, tốn 1 lượt quota.
 - **Kết quả mô phỏng trên release 14:25 ngày 21/12:** kỳ khớp 100/100. `fund_core` khớp SSI 100/100 (trước 0/100), `growth_core` 100/100 (trước 60/100), `cf_core` 99/100 (EVF khớp sau refresh native kế tiếp).
 - **Đánh đổi:** trong mùa công bố BCTC, nếu FHSC có báo cáo quý mới giữa tuần, Gen 6 để null phần BCTC của mã đó cho tới lần refresh native kế tiếp; SSI vẫn chấm. Chấp nhận được vì Gen 6 là benchmark, và null minh bạch hơn số lệch kỳ.
+
+
+## ADR-019 — Regime thị trường live theo VNINDEX hôm nay so với đóng cửa hôm qua; BCTC Gen 6 hằng ngày (2026-12-21 tối)
+- **Trạng thái:** ACCEPTED (2026-12-21). Owner: "vnindex: tính lại theo concept trước kia: intraday hôm nay giảm so với đóng cửa hôm qua là downtrend, tăng là uptrend, có thể tham chiếu bản cũ"; "BCTC: tôi muốn update mỗi ngày sau 15h"; "vnstock của tôi là bản silver, nên có thể gọi vnstock_quant mỗi lần". Tiền lệ "không shadow" của ADR-017 áp dụng.
+- **Bằng chứng:**
+  - Endpoint VNINDEX ngày của SSI (`/api/v3/data/ohlc`, 1D) **không có bar của phiên đang mở**. Ba release intraday (18/12 14:26, 21/12 09:26, 21/12 14:27) đều chỉ có bar tới phiên trước; release daily 18/12 23:32 mới có bar 18/12. Vì vậy `vnindex_as_of` của SSI intraday luôn là T-1, và regime hiện tại (EMA20/50 trên giá đóng cửa trước, cả hai bên) không phản ánh thị trường hôm nay.
+  - Bản cũ (v4.16–v4.18, `utils/regime_v42.classify_regime_op2`, nối qua `steps/v2f_step_snapshot.py` → `market_regime_live`) so **VNINDEX trong phiên với đóng cửa hôm qua** mỗi run.
+  - Đo lại 40 phiên gần nhất (lịch sử VNINDEX SSI tới 18/12): regime mới khác regime EMA ở 25/40 phiên. Cụ thể: DOWNTREND→SIDEWAYS 11, DOWNTREND→UPTREND 5, RECOVERY→SIDEWAYS 7, RECOVERY→UPTREND 1, RECOVERY→DOWNTREND 1.
+  - **Đính chính phụ lục A của ADR-018.** Lỗi `QUANT_TRIAL_EXHAUSTED` (30/30, "Bản Cộng đồng") trong probe run 50802783891 là do bước probe chạy **không có `VNSTOCK_API_KEY` và không gọi `verify_vnstock_account`**. Env của bước chỉ có HOME/RUN_CADENCE/…; bước verify trong cùng job sau đó báo `tier: silver`. Refresh native cùng ngày (run 50758222686, đã đăng nhập) tính `fa.ratios` cho 100/100 mã (`updated 100, failed 0`). Kết luận "quota 30/ngày" là sai. Phần "ROE/ROA trống 30/30 khi tính từ raw" vẫn đúng, nên quy tắc dùng lại kết quả native cùng kỳ vẫn giữ.
+- **Quyết định:**
+  1. **Regime live (cả SSI và Gen 6, mỗi bên tự tính, ADR-018).**
+     - Gọi `t` = VNINDEX hiện tại so với đóng cửa hôm qua (%, làm tròn 2 số như bản cũ) và `y` = đóng cửa hôm qua so với phiên trước đó.
+     - Nếu |biến động 20 phiên| ≤ 2% thì **SIDEWAYS**, xét trước mọi điều kiện khác.
+     - Nếu `t` và `y` cùng chiều: cùng tăng là **UPTREND**, cùng giảm là **DOWNTREND**.
+     - Nếu đảo chiều: |t| > |y| thì theo chiều hôm nay, ngược lại là **SIDEWAYS**.
+     - Index không sinh RECOVERY/DEEP_DOWN, giống v4.16+.
+     - Mức "hiện tại" lấy từ bar ngày đúng `signal_date` nếu có (run daily/weekly), nếu không thì lấy bar 5 phút mới nhất của phiên. Nếu không có mức hiện tại thì dùng quy tắc EMA cũ, ghi `regime_method = prior_close_ema_fallback`.
+     - Mức hiện tại được đổi sang đơn vị điểm chỉ khi đúng một hệ số trong 1, 1/1000, 1000 cho mức nằm trong ±15% so với hôm qua; nếu không thì coi như không có.
+  2. **Thu VNINDEX 5 phút trong run intraday.** Thêm endpoint raw `index_ohlcv_intraday` (`market/vnindex-ohlcv-intraday.jsonl`), cùng API `/api/v3/data/ohlc` với cổ phiếu. Endpoint là tùy chọn: lỗi không chặn release.
+  3. **Bằng chứng ghi kèm mỗi dòng:** `vnindex_live_close/as_of/source`, `vnindex_prev_close`, `vnindex_chg_pct_today/yesterday`, `vnindex_return_20d_live`, `market_regime_live`, `market_regime_reason`, `regime_method`. SSI: `calculation_version` 2.5.1 → 2.6.0, feature `ssi-raw-features-3.4.0`. Gen 6: `regime_method` đổi từ `prior_close_only` sang `live_index_op2` hoặc `prior_close_ema_fallback`.
+  4. **Không giữ hysteresis 2 run của bản cũ.** Hysteresis cần trạng thái nối giữa các run, còn hai pipeline độc lập phải ra cùng kết quả trên cùng một raw release. Regime vì vậy có thể đổi giữa hai run liền nhau. **Không ghép breadth** (more_bearish A/D của v4.17), vì owner mô tả regime theo VNINDEX. Đây là lựa chọn có thể bật lại sau, mỗi lần một thay đổi.
+  5. **BCTC hằng ngày sau 15h.**
+     - SSI đã thu BCTC FHSC ở mọi run daily (23:30 ICT, `ssi_direct_collector._specs`).
+     - Gen 6 nay refresh BCTC native ở cả run daily: `fundamentals --check-updates` dò chữ ký báo cáo FHSC và chỉ chạy `vnstock_quant.fa` cho mã có báo cáo mới.
+     - Run weekly (Chủ nhật) vẫn tính lại toàn bộ. Cả hai đều sau khi xác thực tài khoản Silver.
+- **Không đổi:** trọng số, gate, ngưỡng, `SCORING_VERSION`. Regime live là hợp đồng regime gốc của v4.18, nên đây là khôi phục, không phải profile mới.
+- **Rủi ro:** gate và `mkt_context` đổi theo regime, nên điểm và quyết định của cả hai bên đổi từ lượt đầu chạy code này. Khi đọc forward IC, tách theo `regime_method`. Giả thuyết **chưa kiểm chứng**: SSI trả VNINDEX 5 phút qua `/api/v3/data/ohlc`. Nếu không, intraday giữ quy tắc EMA (fallback có ghi nhãn), còn daily/weekly vẫn có regime live từ bar ngày.
