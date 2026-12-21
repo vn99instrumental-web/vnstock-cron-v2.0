@@ -243,3 +243,17 @@ Mọi thay đổi trên đến từ insider: release 14:25 chưa có tape nên d
   1. Lượt intraday đầu (09:25 22/12): `vnindex_live_source = intraday_5m` cho mọi dòng.
   2. Lượt daily 23:30: insider 25 mã đã thành `verified_empty` chưa; Gen 6 check-updates có `updated + unchanged = 100` không.
   3. Parity: `mkt_context` khớp 100/100 giữa SSI legacy và Gen 6 trên cùng release.
+
+### 10.1 Lượt chạy live đầu tiên sau ADR-019 (21/12, release `20261221T144319Z-6ce946b9`)
+
+- **Regime:** SSI calc 2.6.0 và Gen 6 cùng `live_index_op2` 100/100, DOWNTREND, khớp 100/100. VNINDEX 1618,66 (bar ngày 21/12), hôm qua 1643,33, t −1,50%, y −0,32%, c20 −4,15%. Raw `vnindex-ohlcv-intraday` có 48 bar.
+- **Parity (run 50827655469, cùng release):** so 100 mã × 3 profile. Quyết định lệch 0. Tín hiệu lệch chỉ EVF `cf_core`. Hiển thị lệch 103 mỗi profile, phân rã:
+
+| Trường | Số dòng lệch | Nguyên nhân (đã kiểm trên raw) | Xử lý |
+|---|---|---|---|
+| `adtv_bil` | 100 | Gen 6: GTGD khớp lệnh chính thức `total_match_value` (ACB 118,637605 tỷ). SSI: tổng close × volume 46 nến 5 phút (118,542615 tỷ). | SSI dùng số chính thức như Gen 6 (ADR-019 phụ lục A). Đo lại: 100/100. |
+| `ff_intra_ratio` | 1 (VJC) | Ròng NN −524,8 tỷ gồm thoả thuận 533 tỷ; GTGD khớp 165,9 tỷ. Gen 6 bỏ khi \|tỷ lệ\| > 1, SSI ghi −3,16. | SSI theo định nghĩa Gen 6. Đo lại: 100/100. |
+| `cash_flow_operating`, `cash_flow_quality` (EVF) | 2 | Cache BCTC Gen 6 lúc 08:46 UTC, trước khi Gen 6 xếp "Tài chính cá nhân" vào tài chính. Gen 6: CFO quý 1.842,7 tỷ. SSI: CFO TTM −34 tỷ. | Không sửa code: `--check-updates` daily 23:30 bắt buộc tính lại EVF. Đo ở lượt đó. |
+
+- **Lỗi đơn vị phát hiện thêm (Gen 6 raw):** VNINDEX ghi theo nghìn điểm (1,64333) và cache `output/market/vnindex.json` bị ghi đè 755/755 dòng. Regime không sai (chỉ dùng tỷ lệ). Đã sửa adapter (index giữ điểm) và luật tự sửa cache. Có test cho cả hai.
+- **Cần đo sau merge:** lượt raw kế tiếp phải ghi `vnindex_close` ≈ 1.6xx và cache 0 dòng < 5. Parity hiển thị kỳ vọng ≤ 2 dòng/profile (EVF) trước 23:30, 0 sau 23:30.

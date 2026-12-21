@@ -21,7 +21,7 @@ from scripts.ssi_normalization import (
 )
 
 
-FORMULA_VERSION = "ssi-raw-features-3.4.0"
+FORMULA_VERSION = "ssi-raw-features-3.4.1"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -472,6 +472,33 @@ def _intraday_turnover_bil(rows: list[dict[str, Any]], signal_date: str) -> floa
         if close is not None and volume is not None:
             values.append(close * volume)
     return sum(values) / 1_000_000_000 if values else None
+
+
+def _exact_session_turnover_bil(rows: list[dict[str, Any]], signal_date: str) -> float | None:
+    """Official matched session value from SSI session stats, in billions of VND.
+
+    Same fields and precedence as Gen 6 ``session_turnover_value``: matched
+    value only (put-through deals excluded), dated to the signal session.
+    """
+    current = [row for row in rows if _date_text(row).replace("/", "-") == signal_date]
+    if not current:
+        return None
+    value = finite(_value(current[-1], "total_value", "total_match_value", "matched_value"))
+    return value / 1_000_000_000 if value is not None else None
+
+
+def foreign_intraday_ratio(ff_intra_net: Any, session_turnover_bil: Any) -> float | None:
+    """Gen 6 definition: net foreign value over session turnover.
+
+    The net includes put-through deals while turnover is matched value only,
+    so |ratio| > 1 is not a meaningful share of turnover and is withheld.
+    """
+    net = finite(ff_intra_net)
+    turnover = finite(session_turnover_bil)
+    if net is None or turnover is None or turnover <= 0:
+        return None
+    ratio = net / (turnover * 1_000_000_000)
+    return ratio if abs(ratio) <= 1 else None
 
 
 def _ema_series(values: list[float], span: int) -> list[float]:
@@ -1149,8 +1176,18 @@ def build_feature_rows(
                     "history_bootstrap_id": bootstrap_manifest.get("bootstrap_id") if history_metadata["history_fallback_used"] and bootstrap_manifest else None,
                 },
             }
+        exact_turnover = _exact_session_turnover_bil(_rows(maps["session_stats"], symbol), signal_date)
         intraday_turnover = _intraday_turnover_bil(intraday_rows, signal_date)
-        if intraday_turnover is not None:
+        if exact_turnover is not None:
+            # Gen 6 order: official SSI session value first, 5m estimate second.
+            technical.update({
+                "adtv_bil": exact_turnover,
+                "session_turnover_bil": exact_turnover,
+                "liquidity_source": "SSI_SESSION_STATS",
+                "turnover_quality": "exact",
+                "turnover_as_of": signal_date,
+            })
+        elif intraday_turnover is not None:
             technical.update({
                 "adtv_bil": intraday_turnover,
                 "session_turnover_bil": intraday_turnover,
@@ -1195,8 +1232,9 @@ def build_feature_rows(
         flow.update(insider_window_features(
             maps.get("insider_deal", {}).get(symbol), signal_date, release_id=manifest["release_id"],
         ))
-        if flow.get("ff_intra_ratio") is None and flow.get("ff_intra_net") is not None and technical.get("adtv_bil"):
-            flow["ff_intra_ratio"] = float(flow["ff_intra_net"]) / (float(technical["adtv_bil"]) * 1_000_000_000)
+        flow["ff_intra_ratio"] = foreign_intraday_ratio(
+            flow.get("ff_intra_net"), technical.get("session_turnover_bil"),
+        )
         rows.append({
             "symbol": symbol, "signal_date": signal_date,
             "snap_time": market_session["market_snap_time"],

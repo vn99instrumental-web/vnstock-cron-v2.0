@@ -224,6 +224,19 @@ class PipelineCadenceTest(unittest.TestCase):
         self.assertEqual(repaired[:50], anchors)
         self.assertEqual(pipeline.normalize_vnindex_points(repaired), repaired)
 
+    def test_vnindex_cache_repairs_fully_kpoint_cache_without_anchor(self):
+        rows = [
+            {"date": "2026-12-18", "open": 1.6532, "high": 1.65832,
+             "low": 1.61325, "close": 1.64333, "volume": 646_620_390.0},
+            {"date": "2026-12-21", "open": 1.64521, "high": 1.64797,
+             "low": 1.60986, "close": 1.61866, "volume": 733_373_048.0},
+        ]
+        repaired = pipeline.normalize_vnindex_points(rows)
+        self.assertAlmostEqual(repaired[0]["close"], 1643.33, places=6)
+        self.assertAlmostEqual(repaired[1]["low"], 1609.86, places=6)
+        self.assertEqual(repaired[1]["volume"], 733_373_048.0)
+        self.assertEqual(pipeline.normalize_vnindex_points(repaired), repaired)
+
     def test_vnindex_cache_rejects_ambiguous_mixed_scale_row(self):
         anchors = [{"close": 1700.0} for _ in range(50)]
         with self.assertRaisesRegex(ValueError, "GEN6_VNINDEX_AMBIGUOUS_PRICE_UNIT"):

@@ -249,3 +249,20 @@
      - Run weekly (Chủ nhật) vẫn tính lại toàn bộ. Cả hai đều sau khi xác thực tài khoản Silver.
 - **Không đổi:** trọng số, gate, ngưỡng, `SCORING_VERSION`. Regime live là hợp đồng regime gốc của v4.18, nên đây là khôi phục, không phải profile mới.
 - **Rủi ro:** gate và `mkt_context` đổi theo regime, nên điểm và quyết định của cả hai bên đổi từ lượt đầu chạy code này. Khi đọc forward IC, tách theo `regime_method`. SSI trả VNINDEX 5 phút qua `/api/v3/data/ohlc` (**đã kiểm**: probe chỉ đọc, run 50815908524, 21/12 có 48 bar từ 09:15 tới 14:45, đơn vị điểm). Nếu lượt nào thiếu, intraday dùng quy tắc EMA (fallback có ghi nhãn), còn daily/weekly vẫn có regime live từ bar ngày.
+
+### ADR-019 phụ lục A — Đơn vị VNINDEX của Gen 6 chế độ raw; SSI dùng thanh khoản chính thức như Gen 6 (2026-12-21 22:30 ICT)
+- **Trạng thái:** ACCEPTED, thuộc yêu cầu owner "chuẩn hoá đơn vị của ssi giống gen 6". Sửa lỗi nhất quán, không đổi trọng số/gate/`SCORING_VERSION`.
+- **Bằng chứng (lượt chạy live đầu tiên sau ADR-019, release `20261221T144319Z-6ce946b9`, run 50824807922):**
+  - Regime: SSI và Gen 6 cùng `live_index_op2`, DOWNTREND 100/100 (t −1,50%, y −0,32%, c20 −4,15%). Parity: quyết định lệch 0, tín hiệu lệch 1 (EVF `cf_core`), hiển thị lệch 103 mỗi profile.
+  - **Lỗi đơn vị Gen 6:** adapter raw chia giá index cho 1.000 như giá cổ phiếu, nhưng raw SSI của VNINDEX đã là điểm. Gen 6 ghi `vnindex_close` 1,64333 (SSI 1643,33). Lượt này còn ghi đè **toàn bộ 755 dòng** `output/market/vnindex.json` sang nghìn điểm (bản weekly 10:08 UTC còn 0 dòng lỗi). `normalize_vnindex_points` không sửa được vì cần ≥50 dòng điểm làm mốc. Regime không sai vì chỉ dùng tỷ lệ.
+  - **103 lệch hiển thị** = 100 `adtv_bil` + 1 `ff_intra_ratio` (VJC) + 2 dòng tiền (EVF):
+    - `adtv_bil`: Gen 6 lấy giá trị khớp lệnh chính thức của phiên (`session_stats.total_match_value`, ACB 118,637605 tỷ). SSI lấy tổng close × volume của 46 nến 5 phút (118,542615 tỷ).
+    - VJC: khối ngoại bán ròng 524,8 tỷ, phần lớn qua thoả thuận (533 tỷ), trong khi GTGD khớp lệnh chỉ 165,9 tỷ. Gen 6 bỏ tỷ lệ khi |tỷ lệ| > 1. SSI ghi −3,16.
+    - EVF: cache BCTC Gen 6 tính lúc 08:46 UTC, trước khi Gen 6 xếp "Tài chính cá nhân" vào nhóm tài chính. Luật `has_current_financial_formula` đã ép tính lại EVF ở lượt `--check-updates` kế tiếp (daily 23:30). Không cần sửa code.
+- **Quyết định:**
+  1. Adapter Gen 6 chỉ đổi VND → nghìn đồng cho `ohlcv` và `ohlcv_intraday` (`KVND_PRICE_ENDPOINTS`). Index giữ nguyên điểm.
+  2. `normalize_vnindex_points` sửa mọi dòng có cả OHLC trong khoảng 0,5–5, không cần mốc. VNINDEX chưa bao giờ ở mức 0,5–5 điểm. Lượt raw kế tiếp tự ghi lại cache bằng điểm.
+  3. SSI `adtv_bil`/`session_turnover_bil` ưu tiên `total_value`/`total_match_value`/`matched_value` của session stats đúng ngày (`liquidity_source = SSI_SESSION_STATS`, `turnover_quality = exact`), giống Gen 6. Nến 5 phút chỉ là dự phòng.
+  4. SSI `ff_intra_ratio` theo định nghĩa Gen 6: khối ngoại ròng / GTGD phiên, |tỷ lệ| > 1 thì để trống.
+  5. Feature `ssi-raw-features-3.4.1`. `calculation_version` giữ 2.6.0 vì không trường nào ở đây vào điểm.
+- **Đo trên release 14:45 (tính lại cục bộ):** SSI `adtv_bil` khớp Gen 6 100/100 (trước 0/100), `ff_intra_ratio` 100/100 (trước 99/100). RSI/OBV/MACD/CMF/regime live không đổi 100/100. Gen 6 sau sửa: VNINDEX 1618,66 điểm, regime vẫn DOWNTREND `both_sessions_down`; cache 755 dòng về điểm, còn 0 dòng nghìn điểm.

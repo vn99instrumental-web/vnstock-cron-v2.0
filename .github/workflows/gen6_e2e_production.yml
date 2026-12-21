@@ -66,6 +66,10 @@ jobs:
         run: |
           test -x ~/.venv_6x/bin/python || python3 -m venv ~/.venv_6x
           ~/.venv_6x/bin/python -m pip install -U --extra-index-url https://vnstocks.com/api/packages "vnstock==6.0.0" "vnstock-oapi==0.1.1" "vnstock_quant==1.0.0"
+      - name: Verify Gen6 raw adapter and VNINDEX unit contract
+        # ADR-019 addendum A: SSI raw VNINDEX is in points and stays in points;
+        # only equity OHLC is converted VND -> kVND. Offline unit tests only.
+        run: ~/.venv_6x/bin/python -m unittest tests.test_vnstock6_raw_adapter tests.test_vnstock6_pipeline -q
       - name: Refresh Gen6 fundamentals (daily check, weekly full)
         # Gen6 computes quarterly BCTC ratios with its own vnstock_quant here,
         # also on shared-raw cycles, which then reuse this result when the raw
