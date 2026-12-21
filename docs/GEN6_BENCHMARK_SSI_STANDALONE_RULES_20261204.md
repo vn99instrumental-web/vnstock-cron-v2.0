@@ -1,20 +1,20 @@
 # Canonical rules - Gen 6 benchmark, SSI standalone
 
-Updated: 2026-12-05. The only repository in scope is vn99instrumental-web/vnstock-cron-v2.0.
+Updated: 2026-12-21 (ADR-018 same-observation runs). Earlier text: 2026-12-05. The only repository in scope is vn99instrumental-web/vnstock-cron-v2.0.
 
 This document is the highest-priority project contract for the Gen 6 and SSI architecture. When an older document or generated artifact conflicts with it, this document wins.
 
 ## 1. Non-negotiable invariants
 
-1. Gen 6 collects its production indicator inputs through the `vnstock` Gen 6 library and calculates indicators through its own `vnstock`/`vnstock_quant` path. It keeps its own cache, calculation, history, and serving namespaces.
+1. **(ADR-018)** Gen 6 calculates every indicator, signal, score, and decision through its own `vnstock_quant`/profile code and keeps its own cache, calculation, history, and serving namespaces. Its input for each cycle is the SSI-owned raw release of that same cycle (shared SSI + Finhay observation, read through `vnstock6_raw_adapter`). Only when SSI produced no raw release does Gen 6 collect natively through `vnstock`, labelled native.
 2. Gen 6 is the one-way benchmark for data coverage, display schema and units, indicator definitions, signals, scoring, and decisions.
-3. Never remove, null, downgrade, or select a weaker Gen 6 artifact just to make SSI appear equal.
+3. Never remove, null, or downgrade a Gen 6 value to make SSI appear equal. **(ADR-018)** The Gen 6 dashboard serves the newest batch sharing SSI's observation, then the newest native batch only if the day has no shared batch; recency beats indicator coverage, and gaps stay visible as nulls.
 4. SSI is end-to-end standalone. Turning off or failing Gen 6 must not stop SSI collection, normalization, calculation, publication, revalidation, or dashboard access. A parity or drift check must not gate SSI publication.
-5. SSI collects current and post-cutoff provider data directly from SSI and Finhay (FHSC). It may use verified SSI-owned last-known-good provider raw. Gen 6 and SSI have separate production collection and calculation paths; a shared observation key for comparison does not make either engine's data an input to the other.
+5. SSI collects current and post-cutoff provider data directly from SSI and Finhay (FHSC). It may use verified SSI-owned last-known-good provider raw. **(ADR-018)** SSI is the only collector; Gen 6 may read that persisted raw release but never SSI's features, signals, scores, decisions, or serving rows, and SSI never reads anything of Gen 6. The two engines run as separate workflow runs.
 6. Current calculations stay separate. SSI uses Gen 6 indicator definitions, normalization, interpolation rules where applicable, and expected outputs only as a specification and offline test benchmark. SSI implements the formulas itself and must not import or read Gen 6 runtime modules, features, signals, factors, scores, decisions, ledger, or current serving rows.
 7. Missing SSI data remains explicit and yellow-highlighted until independently supplied. It never causes Gen 6 data to be removed.
-8. SSI calculation retries reuse the stored SSI `raw_release_id`. A same-input native Gen 6 replay is a separate pending capability; until it exists, a Gen 6 rerun may collect again and must be labeled as a new observation, never as an SSI raw retry.
-9. A production parity claim requires live data, schema, format, units, signals, scores, and decisions to match without reducing Gen 6 coverage.
+8. SSI calculation retries reuse the stored SSI `raw_release_id`. **(ADR-018)** A Gen 6 retry on the same `raw_release_id` is a true calculation-only replay. A native Gen 6 rerun collects again and is labelled as a new observation.
+9. A production parity claim requires live data, schema, format, units, signals, scores, and decisions to match without reducing Gen 6 coverage. Since ADR-017 SSI production uses newer insider/depth_wall definitions, so parity compares Gen 6 with SSI's published legacy view (`legacy_signals`, `score_trade_legacy`, `score_hold_legacy`, `decision_legacy`, `confidence_legacy`, `n_supergroups_aligned_legacy`).
 
 ## 2. Historical migration is one-time only
 
@@ -58,9 +58,13 @@ Copy once means exactly once. Updating cash flow does not reread Gen 6. Future u
 ## 3. Target runtime flow and current gap
 
     n8n intraday / daily / weekly (one schedule owner)
-      -> Gen 6: vnstock collection -> Gen 6 indicators/score -> Gen 6 serving
-      -> SSI: direct SSI + Finhay collection -> SSI indicators/score -> SSI serving
-      -> optional read-only parity/drift comparison for matching observations
+      -> unified_raw_gen6_ssi.yml
+         -> job ssi: SSI run = direct SSI + Finhay collection -> persisted raw release R
+                     -> SSI indicators/score -> SSI serving (artifact ssi-raw-release = R)
+         -> job gen6 (after ssi, always): separate Gen 6 run on raw R
+                     -> Gen 6 vnstock_quant indicators/score -> Gen 6 serving
+                     (no R this cycle -> native vnstock collection, labelled native)
+      -> read-only same-release parity (Gen 6 vs SSI legacy view), never a gate
       -> independent dashboard revalidation
 
 Operational rules:

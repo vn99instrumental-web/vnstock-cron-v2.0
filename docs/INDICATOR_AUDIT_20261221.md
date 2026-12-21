@@ -163,3 +163,51 @@ Mọi thay đổi trên đến từ insider: release 14:25 chưa có tape nên d
 - Hiệu ứng của định nghĩa mới: `_legacy_delta` (tổng), `_legacy_insider_delta`, `_legacy_depth_delta` của SSI.
 - Trạng thái dữ liệu: `indicator_evidence.insider_90d_status`, `depth_tape_status`.
 
+### 8.4 Gen 6 weekly 21/12 (run 50758222686, dispatch sớm 15:14 ICT)
+
+- **Kết quả:** SUCCESS, publish `a53828e`. Bước BCTC mất 104 phút (lần 14/12: 57 phút).
+- **BCTC:** `fundamental_refresh.status = success`, 100/100 mã cập nhật, 97 mã có số thay đổi. Không còn dùng cache 14/12.
+- **Khối ngoại:** `s_ff_net` 300/300. HDG = −2, nguồn `SSI_SESSION_STATS`, dữ liệu ngày 21/12 (trước đây trống).
+- **Insider:** 74/100 mã có điểm. 25 mã `empty_response_unverified` và 1 mã `unclassified_response` vẫn trống; Gen 6 giữ định nghĩa cũ.
+- **Proprietary:** 100/100 mã dừng ở 18/12 (`stale_proprietary_symbols = 100`). Không mã nào có `source_error`.
+
+## 9. Cùng observation cho Gen 6 và SSI (ADR-018, 21/12 tối)
+
+- **Vấn đề đo được:** dashboard Gen 6 kẹt ở batch 10:55 vì bộ chọn ưu tiên độ phủ hơn thời điểm. Ledger có 4 batch: 10:55 (`s_ff_net` 99/100), 11:35 (71), 13:35 (91), 14:36 (90). Gen 6 thu lúc xx:35, SSI lúc xx:25, nên parity luôn `INPUT_DRIFT`.
+- **Cơ chế mới:**
+  - SSI thu 1 lần. Gen 6 chạy run riêng trên đúng release raw đó và tính bằng code `vnstock_quant` của mình.
+  - Dashboard Gen 6 lấy batch shared mới nhất.
+  - Parity đặt Gen 6 cạnh bản legacy của SSI: signal, điểm trade/hold, quyết định, confidence, n_aligned.
+- **Đọc kết quả so sánh:**
+  - `comparison/gen6-ssi-shared-<cadence>.json`: kết quả mỗi run Gen 6, có `signal_mismatch_by_name`.
+  - `/api/dashboard-parity`: trường `ssi_comparison_basis = ssi_legacy_definitions`, `signal_mismatch_by_name`.
+- **Đích bỏ Gen 6:** ≥10 phiên liên tiếp cùng release (có intraday, daily và ≥1 weekly), 0 lệch trên cả ba profile. Mọi lệch còn lại phải được giải thích bằng ADR.
+
+- **Lỗi phát hiện qua dry-run (21/12 tối) và đã sửa:**
+  - Dry-run Gen 6 trên raw `20261221T072708Z-4aa48cfd` bị chặn ở `validate_vnstock6_candidate`: `fundamental_scored=0`, `growth_scored=0`, 200 dòng không an toàn.
+  - **Nguyên nhân:** endpoint BCTC của FHSC trả dạng "wide": mỗi quý 1 dòng, cột tên tiếng Việt (`doanhthuthuanvebanhangvacungcapdichvu`…). Bộ đọc raw của Gen 6 chỉ hiểu dạng "long" (`period/id/value`), nên không thấy kỳ nào và không ra tỷ số nào.
+  - **Cách sửa:** thêm bước tách wide → long (`expand_fhsc_wide_statement`) vào `shared_normalization.py`. Đây chỉ là chuẩn hoá input: đổi tên cột sang mã dòng, không đổi giá trị. Gen 6 vẫn tự tính factor, signal và điểm. `POLICY_VERSION` giữ nguyên để không làm mất hiệu lực cache BCTC native, vì thay đổi chỉ bổ sung.
+  - **Kiểm chứng local trên release 14:25:** 100/100 mã có fundamental, growth, cash_flow và kỳ `2026-Q3`. Dòng long tạo ra khớp 0 lệch với `normalize_fhsc_statement` của SSI trên 100 mã × 3 báo cáo. Có test bảo vệ hai bảng ánh xạ phải luôn giống nhau.
+- **Hai lỗi khác phát hiện qua dry-run, đã sửa:**
+  - Bước đo parity gọi script theo đường dẫn file nên lỗi import (`No module named 'scripts'`). Giờ chạy dạng module và in tóm tắt (chỉ số đếm, không có dữ liệu nhà cung cấp) ra log.
+  - Trùng `pred_id`: batch native lúc 15:00 và batch shared daily lúc 15:00 cùng ngày cho ra cùng `pred_id`, nên ledger sẽ ghi đè dòng này bằng dòng kia. Dòng shared giờ có `pred_id` chứa raw release id. Các dòng cũ trong ledger không đổi.
+- **Bằng chứng dry-run (không ghi gì vào main):**
+
+  | Run | Cadence / raw | Kết quả |
+  |---|---|---|
+  | 50780314189 | intraday / `20261221T072708Z-4aa48cfd` (14:25) | Thành công. Fundamental 300/300, growth 300/300. Parity so trên 100/100 mã × 3 profile, cơ sở `ssi_legacy_definitions` |
+  | 50782331366 | daily / `20261218T163206Z-c0cf85fb` (15:00) | Thành công. 300 dự báo mới, serving 100 mã |
+
+  Ghi chú: dry-run daily trên release **intraday** sẽ fail (run 50780991132). Release intraday chỉ có nến ngày đến 18/12, còn phần 21/12 nằm trong `ohlcv_intraday`. Luồng thật không gặp lỗi này, vì bộ điều phối luôn ghép SSI daily với Gen 6 daily, và release daily của SSI có nến của chính phiên (17/12 và 18/12 đều 100/100 mã).
+- **Kết quả parity đầu tiên cùng observation (14:25, 21/12):**
+  - 14/17 signal khớp tuyệt đối trên cả 100 mã: mọi signal kỹ thuật, khối ngoại, tự doanh, order flow, insider, depth_wall và bối cảnh thị trường.
+  - Toàn bộ lệch nằm ở 3 signal BCTC, cả ba profile giống nhau:
+
+    | Signal | Số mã lệch |
+    |---|---|
+    | `fund_core` | 100 |
+    | `growth_core` | 40 |
+    | `cf_core` | 13 |
+
+  - Số lệch còn lại: decision 8–9 mã mỗi profile, score 197–198 giá trị, display 627–650 trường.
+  - **Việc tiếp theo** để tiến tới bỏ Gen 6: đối chiếu công thức BCTC (tỷ số, ngành tài chính, kỳ TTM) giữa hai bản. Ví dụ ACB: `cf_core` Gen 6 = 3, SSI = 0, vì SSI loại dòng tiền với ngân hàng.

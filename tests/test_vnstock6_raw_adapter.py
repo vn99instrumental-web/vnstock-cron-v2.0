@@ -187,6 +187,54 @@ class Gen6RawAdapterTests(unittest.TestCase):
         self.assertEqual(result["quant_ratios_audit"], {})
         self.assertNotIn("error", result)
 
+    def test_fhsc_wide_statements_expand_to_periods_and_gen6_factors(self):
+        quarters = [(2025, 3), (2025, 4), (2026, 1), (2026, 2), (2026, 3)]
+        income = [{
+            "year": year, "quarter": quarter,
+            "doanhthuthuanvebanhangvacungcapdichvu": 100 + index * 10,
+            "loinhuangopvebanhangvacungcapdichvu": 40 + index * 4,
+            "loinhuansauthuecuacongtyme": 10 + index,
+        } for index, (year, quarter) in enumerate(quarters)]
+        balance = [{
+            "year": year, "quarter": quarter, "tongcongtaisan": 1000, "vonchusohuu": 500,
+            "taisannganhan": 400, "nonganhan": 200, "nophaitra": 500,
+        } for year, quarter in quarters]
+        cash = [{"year": 2026, "quarter": 3, "luuchuyentienthuantuhoatdongkinhdoanh": 30}]
+        raw = self._market_raw({
+            "balance_sheet": {"FPT": {"rows": balance}},
+            "income_statement": {"FPT": {"rows": income}},
+            "cash_flow": {"FPT": {"rows": cash}},
+        })
+        frames = fundamental_frames(raw, "FPT")
+        for frame in frames:
+            self.assertTrue({"period", "id", "value"} <= set(frame.columns))
+        result = fundamental_factors_from_frames(
+            "FPT", frames, "Technology", signal_date="2026-12-21",
+        )
+        self.assertIsNotNone(result["fundamental"])
+        self.assertIsNotNone(result["growth"])
+        self.assertIsNotNone(result["cash_flow"])
+        self.assertEqual(result["fundamental_period"], "2026-Q3")
+        self.assertEqual(result["latest_statement_periods"], {
+            "balance-sheet": "2026-Q3", "income-statement": "2026-Q3", "cash-flow": "2026-Q3",
+        })
+        self.assertAlmostEqual(result["growth_revenue_yoy"], 140 / 100 - 1)
+
+    def test_shared_fhsc_wide_expansion_matches_ssi_owned_normalizer(self):
+        from scripts.shared_normalization import FHSC_WIDE_STATEMENT_FIELDS, expand_fhsc_wide_statement
+        from scripts.ssi_raw_features import FHSC_STATEMENT_FIELDS, normalize_fhsc_statement
+
+        self.assertEqual(FHSC_WIDE_STATEMENT_FIELDS, FHSC_STATEMENT_FIELDS)
+        rows = [
+            {"year": 2026, "quarter": 3, "tongcongtaisan": 10, "vonchusohuu": "4"},
+            {"year": 2026, "quarter": 0, "tongcongtaisan": 99},
+            {"year": "x", "quarter": 2, "tongcongtaisan": 99},
+            {"item_id": "BS_EQUITY", "report_period": "2026-Q2", "item_value": 3},
+        ]
+        ssi = [{key: value for key, value in row.items() if key != "item_unit"}
+               for row in normalize_fhsc_statement(rows, "balance")]
+        self.assertEqual(expand_fhsc_wide_statement(rows, "balance"), ssi)
+
 
     def test_accumulated_market_history_prefers_latest_real_observation(self):
         with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:

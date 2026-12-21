@@ -81,6 +81,26 @@ jobs:
             done
             exit 1
           fi
+      - name: Record the SSI raw release for this cycle
+        # ADR-018: the orchestrator hands this exact, already-persisted release
+        # to Gen6 so both engines score one observation. SSI never reads Gen6,
+        # and a failed handoff never blocks SSI calculation or publication.
+        id: share
+        continue-on-error: true
+        env:
+          RAW_RELEASE_ID: ${{ steps.raw.outputs.release_id }}
+        run: |
+          [[ "$RAW_RELEASE_ID" =~ ^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$ ]]
+          git cat-file -e "origin/main:output/ssi/raw/releases/$RAW_RELEASE_ID/manifest.json" 2>/dev/null \
+            || { git fetch --quiet origin main && git cat-file -e "origin/main:output/ssi/raw/releases/$RAW_RELEASE_ID/manifest.json"; }
+          printf '%s\n' "$RAW_RELEASE_ID" > "$RUNNER_TEMP/ssi-raw-release.txt"
+      - uses: actions/upload-artifact@v4
+        if: steps.share.outcome == 'success'
+        continue-on-error: true
+        with:
+          name: ssi-raw-release
+          path: ${{ runner.temp }}/ssi-raw-release.txt
+          retention-days: 7
       - name: Enforce monotonic SSI serving observation
         id: freshness
         env:

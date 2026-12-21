@@ -9,6 +9,13 @@ Cập nhật: 2026-12-21. Repo: `vn99instrumental-web/vnstock-cron-v2.0`. Quy t�
   - Đã sửa ở tầng dữ liệu (ADR-015): insider FHSC đọc đủ trang, rỗng có xác nhận không fallback, BCTC SSI chạy 1 lần/ngày, Gen 6 retry insider/foreign.
   - Đợt 2 (ADR-016, đã duyệt 21/12): `depth_wall` từ trade tape và insider v2 (cửa sổ 90 ngày, rỗng có xác nhận = 0) chạy shadow với điểm đối chứng riêng; EVF sửa phân loại tài chính trực tiếp. Chi tiết ở mục 7 của audit.
   - Đợt 3 (ADR-017, owner quyết 21/12): **bỏ shadow**. insider v2 và depth_wall từ tape thành signal production của SSI; định nghĩa cũ giữ làm `score_trade_legacy*` để so với Gen 6. Chi tiết ở mục 8 của audit.
+- **Cùng observation Gen 6 ↔ SSI (ADR-018, owner quyết 21/12):**
+  - SSI thu SSI + Finhay một lần mỗi chu kỳ. Gen 6 chạy **run riêng** trên đúng release raw đó và tính bằng code của mình. Không có raw SSI thì Gen 6 tự thu qua vnstock (nhãn native).
+  - Dashboard Gen 6 theo batch shared mới nhất, không còn kẹt ở batch "giàu chỉ báo" cũ (10:55 hôm nay).
+  - Parity so Gen 6 với bản legacy của SSI. Chi tiết ở mục 9 của audit.
+  - Còn mở:
+    - lượt n8n đầu tiên chạy cơ chế mới (intraday 22/12 09:25);
+    - 10 phiên 0 lệch để bỏ Gen 6.
 - **Trade tape SSI V3 (shadow):** PR [#144](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/pull/144) đã merge. n8n `RPjyobbCgj9dcOLM` có trigger thứ 4 lúc 09:05 ICT mỗi ngày giao dịch (đã publish, 4/4 trigger activated). Lượt đầu chạy thủ công 21/12 (run 50731090674). Từ ADR-016, job tape publish snapshot lúc :22 để intraday nhúng vào raw release (`depth_tape_*`). Từ ADR-017, mã `tape_scored` dùng wall này cho `depth_wall` production.
 - **Gen 6 tier:** vnstock tụt tier free 18–20/12 (daily 18/12, weekly 20/12, hai intraday 21/12 fail). Owner bật lại silver; run [#50723369482](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/50723369482) SUCCESS. BCTC Gen 6 còn cache 14/12 → chạy weekly Gen 6 một lần tối 21/12 sau daily.
 
@@ -151,7 +158,7 @@ Run SSI intraday tự động [#36](https://github.com/vn99instrumental-web/vnst
 | P0 | Xác minh parity API và UI sau các thay đổi | **PENDING PROD**. Live `/api/dashboard-parity` phải PASS cho cùng observation, gồm chỉ báo, BCTC, insider, Bid/Ask, liquidity wall, score và decision; kiểm tra trực quan có phiên đăng nhập cho `/today`, `/ssi`, `/ssi/today`. Không dùng parity làm điều kiện SSI chạy. |
 | P1 | Sửa workflow n8n đang active **tại chỗ** | **BLOCKED LIVE ACCESS**. Khi đọc được graph, thay luồng shared-raw bằng hai đường nguồn độc lập dưới một schedule owner, giữ credential, không tạo workflow active trùng. |
 | P1 | Quan sát một cadence live sau sửa n8n | **PENDING N8N**. Xác nhận Gen 6 dùng vnstock, SSI dùng SSI/Finhay, đầu ra tách riêng và SSI vẫn hoàn tất khi Gen 6 bị tắt/lỗi. |
-| P1 | Thiết kế replay native Gen 6 từ input riêng | **PENDING CODE**. Native Gen 6 rerun hiện có thể collect lại; nếu cần retry chỉ phần tính toán, phải lưu/verify input Gen 6 và không dùng raw SSI. |
+| P1 | Thiết kế replay native Gen 6 từ input riêng | **ĐÓNG bởi ADR-018 (21/12)**. Gen 6 tính trên release raw SSI của cùng chu kỳ; retry với cùng `raw_release_id` là calculation-only thật. Native vnstock chỉ còn là fallback khi SSI không có raw. |
 | P2 | Theo dõi coverage, provenance và drift | **PARTIAL PROD**. Duy trì cảnh báo thiếu dữ liệu SSI theo `null`/vàng; không hạ coverage Gen 6 để ép parity. |
 
 ## Quy tắc triển khai

@@ -962,6 +962,21 @@ def update_vnindex(market_source: str, today: date) -> list[dict[str, Any]]:
     return rows
 
 
+def shared_raw_pred_id(row: dict[str, Any], raw_release_id: str) -> str:
+    """Prediction id for a row calculated from one shared SSI raw release.
+
+    A native vnstock batch and a shared-raw batch can carry the same date,
+    snap label and market source (both 15:00 postmarket, for example). The
+    release id keeps them distinct so the ledger never overwrites one
+    observation with another (ADR-018).
+    """
+    raw_id = (
+        f"6|{row.get('market_source')}|{row.get('symbol')}|{row.get('signal_date')}|"
+        f"{row.get('snap_time')}|{row.get('scoring_version')}|raw:{raw_release_id}"
+    )
+    return f"v6_{hashlib.sha256(raw_id.encode()).hexdigest()[:24]}"
+
+
 def append_jsonl(path: Path, rows: list[dict[str, Any]], key: str) -> int:
     existing: dict[str, dict[str, Any]] = {}
     if path.exists():
@@ -1206,6 +1221,7 @@ def run_native(
                 if raw:
                     for scored_row in scored_rows:
                         scored_row["raw_release_id"] = raw.release_id
+                        scored_row["pred_id"] = shared_raw_pred_id(scored_row, raw.release_id)
                         scored_row["input_layer"] = "shared_provider_raw"
                         scored_row["market_observed_at"] = raw_session["market_observed_at"]
                         scored_row["collected_at"] = raw.manifest.get("created_at")

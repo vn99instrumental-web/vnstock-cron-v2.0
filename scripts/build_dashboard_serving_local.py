@@ -178,14 +178,29 @@ def _latest_runs(predictions: list[dict[str, Any]], versions: list[str]) -> tupl
     return runs, latest_rows
 
 
-def _latest_day_rows(predictions: list[dict[str, Any]], versions: list[str]) -> dict[str, list[dict[str, Any]]]:
-    """Select one best Gen6 benchmark batch from the newest signal date.
+def _observation_instant(snapshot_at: str, snap_time: str) -> str:
+    """Comparable UTC instant of a batch; falls back to the HH:MM label."""
+    if snapshot_at:
+        try:
+            parsed = datetime.fromisoformat(snapshot_at.replace("Z", "+00:00"))
+        except ValueError:
+            return snapshot_at
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone(timedelta(hours=7)))
+        return parsed.astimezone(timezone.utc).isoformat()
+    return snap_time
 
-    SSI parity is not allowed to make Gen6 discard a richer native batch. We
-    first require the widest symbol set, then maximize available indicator
-    coverage, and only then prefer the latest observation. A shared-raw batch
-    wins when it is at least as complete; it never wins merely because SSI used
-    the same release.
+
+def _latest_day_rows(predictions: list[dict[str, Any]], versions: list[str]) -> dict[str, list[dict[str, Any]]]:
+    """Select the Gen6 batch that shares SSI's observation (ADR-018).
+
+    Gen6 and SSI are compared on one observation. Within the newest signal
+    date, the newest batch calculated from a shared SSI raw release wins, so
+    Gen6 follows the observation SSI serves. A native vnstock batch is served
+    only when that date has no shared batch (SSI produced no raw release).
+    Recency beats coverage: an older batch is never preferred because it has
+    more indicators, so gaps stay visible as nulls. Remaining ties go to the
+    wider symbol set, then to the higher indicator coverage.
     """
     newest_dates = {
         version: max(
@@ -228,32 +243,19 @@ def _latest_day_rows(predictions: list[dict[str, Any]], versions: list[str]) -> 
             )
             return len(symbols), coverage
 
-        def batch_quality(
+        def batch_order(
             item: tuple[tuple[str, str, str], list[dict[str, Any]]],
         ) -> tuple[Any, ...]:
+            (snap_time, snapshot_at, release), _ = item
             symbol_count, coverage = batch_stats(item)
-            return symbol_count, sum(coverage), _run_sort_key(item[1][0])
+            return (
+                release != "native",
+                _observation_instant(snapshot_at, snap_time),
+                symbol_count,
+                sum(coverage),
+            )
 
-        items = list(batches.items())
-        native_items = [item for item in items if item[0][2] == "native"]
-        if native_items:
-            native_benchmark = max(native_items, key=batch_quality)
-            benchmark_symbols, benchmark_coverage = batch_stats(native_benchmark)
-            # Shared-raw may replace native Gen6 only when no indicator loses
-            # coverage. SSI parity can therefore improve Gen6, never downgrade it.
-            eligible = [
-                item for item in items
-                if batch_stats(item)[0] >= benchmark_symbols
-                and all(
-                    candidate >= benchmark
-                    for candidate, benchmark in zip(
-                        batch_stats(item)[1], benchmark_coverage, strict=True
-                    )
-                )
-            ]
-        else:
-            eligible = items
-        output[version] = max(eligible, key=batch_quality)[1]
+        output[version] = max(batches.items(), key=batch_order)[1]
     return output
 
 

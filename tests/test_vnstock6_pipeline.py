@@ -601,5 +601,28 @@ class PipelineCadenceTest(unittest.TestCase):
 
 
 
+class SharedRawPredictionIdTest(unittest.TestCase):
+    def test_shared_raw_row_never_overwrites_native_row_of_same_snap(self):
+        row = {
+            "market_source": "SSI", "symbol": "FPT", "signal_date": "2026-12-21",
+            "snap_time": "15:00", "scoring_version": "v6.4.18",
+        }
+        native_id = "v6_" + __import__("hashlib").sha256(
+            b"6|SSI|FPT|2026-12-21|15:00|v6.4.18"
+        ).hexdigest()[:24]
+        shared_a = pipeline.shared_raw_pred_id(row, "20261221T163000Z-aaaaaaaa")
+        shared_b = pipeline.shared_raw_pred_id(row, "20261221T163000Z-bbbbbbbb")
+        self.assertRegex(shared_a, r"^v6_[0-9a-f]{24}$")
+        self.assertNotEqual(shared_a, native_id)
+        self.assertNotEqual(shared_a, shared_b)
+        self.assertEqual(shared_a, pipeline.shared_raw_pred_id(dict(row), "20261221T163000Z-aaaaaaaa"))
+        with tempfile.TemporaryDirectory() as temp:
+            partition = Path(temp) / "2026-12-21.jsonl"
+            pipeline.append_jsonl(partition, [{**row, "pred_id": native_id, "data_origin": "native"}], "pred_id")
+            added = pipeline.append_jsonl(partition, [{**row, "pred_id": shared_a, "input_layer": "shared_provider_raw"}], "pred_id")
+            self.assertEqual(added, 1)
+            self.assertEqual(len(partition.read_text(encoding="utf-8").splitlines()), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

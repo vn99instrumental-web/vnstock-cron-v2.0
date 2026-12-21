@@ -334,6 +334,12 @@ def score_factors(factors: dict[str, float | None], regime: str, weights: dict[s
     }
 
 
+def _confidence(trade: dict[str, Any]) -> str:
+    if trade["available_weight"] >= .7 and trade["n_aligned"] >= 3:
+        return "HIGH"
+    return "MEDIUM" if trade["available_weight"] >= .5 else "LOW"
+
+
 def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None = None) -> dict[str, Any]:
     scoring_version = version or str(config["version"])
     profiles = config.get("profiles") or {}
@@ -369,6 +375,20 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
         legacy[f"score_trade_legacy{suffix}"] = variant["score"]
         legacy[f"decision_legacy{suffix}"] = _decision(variant["score"], config["decision_thresholds"])
         legacy[f"_legacy{suffix}_delta"] = round(variant["score"] - trade["score"], 2)
+    # ADR-018: the full Gen6-equivalent view also needs the hold score and the
+    # display fields that depend on insider/depth, so a same-observation
+    # comparison with Gen 6 uses one definition set end to end.
+    legacy_trade = score_factors(
+        factor_values({**signals, **old_signals}, "trade", include_extras=include_extras),
+        regime, trade_weights, bonus=include_extras,
+    )
+    legacy_hold = score_factors(
+        factor_values({**signals, **old_signals}, "hold", include_extras=include_extras),
+        regime, hold_weights, bonus=False,
+    )
+    legacy["score_hold_legacy"] = legacy_hold["score"]
+    legacy["n_supergroups_aligned_legacy"] = legacy_trade["n_aligned"]
+    legacy["confidence_legacy"] = _confidence(legacy_trade)
     snap_time = str(row.get("snap_time") or "")
     symbol = str(row.get("symbol") or "")
     digest = hashlib.sha256(f"ssi|{symbol}|{signal_date}|{snap_time}|{scoring_version}".encode()).hexdigest()[:20]
@@ -382,7 +402,7 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
         "reference_profile": profile["reference_profile"], "profile_extras": include_extras,
         "pipeline_generation": "SSI_INDEPENDENT_2", "market_source": "SSI",
         "fundamental_source": "FHSC", "data_origin": "ssi_raw_independent_calculation",
-        "calculation_engine": "ssi_independent_python", "calculation_version": "2.5.0",
+        "calculation_engine": "ssi_independent_python", "calculation_version": "2.5.1",
         "signal_contract_version": SIGNAL_CONTRACT_VERSION,
         "signal_definition_version": SIGNAL_DEFINITION_VERSION,
         "signal_definitions": dict(SIGNAL_DEFINITIONS),
@@ -393,7 +413,7 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
         "regime": regime, "market_regime": regime,
         "score_trade": trade["score"], "total_score": trade["score"], "score_hold": hold["score"],
         "decision": _decision(trade["score"], config["decision_thresholds"]),
-        "confidence": "HIGH" if trade["available_weight"] >= .7 and trade["n_aligned"] >= 3 else "MEDIUM" if trade["available_weight"] >= .5 else "LOW",
+        "confidence": _confidence(trade),
         "available_weight": trade["available_weight"], "configured_weight": round(sum(trade_weights.values()), 6),
         "missing_data_policy": config["missing_data_policy"],
         "signal_coverage": non_null, "signal_count": len(SIGNAL_SPANS),

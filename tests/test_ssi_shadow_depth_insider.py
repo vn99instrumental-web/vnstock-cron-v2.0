@@ -189,6 +189,11 @@ class ProductionDefinitionTests(unittest.TestCase):
         # The combined legacy counterfactual reproduces the pre-ADR-017 score.
         self.assertEqual(scored["score_trade_legacy"], legacy_only["score_trade"])
         self.assertEqual(scored["decision_legacy"], legacy_only["decision"])
+        # ADR-018: hold and display fields also have a Gen6-equivalent view.
+        self.assertEqual(scored["score_hold_legacy"], legacy_only["score_hold"])
+        self.assertEqual(scored["confidence_legacy"], legacy_only["confidence"])
+        self.assertEqual(scored["n_supergroups_aligned_legacy"], legacy_only["n_supergroups_aligned"])
+        self.assertNotEqual(scored["score_hold"], scored["score_hold_legacy"])
         self.assertLess(scored["score_trade"], scored["score_trade_legacy"])
         self.assertEqual(scored["_legacy_delta"], round(scored["score_trade_legacy"] - scored["score_trade"], 2))
         self.assertIn("score_trade_legacy_insider", scored)
