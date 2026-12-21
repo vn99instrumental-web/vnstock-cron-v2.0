@@ -45,7 +45,7 @@ publish() {
     fi
     python -m scripts.ssi_trade_tape snapshot --label "$label" --date "$today" --dest "$pub/$tape_dir" || return 1
     git -C "$pub" add -- "$tape_dir/$today/snapshots"
-    git -C "$pub" commit -q -m "data: SSI trade tape snapshot $today $label (shadow) run ${GITHUB_RUN_ID:-local}" || return 1
+    git -C "$pub" commit -q -m "data: SSI trade tape snapshot $today $label run ${GITHUB_RUN_ID:-local}" || return 1
     if git -C "$pub" push -q origin "HEAD:$BRANCH"; then
       log snapshot_published "$label"; return 0
     fi

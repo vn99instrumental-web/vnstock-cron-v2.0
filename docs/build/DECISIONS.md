@@ -180,3 +180,15 @@
 - **Ranh giới:** Không đổi trọng số, gate hay `SCORING_VERSION`. `FORMULA_VERSION` 3.3.7 → 3.3.8, `calculation_version` 2.4.3 → 2.4.4. Release cũ không có `trade-tape.jsonl` nên ra `tape_missing`. Tape không đọc Gen 6, vnstock hay FHSC.
 - **Rủi ro:** Mất kết nối stream giữa phiên làm các mã có giao dịch trong lúc mất bị `tape_incomplete` tới hết ngày, vì SSI không phát lại tick. Tỷ lệ này phải đo từ 22/12 trước khi tính 30 phiên. Job tape chạy gần trần 6 giờ của GitHub (09:05→14:50, timeout 355 phút).
 - **Promote:** Sau ≥30 phiên có đủ `tape_scored`, so forward IC của từng biến thể với production. Mỗi chu kỳ promote đúng 1 biến thể.
+
+## ADR-017 — Đưa insider v2 và depth_wall từ trade tape thẳng vào production SSI, không shadow (2026-12-21)
+- **Trạng thái:** ACCEPTED (2026-12-21). Owner yêu cầu "không shadow, đưa vào production và deploy Vercel luôn, để tôi đối chiếu Gen 6 và SSI sau khi hoàn thiện". Quyết định này **đè lên** quy tắc shadow-first ≥30 phiên của CLAUDE.md §2.4, giống tiền lệ ADR-011.
+- **Quyết định:**
+  1. `signals.insider` production = định nghĩa v2 của ADR-016: cửa sổ 90 ngày theo ngày thực hiện (chưa thực hiện thì lấy ngày bắt đầu đăng ký). Rỗng có xác nhận phân trang và "có công bố nhưng ngoài cửa sổ" = 0. Lỗi hoặc không rõ = thiếu.
+  2. `signals.depth_wall` production = wall tính từ tape SSI V3 cùng phiên. Chỉ dùng khi `depth_tape_status = tape_scored` (tape đủ 100% khối lượng, ≥30 lệnh chủ động). Ngược lại dùng wall cũ; wall cũ trống vì FHSC trả phiên T-1.
+  3. Định nghĩa cũ, trùng hợp đồng Gen 6, được giữ làm điểm đối chứng để owner so SSI với Gen 6: `legacy_signals`, `score_trade_legacy` + `decision_legacy` (cả hai signal cũ), `score_trade_legacy_insider`, `score_trade_legacy_depth`, `_legacy*_delta`. Các trường `score_trade_shadow_*` của ADR-016 bỏ; chúng chưa từng được ghi ở lượt production nào.
+  4. Dòng điểm ghi `signal_definition_version = ssi-signal-defs-2` và `signal_definitions`. `signal_contract_version` giữ `gen6-ssi-signal-v1` vì tập 17 signal và trọng số không đổi. `calculation_version` 2.4.4 → 2.5.0.
+- **Gen 6:** giữ định nghĩa cũ làm benchmark. Từ release SSI đầu tiên chạy code này, lệch insider/depth_wall giữa SSI và Gen 6 là **có chủ đích**. Để so công bằng, đặt `score_trade_legacy`/`decision_legacy` của SSI cạnh `score_trade`/`decision` của Gen 6.
+- **Tác động đo được** (release `20261221T072708Z-4aa48cfd`, 14:25, 100 mã; định nghĩa mới so với cũ): v4.18 đổi quyết định 5 mã (ANV NEUTRAL→SELL; BWE, HCM BUY→NEUTRAL; MSN, VCI STRONG BUY→BUY). v4.17 đổi 8 mã, v4.19 đổi 5 mã. Insider: 25 mã vẫn thiếu cho tới lượt daily đọc đủ trang. depth_wall: release này thu bằng code cũ nên chưa có tape. Tape 21/12 vào muộn (11:53), nên lượt đầu có depth_wall production là intraday 22/12 09:25.
+- **Rủi ro:** Chưa có bằng chứng forward IC cho hai định nghĩa mới. Forward bucket của v4.17/v4.18/v4.19 trộn định nghĩa cũ (trước 21/12 tối) với định nghĩa mới, nên khi đọc IC phải tách theo `signal_definition_version`. Nếu IC xấu đi, revert bằng git và dùng `score_trade_legacy` để so.
+

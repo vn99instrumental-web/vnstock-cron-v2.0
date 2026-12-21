@@ -1,8 +1,8 @@
-name: SSI trade tape (shadow)
+name: SSI trade tape
 run-name: SSI trade tape until ${{ inputs.stop_at_ict }} persist=${{ inputs.persist }}
 
-# Shadow collector: direct SSI V3 trade ticks for the same-session depth_wall
-# denominator. It changes no production score. n8n owns the schedule (one
+# Collector: direct SSI V3 trade ticks for the same-session depth_wall
+# denominator (production SSI depth_wall since ADR-017). n8n owns the schedule (one
 # schedule owner, weekdays 09:05 ICT). ADR-016: while collecting, the job
 # freezes the session aggregates at each snapshot slot (default :22 before the
 # n8n intraday SSI runs at :25) and pushes snapshots/<HHMM>.jsonl, so each
@@ -92,7 +92,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- output/ssi/raw/trade-tape
           git diff --cached --quiet && exit 0
-          git commit -m "data: publish SSI trade tape (shadow) run ${{ github.run_id }}"
+          git commit -m "data: publish SSI trade tape run ${{ github.run_id }}"
           for attempt in 1 2 3 4 5; do
             if git pull --rebase --autostash origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME"; then exit 0; fi
             git rebase --abort 2>/dev/null || true
