@@ -24,7 +24,7 @@ Cập nhật: 2026-12-21. Repo: `vn99instrumental-web/vnstock-cron-v2.0`. Quy t�
   - Tự doanh trễ 1 phiên: owner chấp nhận.
   - KOS/PNJ giá sàn, sổ lệnh một chiều: đúng dự kiến, chấm −3 khi có cỡ lệnh.
   - Chi tiết ở mục 10 của audit.
-  - Còn mở: xác nhận SSI trả VNINDEX 5 phút (intraday 22/12 09:25).
+  - Đã kiểm: SSI trả VNINDEX 5 phút (probe 50815908524). Còn mở: đo lượt daily 23:30 (insider, BCTC Gen 6) và intraday 22/12 09:25 (regime live).
 - **Trade tape SSI V3 (shadow):** PR [#144](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/pull/144) đã merge. n8n `RPjyobbCgj9dcOLM` có trigger thứ 4 lúc 09:05 ICT mỗi ngày giao dịch (đã publish, 4/4 trigger activated). Lượt đầu chạy thủ công 21/12 (run 50731090674). Từ ADR-016, job tape publish snapshot lúc :22 để intraday nhúng vào raw release (`depth_tape_*`). Từ ADR-017, mã `tape_scored` dùng wall này cho `depth_wall` production.
 - **Gen 6 tier:** vnstock tụt tier free 18–20/12 (daily 18/12, weekly 20/12, hai intraday 21/12 fail). Owner bật lại silver; run [#50723369482](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/50723369482) SUCCESS. BCTC Gen 6 còn cache 14/12 → chạy weekly Gen 6 một lần tối 21/12 sau daily.
 

@@ -235,7 +235,11 @@ Mọi thay đổi trên đến từ insider: release 14:25 chưa có tape nên d
   - `scripts/vnstock6_v4_scoring.py`, `scripts/vnstock6_native_pipeline.py`: bản sao regime live của Gen 6.
   - `.github/workflows/gen6_e2e_production.yml`: BCTC daily.
   - `tests/test_live_index_regime.py`: so hai bản với hàm cũ trên 405 tổ hợp, cùng các ca 5 phút, bar ngày, đơn vị, fallback, sổ lệnh giá sàn, spec collector.
+- **Kiểm chứng trước merge (không ghi main):**
+  - Probe chỉ đọc (run 50815908524): SSI trả VNINDEX 5 phút ngày 21/12, 48 bar từ 09:15 tới 14:45, đơn vị điểm.
+  - Gen 6 daily dry-run trên `20261218T163206Z-c0cf85fb` (run 50815922548) thành công: BCTC 100 mã cùng kỳ, candidate `PASS_DEGRADED` vì tự doanh T-1 và thiếu depth như trước. Parity so 0 mã vì serving SSI trên main đã sang release 21/12.
+  - Regime Gen 6 tính trên cache VNINDEX của chính Gen 6 khớp SSI tuyệt đối ở 16/12, 17/12 và 18/12 (t, y, c20 và nhãn DOWNTREND).
 - **Cần đo sau merge:**
-  1. Lượt intraday đầu (09:25 22/12): `vnindex_live_source = intraday_5m` hay fallback. Đây là phép thử giả thuyết SSI trả VNINDEX 5 phút.
+  1. Lượt intraday đầu (09:25 22/12): `vnindex_live_source = intraday_5m` cho mọi dòng.
   2. Lượt daily 23:30: insider 25 mã đã thành `verified_empty` chưa; Gen 6 check-updates có `updated + unchanged = 100` không.
   3. Parity: `mkt_context` khớp 100/100 giữa SSI legacy và Gen 6 trên cùng release.
