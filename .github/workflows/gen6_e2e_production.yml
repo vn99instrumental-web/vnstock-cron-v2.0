@@ -149,7 +149,7 @@ jobs:
             --run-id "${{ github.run_id }}" \
             --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
       - name: Keep dry-run evidence
-        if: ${{ !inputs.publish }}
+        if: ${{ always() && !inputs.publish }}
         uses: actions/upload-artifact@v4
         with:
           name: gen6-dry-run-evidence
@@ -160,6 +160,10 @@ jobs:
             output/serving/vnstock6/current/metadata.json
             output/serving/vnstock6/current/today/
             output/calculation-status/gen6.json
+            output/vnstock6/fundamental-status.json
+            output/vnstock6/fundamental-factors.json
+            output/vnstock6/native-status.json
+            output/history/vnstock6/predictions/
       - name: Publish only Gen6 storage
         if: inputs.publish
         run: |

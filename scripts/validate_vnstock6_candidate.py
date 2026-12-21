@@ -188,7 +188,15 @@ def main() -> None:
             or (row.get("factor_status") or {}).get("growth", {}).get("included")
         ]
         if unsafe:
-            raise RuntimeError("Unavailable fundamentals were included in candidate scoring")
+            statuses: dict[str, int] = {}
+            for row in rows:
+                key = f"{row.get('fundamental_status')}|growth_included={bool((row.get('factor_status') or {}).get('growth', {}).get('included'))}"
+                statuses[key] = statuses.get(key, 0) + 1
+            raise RuntimeError(
+                "Unavailable fundamentals were included in candidate scoring: "
+                f"fundamental_scored={fundamental_scored} growth_scored={growth_scored} "
+                f"unsafe_rows={len(unsafe)} statuses={json.dumps(statuses, sort_keys=True)}"
+            )
     indicator_coverage = {
         key: sum(row.get(key) is not None for row in rows)
         for key in ("adx", "supertrend", "s_trend_st", "s_ff_net", "s_of_phasefix", "s_prop_5d", "s_insider", "s_depth_wall", "s_cf_core")
