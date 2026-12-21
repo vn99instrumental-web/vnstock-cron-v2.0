@@ -12,6 +12,11 @@ on:
         required: false
         type: boolean
         default: false
+      stream_window_seconds:
+        description: Seconds to listen for FPT trade ticks (5-120)
+        required: false
+        type: string
+        default: "45"
 
 permissions:
   contents: read
@@ -43,6 +48,7 @@ jobs:
     env:
       SSI_API_KEY: ${{ secrets.SSI_API_KEY }}
       SSI_API_SECRET: ${{ secrets.SSI_API_SECRET }}
+      STREAM_WINDOW_SECONDS: ${{ inputs.stream_window_seconds }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -55,4 +61,5 @@ jobs:
       - name: List V3 stream permissions without persisting provider data
         run: |
           test -n "$SSI_API_KEY" && test -n "$SSI_API_SECRET"
-          python -m scripts.probe_ssi_v3_stream
+          case "$STREAM_WINDOW_SECONDS" in ''|*[!0-9]*) STREAM_WINDOW_SECONDS=45 ;; esac
+          python -m scripts.probe_ssi_v3_stream --window-seconds "$STREAM_WINDOW_SECONDS"
