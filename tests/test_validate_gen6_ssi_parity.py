@@ -92,6 +92,52 @@ class ValidateGen6SsiParityTests(unittest.TestCase):
         ), patch.object(Path, "write_text"):
             with self.assertRaisesRegex(RuntimeError, "PARITY_FAILED"):
                 validator.validate(release_id, root=Path("repo"))
+    def _validate(self, release_id, gen6, ssi):
+        def fake_read(path: Path):
+            return ssi if path.name.startswith("ssi-") else gen6
+
+        with patch.object(validator, "verify_release", return_value={"universe": ["FPT"]}), patch.object(
+            validator, "resolve_market_session", return_value={
+                "market_signal_date": "2026-11-27", "market_snap_time": "15:00",
+                "market_observed_at": "2026-11-27T15:00:00+07:00",
+            }
+        ), patch.object(validator, "read", side_effect=fake_read), patch.object(
+            Path, "mkdir"
+        ), patch.object(Path, "write_text"):
+            return validator.validate(release_id, root=Path("repo"))
+
+    def test_compares_gen6_with_ssi_legacy_definitions_after_adr017(self):
+        # SSI production uses new insider/depth definitions; Gen 6 keeps the
+        # old ones. Equal Gen 6 and SSI-legacy values must PASS.
+        release_id = "20261129T001625Z-5435e39f"
+        gen6, ssi = self.payloads(release_id)
+        row = ssi["signals"][0]
+        row["signals"]["insider"] = 0.0
+        row.update({
+            "score_trade": 4.0, "score_hold": 3.0, "decision": "SELL",
+            "legacy_contract": {"adr": "ADR-017", "production_effect": False},
+            "legacy_signals": {"insider": None, "depth_wall": None},
+            "score_trade_legacy": 10.0, "score_hold_legacy": 8.0, "decision_legacy": "NEUTRAL",
+        })
+        report = self._validate(release_id, gen6, ssi)
+        self.assertEqual(report["status"], "PASS")
+        self.assertEqual(
+            {value["ssi_comparison_basis"][0] for value in report["versions"].values()},
+            {"ssi_legacy_definitions"},
+        )
+
+    def test_legacy_view_still_reports_real_calculation_drift(self):
+        release_id = "20261129T001625Z-5435e39f"
+        gen6, ssi = self.payloads(release_id)
+        row = ssi["signals"][0]
+        row.update({
+            "legacy_contract": {"adr": "ADR-017", "production_effect": False},
+            "legacy_signals": {"insider": 1.0, "depth_wall": None},
+            "score_trade_legacy": 10.0, "score_hold_legacy": 8.0, "decision_legacy": "NEUTRAL",
+        })
+        with self.assertRaisesRegex(RuntimeError, "SIGNAL_VALUE_MISMATCH:v6.4.17:ssi-v4.17-independent:FPT:insider"):
+            self._validate(release_id, gen6, ssi)
+
     def test_rejects_display_metric_drift_even_when_score_matches(self):
         release_id = "20261129T001625Z-5435e39f"
         gen6, ssi = self.payloads(release_id)

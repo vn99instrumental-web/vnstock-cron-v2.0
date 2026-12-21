@@ -33,6 +33,8 @@ on:
       - 'n8n/shared-raw-ssi-fhsc-schedule.json'
       - 'scripts/build_dashboard_serving_local.py'
       - 'tests/test_vnstock6_serving_projection.py'
+      - 'scripts/validate_gen6_ssi_parity.py'
+      - 'tests/test_validate_gen6_ssi_parity.py'
   push:
     branches: [main]
     paths:
@@ -66,6 +68,8 @@ on:
       - 'n8n/shared-raw-ssi-fhsc-schedule.json'
       - 'scripts/build_dashboard_serving_local.py'
       - 'tests/test_vnstock6_serving_projection.py'
+      - 'scripts/validate_gen6_ssi_parity.py'
+      - 'tests/test_validate_gen6_ssi_parity.py'
 
 permissions:
   contents: read
@@ -81,7 +85,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m unittest tests.test_n8n_schedule_contract tests.test_validate_ssi_standalone tests.test_ssi_serving_freshness tests.test_ssi_direct_collector tests.test_ssi_raw_features tests.test_ssi_independent_pipeline tests.test_ssi_v3_stream_probe tests.test_ssi_trade_tape tests.test_ssi_raw_store tests.test_ssi_shadow_depth_insider tests.test_vnstock6_serving_projection -q
+      - run: python -m unittest tests.test_n8n_schedule_contract tests.test_validate_ssi_standalone tests.test_ssi_serving_freshness tests.test_ssi_direct_collector tests.test_ssi_raw_features tests.test_ssi_independent_pipeline tests.test_ssi_v3_stream_probe tests.test_ssi_trade_tape tests.test_ssi_raw_store tests.test_ssi_shadow_depth_insider tests.test_vnstock6_serving_projection tests.test_validate_gen6_ssi_parity -q
       - run: bash -n scripts/ssi_trade_tape_run.sh
       - run: python -m scripts.rescore_ssi_historical_release --raw-release-id 20261202T080625Z-a48473f9 --check-only
       - run: python -m py_compile scripts/probe_ssi_provider_contract.py scripts/probe_fhsc_pagination.py

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ssiServing } from "@/lib/data-source/ssi-serving";
 import { vnstock6Serving } from "@/lib/data-source/vnstock6-serving";
+import { isBuyDecision, ssiGen6View } from "@/lib/data-source/gen6-equivalent";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,10 +33,14 @@ const DISPLAY_METRICS = [
 ] as const;
 
 const DISPLAY_FIELDS = [
-  "signal_date", "snap_time", "decision", "score_trade", "price", "previous_close",
-  "confidence", "ff_intra_net", "ff_intra_ratio", "n_aligned", "ff_score",
+  "signal_date", "snap_time", "price", "previous_close",
+  "ff_intra_net", "ff_intra_ratio", "ff_score",
   "fundamental_score", "changePct",
 ] as const;
+
+// Fields whose SSI value depends on the insider/depth_wall definitions. They
+// are compared through the Gen 6-equivalent SSI view (ADR-017/ADR-018).
+const DEFINITION_FIELDS = ["decision", "score_trade", "confidence", "n_aligned"] as const;
 
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" ? value as Record<string, unknown> : {};
@@ -96,6 +101,13 @@ export async function GET() {
         && gen6Observations[0] !== "<missing>" && gen6Observations[0] === ssiObservations[0];
       const symbols = [...gen6.values.keys()].filter((symbol) => ssi.values.has(symbol)).sort();
       const buySymbols = [...gen6Buy.values.keys()].filter((symbol) => ssiBuy.values.has(symbol)).sort();
+      // SSI's buy list follows its production decision. Under Gen 6's
+      // definitions the comparable SSI buy set is the legacy decision set.
+      const ssiEquivalentBuy = [...ssi.values.entries()]
+        .filter(([, row]) => isBuyDecision(ssiGen6View(row).decision))
+        .map(([symbol]) => symbol)
+        .sort();
+      const bases = new Set<string>();
       const profileFailures: string[] = [];
       let signalMismatches = 0;
       let scoreMismatches = 0;
@@ -105,6 +117,7 @@ export async function GET() {
       let buyScoreMismatches = 0;
       let buyDecisionMismatches = 0;
       let buyDisplayMismatches = 0;
+      const signalMismatchByName: Record<string, number> = {};
       const gen6ReleaseIds = new Set<string>();
       const ssiReleaseIds = new Set<string>();
 
@@ -114,8 +127,11 @@ export async function GET() {
       }
       if (gen6Buy.duplicates.length || ssiBuy.duplicates.length) profileFailures.push("buy_duplicate_or_empty_symbol");
       if (!inputComparable) profileFailures.push("input_observation_mismatch");
-      if (inputComparable && (gen6Buy.values.size !== ssiBuy.values.size || buySymbols.length !== gen6Buy.values.size)) {
-        profileFailures.push("buy_symbol_set_mismatch");
+      if (inputComparable) {
+        const gen6BuySet = [...gen6Buy.values.keys()].sort();
+        if (gen6BuySet.length !== ssiEquivalentBuy.length || gen6BuySet.some((symbol, index) => symbol !== ssiEquivalentBuy[index])) {
+          profileFailures.push("buy_symbol_set_mismatch");
+        }
       }
 
       for (const symbol of symbols) {
@@ -130,20 +146,23 @@ export async function GET() {
 
         if (!inputComparable) continue;
 
+        const view = ssiGen6View(ssiRow);
+        bases.add(view.basis);
         for (const signal of SIGNALS) {
-          if (!sameValue(gen6Breakdown[`s_${signal}`], ssiBreakdown[`s_${signal}`])) {
+          if (!sameValue(gen6Breakdown[`s_${signal}`], view.signal(signal))) {
             signalMismatches += 1;
+            signalMismatchByName[signal] = (signalMismatchByName[signal] ?? 0) + 1;
           }
         }
-        for (const score of ["score_trade", "score_hold"] as const) {
-          const gen6Value = score === "score_trade" ? gen6Row[score] : gen6Breakdown[score];
-          const ssiValue = score === "score_trade" ? ssiRow[score] : ssiBreakdown[score];
-          if (!sameValue(gen6Value, ssiValue)) scoreMismatches += 1;
-        }
-        if (gen6Row.decision !== ssiRow.decision) decisionMismatches += 1;
+        if (!sameValue(gen6Row.score_trade, view.score_trade)) scoreMismatches += 1;
+        if (!sameValue(gen6Breakdown.score_hold, view.score_hold)) scoreMismatches += 1;
+        if (gen6Row.decision !== view.decision) decisionMismatches += 1;
 
         for (const field of DISPLAY_FIELDS) {
           if (!sameValue(gen6Row[field], ssiRow[field])) displayMismatches += 1;
+        }
+        for (const field of DEFINITION_FIELDS) {
+          if (!sameValue(gen6Row[field], view[field])) displayMismatches += 1;
         }
         if (gen6Row.decision === "BUY" || gen6Row.decision === "STRONG BUY") {
           for (const field of ["entry", "stop", "tp1"] as const) {
@@ -160,17 +179,15 @@ export async function GET() {
         const ssiRow = ssiBuy.values.get(symbol)!;
         const gen6Breakdown = record(gen6Row.breakdown);
         const ssiBreakdown = record(ssiRow.breakdown);
+        const view = ssiGen6View(ssiRow);
         for (const signal of SIGNALS) {
-          if (!sameValue(gen6Breakdown[`s_${signal}`], ssiBreakdown[`s_${signal}`])) {
+          if (!sameValue(gen6Breakdown[`s_${signal}`], view.signal(signal))) {
             buySignalMismatches += 1;
           }
         }
-        for (const score of ["score_trade", "score_hold"] as const) {
-          const gen6Value = score === "score_trade" ? gen6Row[score] : gen6Breakdown[score];
-          const ssiValue = score === "score_trade" ? ssiRow[score] : ssiBreakdown[score];
-          if (!sameValue(gen6Value, ssiValue)) buyScoreMismatches += 1;
-        }
-        if (gen6Row.decision !== ssiRow.decision) buyDecisionMismatches += 1;
+        if (!sameValue(gen6Row.score_trade, view.score_trade)) buyScoreMismatches += 1;
+        if (!sameValue(gen6Breakdown.score_hold, view.score_hold)) buyScoreMismatches += 1;
+        if (gen6Row.decision !== view.decision) buyDecisionMismatches += 1;
         for (const field of ["signal_date", "changePct"] as const) {
           if (!sameValue(gen6Row[field], ssiRow[field])) buyDisplayMismatches += 1;
         }
@@ -206,6 +223,9 @@ export async function GET() {
         ssi_raw_release_id: ssiReleaseIds.size === 1 ? [...ssiReleaseIds][0] : null,
         signal_count: SIGNALS.length,
         signal_mismatch_count: signalMismatches,
+        signal_mismatch_by_name: signalMismatchByName,
+        ssi_comparison_basis: [...bases].sort(),
+        ssi_gen6_equivalent_buy_rows: ssiEquivalentBuy.length,
         score_mismatch_count: scoreMismatches,
         decision_mismatch_count: decisionMismatches,
         display_mismatch_count: displayMismatches,
