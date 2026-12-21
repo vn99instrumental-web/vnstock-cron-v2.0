@@ -2,1601 +2,1601 @@
   "version": "ssi-v4.17-independent",
   "rows": [
     {
-      "pred_id": "ssi_9fc5888c6f56717ef22b",
+      "pred_id": "ssi_c1ed20550e1220240689",
       "symbol": "VTP",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 41.05,
-      "score_trade": 5.62,
-      "score_hold": -2.14,
+      "snap_time": "14:45",
+      "price": 41.0,
+      "score_trade": 5.69,
+      "score_hold": -2.1,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 41.0,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_736d557fc6c3e1ef50db",
+      "pred_id": "ssi_9d7caab2cff2c376a6e5",
       "symbol": "VSC",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 11.45,
-      "score_trade": 26.14,
-      "score_hold": 2.41,
+      "snap_time": "14:45",
+      "price": 11.4,
+      "score_trade": 26.35,
+      "score_hold": 2.53,
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 11.4,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_fc851c259e06a8ae8a16",
+      "pred_id": "ssi_3095d3b1e555714fdeb5",
       "symbol": "VRE",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 21.9,
-      "score_trade": 36.69,
-      "score_hold": 19.26,
+      "snap_time": "14:45",
+      "price": 21.95,
+      "score_trade": 36.58,
+      "score_hold": 19.2,
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 15,
-      "outcome_base_close": null,
+      "outcome_base_close": 21.95,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_b8152034a00182ad9c00",
+      "pred_id": "ssi_69aca865c173a6c8b18d",
       "symbol": "VPX",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 13.85,
-      "score_trade": 18.53,
-      "score_hold": -10.44,
+      "snap_time": "14:45",
+      "price": 14.0,
+      "score_trade": 15.94,
+      "score_hold": -12.43,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "outcome_base_close": null,
+      "outcome_base_close": 14.0,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_25bb9f47c7ccd810601b",
+      "pred_id": "ssi_7ba3d7856379a88b8ce6",
       "symbol": "VPL",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 88.1,
-      "score_trade": 23.43,
-      "score_hold": 17.11,
-      "decision": "NEUTRAL",
+      "snap_time": "14:45",
+      "price": 88.8,
+      "score_trade": 26.62,
+      "score_hold": 18.46,
+      "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 88.8,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_bea4b3b39ca53ead35bd",
+      "pred_id": "ssi_ff03da2e7b19976ca87c",
       "symbol": "VPI",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 61.5,
-      "score_trade": -7.0,
-      "score_hold": 2.01,
+      "snap_time": "14:45",
+      "price": 61.3,
+      "score_trade": -6.83,
+      "score_hold": 2.11,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 61.3,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_bb787a3a14dc1087ca19",
+      "pred_id": "ssi_a119997c6dededbf0117",
       "symbol": "VPB",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 19.15,
-      "score_trade": 26.96,
-      "score_hold": 9.38,
+      "snap_time": "14:45",
+      "price": 18.9,
+      "score_trade": 31.49,
+      "score_hold": 11.48,
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 18.9,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_3b3c7b3c3bb59e78f543",
+      "pred_id": "ssi_736b86c52e195cddd227",
       "symbol": "VNM",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 53.2,
-      "score_trade": 23.87,
-      "score_hold": 28.39,
+      "snap_time": "14:45",
+      "price": 53.7,
+      "score_trade": 3.41,
+      "score_hold": 16.84,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 53.7,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_80cc7d04b4add96a0aec",
+      "pred_id": "ssi_bd1637c1ca048a641f13",
       "symbol": "VND",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 12.85,
-      "score_trade": 35.83,
-      "score_hold": 11.19,
+      "snap_time": "14:45",
+      "price": 12.8,
+      "score_trade": 35.91,
+      "score_hold": 11.24,
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "outcome_base_close": null,
+      "outcome_base_close": 12.8,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_0d4337a7ee6da9e7c23f",
+      "pred_id": "ssi_df7886e4e8b9228b1bc0",
       "symbol": "VJC",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 137.4,
-      "score_trade": -12.04,
-      "score_hold": -2.61,
+      "snap_time": "14:45",
+      "price": 137.5,
+      "score_trade": -12.11,
+      "score_hold": -2.65,
       "decision": "SELL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 137.5,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_3944e0fd38c4e919ab84",
+      "pred_id": "ssi_70df3d90ed85ed02e3f3",
       "symbol": "VIX",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 11.55,
-      "score_trade": 13.65,
-      "score_hold": -6.77,
+      "snap_time": "14:45",
+      "price": 11.5,
+      "score_trade": 13.85,
+      "score_hold": -6.66,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 11.5,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_d4a2886ff92f93856908",
+      "pred_id": "ssi_c23048304634b469f4f9",
       "symbol": "VIC",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 240.0,
-      "score_trade": 6.07,
-      "score_hold": 26.47,
+      "snap_time": "14:45",
+      "price": 243.5,
+      "score_trade": 13.08,
+      "score_hold": 29.52,
       "decision": "NEUTRAL",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 243.5,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_93906b8d3e3186accf26",
+      "pred_id": "ssi_1e240df0ba0db15a8688",
       "symbol": "VIB",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 13.15,
-      "score_trade": 28.38,
-      "score_hold": 6.73,
+      "snap_time": "14:45",
+      "price": 13.1,
+      "score_trade": 28.72,
+      "score_hold": 6.92,
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 13.1,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_5ecfee15b5c29b7cefe4",
+      "pred_id": "ssi_030ff172f5d2783d494c",
       "symbol": "VHM",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
+      "snap_time": "14:45",
       "price": 53.4,
       "score_trade": 28.72,
       "score_hold": 15.11,
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 53.4,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_c54f8e087cb3d5669c20",
+      "pred_id": "ssi_cfed4cf32745396ab1b8",
       "symbol": "VHC",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 46.0,
-      "score_trade": -4.91,
-      "score_hold": -6.91,
+      "snap_time": "14:45",
+      "price": 45.45,
+      "score_trade": -3.87,
+      "score_hold": -6.32,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 45.45,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_a8d9095dd1abb63f1cdb",
+      "pred_id": "ssi_390317c4e91dc1fedf2c",
       "symbol": "VGC",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 37.4,
-      "score_trade": 51.06,
-      "score_hold": 30.85,
+      "snap_time": "14:45",
+      "price": 37.5,
+      "score_trade": 50.83,
+      "score_hold": 30.72,
       "decision": "STRONG BUY",
       "confidence": "HIGH",
       "signal_coverage": 15,
-      "outcome_base_close": null,
+      "outcome_base_close": 37.5,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_d662f4907efeffae5639",
+      "pred_id": "ssi_653c3590b52425be008a",
       "symbol": "VCK",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 25.05,
-      "score_trade": 5.32,
-      "score_hold": -8.4,
+      "snap_time": "14:45",
+      "price": 25.1,
+      "score_trade": 5.23,
+      "score_hold": -8.45,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "outcome_base_close": null,
+      "outcome_base_close": 25.1,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_271c435e06c6cd5cd8b3",
+      "pred_id": "ssi_79767b9f9ec9bec732d3",
       "symbol": "VCI",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 16.55,
-      "score_trade": 19.9,
-      "score_hold": -6.05,
+      "snap_time": "14:45",
+      "price": 16.5,
+      "score_trade": 20.04,
+      "score_hold": -5.97,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 16.5,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_39a9cbc740d08c90629a",
+      "pred_id": "ssi_aa4e841e8dcf9a1b8dfe",
       "symbol": "VCG",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 13.0,
-      "score_trade": 21.44,
-      "score_hold": -13.23,
+      "snap_time": "14:45",
+      "price": 12.9,
+      "score_trade": 21.81,
+      "score_hold": -13.03,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "outcome_base_close": null,
+      "outcome_base_close": 12.9,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_bd5a221069bcd7eca44c",
+      "pred_id": "ssi_ac1c3ca7d645a96466f6",
       "symbol": "VCB",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 45.2,
-      "score_trade": 19.21,
-      "score_hold": -1.08,
+      "snap_time": "14:45",
+      "price": 45.3,
+      "score_trade": 22.99,
+      "score_hold": 0.6,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 45.3,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_492b6a7756699cf60920",
+      "pred_id": "ssi_5c8faab8bc94c9f60929",
       "symbol": "TPB",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 11.85,
-      "score_trade": 35.4,
-      "score_hold": 23.45,
+      "snap_time": "14:45",
+      "price": 12.0,
+      "score_trade": 29.92,
+      "score_hold": 25.99,
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "outcome_base_close": null,
+      "outcome_base_close": 12.0,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_a49cd7f41761b212829d",
+      "pred_id": "ssi_c913e5ed7a6c2cf2cf23",
       "symbol": "TCX",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
+      "snap_time": "14:45",
       "price": 26.4,
       "score_trade": 37.73,
       "score_hold": 25.99,
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 26.4,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_faa1a2f3565ce137e438",
+      "pred_id": "ssi_07cd9856baf733bd90bb",
       "symbol": "TCH",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 11.25,
+      "snap_time": "14:45",
+      "price": 11.2,
       "score_trade": 35.05,
       "score_hold": 14.84,
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 11.2,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_0581c37b6f59d1413c1b",
+      "pred_id": "ssi_e1305936bb39cd56a88f",
       "symbol": "TCB",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 19.55,
-      "score_trade": 35.78,
-      "score_hold": 20.81,
+      "snap_time": "14:45",
+      "price": 19.45,
+      "score_trade": 36.22,
+      "score_hold": 21.05,
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 19.45,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_49d07edd9177b0a0ba52",
+      "pred_id": "ssi_a3070fcefa312040d9ec",
       "symbol": "TAL",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 22.75,
-      "score_trade": 16.31,
-      "score_hold": 7.58,
+      "snap_time": "14:45",
+      "price": 23.0,
+      "score_trade": 19.27,
+      "score_hold": 8.8,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 23.0,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_e23fee34e0ca2717820b",
+      "pred_id": "ssi_c7f583728aa69d5e759a",
       "symbol": "STB",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
+      "snap_time": "14:45",
       "price": 67.5,
       "score_trade": 8.7,
       "score_hold": 4.29,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 67.5,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_a0240ef169de8c9072d6",
+      "pred_id": "ssi_a8f6297593b1cf24aed8",
       "symbol": "SSI",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 17.95,
-      "score_trade": 31.75,
-      "score_hold": 3.0,
+      "snap_time": "14:45",
+      "price": 17.9,
+      "score_trade": 31.88,
+      "score_hold": 3.08,
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 17.9,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_d166da72fc48a252a765",
+      "pred_id": "ssi_e6215059e2f4d840350d",
       "symbol": "SSB",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 14.5,
-      "score_trade": 19.93,
-      "score_hold": 11.13,
+      "snap_time": "14:45",
+      "price": 14.6,
+      "score_trade": 4.88,
+      "score_hold": 2.64,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 14.6,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_a4be78a0bc8f8909b2a8",
+      "pred_id": "ssi_94860ebec3aaa7747fea",
       "symbol": "SJS",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 32.7,
-      "score_trade": 40.31,
-      "score_hold": 27.25,
+      "snap_time": "14:45",
+      "price": 31.8,
+      "score_trade": 42.79,
+      "score_hold": 28.65,
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 31.8,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_d6e999d65ccacdc1a95a",
+      "pred_id": "ssi_ae5eb185ab6b7014c18f",
       "symbol": "SIP",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 42.35,
-      "score_trade": 2.25,
-      "score_hold": -3.23,
+      "snap_time": "14:45",
+      "price": 42.05,
+      "score_trade": -1.01,
+      "score_hold": -4.62,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 42.05,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_2e19cdab364e2f4f22cf",
+      "pred_id": "ssi_5ef53660c6ae045259e0",
       "symbol": "SHB",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 10.25,
-      "score_trade": 21.15,
-      "score_hold": 15.68,
+      "snap_time": "14:45",
+      "price": 10.3,
+      "score_trade": 20.9,
+      "score_hold": 15.54,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 10.3,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_745c76f04739daaffc81",
+      "pred_id": "ssi_f3227fe1692bca56fba1",
       "symbol": "SBT",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 21.4,
-      "score_trade": -8.3,
-      "score_hold": -7.96,
+      "snap_time": "14:45",
+      "price": 21.45,
+      "score_trade": -8.52,
+      "score_hold": -8.08,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 21.45,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_6ad98dcbca66d0f5af16",
+      "pred_id": "ssi_351caabc15f72a691003",
       "symbol": "SAB",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 43.45,
-      "score_trade": 21.53,
-      "score_hold": 22.23,
+      "snap_time": "14:45",
+      "price": 43.4,
+      "score_trade": 21.64,
+      "score_hold": 22.29,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "outcome_base_close": null,
+      "outcome_base_close": 43.4,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_1bb9705e37e54d18af73",
+      "pred_id": "ssi_78add2e95a7ca3f29d29",
       "symbol": "REE",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 43.95,
-      "score_trade": 41.3,
-      "score_hold": 24.54,
+      "snap_time": "14:45",
+      "price": 43.85,
+      "score_trade": 41.49,
+      "score_hold": 24.65,
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 43.85,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_161c209d549801ffe058",
+      "pred_id": "ssi_af2c4e81734d2ee105bb",
       "symbol": "PVT",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 19.2,
-      "score_trade": 34.53,
-      "score_hold": 38.61,
+      "snap_time": "14:45",
+      "price": 19.3,
+      "score_trade": 34.05,
+      "score_hold": 38.34,
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 19.3,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_e22ee3702bec5cd4b632",
+      "pred_id": "ssi_6511336c6d4a44af8fb4",
       "symbol": "PVD",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 15.6,
-      "score_trade": 15.69,
-      "score_hold": -3.22,
+      "snap_time": "14:45",
+      "price": 15.75,
+      "score_trade": 8.64,
+      "score_hold": -7.2,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 15.75,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_5e76e6cc716cf949c16a",
+      "pred_id": "ssi_5ef76468ee62bd58760b",
       "symbol": "POW",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 12.6,
-      "score_trade": 48.59,
-      "score_hold": 38.62,
+      "snap_time": "14:45",
+      "price": 12.55,
+      "score_trade": 48.93,
+      "score_hold": 38.82,
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 12.55,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_00d39ec08932fc16e932",
+      "pred_id": "ssi_d20503b9f2eb6e0e08ed",
       "symbol": "PNJ",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
+      "snap_time": "14:45",
       "price": 13.3,
       "score_trade": -7.02,
       "score_hold": 1.91,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 13.3,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_28c08b2b314a62c9458c",
+      "pred_id": "ssi_c20c96d3039913704d93",
       "symbol": "PLX",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 28.25,
-      "score_trade": 18.59,
-      "score_hold": 0.75,
+      "snap_time": "14:45",
+      "price": 28.2,
+      "score_trade": 22.56,
+      "score_hold": 2.53,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 28.2,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_509f357b6caed2194686",
+      "pred_id": "ssi_0212e97cd06eb165bf19",
       "symbol": "PHR",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 27.3,
-      "score_trade": 34.15,
-      "score_hold": 14.78,
+      "snap_time": "14:45",
+      "price": 27.35,
+      "score_trade": 34.05,
+      "score_hold": 14.73,
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 27.35,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_dc801dabf907589cab79",
+      "pred_id": "ssi_8946ee526e7f9bc3ce1e",
       "symbol": "PDR",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 9.8,
-      "score_trade": 9.76,
-      "score_hold": -9.37,
+      "snap_time": "14:45",
+      "price": 10.0,
+      "score_trade": 8.71,
+      "score_hold": -10.87,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 10.0,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_7b7990d23082ac82c431",
+      "pred_id": "ssi_9815d246b90945ae2ead",
       "symbol": "PC1",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 17.35,
-      "score_trade": 3.03,
-      "score_hold": 10.88,
+      "snap_time": "14:45",
+      "price": 17.4,
+      "score_trade": 2.84,
+      "score_hold": 10.78,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 17.4,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_d5305a077276b5f3a082",
+      "pred_id": "ssi_ca3d347424b655c1d9d6",
       "symbol": "PAN",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 16.45,
-      "score_trade": 17.71,
-      "score_hold": 28.26,
+      "snap_time": "14:45",
+      "price": 16.35,
+      "score_trade": 18.03,
+      "score_hold": 28.45,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 16.35,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_eed90a3afd38c0a3464d",
+      "pred_id": "ssi_e83f62dd70e807d1e152",
       "symbol": "OCB",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 10.05,
-      "score_trade": 11.15,
-      "score_hold": 4.48,
+      "snap_time": "14:45",
+      "price": 10.0,
+      "score_trade": 11.58,
+      "score_hold": 4.72,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 10.0,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_5c7f5f248bf117e74c27",
+      "pred_id": "ssi_9b58e66b406e15890ab5",
       "symbol": "NVL",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 9.68,
-      "score_trade": 30.23,
-      "score_hold": 27.87,
+      "snap_time": "14:45",
+      "price": 9.7,
+      "score_trade": 30.12,
+      "score_hold": 27.81,
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 9.7,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_0b0f19bc431cbaa4eae1",
+      "pred_id": "ssi_f45b683a6a2fde1051b9",
       "symbol": "NT2",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 22.4,
-      "score_trade": 10.74,
-      "score_hold": 2.39,
+      "snap_time": "14:45",
+      "price": 22.3,
+      "score_trade": 19.01,
+      "score_hold": 7.06,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "outcome_base_close": null,
+      "outcome_base_close": 22.3,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_1d11a1d7a63a7d6e4bea",
+      "pred_id": "ssi_493ea1ebf053900a74d2",
       "symbol": "NLG",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 17.55,
+      "snap_time": "14:45",
+      "price": 18.0,
       "score_trade": 14.24,
       "score_hold": -12.72,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 18.0,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_98253d767fddde6c9384",
+      "pred_id": "ssi_b7bc3714bcece36dd3fd",
       "symbol": "NKG",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 10.15,
-      "score_trade": 49.83,
-      "score_hold": 16.1,
+      "snap_time": "14:45",
+      "price": 10.2,
+      "score_trade": 45.94,
+      "score_hold": 14.36,
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 10.2,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_005ad1351322775de386",
+      "pred_id": "ssi_bb7e4dacdc38deaff0e4",
       "symbol": "NAB",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 11.95,
-      "score_trade": 18.07,
-      "score_hold": 14.72,
+      "snap_time": "14:45",
+      "price": 11.85,
+      "score_trade": 18.79,
+      "score_hold": 15.13,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 11.85,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_4bc1fc2d05225dd75a86",
+      "pred_id": "ssi_f03e345b1aa5310cadf8",
       "symbol": "MWG",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 67.5,
-      "score_trade": 20.14,
-      "score_hold": 13.34,
+      "snap_time": "14:45",
+      "price": 67.3,
+      "score_trade": 20.39,
+      "score_hold": 13.48,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 67.3,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_cf84e06927c53cf15133",
+      "pred_id": "ssi_91243bfec02a45427774",
       "symbol": "MSN",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 63.2,
-      "score_trade": 17.66,
-      "score_hold": 4.96,
+      "snap_time": "14:45",
+      "price": 63.0,
+      "score_trade": 21.69,
+      "score_hold": 6.79,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 63.0,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_a37a76852f8148bd4cc6",
+      "pred_id": "ssi_6f0a3910ad1f9133c62e",
       "symbol": "MSB",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
+      "snap_time": "14:45",
       "price": 15.95,
       "score_trade": -10.35,
       "score_hold": 18.18,
       "decision": "SELL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 15.95,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_f808e81fc75fd4b1fe20",
+      "pred_id": "ssi_992b6ec764814e97f360",
       "symbol": "MCH",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 113.8,
+      "snap_time": "14:45",
+      "price": 114.2,
       "score_trade": 38.42,
       "score_hold": 20.09,
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 114.2,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_03224d99fca737f6a2a2",
+      "pred_id": "ssi_97da26ba95e374957d09",
       "symbol": "MBB",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
+      "snap_time": "14:45",
       "price": 17.35,
-      "score_trade": 32.62,
-      "score_hold": 20.44,
+      "score_trade": 36.51,
+      "score_hold": 22.18,
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 17.35,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_c40e0907fc5871818437",
+      "pred_id": "ssi_daf51c4428d0d8273d46",
       "symbol": "LPB",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 33.05,
-      "score_trade": 14.19,
-      "score_hold": 11.72,
+      "snap_time": "14:45",
+      "price": 33.0,
+      "score_trade": 14.27,
+      "score_hold": 11.76,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 33.0,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_525b2fb283dab835accd",
+      "pred_id": "ssi_3d56a5c16be4c6acfbdd",
       "symbol": "KOS",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
+      "snap_time": "14:45",
       "price": 2.67,
       "score_trade": -20.38,
       "score_hold": -25.48,
       "decision": "SELL",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 2.67,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_7f012620a9e834047a85",
+      "pred_id": "ssi_67cbd71dd1c368497dbe",
       "symbol": "KDH",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 12.3,
+      "snap_time": "14:45",
+      "price": 12.45,
       "score_trade": 25.5,
       "score_hold": 0.4,
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 12.45,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_281f5f573932c5a8bd6c",
+      "pred_id": "ssi_528e4011aade8549913e",
       "symbol": "KDC",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 49.95,
-      "score_trade": 6.99,
-      "score_hold": 25.73,
+      "snap_time": "14:45",
+      "price": 50.0,
+      "score_trade": 18.53,
+      "score_hold": 34.37,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
-      "signal_coverage": 16,
-      "outcome_base_close": null,
+      "signal_coverage": 15,
+      "outcome_base_close": 50.0,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_82fb5374ee05ece1886f",
+      "pred_id": "ssi_f5116177b7ae7cb1c1e1",
       "symbol": "KBC",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 25.55,
-      "score_trade": 17.11,
-      "score_hold": 11.27,
+      "snap_time": "14:45",
+      "price": 25.7,
+      "score_trade": 16.61,
+      "score_hold": 10.99,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 25.7,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_0736872f9f999912d1ab",
+      "pred_id": "ssi_571043b3e5b7ddc537ab",
       "symbol": "HT1",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 12.3,
-      "score_trade": 30.52,
-      "score_hold": 18.95,
+      "snap_time": "14:45",
+      "price": 12.2,
+      "score_trade": 37.81,
+      "score_hold": 23.07,
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 15,
-      "outcome_base_close": null,
+      "outcome_base_close": 12.2,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_527ca621ef46183073dc",
+      "pred_id": "ssi_c1c1aa38dcea3229e32d",
       "symbol": "HSG",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 10.0,
-      "score_trade": 7.38,
-      "score_hold": 10.74,
+      "snap_time": "14:45",
+      "price": 10.1,
+      "score_trade": 6.51,
+      "score_hold": 10.25,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "outcome_base_close": null,
+      "outcome_base_close": 10.1,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_d2f921a2934269686734",
+      "pred_id": "ssi_fcbe98b022ebda7e8159",
       "symbol": "HPG",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 19.5,
-      "score_trade": 46.87,
-      "score_hold": 29.91,
+      "snap_time": "14:45",
+      "price": 19.35,
+      "score_trade": 47.26,
+      "score_hold": 30.13,
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 19.35,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_694bc730b7ad519be243",
+      "pred_id": "ssi_2f6e2c8520d27a9ed53e",
       "symbol": "HHV",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 8.69,
-      "score_trade": 41.35,
-      "score_hold": 27.9,
+      "snap_time": "14:45",
+      "price": 8.68,
+      "score_trade": 41.41,
+      "score_hold": 27.93,
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 8.68,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_f3263962df56b58d7e1f",
+      "pred_id": "ssi_bcdf17e60cd2b93925c6",
       "symbol": "HDG",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 15.85,
-      "score_trade": 16.55,
-      "score_hold": 10.0,
+      "snap_time": "14:45",
+      "price": 15.8,
+      "score_trade": 16.71,
+      "score_hold": 10.1,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 15.8,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_19f71e4529f690869965",
+      "pred_id": "ssi_902a552b9e2807464b59",
       "symbol": "HDB",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 20.2,
-      "score_trade": 6.07,
-      "score_hold": -4.46,
+      "snap_time": "14:45",
+      "price": 20.25,
+      "score_trade": 9.75,
+      "score_hold": -2.84,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 20.25,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_6682f5c1a8fbacd9f2a0",
+      "pred_id": "ssi_b60dbcf961654bc7bbcc",
       "symbol": "HCM",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 22.1,
-      "score_trade": 10.25,
-      "score_hold": -11.04,
+      "snap_time": "14:45",
+      "price": 22.25,
+      "score_trade": 3.09,
+      "score_hold": -15.08,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 22.25,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_d99040fbdf4d2e36c8f5",
+      "pred_id": "ssi_0571c3aaa305edad3c3a",
       "symbol": "HAG",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 13.65,
-      "score_trade": 37.31,
-      "score_hold": 16.08,
+      "snap_time": "14:45",
+      "price": 13.75,
+      "score_trade": 25.09,
+      "score_hold": 12.0,
       "decision": "BUY",
-      "confidence": "HIGH",
+      "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 13.75,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_d489f741f38f226fabe9",
+      "pred_id": "ssi_7b280a0e85f74b580237",
       "symbol": "GVR",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 27.4,
-      "score_trade": 33.75,
-      "score_hold": 30.9,
+      "snap_time": "14:45",
+      "price": 27.35,
+      "score_trade": 40.41,
+      "score_hold": 34.66,
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 15,
-      "outcome_base_close": null,
+      "outcome_base_close": 27.35,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_882cc2e1627113973a60",
+      "pred_id": "ssi_346c7599d2d2ed955a20",
       "symbol": "GMD",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 47.35,
-      "score_trade": 39.02,
-      "score_hold": 22.77,
+      "snap_time": "14:45",
+      "price": 47.5,
+      "score_trade": 38.74,
+      "score_hold": 22.62,
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 47.5,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_777b44fbe20ce8f81f1a",
+      "pred_id": "ssi_7ee7b46f846ed68efbf3",
       "symbol": "GEX",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 18.1,
-      "score_trade": 34.96,
-      "score_hold": 11.95,
+      "snap_time": "14:45",
+      "price": 18.0,
+      "score_trade": 47.58,
+      "score_hold": 18.55,
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 15,
-      "outcome_base_close": null,
+      "outcome_base_close": 18.0,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_e8324336d8d1fc46366c",
+      "pred_id": "ssi_b71840171f7285f53d85",
       "symbol": "GEE",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 61.7,
-      "score_trade": 14.74,
-      "score_hold": 10.17,
+      "snap_time": "14:45",
+      "price": 62.0,
+      "score_trade": 7.92,
+      "score_hold": 6.31,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 62.0,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_96d83ca7b744a81a6c7f",
+      "pred_id": "ssi_8f58cc0079a53db749ed",
       "symbol": "GAS",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 69.9,
-      "score_trade": 39.29,
-      "score_hold": 24.67,
+      "snap_time": "14:45",
+      "price": 69.6,
+      "score_trade": 39.66,
+      "score_hold": 24.89,
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 69.6,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_2c3e8e54190dc9aec4dc",
+      "pred_id": "ssi_141921eaf52d49cba6bc",
       "symbol": "FTS",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 15.8,
+      "snap_time": "14:45",
+      "price": 15.65,
       "score_trade": 18.03,
       "score_hold": -5.08,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "outcome_base_close": null,
+      "outcome_base_close": 15.65,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_b841dd0e74f55ad16477",
+      "pred_id": "ssi_0801035594092be64cb0",
       "symbol": "FRT",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 147.8,
-      "score_trade": 12.54,
-      "score_hold": 22.62,
+      "snap_time": "14:45",
+      "price": 146.8,
+      "score_trade": 16.44,
+      "score_hold": 21.56,
       "decision": "NEUTRAL",
-      "confidence": "HIGH",
+      "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 146.8,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_6a18739836ebd1538db5",
+      "pred_id": "ssi_90993130dbe7cb160955",
       "symbol": "FPT",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
+      "snap_time": "14:45",
       "price": 47.05,
       "score_trade": 4.46,
       "score_hold": -6.79,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 47.05,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_161117e4aec687617e56",
+      "pred_id": "ssi_a76233c13f5f68de3bf9",
       "symbol": "EVF",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 10.4,
-      "score_trade": 11.0,
-      "score_hold": -10.56,
+      "snap_time": "14:45",
+      "price": 10.35,
+      "score_trade": 11.24,
+      "score_hold": -10.43,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 10.35,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_9e9a0c989091cb72b3cc",
+      "pred_id": "ssi_33171839f65310d3b33f",
       "symbol": "EIB",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 14.3,
-      "score_trade": 3.7,
-      "score_hold": -12.15,
+      "snap_time": "14:45",
+      "price": 14.8,
+      "score_trade": -7.92,
+      "score_hold": -19.23,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "outcome_base_close": null,
+      "outcome_base_close": 14.8,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_401e21fe83394a08d791",
+      "pred_id": "ssi_912112a698bb2181c60a",
       "symbol": "DXG",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 9.2,
+      "snap_time": "14:45",
+      "price": 9.21,
       "score_trade": 19.18,
       "score_hold": -12.54,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 9.21,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_a4d48a403dad80550093",
+      "pred_id": "ssi_278090004439f1cdd6d3",
       "symbol": "DSE",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 18.45,
-      "score_trade": -24.01,
-      "score_hold": -33.73,
-      "decision": "SELL",
+      "snap_time": "14:45",
+      "price": 18.5,
+      "score_trade": -28.03,
+      "score_hold": -35.54,
+      "decision": "STRONG SELL",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 18.5,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_93070d67be2d6e5bfc36",
+      "pred_id": "ssi_462246e305e52d81ef4e",
       "symbol": "DPM",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
+      "snap_time": "14:45",
       "price": 17.0,
       "score_trade": 2.89,
       "score_hold": -6.06,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "outcome_base_close": null,
+      "outcome_base_close": 17.0,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_c9465d509f34be0b6e51",
+      "pred_id": "ssi_9d74090bfc53fc5e783e",
       "symbol": "DIG",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 8.6,
+      "snap_time": "14:45",
+      "price": 8.41,
       "score_trade": 9.99,
       "score_hold": -16.28,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 8.41,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_fe10f23b1b08c13e59da",
+      "pred_id": "ssi_90d4594158df8f399f43",
       "symbol": "DGW",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 36.05,
-      "score_trade": 21.82,
-      "score_hold": 10.2,
+      "snap_time": "14:45",
+      "price": 36.35,
+      "score_trade": 13.53,
+      "score_hold": 5.53,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 36.35,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_c1b9b7e276f4e75c881c",
+      "pred_id": "ssi_5702e6d8eb49a1ed7f26",
       "symbol": "DCM",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 27.3,
-      "score_trade": 42.39,
-      "score_hold": 24.98,
+      "snap_time": "14:45",
+      "price": 27.75,
+      "score_trade": 45.5,
+      "score_hold": 26.28,
       "decision": "BUY",
       "confidence": "HIGH",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 27.75,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_c3c61f6701f760af528d",
+      "pred_id": "ssi_df4676133c2da886baef",
       "symbol": "DBC",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 14.8,
-      "score_trade": 33.92,
-      "score_hold": 12.03,
+      "snap_time": "14:45",
+      "price": 14.7,
+      "score_trade": 34.24,
+      "score_hold": 12.21,
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 14.7,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_5d5c1fb5c7fdd71839ff",
+      "pred_id": "ssi_66f4b85a01dfb44d7abd",
       "symbol": "CTS",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 20.7,
-      "score_trade": 7.1,
-      "score_hold": -6.3,
+      "snap_time": "14:45",
+      "price": 20.8,
+      "score_trade": 6.7,
+      "score_hold": -6.53,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "outcome_base_close": null,
+      "outcome_base_close": 20.8,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_73cb5705c6aed165329e",
+      "pred_id": "ssi_8a83234bed808dc75b9b",
       "symbol": "CTR",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 57.0,
-      "score_trade": 33.27,
-      "score_hold": 13.46,
-      "decision": "BUY",
-      "confidence": "HIGH",
+      "snap_time": "14:45",
+      "price": 57.8,
+      "score_trade": 13.1,
+      "score_hold": 4.9,
+      "decision": "NEUTRAL",
+      "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "outcome_base_close": null,
+      "outcome_base_close": 57.8,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_ce318d5cffb2234af492",
+      "pred_id": "ssi_23c36567cc2623becf32",
       "symbol": "CTG",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 28.95,
-      "score_trade": 35.5,
-      "score_hold": 21.54,
+      "snap_time": "14:45",
+      "price": 28.8,
+      "score_trade": 35.94,
+      "score_hold": 21.79,
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "outcome_base_close": null,
+      "outcome_base_close": 28.8,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_af530ec9a6530909d08d",
+      "pred_id": "ssi_b7b7cc6f9c1b9dd46b68",
       "symbol": "CTD",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 64.9,
-      "score_trade": 19.83,
-      "score_hold": 4.72,
+      "snap_time": "14:45",
+      "price": 65.0,
+      "score_trade": 19.7,
+      "score_hold": 4.65,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 65.0,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_6d923f2ad294482e3bb6",
+      "pred_id": "ssi_b94829760f05b993472c",
       "symbol": "CMG",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 21.4,
+      "snap_time": "14:45",
+      "price": 21.1,
       "score_trade": 18.73,
       "score_hold": 23.24,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 21.1,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_b729a7ed586569317f36",
+      "pred_id": "ssi_e9e0f42ec30e79dd1510",
       "symbol": "CII",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
+      "snap_time": "14:45",
       "price": 10.95,
       "score_trade": 22.24,
       "score_hold": -2.27,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "outcome_base_close": null,
+      "outcome_base_close": 10.95,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_182ee9eb038b53109fbd",
+      "pred_id": "ssi_899057a495255f895c45",
       "symbol": "BWE",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 40.95,
-      "score_trade": 25.63,
-      "score_hold": 20.25,
+      "snap_time": "14:45",
+      "price": 41.0,
+      "score_trade": 25.52,
+      "score_hold": 20.18,
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 41.0,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_2b5a1904b30733e60831",
+      "pred_id": "ssi_b9cc14a8e0c278a4c260",
       "symbol": "BVH",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 51.0,
-      "score_trade": 3.55,
-      "score_hold": -14.89,
+      "snap_time": "14:45",
+      "price": 51.6,
+      "score_trade": 3.0,
+      "score_hold": -15.2,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 51.6,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_2353cfad74dbbea0ddca",
+      "pred_id": "ssi_68ce3d494c410b06a77c",
       "symbol": "BSR",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
+      "snap_time": "14:45",
       "price": 21.3,
       "score_trade": 16.4,
       "score_hold": 11.75,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "outcome_base_close": null,
+      "outcome_base_close": 21.3,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_384266022a0d560cd860",
+      "pred_id": "ssi_f67f304f5497fd79b03f",
       "symbol": "BSI",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
+      "snap_time": "14:45",
       "price": 26.4,
       "score_trade": -4.43,
       "score_hold": -19.04,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "outcome_base_close": null,
+      "outcome_base_close": 26.4,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_1217629acc87d6c99365",
+      "pred_id": "ssi_07fa851b29e723884c82",
       "symbol": "BMP",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 128.3,
-      "score_trade": 30.26,
-      "score_hold": 25.61,
+      "snap_time": "14:45",
+      "price": 128.2,
+      "score_trade": 30.33,
+      "score_hold": 25.65,
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "outcome_base_close": null,
+      "outcome_base_close": 128.2,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_4f9fba9c71f732a6b988",
+      "pred_id": "ssi_402206e5c96724042716",
       "symbol": "BID",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
+      "snap_time": "14:45",
       "price": 24.1,
       "score_trade": 34.33,
       "score_hold": 14.14,
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "outcome_base_close": null,
+      "outcome_base_close": 24.1,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_9721ab57255039e8e9fa",
+      "pred_id": "ssi_7d4cb61978c962ee07af",
       "symbol": "BCM",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 29.95,
-      "score_trade": 35.22,
-      "score_hold": 12.36,
+      "snap_time": "14:45",
+      "price": 29.8,
+      "score_trade": 30.74,
+      "score_hold": 10.35,
       "decision": "BUY",
       "confidence": "MEDIUM",
       "signal_coverage": 15,
-      "outcome_base_close": null,
+      "outcome_base_close": 29.8,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_bfebe0ef44fa10670334",
+      "pred_id": "ssi_51a87360c4b65d5eccd6",
       "symbol": "BAF",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 30.55,
-      "score_trade": 12.8,
-      "score_hold": 31.56,
+      "snap_time": "14:45",
+      "price": 30.6,
+      "score_trade": 12.65,
+      "score_hold": 31.47,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 30.6,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_9509fa31705cfe5c9d94",
+      "pred_id": "ssi_2f10f029a48e67b4e97e",
       "symbol": "ANV",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
-      "price": 17.5,
-      "score_trade": 0.87,
-      "score_hold": 6.89,
+      "snap_time": "14:45",
+      "price": 17.3,
+      "score_trade": 7.86,
+      "score_hold": 10.83,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 17.3,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
     },
     {
-      "pred_id": "ssi_bb271c17c60e78e9b772",
+      "pred_id": "ssi_f6408d293a716ce9955d",
       "symbol": "ACB",
       "signal_date": "2026-12-21",
-      "snap_time": "14:25",
+      "snap_time": "14:45",
       "price": 19.25,
       "score_trade": 13.85,
       "score_hold": 1.46,
       "decision": "NEUTRAL",
       "confidence": "MEDIUM",
       "signal_coverage": 16,
-      "outcome_base_close": null,
+      "outcome_base_close": 19.25,
       "ret_3d": null,
       "ret_5d": null,
       "ret_10d": null
@@ -4813,7 +4813,7 @@
       "confidence": "HIGH",
       "signal_coverage": 16,
       "outcome_base_close": 42.25,
-      "ret_3d": null,
+      "ret_3d": -2.9586,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4829,7 +4829,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 12.35,
-      "ret_3d": null,
+      "ret_3d": -7.6923,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4845,7 +4845,7 @@
       "confidence": "HIGH",
       "signal_coverage": 15,
       "outcome_base_close": 23.05,
-      "ret_3d": null,
+      "ret_3d": -4.7722,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4861,7 +4861,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "outcome_base_close": 14.25,
-      "ret_3d": null,
+      "ret_3d": -1.7544,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4877,7 +4877,7 @@
       "confidence": "HIGH",
       "signal_coverage": 16,
       "outcome_base_close": 96.2,
-      "ret_3d": null,
+      "ret_3d": -7.6923,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4893,7 +4893,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 62.8,
-      "ret_3d": null,
+      "ret_3d": -2.3885,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4909,7 +4909,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 19.95,
-      "ret_3d": null,
+      "ret_3d": -5.2632,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4925,7 +4925,7 @@
       "confidence": "HIGH",
       "signal_coverage": 16,
       "outcome_base_close": 52.29898,
-      "ret_3d": null,
+      "ret_3d": 2.6789,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4941,7 +4941,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "outcome_base_close": 13.35,
-      "ret_3d": null,
+      "ret_3d": -4.1199,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4957,7 +4957,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 134.8,
-      "ret_3d": null,
+      "ret_3d": 2.003,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4973,7 +4973,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 12.1,
-      "ret_3d": null,
+      "ret_3d": -4.9587,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -4989,7 +4989,7 @@
       "confidence": "HIGH",
       "signal_coverage": 16,
       "outcome_base_close": 243.5,
-      "ret_3d": null,
+      "ret_3d": 0.0,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5005,7 +5005,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 12.95,
-      "ret_3d": null,
+      "ret_3d": 1.1583,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5021,7 +5021,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "outcome_base_close": 57.0,
-      "ret_3d": null,
+      "ret_3d": -6.3158,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5037,7 +5037,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 46.6,
-      "ret_3d": null,
+      "ret_3d": -2.4678,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5053,7 +5053,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "outcome_base_close": 39.35,
-      "ret_3d": null,
+      "ret_3d": -4.7014,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5069,7 +5069,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "outcome_base_close": 25.35,
-      "ret_3d": null,
+      "ret_3d": -0.9862,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5085,7 +5085,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 17.65,
-      "ret_3d": null,
+      "ret_3d": -6.5156,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5101,7 +5101,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "outcome_base_close": 13.45,
-      "ret_3d": null,
+      "ret_3d": -4.0892,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5117,7 +5117,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 47.25,
-      "ret_3d": null,
+      "ret_3d": -4.127,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5133,7 +5133,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "outcome_base_close": 12.1,
-      "ret_3d": null,
+      "ret_3d": -0.8264,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5149,7 +5149,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 27.65,
-      "ret_3d": null,
+      "ret_3d": -4.5208,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5165,7 +5165,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 11.75,
-      "ret_3d": null,
+      "ret_3d": -4.6809,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5181,7 +5181,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 20.75,
-      "ret_3d": null,
+      "ret_3d": -6.2651,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5197,7 +5197,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 23.65,
-      "ret_3d": null,
+      "ret_3d": -2.7484,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5213,7 +5213,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 69.6,
-      "ret_3d": null,
+      "ret_3d": -3.0172,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5229,7 +5229,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 18.5,
-      "ret_3d": null,
+      "ret_3d": -3.2432,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5245,7 +5245,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 14.8,
-      "ret_3d": null,
+      "ret_3d": -1.3514,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5261,7 +5261,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 31.95,
-      "ret_3d": null,
+      "ret_3d": -0.4695,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5277,7 +5277,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 43.05,
-      "ret_3d": null,
+      "ret_3d": -2.3229,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5293,7 +5293,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 10.3,
-      "ret_3d": null,
+      "ret_3d": 0.0,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5309,7 +5309,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 21.6,
-      "ret_3d": null,
+      "ret_3d": -0.6944,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5325,7 +5325,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "outcome_base_close": 43.5,
-      "ret_3d": null,
+      "ret_3d": -0.2299,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5341,7 +5341,7 @@
       "confidence": "HIGH",
       "signal_coverage": 16,
       "outcome_base_close": 45.1,
-      "ret_3d": null,
+      "ret_3d": -2.7716,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5357,7 +5357,7 @@
       "confidence": "HIGH",
       "signal_coverage": 16,
       "outcome_base_close": 18.1,
-      "ret_3d": null,
+      "ret_3d": 6.6298,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5373,7 +5373,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 15.7,
-      "ret_3d": null,
+      "ret_3d": 0.3185,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5389,7 +5389,7 @@
       "confidence": "HIGH",
       "signal_coverage": 16,
       "outcome_base_close": 13.05,
-      "ret_3d": null,
+      "ret_3d": -3.8314,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5405,7 +5405,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 14.55,
-      "ret_3d": null,
+      "ret_3d": -8.5911,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5421,7 +5421,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 29.4,
-      "ret_3d": null,
+      "ret_3d": -4.0816,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5437,7 +5437,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 27.6,
-      "ret_3d": null,
+      "ret_3d": -0.9058,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5453,7 +5453,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 10.3,
-      "ret_3d": null,
+      "ret_3d": -2.9126,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5469,7 +5469,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 17.45,
-      "ret_3d": null,
+      "ret_3d": -0.2865,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5485,7 +5485,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 17.05,
-      "ret_3d": null,
+      "ret_3d": -4.1056,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5501,7 +5501,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 10.15,
-      "ret_3d": null,
+      "ret_3d": -1.4778,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5517,7 +5517,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 9.93,
-      "ret_3d": null,
+      "ret_3d": -2.3162,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5533,7 +5533,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "outcome_base_close": 22.7,
-      "ret_3d": null,
+      "ret_3d": -1.7621,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5549,7 +5549,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 18.800445,
-      "ret_3d": null,
+      "ret_3d": -4.2576,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5565,7 +5565,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 10.45,
-      "ret_3d": null,
+      "ret_3d": -2.3923,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5581,7 +5581,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 12.15,
-      "ret_3d": null,
+      "ret_3d": -2.4691,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5597,7 +5597,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 70.4,
-      "ret_3d": null,
+      "ret_3d": -4.4034,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5613,7 +5613,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 66.5,
-      "ret_3d": null,
+      "ret_3d": -5.2632,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5629,7 +5629,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 15.65,
-      "ret_3d": null,
+      "ret_3d": 1.9169,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5645,7 +5645,7 @@
       "confidence": "HIGH",
       "signal_coverage": 16,
       "outcome_base_close": 120.0,
-      "ret_3d": null,
+      "ret_3d": -4.8333,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5661,7 +5661,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 18.25,
-      "ret_3d": null,
+      "ret_3d": -4.9315,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5677,7 +5677,7 @@
       "confidence": "HIGH",
       "signal_coverage": 16,
       "outcome_base_close": 34.1,
-      "ret_3d": null,
+      "ret_3d": -3.2258,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5693,7 +5693,7 @@
       "confidence": "HIGH",
       "signal_coverage": 16,
       "outcome_base_close": 2.56,
-      "ret_3d": null,
+      "ret_3d": 4.2969,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5709,7 +5709,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 13.15,
-      "ret_3d": null,
+      "ret_3d": -5.3232,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5725,7 +5725,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "outcome_base_close": 50.0,
-      "ret_3d": null,
+      "ret_3d": 0.0,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5741,7 +5741,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 26.55,
-      "ret_3d": null,
+      "ret_3d": -3.2015,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5757,7 +5757,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "outcome_base_close": 12.55,
-      "ret_3d": null,
+      "ret_3d": -2.7888,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5773,7 +5773,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "outcome_base_close": 9.91,
-      "ret_3d": null,
+      "ret_3d": 1.9173,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5789,7 +5789,7 @@
       "confidence": "HIGH",
       "signal_coverage": 16,
       "outcome_base_close": 19.9,
-      "ret_3d": null,
+      "ret_3d": -2.7638,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5805,7 +5805,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 8.99,
-      "ret_3d": null,
+      "ret_3d": -3.4483,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5821,7 +5821,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 16.45,
-      "ret_3d": null,
+      "ret_3d": -3.9514,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5837,7 +5837,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 20.6,
-      "ret_3d": null,
+      "ret_3d": -1.699,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5853,7 +5853,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 22.3,
-      "ret_3d": null,
+      "ret_3d": -0.2242,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5869,7 +5869,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 13.65,
-      "ret_3d": null,
+      "ret_3d": 0.7326,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5885,7 +5885,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "outcome_base_close": 28.3,
-      "ret_3d": null,
+      "ret_3d": -3.3569,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5901,7 +5901,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 49.6,
-      "ret_3d": null,
+      "ret_3d": -4.2339,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5917,7 +5917,7 @@
       "confidence": "HIGH",
       "signal_coverage": 15,
       "outcome_base_close": 19.0,
-      "ret_3d": null,
+      "ret_3d": -5.2632,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5933,7 +5933,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 63.5,
-      "ret_3d": null,
+      "ret_3d": -2.3622,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5949,7 +5949,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 70.0,
-      "ret_3d": null,
+      "ret_3d": -0.5714,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5965,7 +5965,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "outcome_base_close": 16.3,
-      "ret_3d": null,
+      "ret_3d": -3.9877,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5981,7 +5981,7 @@
       "confidence": "HIGH",
       "signal_coverage": 16,
       "outcome_base_close": 152.5,
-      "ret_3d": null,
+      "ret_3d": -3.7377,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -5997,7 +5997,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 47.75,
-      "ret_3d": null,
+      "ret_3d": -1.466,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -6013,7 +6013,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 10.7,
-      "ret_3d": null,
+      "ret_3d": -3.271,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -6029,7 +6029,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "outcome_base_close": 15.35,
-      "ret_3d": null,
+      "ret_3d": -3.5831,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -6045,7 +6045,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 10.1,
-      "ret_3d": null,
+      "ret_3d": -8.8119,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -6061,7 +6061,7 @@
       "confidence": "HIGH",
       "signal_coverage": 16,
       "outcome_base_close": 18.3,
-      "ret_3d": null,
+      "ret_3d": 1.0929,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -6077,7 +6077,7 @@
       "confidence": "HIGH",
       "signal_coverage": 15,
       "outcome_base_close": 17.15,
-      "ret_3d": null,
+      "ret_3d": -0.8746,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -6093,7 +6093,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 8.92,
-      "ret_3d": null,
+      "ret_3d": -5.7175,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -6109,7 +6109,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 38.55,
-      "ret_3d": null,
+      "ret_3d": -5.7069,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -6125,7 +6125,7 @@
       "confidence": "HIGH",
       "signal_coverage": 16,
       "outcome_base_close": 28.4,
-      "ret_3d": null,
+      "ret_3d": -2.2887,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -6141,7 +6141,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 15.55,
-      "ret_3d": null,
+      "ret_3d": -5.4662,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -6157,7 +6157,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "outcome_base_close": 21.2,
-      "ret_3d": null,
+      "ret_3d": -1.8868,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -6173,7 +6173,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "outcome_base_close": 59.3,
-      "ret_3d": null,
+      "ret_3d": -2.5295,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -6189,7 +6189,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "outcome_base_close": 29.8,
-      "ret_3d": null,
+      "ret_3d": -3.3557,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -6205,7 +6205,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 68.8,
-      "ret_3d": null,
+      "ret_3d": -5.5233,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -6221,7 +6221,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 23.7,
-      "ret_3d": null,
+      "ret_3d": -10.9705,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -6237,7 +6237,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "outcome_base_close": 11.7,
-      "ret_3d": null,
+      "ret_3d": -6.4103,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -6253,7 +6253,7 @@
       "confidence": "HIGH",
       "signal_coverage": 16,
       "outcome_base_close": 42.05,
-      "ret_3d": null,
+      "ret_3d": -2.497,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -6269,7 +6269,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 53.5,
-      "ret_3d": null,
+      "ret_3d": -3.5514,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -6285,7 +6285,7 @@
       "confidence": "HIGH",
       "signal_coverage": 15,
       "outcome_base_close": 20.95,
-      "ret_3d": null,
+      "ret_3d": 1.6706,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -6301,7 +6301,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "outcome_base_close": 27.05,
-      "ret_3d": null,
+      "ret_3d": -2.403,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -6317,7 +6317,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "outcome_base_close": 128.9,
-      "ret_3d": null,
+      "ret_3d": -0.5431,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -6333,7 +6333,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "outcome_base_close": 24.55,
-      "ret_3d": null,
+      "ret_3d": -1.833,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -6349,7 +6349,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 15,
       "outcome_base_close": 31.85,
-      "ret_3d": null,
+      "ret_3d": -6.4364,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -6365,7 +6365,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 30.65,
-      "ret_3d": null,
+      "ret_3d": -0.1631,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -6381,7 +6381,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 18.0,
-      "ret_3d": null,
+      "ret_3d": -3.8889,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -6397,7 +6397,7 @@
       "confidence": "MEDIUM",
       "signal_coverage": 16,
       "outcome_base_close": 19.7,
-      "ret_3d": null,
+      "ret_3d": -2.2843,
       "ret_5d": null,
       "ret_10d": null
     },
@@ -8014,7 +8014,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 41.6,
       "ret_3d": 0.601,
-      "ret_5d": null,
+      "ret_5d": -1.4423,
       "ret_10d": null
     },
     {
@@ -8030,7 +8030,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 12.2,
       "ret_3d": 1.2295,
-      "ret_5d": null,
+      "ret_5d": -6.5574,
       "ret_10d": null
     },
     {
@@ -8046,7 +8046,7 @@
       "signal_coverage": 15,
       "outcome_base_close": 23.5,
       "ret_3d": -1.4894,
-      "ret_5d": null,
+      "ret_5d": -6.5957,
       "ret_10d": null
     },
     {
@@ -8062,7 +8062,7 @@
       "signal_coverage": 15,
       "outcome_base_close": 14.1,
       "ret_3d": 0.7092,
-      "ret_5d": null,
+      "ret_5d": -0.7092,
       "ret_10d": null
     },
     {
@@ -8078,7 +8078,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 101.0,
       "ret_3d": -8.6139,
-      "ret_5d": null,
+      "ret_5d": -12.0792,
       "ret_10d": null
     },
     {
@@ -8094,7 +8094,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 61.8,
       "ret_3d": 1.6181,
-      "ret_5d": null,
+      "ret_5d": -0.8091,
       "ret_10d": null
     },
     {
@@ -8110,7 +8110,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 19.95,
       "ret_3d": 0.0,
-      "ret_5d": null,
+      "ret_5d": -5.2632,
       "ret_10d": null
     },
     {
@@ -8126,7 +8126,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 53.076660000000004,
       "ret_3d": -2.4053,
-      "ret_5d": null,
+      "ret_5d": 1.1744,
       "ret_10d": null
     },
     {
@@ -8142,7 +8142,7 @@
       "signal_coverage": 15,
       "outcome_base_close": 13.3,
       "ret_3d": 0.0,
-      "ret_5d": null,
+      "ret_5d": -3.7594,
       "ret_10d": null
     },
     {
@@ -8158,7 +8158,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 139.0,
       "ret_3d": -3.5971,
-      "ret_5d": null,
+      "ret_5d": -1.0791,
       "ret_10d": null
     },
     {
@@ -8174,7 +8174,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 11.85,
       "ret_3d": 0.8439,
-      "ret_5d": null,
+      "ret_5d": -2.9536,
       "ret_10d": null
     },
     {
@@ -8190,7 +8190,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 245.0,
       "ret_3d": -0.4898,
-      "ret_5d": null,
+      "ret_5d": -0.6122,
       "ret_10d": null
     },
     {
@@ -8206,7 +8206,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 12.85,
       "ret_3d": 1.1673,
-      "ret_5d": null,
+      "ret_5d": 1.9455,
       "ret_10d": null
     },
     {
@@ -8222,7 +8222,7 @@
       "signal_coverage": 15,
       "outcome_base_close": 57.8,
       "ret_3d": -3.6332,
-      "ret_5d": null,
+      "ret_5d": -7.6125,
       "ret_10d": null
     },
     {
@@ -8238,7 +8238,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 45.6,
       "ret_3d": 1.5351,
-      "ret_5d": null,
+      "ret_5d": -0.3289,
       "ret_10d": null
     },
     {
@@ -8254,7 +8254,7 @@
       "signal_coverage": 15,
       "outcome_base_close": 39.2,
       "ret_3d": 0.1276,
-      "ret_5d": null,
+      "ret_5d": -4.3367,
       "ret_10d": null
     },
     {
@@ -8270,7 +8270,7 @@
       "signal_coverage": 15,
       "outcome_base_close": 25.1,
       "ret_3d": 0.1992,
-      "ret_5d": null,
+      "ret_5d": 0.0,
       "ret_10d": null
     },
     {
@@ -8286,7 +8286,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 17.45,
       "ret_3d": 0.0,
-      "ret_5d": null,
+      "ret_5d": -5.4441,
       "ret_10d": null
     },
     {
@@ -8302,7 +8302,7 @@
       "signal_coverage": 15,
       "outcome_base_close": 13.5,
       "ret_3d": -0.3704,
-      "ret_5d": null,
+      "ret_5d": -4.4444,
       "ret_10d": null
     },
     {
@@ -8318,7 +8318,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 47.8,
       "ret_3d": -1.9874,
-      "ret_5d": null,
+      "ret_5d": -5.2301,
       "ret_10d": null
     },
     {
@@ -8334,7 +8334,7 @@
       "signal_coverage": 15,
       "outcome_base_close": 12.25,
       "ret_3d": -0.8163,
-      "ret_5d": null,
+      "ret_5d": -2.0408,
       "ret_10d": null
     },
     {
@@ -8350,7 +8350,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 27.1,
       "ret_3d": 1.476,
-      "ret_5d": null,
+      "ret_5d": -2.583,
       "ret_10d": null
     },
     {
@@ -8366,7 +8366,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 11.7,
       "ret_3d": 1.7094,
-      "ret_5d": null,
+      "ret_5d": -4.2735,
       "ret_10d": null
     },
     {
@@ -8382,7 +8382,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 21.0,
       "ret_3d": -2.8571,
-      "ret_5d": null,
+      "ret_5d": -7.381,
       "ret_10d": null
     },
     {
@@ -8398,7 +8398,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 23.4,
       "ret_3d": 1.2821,
-      "ret_5d": null,
+      "ret_5d": -1.7094,
       "ret_10d": null
     },
     {
@@ -8414,7 +8414,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 70.0,
       "ret_3d": -0.7143,
-      "ret_5d": null,
+      "ret_5d": -3.5714,
       "ret_10d": null
     },
     {
@@ -8430,7 +8430,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 18.25,
       "ret_3d": 0.5479,
-      "ret_5d": null,
+      "ret_5d": -1.9178,
       "ret_10d": null
     },
     {
@@ -8446,7 +8446,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 14.8,
       "ret_3d": 1.6892,
-      "ret_5d": null,
+      "ret_5d": -1.3514,
       "ret_10d": null
     },
     {
@@ -8462,7 +8462,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 31.7,
       "ret_3d": 1.2618,
-      "ret_5d": null,
+      "ret_5d": 0.3155,
       "ret_10d": null
     },
     {
@@ -8478,7 +8478,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 42.65,
       "ret_3d": 1.1723,
-      "ret_5d": null,
+      "ret_5d": -1.4068,
       "ret_10d": null
     },
     {
@@ -8494,7 +8494,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 10.2,
       "ret_3d": 0.4902,
-      "ret_5d": null,
+      "ret_5d": 0.9804,
       "ret_10d": null
     },
     {
@@ -8510,7 +8510,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 21.7,
       "ret_3d": -1.3825,
-      "ret_5d": null,
+      "ret_5d": -1.1521,
       "ret_10d": null
     },
     {
@@ -8526,7 +8526,7 @@
       "signal_coverage": 15,
       "outcome_base_close": 43.2,
       "ret_3d": 0.5787,
-      "ret_5d": null,
+      "ret_5d": 0.463,
       "ret_10d": null
     },
     {
@@ -8542,7 +8542,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 44.55,
       "ret_3d": 1.7957,
-      "ret_5d": null,
+      "ret_5d": -1.5713,
       "ret_10d": null
     },
     {
@@ -8558,7 +8558,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 17.45,
       "ret_3d": 4.5845,
-      "ret_5d": null,
+      "ret_5d": 10.6017,
       "ret_10d": null
     },
     {
@@ -8574,7 +8574,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 15.85,
       "ret_3d": -1.2618,
-      "ret_5d": null,
+      "ret_5d": -0.6309,
       "ret_10d": null
     },
     {
@@ -8590,7 +8590,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 12.7,
       "ret_3d": 1.1811,
-      "ret_5d": null,
+      "ret_5d": -1.1811,
       "ret_10d": null
     },
     {
@@ -8606,7 +8606,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 12.75,
       "ret_3d": 16.0784,
-      "ret_5d": null,
+      "ret_5d": 4.3137,
       "ret_10d": null
     },
     {
@@ -8622,7 +8622,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 29.3,
       "ret_3d": -0.1706,
-      "ret_5d": null,
+      "ret_5d": -3.7543,
       "ret_10d": null
     },
     {
@@ -8638,7 +8638,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 27.8,
       "ret_3d": -0.3597,
-      "ret_5d": null,
+      "ret_5d": -1.6187,
       "ret_10d": null
     },
     {
@@ -8654,7 +8654,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 10.45,
       "ret_3d": -1.4354,
-      "ret_5d": null,
+      "ret_5d": -4.3062,
       "ret_10d": null
     },
     {
@@ -8670,7 +8670,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 17.6,
       "ret_3d": -0.8523,
-      "ret_5d": null,
+      "ret_5d": -1.1364,
       "ret_10d": null
     },
     {
@@ -8686,7 +8686,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 15.9,
       "ret_3d": 5.9748,
-      "ret_5d": null,
+      "ret_5d": 2.8302,
       "ret_10d": null
     },
     {
@@ -8702,7 +8702,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 10.15,
       "ret_3d": 1.4778,
-      "ret_5d": null,
+      "ret_5d": -1.4778,
       "ret_10d": null
     },
     {
@@ -8718,7 +8718,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 10.0,
       "ret_3d": 0.0,
-      "ret_5d": null,
+      "ret_5d": -3.0,
       "ret_10d": null
     },
     {
@@ -8734,7 +8734,7 @@
       "signal_coverage": 15,
       "outcome_base_close": 22.4,
       "ret_3d": 1.5625,
-      "ret_5d": null,
+      "ret_5d": -0.4464,
       "ret_10d": null
     },
     {
@@ -8750,7 +8750,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 19.24455,
       "ret_3d": -1.2707,
-      "ret_5d": null,
+      "ret_5d": -6.467,
       "ret_10d": null
     },
     {
@@ -8766,7 +8766,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 10.3,
       "ret_3d": 0.4854,
-      "ret_5d": null,
+      "ret_5d": -0.9709,
       "ret_10d": null
     },
     {
@@ -8782,7 +8782,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 12.15,
       "ret_3d": 2.4691,
-      "ret_5d": null,
+      "ret_5d": -2.4691,
       "ret_10d": null
     },
     {
@@ -8798,7 +8798,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 70.1,
       "ret_3d": -0.7133,
-      "ret_5d": null,
+      "ret_5d": -3.9943,
       "ret_10d": null
     },
     {
@@ -8814,7 +8814,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 66.5,
       "ret_3d": -0.7519,
-      "ret_5d": null,
+      "ret_5d": -5.2632,
       "ret_10d": null
     },
     {
@@ -8830,7 +8830,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 15.8,
       "ret_3d": -0.3165,
-      "ret_5d": null,
+      "ret_5d": 0.9494,
       "ret_10d": null
     },
     {
@@ -8846,7 +8846,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 122.1,
       "ret_3d": -4.9959,
-      "ret_5d": null,
+      "ret_5d": -6.4701,
       "ret_10d": null
     },
     {
@@ -8862,7 +8862,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 18.3,
       "ret_3d": -1.3661,
-      "ret_5d": null,
+      "ret_5d": -5.1913,
       "ret_10d": null
     },
     {
@@ -8878,7 +8878,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 33.5,
       "ret_3d": 1.4925,
-      "ret_5d": null,
+      "ret_5d": -1.4925,
       "ret_10d": null
     },
     {
@@ -8894,7 +8894,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 2.37,
       "ret_3d": 15.1899,
-      "ret_5d": null,
+      "ret_5d": 12.6582,
       "ret_10d": null
     },
     {
@@ -8910,7 +8910,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 13.2,
       "ret_3d": -0.3788,
-      "ret_5d": null,
+      "ret_5d": -5.6818,
       "ret_10d": null
     },
     {
@@ -8926,7 +8926,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 50.0,
       "ret_3d": 0.0,
-      "ret_5d": null,
+      "ret_5d": 0.0,
       "ret_10d": null
     },
     {
@@ -8942,7 +8942,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 26.8,
       "ret_3d": -1.306,
-      "ret_5d": null,
+      "ret_5d": -4.1045,
       "ret_10d": null
     },
     {
@@ -8958,7 +8958,7 @@
       "signal_coverage": 15,
       "outcome_base_close": 12.45,
       "ret_3d": 4.4177,
-      "ret_5d": null,
+      "ret_5d": -2.008,
       "ret_10d": null
     },
     {
@@ -8974,7 +8974,7 @@
       "signal_coverage": 15,
       "outcome_base_close": 9.99,
       "ret_3d": -0.8008,
-      "ret_5d": null,
+      "ret_5d": 1.1011,
       "ret_10d": null
     },
     {
@@ -8990,7 +8990,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 19.8,
       "ret_3d": 0.5051,
-      "ret_5d": null,
+      "ret_5d": -2.2727,
       "ret_10d": null
     },
     {
@@ -9006,7 +9006,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 9.03,
       "ret_3d": -0.8859,
-      "ret_5d": null,
+      "ret_5d": -3.876,
       "ret_10d": null
     },
     {
@@ -9022,7 +9022,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 16.6,
       "ret_3d": -0.9036,
-      "ret_5d": null,
+      "ret_5d": -4.8193,
       "ret_10d": null
     },
     {
@@ -9038,7 +9038,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 20.85,
       "ret_3d": -2.6379,
-      "ret_5d": null,
+      "ret_5d": -2.8777,
       "ret_10d": null
     },
     {
@@ -9054,7 +9054,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 22.45,
       "ret_3d": -0.8909,
-      "ret_5d": null,
+      "ret_5d": -0.8909,
       "ret_10d": null
     },
     {
@@ -9070,7 +9070,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 13.7,
       "ret_3d": -0.365,
-      "ret_5d": null,
+      "ret_5d": 0.365,
       "ret_10d": null
     },
     {
@@ -9086,7 +9086,7 @@
       "signal_coverage": 15,
       "outcome_base_close": 28.7,
       "ret_3d": -2.7875,
-      "ret_5d": null,
+      "ret_5d": -4.7038,
       "ret_10d": null
     },
     {
@@ -9102,7 +9102,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 48.7,
       "ret_3d": 1.9507,
-      "ret_5d": null,
+      "ret_5d": -2.4641,
       "ret_10d": null
     },
     {
@@ -9118,7 +9118,7 @@
       "signal_coverage": 15,
       "outcome_base_close": 18.65,
       "ret_3d": 1.8767,
-      "ret_5d": null,
+      "ret_5d": -3.4853,
       "ret_10d": null
     },
     {
@@ -9134,7 +9134,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 59.3,
       "ret_3d": 7.7572,
-      "ret_5d": null,
+      "ret_5d": 4.5531,
       "ret_10d": null
     },
     {
@@ -9150,7 +9150,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 70.2,
       "ret_3d": 0.1425,
-      "ret_5d": null,
+      "ret_5d": -0.8547,
       "ret_10d": null
     },
     {
@@ -9166,7 +9166,7 @@
       "signal_coverage": 15,
       "outcome_base_close": 16.4,
       "ret_3d": -1.5244,
-      "ret_5d": null,
+      "ret_5d": -4.5732,
       "ret_10d": null
     },
     {
@@ -9182,7 +9182,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 152.6,
       "ret_3d": -0.0655,
-      "ret_5d": null,
+      "ret_5d": -3.8008,
       "ret_10d": null
     },
     {
@@ -9198,7 +9198,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 47.7,
       "ret_3d": 0.1048,
-      "ret_5d": null,
+      "ret_5d": -1.3627,
       "ret_10d": null
     },
     {
@@ -9214,7 +9214,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 10.7,
       "ret_3d": 0.0,
-      "ret_5d": null,
+      "ret_5d": -3.271,
       "ret_10d": null
     },
     {
@@ -9230,7 +9230,7 @@
       "signal_coverage": 15,
       "outcome_base_close": 15.3,
       "ret_3d": -0.6536,
-      "ret_5d": null,
+      "ret_5d": -3.268,
       "ret_10d": null
     },
     {
@@ -9246,7 +9246,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 9.99,
       "ret_3d": 0.6006,
-      "ret_5d": null,
+      "ret_5d": -7.8078,
       "ret_10d": null
     },
     {
@@ -9262,7 +9262,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 18.3,
       "ret_3d": 0.5464,
-      "ret_5d": null,
+      "ret_5d": 1.0929,
       "ret_10d": null
     },
     {
@@ -9278,7 +9278,7 @@
       "signal_coverage": 15,
       "outcome_base_close": 17.0,
       "ret_3d": 2.6471,
-      "ret_5d": null,
+      "ret_5d": 0.0,
       "ret_10d": null
     },
     {
@@ -9294,7 +9294,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 9.05,
       "ret_3d": -1.6575,
-      "ret_5d": null,
+      "ret_5d": -7.0718,
       "ret_10d": null
     },
     {
@@ -9310,7 +9310,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 37.3,
       "ret_3d": 1.8767,
-      "ret_5d": null,
+      "ret_5d": -2.5469,
       "ret_10d": null
     },
     {
@@ -9326,7 +9326,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 28.5,
       "ret_3d": -0.1754,
-      "ret_5d": null,
+      "ret_5d": -2.6316,
       "ret_10d": null
     },
     {
@@ -9342,7 +9342,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 15.2,
       "ret_3d": 1.3158,
-      "ret_5d": null,
+      "ret_5d": -3.2895,
       "ret_10d": null
     },
     {
@@ -9358,7 +9358,7 @@
       "signal_coverage": 15,
       "outcome_base_close": 20.85,
       "ret_3d": 1.199,
-      "ret_5d": null,
+      "ret_5d": -0.2398,
       "ret_10d": null
     },
     {
@@ -9374,7 +9374,7 @@
       "signal_coverage": 15,
       "outcome_base_close": 59.1,
       "ret_3d": 0.1692,
-      "ret_5d": null,
+      "ret_5d": -2.1997,
       "ret_10d": null
     },
     {
@@ -9390,7 +9390,7 @@
       "signal_coverage": 15,
       "outcome_base_close": 29.45,
       "ret_3d": 0.5093,
-      "ret_5d": null,
+      "ret_5d": -2.2071,
       "ret_10d": null
     },
     {
@@ -9406,7 +9406,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 66.1,
       "ret_3d": 2.2693,
-      "ret_5d": null,
+      "ret_5d": -1.6641,
       "ret_10d": null
     },
     {
@@ -9422,7 +9422,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 22.7,
       "ret_3d": -1.7621,
-      "ret_5d": null,
+      "ret_5d": -7.0485,
       "ret_10d": null
     },
     {
@@ -9438,7 +9438,7 @@
       "signal_coverage": 15,
       "outcome_base_close": 11.8,
       "ret_3d": 0.0,
-      "ret_5d": null,
+      "ret_5d": -7.2034,
       "ret_10d": null
     },
     {
@@ -9454,7 +9454,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 42.15,
       "ret_3d": -5.8126,
-      "ret_5d": null,
+      "ret_5d": -2.7284,
       "ret_10d": null
     },
     {
@@ -9470,7 +9470,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 53.7,
       "ret_3d": -2.2346,
-      "ret_5d": null,
+      "ret_5d": -3.9106,
       "ret_10d": null
     },
     {
@@ -9486,7 +9486,7 @@
       "signal_coverage": 15,
       "outcome_base_close": 20.95,
       "ret_3d": -0.4773,
-      "ret_5d": null,
+      "ret_5d": 1.6706,
       "ret_10d": null
     },
     {
@@ -9502,7 +9502,7 @@
       "signal_coverage": 15,
       "outcome_base_close": 26.05,
       "ret_3d": 2.1113,
-      "ret_5d": null,
+      "ret_5d": 1.3436,
       "ret_10d": null
     },
     {
@@ -9518,7 +9518,7 @@
       "signal_coverage": 15,
       "outcome_base_close": 128.9,
       "ret_3d": 0.0,
-      "ret_5d": null,
+      "ret_5d": -0.5431,
       "ret_10d": null
     },
     {
@@ -9534,7 +9534,7 @@
       "signal_coverage": 15,
       "outcome_base_close": 24.3,
       "ret_3d": 0.4115,
-      "ret_5d": null,
+      "ret_5d": -0.823,
       "ret_10d": null
     },
     {
@@ -9550,7 +9550,7 @@
       "signal_coverage": 15,
       "outcome_base_close": 31.9,
       "ret_3d": -0.9404,
-      "ret_5d": null,
+      "ret_5d": -6.5831,
       "ret_10d": null
     },
     {
@@ -9566,7 +9566,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 30.5,
       "ret_3d": 0.4918,
-      "ret_5d": null,
+      "ret_5d": 0.3279,
       "ret_10d": null
     },
     {
@@ -9582,7 +9582,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 16.4,
       "ret_3d": 8.2317,
-      "ret_5d": null,
+      "ret_5d": 5.4878,
       "ret_10d": null
     },
     {
@@ -9598,7 +9598,7 @@
       "signal_coverage": 16,
       "outcome_base_close": 19.8,
       "ret_3d": -1.5152,
-      "ret_5d": null,
+      "ret_5d": -2.7778,
       "ret_10d": null
     },
     {
@@ -16015,7 +16015,7 @@
       "outcome_base_close": 43.45,
       "ret_3d": -0.6904,
       "ret_5d": -4.2578,
-      "ret_10d": null
+      "ret_10d": -5.6387
     },
     {
       "pred_id": "ssi_6423a1669e345bdfd5ac",
@@ -16031,7 +16031,7 @@
       "outcome_base_close": 12.0,
       "ret_3d": 0.8333,
       "ret_5d": 1.6667,
-      "ret_10d": null
+      "ret_10d": -5.0
     },
     {
       "pred_id": "ssi_69b237eedb68e2f931d7",
@@ -16047,7 +16047,7 @@
       "outcome_base_close": 23.05,
       "ret_3d": 1.5184,
       "ret_5d": 1.9523,
-      "ret_10d": null
+      "ret_10d": -4.7722
     },
     {
       "pred_id": "ssi_81d26ad8329992c83a4e",
@@ -16063,7 +16063,7 @@
       "outcome_base_close": 14.2,
       "ret_3d": 0.3521,
       "ret_5d": -0.7042,
-      "ret_10d": null
+      "ret_10d": -1.4085
     },
     {
       "pred_id": "ssi_d2367ff85ba18a5ebda3",
@@ -16079,7 +16079,7 @@
       "outcome_base_close": 96.0,
       "ret_3d": 7.3958,
       "ret_5d": 5.2083,
-      "ret_10d": null
+      "ret_10d": -7.5
     },
     {
       "pred_id": "ssi_6eff258257c6bf5d2770",
@@ -16095,7 +16095,7 @@
       "outcome_base_close": 60.1,
       "ret_3d": -0.6656,
       "ret_5d": 2.8286,
-      "ret_10d": null
+      "ret_10d": 1.9967
     },
     {
       "pred_id": "ssi_383e87180daa565d6024",
@@ -16111,7 +16111,7 @@
       "outcome_base_close": 20.15,
       "ret_3d": -0.4963,
       "ret_5d": -0.9926,
-      "ret_10d": null
+      "ret_10d": -6.2035
     },
     {
       "pred_id": "ssi_c912d74b490696da8fc0",
@@ -16127,7 +16127,7 @@
       "outcome_base_close": 53.75713,
       "ret_3d": -1.4467,
       "ret_5d": -1.2658,
-      "ret_10d": null
+      "ret_10d": -0.1063
     },
     {
       "pred_id": "ssi_b989cd1f64f8315c7d3c",
@@ -16143,7 +16143,7 @@
       "outcome_base_close": 13.4,
       "ret_3d": 0.7463,
       "ret_5d": -0.7463,
-      "ret_10d": null
+      "ret_10d": -4.4776
     },
     {
       "pred_id": "ssi_2747e478e531168652bf",
@@ -16159,7 +16159,7 @@
       "outcome_base_close": 133.1,
       "ret_3d": -0.3005,
       "ret_5d": 4.4328,
-      "ret_10d": null
+      "ret_10d": 3.3058
     },
     {
       "pred_id": "ssi_0a5f64b36b9ef60e4370",
@@ -16175,7 +16175,7 @@
       "outcome_base_close": 11.8,
       "ret_3d": 0.4237,
       "ret_5d": 0.4237,
-      "ret_10d": null
+      "ret_10d": -2.5424
     },
     {
       "pred_id": "ssi_3c6fc85a763db02a1adc",
@@ -16191,7 +16191,7 @@
       "outcome_base_close": 237.5,
       "ret_3d": 4.2105,
       "ret_5d": 3.1579,
-      "ret_10d": null
+      "ret_10d": 2.5263
     },
     {
       "pred_id": "ssi_53c0675c9a6e903b5dfa",
@@ -16207,7 +16207,7 @@
       "outcome_base_close": 13.05,
       "ret_3d": -0.7663,
       "ret_5d": -1.5326,
-      "ret_10d": null
+      "ret_10d": 0.3831
     },
     {
       "pred_id": "ssi_7197faa382927752494d",
@@ -16223,7 +16223,7 @@
       "outcome_base_close": 52.9,
       "ret_3d": 3.9698,
       "ret_5d": 9.2628,
-      "ret_10d": null
+      "ret_10d": 0.9452
     },
     {
       "pred_id": "ssi_624f520c8664e18c59b7",
@@ -16239,7 +16239,7 @@
       "outcome_base_close": 46.465650000000004,
       "ret_3d": -2.6162,
       "ret_5d": -1.863,
-      "ret_10d": null
+      "ret_10d": -2.1858
     },
     {
       "pred_id": "ssi_d90312aa585ab4a3b9fe",
@@ -16255,7 +16255,7 @@
       "outcome_base_close": 39.2,
       "ret_3d": 0.2551,
       "ret_5d": 0.0,
-      "ret_10d": null
+      "ret_10d": -4.3367
     },
     {
       "pred_id": "ssi_97c7898a3d944e8f3d9d",
@@ -16271,7 +16271,7 @@
       "outcome_base_close": 25.15,
       "ret_3d": 0.1988,
       "ret_5d": -0.1988,
-      "ret_10d": null
+      "ret_10d": -0.1988
     },
     {
       "pred_id": "ssi_2fe8246a07b9fc16c40a",
@@ -16287,7 +16287,7 @@
       "outcome_base_close": 18.2,
       "ret_3d": -1.6484,
       "ret_5d": -4.1209,
-      "ret_10d": null
+      "ret_10d": -9.3407
     },
     {
       "pred_id": "ssi_b916e7c2048a6877fcc6",
@@ -16303,7 +16303,7 @@
       "outcome_base_close": 13.6,
       "ret_3d": -0.3676,
       "ret_5d": -0.7353,
-      "ret_10d": null
+      "ret_10d": -5.1471
     },
     {
       "pred_id": "ssi_cfd980eb3df88d7abd7f",
@@ -16319,7 +16319,7 @@
       "outcome_base_close": 49.65,
       "ret_3d": -2.0141,
       "ret_5d": -3.7261,
-      "ret_10d": null
+      "ret_10d": -8.7613
     },
     {
       "pred_id": "ssi_b4b74db17f5b2310b686",
@@ -16335,7 +16335,7 @@
       "outcome_base_close": 12.3,
       "ret_3d": 1.626,
       "ret_5d": -0.4065,
-      "ret_10d": null
+      "ret_10d": -2.439
     },
     {
       "pred_id": "ssi_e4c8d7e2055b0e5a68e8",
@@ -16351,7 +16351,7 @@
       "outcome_base_close": 26.9,
       "ret_3d": 1.8587,
       "ret_5d": 0.7435,
-      "ret_10d": null
+      "ret_10d": -1.8587
     },
     {
       "pred_id": "ssi_2c12260540f69eeaf9f3",
@@ -16367,7 +16367,7 @@
       "outcome_base_close": 12.4,
       "ret_3d": -3.629,
       "ret_5d": -5.6452,
-      "ret_10d": null
+      "ret_10d": -9.6774
     },
     {
       "pred_id": "ssi_5b4a6562730245210d50",
@@ -16383,7 +16383,7 @@
       "outcome_base_close": 21.1,
       "ret_3d": -0.237,
       "ret_5d": -0.4739,
-      "ret_10d": null
+      "ret_10d": -7.8199
     },
     {
       "pred_id": "ssi_34010867776ef8640c8b",
@@ -16399,7 +16399,7 @@
       "outcome_base_close": 23.2,
       "ret_3d": 0.8621,
       "ret_5d": 0.8621,
-      "ret_10d": null
+      "ret_10d": -0.8621
     },
     {
       "pred_id": "ssi_7f754eaa9ca1cef77cf2",
@@ -16415,7 +16415,7 @@
       "outcome_base_close": 71.9,
       "ret_3d": -1.669,
       "ret_5d": -2.6426,
-      "ret_10d": null
+      "ret_10d": -6.1196
     },
     {
       "pred_id": "ssi_eb4dbff8136852daae70",
@@ -16431,7 +16431,7 @@
       "outcome_base_close": 18.6,
       "ret_3d": -0.8065,
       "ret_5d": -1.8817,
-      "ret_10d": null
+      "ret_10d": -3.7634
     },
     {
       "pred_id": "ssi_733ceb81265db3623467",
@@ -16447,7 +16447,7 @@
       "outcome_base_close": 15.0,
       "ret_3d": -1.0,
       "ret_5d": -1.3333,
-      "ret_10d": null
+      "ret_10d": -2.6667
     },
     {
       "pred_id": "ssi_62a83f521fdfd214985e",
@@ -16463,7 +16463,7 @@
       "outcome_base_close": 32.0,
       "ret_3d": -0.3125,
       "ret_5d": -0.9375,
-      "ret_10d": null
+      "ret_10d": -0.625
     },
     {
       "pred_id": "ssi_37977a7935e2418344b1",
@@ -16479,7 +16479,7 @@
       "outcome_base_close": 42.1,
       "ret_3d": 1.3064,
       "ret_5d": 1.3064,
-      "ret_10d": null
+      "ret_10d": -0.1188
     },
     {
       "pred_id": "ssi_0a380e9b04ecb3768bab",
@@ -16495,7 +16495,7 @@
       "outcome_base_close": 10.2,
       "ret_3d": 0.0,
       "ret_5d": 0.0,
-      "ret_10d": null
+      "ret_10d": 0.9804
     },
     {
       "pred_id": "ssi_931b4767ce763fddc1a6",
@@ -16511,7 +16511,7 @@
       "outcome_base_close": 21.5,
       "ret_3d": 0.6977,
       "ret_5d": 0.9302,
-      "ret_10d": null
+      "ret_10d": -0.2326
     },
     {
       "pred_id": "ssi_596124b46b3132b6ae5b",
@@ -16527,7 +16527,7 @@
       "outcome_base_close": 44.25,
       "ret_3d": -0.791,
       "ret_5d": -2.3729,
-      "ret_10d": null
+      "ret_10d": -1.9209
     },
     {
       "pred_id": "ssi_5018aee3f0bab9f66ebc",
@@ -16543,7 +16543,7 @@
       "outcome_base_close": 44.05,
       "ret_3d": 0.454,
       "ret_5d": 1.1351,
-      "ret_10d": null
+      "ret_10d": -0.454
     },
     {
       "pred_id": "ssi_f90a5df51eda31bc63f2",
@@ -16559,7 +16559,7 @@
       "outcome_base_close": 18.45,
       "ret_3d": -0.271,
       "ret_5d": -5.4201,
-      "ret_10d": null
+      "ret_10d": 4.607
     },
     {
       "pred_id": "ssi_d34414c38e7c5bf491db",
@@ -16575,7 +16575,7 @@
       "outcome_base_close": 17.05,
       "ret_3d": -0.5865,
       "ret_5d": -7.0381,
-      "ret_10d": null
+      "ret_10d": -7.6246
     },
     {
       "pred_id": "ssi_43bfc2addd041c038b5c",
@@ -16591,7 +16591,7 @@
       "outcome_base_close": 13.0,
       "ret_3d": -1.5385,
       "ret_5d": -2.3077,
-      "ret_10d": null
+      "ret_10d": -3.4615
     },
     {
       "pred_id": "ssi_8bfe3641ed8b8ecac0df",
@@ -16607,7 +16607,7 @@
       "outcome_base_close": 11.85,
       "ret_3d": -5.4852,
       "ret_5d": 7.5949,
-      "ret_10d": null
+      "ret_10d": 12.2363
     },
     {
       "pred_id": "ssi_5093d0143033039efe03",
@@ -16623,7 +16623,7 @@
       "outcome_base_close": 30.15,
       "ret_3d": -0.6633,
       "ret_5d": -2.8192,
-      "ret_10d": null
+      "ret_10d": -6.4677
     },
     {
       "pred_id": "ssi_18a2a2303de03d416b1f",
@@ -16639,7 +16639,7 @@
       "outcome_base_close": 28.0,
       "ret_3d": 0.7143,
       "ret_5d": -0.7143,
-      "ret_10d": null
+      "ret_10d": -2.3214
     },
     {
       "pred_id": "ssi_64c761b1e0452e4bd665",
@@ -16655,7 +16655,7 @@
       "outcome_base_close": 10.75,
       "ret_3d": -0.9302,
       "ret_5d": -2.7907,
-      "ret_10d": null
+      "ret_10d": -6.9767
     },
     {
       "pred_id": "ssi_bf609c00f3a5d10501b2",
@@ -16671,7 +16671,7 @@
       "outcome_base_close": 17.0,
       "ret_3d": 2.9412,
       "ret_5d": 3.5294,
-      "ret_10d": null
+      "ret_10d": 2.3529
     },
     {
       "pred_id": "ssi_7dbccef3bb00a296bdcb",
@@ -16687,7 +16687,7 @@
       "outcome_base_close": 15.45,
       "ret_3d": 6.4725,
       "ret_5d": 2.9126,
-      "ret_10d": null
+      "ret_10d": 5.8252
     },
     {
       "pred_id": "ssi_1cd3795c41b371167cb8",
@@ -16703,7 +16703,7 @@
       "outcome_base_close": 10.4,
       "ret_3d": -0.4808,
       "ret_5d": -2.4038,
-      "ret_10d": null
+      "ret_10d": -3.8462
     },
     {
       "pred_id": "ssi_5a4b7c28cd91fa3988cd",
@@ -16719,7 +16719,7 @@
       "outcome_base_close": 9.98,
       "ret_3d": 0.7014,
       "ret_5d": 0.2004,
-      "ret_10d": null
+      "ret_10d": -2.8056
     },
     {
       "pred_id": "ssi_f2420ad7b973fe58d6fd",
@@ -16735,7 +16735,7 @@
       "outcome_base_close": 23.5,
       "ret_3d": -2.5532,
       "ret_5d": -4.6809,
-      "ret_10d": null
+      "ret_10d": -5.1064
     },
     {
       "pred_id": "ssi_53a4a5980d568301aa35",
@@ -16751,7 +16751,7 @@
       "outcome_base_close": 20.478175,
       "ret_3d": -1.9277,
       "ret_5d": -6.0241,
-      "ret_10d": null
+      "ret_10d": -12.1015
     },
     {
       "pred_id": "ssi_8003a5ce0eecff705f34",
@@ -16767,7 +16767,7 @@
       "outcome_base_close": 11.3,
       "ret_3d": -3.9823,
       "ret_5d": -8.8496,
-      "ret_10d": null
+      "ret_10d": -9.7345
     },
     {
       "pred_id": "ssi_87ff7e614c8c42effd76",
@@ -16783,7 +16783,7 @@
       "outcome_base_close": 12.35,
       "ret_3d": 0.0,
       "ret_5d": -1.6194,
-      "ret_10d": null
+      "ret_10d": -4.0486
     },
     {
       "pred_id": "ssi_aa5d165f06581a3ed66b",
@@ -16799,7 +16799,7 @@
       "outcome_base_close": 68.7,
       "ret_3d": 2.9112,
       "ret_5d": 2.0378,
-      "ret_10d": null
+      "ret_10d": -2.0378
     },
     {
       "pred_id": "ssi_921ffc170a035a84307e",
@@ -16815,7 +16815,7 @@
       "outcome_base_close": 67.4,
       "ret_3d": 0.7418,
       "ret_5d": -1.3353,
-      "ret_10d": null
+      "ret_10d": -6.5282
     },
     {
       "pred_id": "ssi_3969a93faa30deecb448",
@@ -16831,7 +16831,7 @@
       "outcome_base_close": 14.72022,
       "ret_3d": 6.656,
       "ret_5d": 7.3354,
-      "ret_10d": null
+      "ret_10d": 8.3544
     },
     {
       "pred_id": "ssi_177b6a2021938b338471",
@@ -16847,7 +16847,7 @@
       "outcome_base_close": 140.3,
       "ret_3d": -11.2616,
       "ret_5d": -12.9722,
-      "ret_10d": null
+      "ret_10d": -18.603
     },
     {
       "pred_id": "ssi_8863e957a9d0493c20be",
@@ -16863,7 +16863,7 @@
       "outcome_base_close": 18.45,
       "ret_3d": -0.542,
       "ret_5d": -0.813,
-      "ret_10d": null
+      "ret_10d": -5.9621
     },
     {
       "pred_id": "ssi_a336cb2432390567beb0",
@@ -16879,7 +16879,7 @@
       "outcome_base_close": 33.5,
       "ret_3d": -0.2985,
       "ret_5d": 0.0,
-      "ret_10d": null
+      "ret_10d": -1.4925
     },
     {
       "pred_id": "ssi_f84f8faaeeac2ecdce2b",
@@ -16895,7 +16895,7 @@
       "outcome_base_close": 2.37,
       "ret_3d": 1.6878,
       "ret_5d": 0.0,
-      "ret_10d": null
+      "ret_10d": 12.6582
     },
     {
       "pred_id": "ssi_cc1c34280cba68ddec67",
@@ -16911,7 +16911,7 @@
       "outcome_base_close": 13.65,
       "ret_3d": -2.5641,
       "ret_5d": -3.2967,
-      "ret_10d": null
+      "ret_10d": -8.7912
     },
     {
       "pred_id": "ssi_233c23d5b774462a4a33",
@@ -16927,7 +16927,7 @@
       "outcome_base_close": 50.0,
       "ret_3d": 0.0,
       "ret_5d": 0.0,
-      "ret_10d": null
+      "ret_10d": 0.0
     },
     {
       "pred_id": "ssi_6373fd1d18e275ebc098",
@@ -16943,7 +16943,7 @@
       "outcome_base_close": 26.45,
       "ret_3d": -0.5671,
       "ret_5d": 1.3233,
-      "ret_10d": null
+      "ret_10d": -2.8355
     },
     {
       "pred_id": "ssi_a3b17c9c3fc0b7987a4a",
@@ -16959,7 +16959,7 @@
       "outcome_base_close": 12.5,
       "ret_3d": 0.4,
       "ret_5d": -0.4,
-      "ret_10d": null
+      "ret_10d": -2.4
     },
     {
       "pred_id": "ssi_d43f7df62fc0d085dc97",
@@ -16975,7 +16975,7 @@
       "outcome_base_close": 9.93,
       "ret_3d": 4.2296,
       "ret_5d": 0.6042,
-      "ret_10d": null
+      "ret_10d": 1.712
     },
     {
       "pred_id": "ssi_1a71a64ad7191b5a9724",
@@ -16991,7 +16991,7 @@
       "outcome_base_close": 20.1,
       "ret_3d": 0.4975,
       "ret_5d": -1.4925,
-      "ret_10d": null
+      "ret_10d": -3.7313
     },
     {
       "pred_id": "ssi_5746b6b25d6a9fda27bd",
@@ -17007,7 +17007,7 @@
       "outcome_base_close": 8.9,
       "ret_3d": 0.1124,
       "ret_5d": 1.4607,
-      "ret_10d": null
+      "ret_10d": -2.4719
     },
     {
       "pred_id": "ssi_564af58d162d5bda3f9e",
@@ -17023,7 +17023,7 @@
       "outcome_base_close": 16.2,
       "ret_3d": 1.2346,
       "ret_5d": 2.4691,
-      "ret_10d": null
+      "ret_10d": -2.4691
     },
     {
       "pred_id": "ssi_d89fa4c2d978783ac44f",
@@ -17039,7 +17039,7 @@
       "outcome_base_close": 20.85,
       "ret_3d": -0.9592,
       "ret_5d": 0.0,
-      "ret_10d": null
+      "ret_10d": -2.8777
     },
     {
       "pred_id": "ssi_0f565ebfb93c8c3649ca",
@@ -17055,7 +17055,7 @@
       "outcome_base_close": 22.4,
       "ret_3d": 0.8929,
       "ret_5d": 0.2232,
-      "ret_10d": null
+      "ret_10d": -0.6696
     },
     {
       "pred_id": "ssi_84a4a15c5a93faea4f7b",
@@ -17071,7 +17071,7 @@
       "outcome_base_close": 13.7,
       "ret_3d": 0.7299,
       "ret_5d": 0.0,
-      "ret_10d": null
+      "ret_10d": 0.365
     },
     {
       "pred_id": "ssi_9b9e669172ec6a144c1c",
@@ -17087,7 +17087,7 @@
       "outcome_base_close": 28.8,
       "ret_3d": 1.9097,
       "ret_5d": -0.3472,
-      "ret_10d": null
+      "ret_10d": -5.0347
     },
     {
       "pred_id": "ssi_f06e9e89d02704d55a74",
@@ -17103,7 +17103,7 @@
       "outcome_base_close": 49.05,
       "ret_3d": -0.1019,
       "ret_5d": -0.7136,
-      "ret_10d": null
+      "ret_10d": -3.16
     },
     {
       "pred_id": "ssi_2f8f42e89814714ae1b0",
@@ -17119,7 +17119,7 @@
       "outcome_base_close": 18.6,
       "ret_3d": -0.5376,
       "ret_5d": 0.2688,
-      "ret_10d": null
+      "ret_10d": -3.2258
     },
     {
       "pred_id": "ssi_1e2f55a563a196714d8e",
@@ -17135,7 +17135,7 @@
       "outcome_base_close": 60.0,
       "ret_3d": -1.5,
       "ret_5d": -1.1667,
-      "ret_10d": null
+      "ret_10d": 3.3333
     },
     {
       "pred_id": "ssi_83d1ec4e210192af45ae",
@@ -17151,7 +17151,7 @@
       "outcome_base_close": 71.5,
       "ret_3d": -0.1399,
       "ret_5d": -1.8182,
-      "ret_10d": null
+      "ret_10d": -2.6573
     },
     {
       "pred_id": "ssi_7fc96ba63883a62345f7",
@@ -17167,7 +17167,7 @@
       "outcome_base_close": 17.15,
       "ret_3d": -0.2915,
       "ret_5d": -4.3732,
-      "ret_10d": null
+      "ret_10d": -8.7464
     },
     {
       "pred_id": "ssi_ff15fa7f987f93c34db5",
@@ -17183,7 +17183,7 @@
       "outcome_base_close": 158.0,
       "ret_3d": -2.4051,
       "ret_5d": -3.4177,
-      "ret_10d": null
+      "ret_10d": -7.0886
     },
     {
       "pred_id": "ssi_5cfc4b2a58311683fadf",
@@ -17199,7 +17199,7 @@
       "outcome_base_close": 47.25,
       "ret_3d": 2.2222,
       "ret_5d": 0.9524,
-      "ret_10d": null
+      "ret_10d": -0.4233
     },
     {
       "pred_id": "ssi_4fd35b2c4afc46c9097a",
@@ -17215,7 +17215,7 @@
       "outcome_base_close": 10.65,
       "ret_3d": 1.4085,
       "ret_5d": 0.4695,
-      "ret_10d": null
+      "ret_10d": -2.8169
     },
     {
       "pred_id": "ssi_15bceeac1096b2c68ae9",
@@ -17231,7 +17231,7 @@
       "outcome_base_close": 15.1,
       "ret_3d": 1.3245,
       "ret_5d": 1.3245,
-      "ret_10d": null
+      "ret_10d": -1.9868
     },
     {
       "pred_id": "ssi_15b332b159cfba7b1996",
@@ -17247,7 +17247,7 @@
       "outcome_base_close": 10.25,
       "ret_3d": -0.4878,
       "ret_5d": -2.5366,
-      "ret_10d": null
+      "ret_10d": -10.1463
     },
     {
       "pred_id": "ssi_d942280a984aa6ee1d11",
@@ -17263,7 +17263,7 @@
       "outcome_base_close": 19.5,
       "ret_3d": -6.4103,
       "ret_5d": -6.1538,
-      "ret_10d": null
+      "ret_10d": -5.1282
     },
     {
       "pred_id": "ssi_38167ca30d517d45a80a",
@@ -17279,7 +17279,7 @@
       "outcome_base_close": 17.25,
       "ret_3d": 0.0,
       "ret_5d": -1.4493,
-      "ret_10d": null
+      "ret_10d": -1.4493
     },
     {
       "pred_id": "ssi_d430002e87bae4ab2c86",
@@ -17295,7 +17295,7 @@
       "outcome_base_close": 9.43,
       "ret_3d": -2.6511,
       "ret_5d": -4.0297,
-      "ret_10d": null
+      "ret_10d": -10.8165
     },
     {
       "pred_id": "ssi_c3ef06d00deddd82f805",
@@ -17311,7 +17311,7 @@
       "outcome_base_close": 38.15,
       "ret_3d": 1.0485,
       "ret_5d": -2.228,
-      "ret_10d": null
+      "ret_10d": -4.7182
     },
     {
       "pred_id": "ssi_fed1f969ddfca7a372db",
@@ -17327,7 +17327,7 @@
       "outcome_base_close": 29.6,
       "ret_3d": -2.3649,
       "ret_5d": -3.7162,
-      "ret_10d": null
+      "ret_10d": -6.25
     },
     {
       "pred_id": "ssi_9c5a7381179bea3b359a",
@@ -17343,7 +17343,7 @@
       "outcome_base_close": 15.9,
       "ret_3d": -3.1447,
       "ret_5d": -4.4025,
-      "ret_10d": null
+      "ret_10d": -7.5472
     },
     {
       "pred_id": "ssi_957e8e4de66cc440bd25",
@@ -17359,7 +17359,7 @@
       "outcome_base_close": 20.9,
       "ret_3d": 0.2392,
       "ret_5d": -0.2392,
-      "ret_10d": null
+      "ret_10d": -0.4785
     },
     {
       "pred_id": "ssi_4afd3e0550746f793643",
@@ -17375,7 +17375,7 @@
       "outcome_base_close": 58.9,
       "ret_3d": 3.9049,
       "ret_5d": 0.3396,
-      "ret_10d": null
+      "ret_10d": -1.8676
     },
     {
       "pred_id": "ssi_68713e90d41cf7ebfaa4",
@@ -17391,7 +17391,7 @@
       "outcome_base_close": 30.15,
       "ret_3d": -1.4925,
       "ret_5d": -2.3217,
-      "ret_10d": null
+      "ret_10d": -4.4776
     },
     {
       "pred_id": "ssi_c928f01b1004ee73db01",
@@ -17407,7 +17407,7 @@
       "outcome_base_close": 66.8,
       "ret_3d": 1.7964,
       "ret_5d": -1.0479,
-      "ret_10d": null
+      "ret_10d": -2.6946
     },
     {
       "pred_id": "ssi_0c0b6c59b1881ba3aae3",
@@ -17423,7 +17423,7 @@
       "outcome_base_close": 19.85,
       "ret_3d": 4.7859,
       "ret_5d": 14.3577,
-      "ret_10d": null
+      "ret_10d": 6.2972
     },
     {
       "pred_id": "ssi_c42310adb4459b0f0970",
@@ -17439,7 +17439,7 @@
       "outcome_base_close": 12.05,
       "ret_3d": -2.0747,
       "ret_5d": -2.0747,
-      "ret_10d": null
+      "ret_10d": -9.1286
     },
     {
       "pred_id": "ssi_4cc80cb5500888ca0bb2",
@@ -17455,7 +17455,7 @@
       "outcome_base_close": 45.0,
       "ret_3d": -5.7778,
       "ret_5d": -6.3333,
-      "ret_10d": null
+      "ret_10d": -8.8889
     },
     {
       "pred_id": "ssi_44c276c33dc0e9bbb5e5",
@@ -17471,7 +17471,7 @@
       "outcome_base_close": 58.8,
       "ret_3d": -4.5918,
       "ret_5d": -8.6735,
-      "ret_10d": null
+      "ret_10d": -12.2449
     },
     {
       "pred_id": "ssi_3de1b926a31d1107032c",
@@ -17487,7 +17487,7 @@
       "outcome_base_close": 23.2,
       "ret_3d": -3.0172,
       "ret_5d": -9.6983,
-      "ret_10d": null
+      "ret_10d": -8.1897
     },
     {
       "pred_id": "ssi_8149f4dbb008fb40ea9b",
@@ -17503,7 +17503,7 @@
       "outcome_base_close": 25.0,
       "ret_3d": 4.2,
       "ret_5d": 4.2,
-      "ret_10d": null
+      "ret_10d": 5.6
     },
     {
       "pred_id": "ssi_e51a2656dcd99318a872",
@@ -17519,7 +17519,7 @@
       "outcome_base_close": 129.1,
       "ret_3d": 0.3873,
       "ret_5d": -0.1549,
-      "ret_10d": null
+      "ret_10d": -0.6971
     },
     {
       "pred_id": "ssi_5c1d2ff517c9a9fbfb50",
@@ -17535,7 +17535,7 @@
       "outcome_base_close": 24.879994999999997,
       "ret_3d": -0.5225,
       "ret_5d": -2.3312,
-      "ret_10d": null
+      "ret_10d": -3.135
     },
     {
       "pred_id": "ssi_0abc30593f81c846ea78",
@@ -17551,7 +17551,7 @@
       "outcome_base_close": 32.0,
       "ret_3d": -1.5625,
       "ret_5d": -0.3125,
-      "ret_10d": null
+      "ret_10d": -6.875
     },
     {
       "pred_id": "ssi_7ac7b6ac6a202dc24518",
@@ -17567,7 +17567,7 @@
       "outcome_base_close": 30.8,
       "ret_3d": -0.487,
       "ret_5d": -0.974,
-      "ret_10d": null
+      "ret_10d": -0.6494
     },
     {
       "pred_id": "ssi_c7580a2112cb82209fa2",
@@ -17583,7 +17583,7 @@
       "outcome_base_close": 16.9,
       "ret_3d": -1.7751,
       "ret_5d": -2.9586,
-      "ret_10d": null
+      "ret_10d": 2.3669
     },
     {
       "pred_id": "ssi_5c2d70a8a05d0f88d6e6",
@@ -17599,7 +17599,7 @@
       "outcome_base_close": 20.1,
       "ret_3d": -0.995,
       "ret_5d": -1.4925,
-      "ret_10d": null
+      "ret_10d": -4.2289
     },
     {
       "pred_id": "ssi_d750c8cebfa377669398",
