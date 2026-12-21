@@ -58,9 +58,17 @@ INDICATOR_EVIDENCE_FIELDS = (
     "vnindex_close", "vnindex_ema20", "vnindex_ema50", "vnindex_ema200", "vnindex_as_of",
     "technical_formula_version", "flow_formula_version",
 ) + TAPE_DEPTH_FIELDS + INSIDER_WINDOW_FIELDS
-# ADR-016 shadow variants: each replaces exactly one production signal and is
-# scored as a counterfactual only. Production score/decision never read them.
-SHADOW_VARIANTS = {"depth": "depth_wall", "insider": "insider"}
+# ADR-017 (owner decision 2026-12-21, no shadow): production ``insider`` uses a
+# 90-day window with a provider-confirmed empty answer as neutral, and
+# production ``depth_wall`` uses the same-session SSI trade tape. The previous
+# (Gen 6-equivalent) definitions stay as counterfactual "legacy" scores so SSI
+# can still be compared with Gen 6 signal for signal.
+SIGNAL_DEFINITION_VERSION = "ssi-signal-defs-2"
+SIGNAL_DEFINITIONS = {
+    "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+    "depth_wall": "ssi_v3_trade_tape_same_session_complete_only",
+}
+LEGACY_VARIANTS = {"insider": "insider", "depth": "depth_wall"}
 REGIMES = ("UPTREND", "SIDEWAYS", "RECOVERY", "DOWNTREND", "DEEP_DOWN", "UNKNOWN")
 GATES = {
     "mean_reversion": (1, 1, 1, 1, 1, 1),
@@ -161,7 +169,7 @@ def _insider_count_score(net: float) -> float:
     return 2.0 if net >= 3 else 1.0 if net >= 1 else 0.0 if net == 0 else -1.0 if net >= -2 else -2.0
 
 def _insider_window_signal(row: dict[str, Any]) -> float | None:
-    """Shadow insider: 90-day window; a confirmed empty answer is neutral."""
+    """Insider over a 90-day window; a confirmed empty answer is neutral."""
     status = row.get("insider_90d_status")
     if status in ("verified_empty", "no_deals_in_window"):
         return 0.0
@@ -171,11 +179,21 @@ def _insider_window_signal(row: dict[str, Any]) -> float | None:
         return None
     return _insider_count_score(buy - sell)
 
-def shadow_signals(row: dict[str, Any]) -> dict[str, float | None]:
-    return {
-        "depth_wall": finite(row.get("depth_tape_wall_score")) if row.get("depth_tape_status") == "tape_scored" else None,
-        "insider": _insider_window_signal(row),
-    }
+def _production_insider(row: dict[str, Any]) -> float | None:
+    """ADR-017: the windowed definition whenever the feature row carries it."""
+    if row.get("insider_90d_status") is not None:
+        return _insider_window_signal(row)
+    return _insider_signal(row)
+
+def _production_depth(row: dict[str, Any]) -> float | None:
+    """ADR-017: the complete same-session SSI trade tape; otherwise the legacy wall."""
+    if row.get("depth_tape_status") == "tape_scored":
+        return finite(row.get("depth_tape_wall_score"))
+    return _depth_signal(row)
+
+def legacy_signals(row: dict[str, Any]) -> dict[str, float | None]:
+    """Pre-ADR-017 definitions, identical to the Gen 6 benchmark contract."""
+    return {"insider": _insider_signal(row), "depth_wall": _depth_signal(row)}
 
 def _depth_signal(row: dict[str, Any]) -> float | None:
     exact = finite(row.get("depth_wall_score"))
@@ -256,8 +274,8 @@ def independent_signals(row: dict[str, Any], regime: str) -> dict[str, float | N
         "ff_net": _foreign_signal(row),
         "of_phasefix": phase,
         "prop_5d": _proprietary_signal(row),
-        "insider": _insider_signal(row),
-        "depth_wall": _depth_signal(row),
+        "insider": _production_insider(row),
+        "depth_wall": _production_depth(row),
         "fund_core": _fundamental_signal(row),
         "cf_core": _cashflow_signal(row),
         "growth_core": _growth_signal(row),
@@ -340,16 +358,17 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
     hold_factors = factor_values(signals, "hold", include_extras=include_extras)
     trade = score_factors(trade_factors, regime, trade_weights, bonus=include_extras)
     hold = score_factors(hold_factors, regime, hold_weights, bonus=False)
-    variant_signals = shadow_signals(row)
-    shadow: dict[str, Any] = {}
-    for name, key in SHADOW_VARIANTS.items():
+    old_signals = legacy_signals(row)
+    legacy: dict[str, Any] = {}
+    for name, overrides in (*((name, {key: old_signals[key]}) for name, key in LEGACY_VARIANTS.items()), ("all", old_signals)):
         variant = score_factors(
-            factor_values({**signals, key: variant_signals[key]}, "trade", include_extras=include_extras),
+            factor_values({**signals, **overrides}, "trade", include_extras=include_extras),
             regime, trade_weights, bonus=include_extras,
         )
-        shadow[f"score_trade_shadow_{name}"] = variant["score"]
-        shadow[f"decision_shadow_{name}"] = _decision(variant["score"], config["decision_thresholds"])
-        shadow[f"_shadow_{name}_delta"] = round(variant["score"] - trade["score"], 2)
+        suffix = "" if name == "all" else f"_{name}"
+        legacy[f"score_trade_legacy{suffix}"] = variant["score"]
+        legacy[f"decision_legacy{suffix}"] = _decision(variant["score"], config["decision_thresholds"])
+        legacy[f"_legacy{suffix}_delta"] = round(variant["score"] - trade["score"], 2)
     snap_time = str(row.get("snap_time") or "")
     symbol = str(row.get("symbol") or "")
     digest = hashlib.sha256(f"ssi|{symbol}|{signal_date}|{snap_time}|{scoring_version}".encode()).hexdigest()[:20]
@@ -363,8 +382,10 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
         "reference_profile": profile["reference_profile"], "profile_extras": include_extras,
         "pipeline_generation": "SSI_INDEPENDENT_2", "market_source": "SSI",
         "fundamental_source": "FHSC", "data_origin": "ssi_raw_independent_calculation",
-        "calculation_engine": "ssi_independent_python", "calculation_version": "2.4.4",
+        "calculation_engine": "ssi_independent_python", "calculation_version": "2.5.0",
         "signal_contract_version": SIGNAL_CONTRACT_VERSION,
+        "signal_definition_version": SIGNAL_DEFINITION_VERSION,
+        "signal_definitions": dict(SIGNAL_DEFINITIONS),
         "input_feature_version": row.get("feature_version") or FORMULA_VERSION,
         "raw_release_id": row.get("raw_release_id"), "input_layer": "ssi_independent_raw",
         "raw_input_release_ids": row.get("raw_input_release_ids") or {},
@@ -381,8 +402,9 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
         "indicator_evidence": evidence,
         "factor_contributions": trade["contributions"], "hold_factor_contributions": hold["contributions"],
         "n_supergroups_aligned": trade["n_aligned"], "confluence_bonus": trade["confluence_bonus"],
-        "shadow_signals": variant_signals, **shadow,
-        "shadow_contract": {"adr": "ADR-016", "production_effect": False, "variants": dict(SHADOW_VARIANTS)},
+        "legacy_signals": old_signals, **legacy,
+        "legacy_contract": {"adr": "ADR-017", "production_effect": False, "purpose": "gen6_comparison",
+                            "variants": dict(LEGACY_VARIANTS)},
         "source_provenance": {
             "market": "SSI", "fundamental": "FHSC",
             "feature_layer": row.get("feature_version") or FORMULA_VERSION,

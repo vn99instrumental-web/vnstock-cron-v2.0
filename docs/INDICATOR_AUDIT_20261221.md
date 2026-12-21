@@ -131,3 +131,35 @@ Owner duyệt 21/12: "xử lý theo đề xuất tối ưu nhất; depth_wall ph
 | 22/12 09:22 | Snapshot đầu tiên; intraday 09:25 là release đầu có `trade-tape.jsonl` |
 | 22/12 tối | Đếm `tape_scored`/`tape_incomplete`; nếu hụt do reconnect nhiều thì xử lý độ ổn định stream trước khi tính 30 phiên |
 | Sau ≥30 phiên `tape_scored` | So IC của `score_trade_shadow_depth` và `score_trade_shadow_insider` với production; mỗi chu kỳ promote đúng 1 biến thể |
+
+## 8. Đợt 3 — đưa thẳng vào production theo ADR-017 (21/12, chiều)
+
+Owner quyết định không chạy shadow. `insider` v2 và `depth_wall` từ trade tape thành signal production của SSI. Định nghĩa cũ (giống Gen 6) giữ làm điểm đối chứng `score_trade_legacy*` để owner so SSI với Gen 6.
+
+### 8.1 Chất lượng trade tape 21/12 (run 50731090674, 11:53→14:50)
+
+| Chỉ số | Giá trị |
+|---|---|
+| Tick | 159.141 |
+| Reconnect | 0 |
+| Tick hụt (gap) / lệch / trùng | 0 / 0 / 0 |
+| Độ phủ khối lượng sau khi vào | 100% ở 100/100 mã |
+| Mã `complete` | 0/100, chỉ vì vào muộn (`pre_join > 0`) |
+| What-if nếu vào đúng giờ (dùng sổ lệnh 14:25) | 99 `tape_scored`, 1 `tape_thin`. Wall: 0 điểm ×53, +1 ×26, +2 ×9, −1 ×9, −2 ×1, −3 ×1 |
+
+### 8.2 Tác động production (release `20261221T072708Z-4aa48cfd`, 14:25)
+
+| Profile | Đổi quyết định | Chi tiết |
+|---|---|---|
+| v4.17 | 8 | DGW, MWG, SSB, VCI, VNM, VPL BUY→NEUTRAL; POW STRONG BUY→BUY; VSC NEUTRAL→BUY |
+| v4.18 | 5 | ANV NEUTRAL→SELL; BWE, HCM BUY→NEUTRAL; MSN, VCI STRONG BUY→BUY |
+| v4.19 | 5 | LPB BUY→NEUTRAL; REE STRONG BUY→BUY; SSB BUY→NEUTRAL; VIX NEUTRAL→SELL; VPI SELL→NEUTRAL |
+
+Mọi thay đổi trên đến từ insider: release 14:25 chưa có tape nên depth_wall vẫn trống.
+
+### 8.3 Cách đối chiếu Gen 6 ↔ SSI sau khi hoàn thiện
+
+- Cùng định nghĩa: `score_trade_legacy` / `decision_legacy` của SSI so với `score_trade` / `decision` của Gen 6.
+- Hiệu ứng của định nghĩa mới: `_legacy_delta` (tổng), `_legacy_insider_delta`, `_legacy_depth_delta` của SSI.
+- Trạng thái dữ liệu: `indicator_evidence.insider_90d_status`, `depth_tape_status`.
+

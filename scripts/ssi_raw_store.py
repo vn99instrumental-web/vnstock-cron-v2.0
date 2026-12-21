@@ -48,7 +48,7 @@ ENDPOINTS = {
     "proprietary_flow": ("FHSC", "market/proprietary-flow.jsonl"),
     "insider_deal": ("FHSC", "market/insider-deal.jsonl"),
     # ADR-016: same-session SSI V3 trade-tape counters embedded at collection
-    # time from an immutable published snapshot (shadow depth_wall input).
+    # time from an immutable published snapshot (depth_wall input, ADR-017).
     "trade_tape": ("SSI", "market/trade-tape.jsonl"),
 }
 

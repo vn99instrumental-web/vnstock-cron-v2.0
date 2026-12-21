@@ -1,10 +1,10 @@
 """SSI-owned same-session trade tape from the SSI V3 WebSocket stream.
 
-Shadow collector: it records direct SSI trade ticks and per-symbol session
+Collector: it records direct SSI trade ticks and per-symbol session
 aggregates in ``output/ssi/raw/trade-tape/<trading_date>/``. It does not change
 any production score. ADR-016: intraday snapshots of the aggregates are frozen
 and embedded into SSI raw releases as the same-session average-trade-size
-denominator of the shadow ``depth_wall`` (``depth_tape_*``) only.
+denominator of ``depth_wall`` (``depth_tape_*``; production since ADR-017).
 
 Protocol (official ``@ssi.developer/ssi-sdk`` 3.4.2): connect to
 ``wss://stream.ssi.com.vn/ws/v3`` with a key/secret V3 data token, subscribe
@@ -391,7 +391,7 @@ def save(book: TapeBook, run_label: str, observed_at: str, root: Path = TAPE_ROO
         "schema_version": SCHEMA_VERSION, "namespace": "ssi-trade-tape", "source": SOURCE,
         "stream_url": STREAM_URL, "final": final, "summary": summary,
         "contract": {"gen6_dependency": False, "vnstock_dependency": False, "fhsc_dependency": False,
-                     "scoring_input": False, "shadow": True},
+                     "scoring_input": True, "shadow": False},
         "files": {path.relative_to(directory).as_posix(): {
             "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "bytes": path.stat().st_size,
         } for path in files},
@@ -474,7 +474,7 @@ def write_snapshot(
         "symbols_complete": sum(1 for row in rows if row.get("complete") is True),
         "run_id": run_id,
         "contract": {"gen6_dependency": False, "vnstock_dependency": False, "fhsc_dependency": False,
-                     "immutable": True, "shadow": True},
+                     "immutable": True, "shadow": False},
     }
     _atomic_write(rows_path, body)
     _atomic_write(meta_path, json.dumps(meta, indent=2, sort_keys=True).encode("utf-8"))
@@ -648,7 +648,7 @@ def run_stream(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Collect the SSI V3 trade tape (shadow, no scoring change).")
+    parser = argparse.ArgumentParser(description="Collect the SSI V3 trade tape (depth_wall input, ADR-017).")
     sub = parser.add_subparsers(dest="command", required=True)
     collect = sub.add_parser("collect")
     collect.add_argument("--stop-at", default="14:50", help="ICT HH:MM to stop collecting today")

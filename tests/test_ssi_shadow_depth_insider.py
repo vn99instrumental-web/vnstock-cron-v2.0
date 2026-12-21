@@ -1,5 +1,6 @@
-"""ADR-016: trade-tape depth_wall and windowed insider as shadow-only variants,
-plus the single financial-sector classifier (EVF consistency fix)."""
+"""ADR-016/017: trade-tape depth_wall and windowed insider (production since
+ADR-017, legacy definitions kept as counterfactuals), plus the single
+financial-sector classifier (EVF consistency fix)."""
 from __future__ import annotations
 
 import json
@@ -11,7 +12,8 @@ from pathlib import Path
 from scripts import ssi_trade_tape as tape
 from scripts.ssi_direct_collector import trade_tape_envelopes
 from scripts.ssi_independent_pipeline import (
-    INDICATOR_EVIDENCE_FIELDS, independent_signals, score_row, shadow_signals,
+    INDICATOR_EVIDENCE_FIELDS, _production_depth, _production_insider, independent_signals,
+    legacy_signals, score_row,
 )
 from scripts.ssi_raw_features import (
     INSIDER_WINDOW_FIELDS, TAPE_DEPTH_FIELDS, _is_financial, insider_window_features,
@@ -142,10 +144,10 @@ class InsiderWindowTests(unittest.TestCase):
         envelope = {"status": "empty", "rows": [], "provider_pagination": {"verified_empty": True}}
         result = insider_window_features(envelope, DAY, release_id="r1")
         self.assertEqual((result["insider_90d_status"], result["insider_90d_buy_count"]), ("verified_empty", 0))
-        self.assertEqual(shadow_signals(result)["insider"], 0.0)
+        self.assertEqual(_production_insider(result), 0.0)
         unknown = insider_window_features({"status": "empty", "rows": []}, DAY)
         self.assertEqual(unknown["insider_90d_status"], "missing")
-        self.assertIsNone(shadow_signals(unknown)["insider"])
+        self.assertIsNone(_production_insider(unknown))
 
     def test_window_counts_only_recent_deals(self):
         envelope = {"status": "success", "resolved_from_release_id": "old", "rows": [
@@ -156,14 +158,14 @@ class InsiderWindowTests(unittest.TestCase):
         result = insider_window_features(envelope, DAY)
         self.assertEqual((result["insider_90d_buy_count"], result["insider_90d_sell_count"]), (3, 0))
         self.assertEqual(result["insider_source_release_id"], "old")
-        self.assertEqual(shadow_signals(result)["insider"], 2.0)
+        self.assertEqual(_production_insider(result), 2.0)
         stale = insider_window_features({"status": "success", "rows": [self.deal("TRADE_SELL", "2025-12-01")]}, DAY)
         self.assertEqual(stale["insider_90d_status"], "no_deals_in_window")
-        self.assertEqual(shadow_signals(stale)["insider"], 0.0)
+        self.assertEqual(_production_insider(stale), 0.0)
         self.assertEqual(set(result), set(INSIDER_WINDOW_FIELDS))
 
 
-class ShadowScoringTests(unittest.TestCase):
+class ProductionDefinitionTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.config = json.loads((ROOT / "config" / "ssi_independent.json").read_text(encoding="utf-8"))
@@ -175,31 +177,41 @@ class ShadowScoringTests(unittest.TestCase):
         row.pop("depth_ask_multiple")
         return row
 
-    def test_shadow_variants_never_change_production(self):
+    def test_new_definitions_drive_production_and_legacy_is_counterfactual(self):
         row = self.sample()
-        baseline = score_row(row, self.config, "ssi-v4.18-independent")
+        legacy_only = score_row(row, self.config, "ssi-v4.18-independent")
         row.update({"depth_tape_status": "tape_scored", "depth_tape_wall_score": -3.0,
                     "insider_90d_status": "window_scored", "insider_90d_buy_count": 0, "insider_90d_sell_count": 5})
         scored = score_row(row, self.config, "ssi-v4.18-independent")
-        for key in ("score_trade", "score_hold", "decision", "signals", "factors"):
-            self.assertEqual(scored[key], baseline[key], key)
-        self.assertIsNone(scored["signals"]["depth_wall"])
-        self.assertEqual(scored["shadow_signals"], {"depth_wall": -3.0, "insider": -2.0})
-        self.assertLess(scored["score_trade_shadow_depth"], scored["score_trade"])
-        self.assertLess(scored["score_trade_shadow_insider"], scored["score_trade"])
-        self.assertEqual(scored["_shadow_depth_delta"], round(scored["score_trade_shadow_depth"] - scored["score_trade"], 2))
-        self.assertFalse(scored["shadow_contract"]["production_effect"])
+        self.assertEqual(scored["signals"]["depth_wall"], -3.0)
+        self.assertEqual(scored["signals"]["insider"], -2.0)
+        self.assertEqual(scored["legacy_signals"], {"insider": 2.0, "depth_wall": None})
+        # The combined legacy counterfactual reproduces the pre-ADR-017 score.
+        self.assertEqual(scored["score_trade_legacy"], legacy_only["score_trade"])
+        self.assertEqual(scored["decision_legacy"], legacy_only["decision"])
+        self.assertLess(scored["score_trade"], scored["score_trade_legacy"])
+        self.assertEqual(scored["_legacy_delta"], round(scored["score_trade_legacy"] - scored["score_trade"], 2))
+        self.assertIn("score_trade_legacy_insider", scored)
+        self.assertIn("score_trade_legacy_depth", scored)
+        self.assertEqual(scored["signal_definition_version"], "ssi-signal-defs-2")
+        self.assertFalse(scored["legacy_contract"]["production_effect"])
         self.assertTrue(set(TAPE_DEPTH_FIELDS) | set(INSIDER_WINDOW_FIELDS) <= set(INDICATOR_EVIDENCE_FIELDS))
 
-    def test_depth_shadow_requires_tape_scored_status(self):
-        row = {"depth_tape_status": "tape_incomplete", "depth_tape_wall_score": 3.0}
-        self.assertIsNone(shadow_signals(row)["depth_wall"])
+    def test_incomplete_tape_falls_back_to_legacy_wall(self):
+        row = {"depth_tape_status": "tape_incomplete", "depth_tape_wall_score": 3.0,
+               "depth_bid_multiple": 120, "depth_ask_multiple": 20}
+        self.assertEqual(_production_depth(row), 2.0)
+        self.assertIsNone(_production_depth({"depth_tape_status": "tape_incomplete", "depth_tape_wall_score": 3.0}))
 
-    def test_v419_without_extras_ignores_depth_shadow(self):
+    def test_rows_without_window_fields_keep_legacy_insider(self):
+        row = {"insider_buy_count": 4, "insider_sell_count": 1}
+        self.assertEqual(_production_insider(row), legacy_signals(row)["insider"])
+
+    def test_v419_without_extras_ignores_depth(self):
         row = self.sample()
         row.update({"depth_tape_status": "tape_scored", "depth_tape_wall_score": 3.0})
         scored = score_row(row, self.config, "ssi-v4.19-shadow-independent")
-        self.assertEqual(scored["score_trade_shadow_depth"], scored["score_trade"])
+        self.assertEqual(scored["score_trade_legacy_depth"], scored["score_trade"])
 
 
 class FinancialClassifierTests(unittest.TestCase):

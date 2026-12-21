@@ -782,7 +782,7 @@ def flow_features(
         "flow_formula_version": FORMULA_VERSION,
     }
 
-# ── ADR-016 shadow inputs (never read by the production signals) ────────────
+# ── ADR-016/017 tape depth and windowed insider (production since ADR-017) ──
 TAPE_MIN_ACTIVE_TRADES = 30
 INSIDER_WINDOW_DAYS = 90
 TAPE_DEPTH_FIELDS = (
@@ -815,7 +815,7 @@ def tape_depth_features(
     envelope: dict[str, Any] | None, order_book: list[dict[str, Any]], signal_date: str,
     current_price: float | None, *, min_active_trades: int = TAPE_MIN_ACTIVE_TRADES,
 ) -> dict[str, Any]:
-    """Shadow depth_wall with the same-session SSI trade tape as denominator.
+    """depth_wall with the same-session SSI trade tape as denominator (ADR-017).
 
     The wall formula is ``flow_features`` itself; only the denominator source
     changes. A tape row is used only when every share of the session volume up
@@ -878,7 +878,7 @@ def insider_window_features(
     envelope: dict[str, Any] | None, signal_date: str, *, window_days: int = INSIDER_WINDOW_DAYS,
     release_id: str | None = None,
 ) -> dict[str, Any]:
-    """Shadow insider counts over a fixed window, with a confirmed-empty answer.
+    """Insider counts over a fixed window, with a confirmed-empty answer (ADR-017).
 
     ``verified_empty``: FHSC paging confirmed no disclosure in its window, a
     known neutral (0), not missing data. ``no_deals_in_window``: disclosures
