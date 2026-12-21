@@ -23,12 +23,12 @@ from vnstock.errors import VnstockError
 
 from shared_normalization import POLICY_VERSION as SHARED_INPUT_POLICY_VERSION, is_financial_industry, select_ohlcv_history
 from vnstock6_scoring import availability_score
-from vnstock6_quant import CASH_FLOW_FORMULA_VERSION, fundamental_factors, fundamental_factors_from_frames, technical_indicators
+from vnstock6_quant import CASH_FLOW_FORMULA_VERSION, _latest_statement_period, fundamental_factors, technical_indicators
 from vnstock6_fundamental_probe import STATEMENT_TYPES, latest_statement_probe
 from vnstock6_market_factors import collect_market_factors
 from vnstock6_raw_adapter import (
     RawRelease, accumulated_market_frames, fundamental_frames,
-    market_factors_from_raw, reference_industries,
+    market_factors_from_raw,
 )
 from vnstock6_json_safe import dumps_json
 from vnstock6_v4_scoring import (
@@ -116,6 +116,8 @@ _FUNDAMENTAL_VOLATILE_KEYS = frozenset({
     "checked_at", "refreshed_at", "fetched_at", "generated_at", "cache_stale",
     "latest_income_signature", "latest_income_period", "latest_statement_signature",
     "latest_statement_signatures", "latest_statement_periods", "cash_flow_period",
+    "raw_release_id", "raw_input_release_ids", "raw_fundamental_check",
+    "normalization_policy_version",
 })
 
 # Reporting-period corrections are metadata, not new scoring inputs.
@@ -410,9 +412,18 @@ def refresh_fundamental_cache(
                 has_growth_inputs = all(
                     key in previous for key in ("growth_revenue_yoy", "growth_profit_yoy")
                 )
+                # A symbol newly classed as financial (personal finance after
+                # ADR-017) must be recalculated once: its cached cash flow used
+                # the non-financial latest-quarter path.
                 has_current_financial_formula = (
                     not is_financial_industry(industry_map.get(symbol))
-                    or previous.get("cash_flow_formula_version") == CASH_FLOW_FORMULA_VERSION
+                    or (
+                        previous.get("cash_flow_formula_version") == CASH_FLOW_FORMULA_VERSION
+                        and (
+                            previous.get("cash_flow_source") != "FHSC"
+                            or previous.get("cash_flow_reason") == "sector_cash_flow_ttm_unavailable"
+                        )
+                    )
                 )
                 if previous_probe == probe["signature"] and has_growth_inputs and has_current_financial_formula:
                     value = dict(previous)
@@ -553,13 +564,74 @@ def refresh_fundamental_cache(
         print(f"VNStock6 fundamentals failure reasons: {dumps_json(dict(sorted(failures.items())))}")
     return status
 
+RAW_STATEMENT_PERIOD_NAMES = ("balance-sheet", "income-statement", "cash-flow")
+RAW_FUNDAMENTAL_BASIS = "gen6_native_vnstock_quant_same_period"
+
+
+def raw_statement_periods(frames: list[pd.DataFrame]) -> dict[str, str | None]:
+    return {
+        name: _latest_statement_period(frame)
+        for name, frame in zip(RAW_STATEMENT_PERIOD_NAMES, frames)
+    }
+
+
+def raw_fundamental_entry(
+    previous: dict[str, Any] | None, raw_periods: dict[str, str | None],
+    raw_release_id: str, lineage: dict[str, str], checked_at: str,
+) -> tuple[dict[str, Any], str]:
+    """Gen6 BCTC for a shared-raw run: its own vnstock_quant result, same period only.
+
+    vnstock_quant's community quota (30 calculations a day) cannot recompute
+    100 symbols on every cycle. Gen6's native weekly refresh computes the
+    quarterly ratios with vnstock_quant itself; a shared-raw run reuses that
+    result only when the raw release reports the same statement periods. The
+    native values and refresh metadata are never overwritten, so the native
+    refresh keeps its own reuse and TTL logic.
+    """
+    entry = dict(previous or {})
+    native = bool(previous) and previous.get("engine") == "vnstock_quant.fa" and not previous.get("error")
+    native_periods = dict((previous or {}).get("latest_statement_periods") or {})
+    if not native:
+        status = "native_unavailable"
+    elif all(raw_periods.get(name) for name in RAW_STATEMENT_PERIOD_NAMES) and all(
+        native_periods.get(name) == raw_periods.get(name) for name in RAW_STATEMENT_PERIOD_NAMES
+    ):
+        status = "same_period"
+    else:
+        status = "period_mismatch"
+    entry.update({
+        "raw_release_id": raw_release_id,
+        "raw_input_release_ids": dict(lineage),
+        "normalization_policy_version": SHARED_INPUT_POLICY_VERSION,
+        "raw_fundamental_check": {
+            "status": status, "basis": RAW_FUNDAMENTAL_BASIS,
+            "raw_periods": dict(raw_periods), "native_periods": native_periods,
+            "checked_at": checked_at,
+        },
+    })
+    return entry, status
+
+
+def raw_scoring_factors(cached: dict[str, Any]) -> dict[str, Any]:
+    """Withhold Gen6 BCTC from a shared-raw run unless the periods match."""
+    check = cached.get("raw_fundamental_check") or {}
+    if check.get("status") == "same_period":
+        return cached
+    reason = f"gen6_native_bctc_{check.get('status') or 'unchecked'}"
+    return {
+        **cached,
+        "fundamental": None, "growth": None, "cash_flow": None, "cash_flow_score": None,
+        "growth_revenue_yoy": None, "growth_profit_yoy": None, "ratios": {},
+        "fundamental_reason": reason, "growth_reason": reason, "cash_flow_reason": reason,
+    }
+
+
 def refresh_fundamental_cache_from_raw(
     config: dict[str, Any], raw: RawRelease, limit: int | None = None,
 ) -> dict[str, Any]:
-    """Recalculate Gen6 fundamentals from one verified raw release."""
+    """Check one verified raw release against Gen6's own vnstock_quant BCTC."""
     source = config["sources"]["fundamental"]
     factor_cache = load_fundamental_cache(source)
-    industries = reference_industries(raw)
     selected = list(config["universe"])
     if limit is not None:
         selected = selected[:limit]
@@ -569,58 +641,29 @@ def refresh_fundamental_cache_from_raw(
         for endpoint in ("balance_sheet", "income_statement", "cash_flow")
         if raw.dataset_release_ids.get(endpoint)
     }
-    signal_date = str(raw.market_session()["market_signal_date"])
     results: dict[str, Any] = {}
     for symbol in selected:
-        previous = factor_cache.get(symbol)
-        current_policy = (previous or {}).get("normalization_policy_version") == SHARED_INPUT_POLICY_VERSION
-        value = fundamental_factors_from_frames(
-            symbol, fundamental_frames(raw, symbol), industries.get(symbol),
-            (previous or {}).get("statement_signature") if current_policy else None,
-            signal_date=signal_date,
+        raw_periods = raw_statement_periods(fundamental_frames(raw, symbol))
+        entry, status = raw_fundamental_entry(
+            factor_cache.get(symbol), raw_periods, raw.release_id, statement_lineage, checked_at,
         )
-        if value.get("unchanged") and previous:
-            retained = dict(previous)
-            retained["checked_at"] = checked_at
-            retained["raw_release_id"] = raw.release_id
-            retained["raw_input_release_ids"] = dict(statement_lineage)
-            factor_cache[symbol] = retained
-            results[symbol] = {
-                "status": "unchanged", "phase": "raw_release",
-                "material_changed": False, "raw_release_id": raw.release_id,
-            }
-            continue
-        if value.get("error"):
-            results[symbol] = {
-                "status": "failed_preserved" if previous else "failed",
-                "phase": "raw_release", "raw_release_id": raw.release_id,
-                "type": value["error"].get("type"), "code": value["error"].get("code"),
-                "material_changed": False,
-            }
-            continue
-        value.update({
-            "checked_at": checked_at, "refreshed_at": checked_at,
-            "raw_release_id": raw.release_id, "input_layer": "shared_provider_raw",
-            "raw_input_release_ids": dict(statement_lineage),
-        })
-        changed = fundamental_material_value(previous) != fundamental_material_value(value)
-        factor_cache[symbol] = value
+        factor_cache[symbol] = entry
         results[symbol] = {
-            "status": "updated", "phase": "raw_release",
-            "material_changed": changed, "raw_release_id": raw.release_id,
+            "status": status, "phase": "raw_release", "raw_release_id": raw.release_id,
+            "raw_periods": raw_periods,
+            "native_periods": entry["raw_fundamental_check"]["native_periods"],
         }
     save_fundamental_cache(source, factor_cache)
     counts = {
         status: sum(item["status"] == status for item in results.values())
-        for status in ("updated", "unchanged", "failed", "failed_preserved")
+        for status in ("same_period", "period_mismatch", "native_unavailable")
     }
-    counts["material_changed"] = sum(bool(item.get("material_changed")) for item in results.values())
     status = {
         "schema_version": 1, "generated_at": datetime.now(timezone.utc).isoformat(),
         "reference_source": "SSI", "fundamental_source": "FHSC",
         "input_layer": "shared_provider_raw", "raw_release_id": raw.release_id,
-        "raw_cadence": raw.manifest.get("cadence"),
-        "configured_symbols": len(config["universe"]), "reference_symbols_available": len(industries),
+        "raw_cadence": raw.manifest.get("cadence"), "basis": RAW_FUNDAMENTAL_BASIS,
+        "configured_symbols": len(config["universe"]),
         "symbols_requested": len(selected), "cache_symbols": len(factor_cache),
         "run_id": os.environ.get("GITHUB_RUN_ID"), "counts": counts, "symbols": results,
     }
@@ -628,8 +671,9 @@ def refresh_fundamental_cache_from_raw(
     status_path.parent.mkdir(parents=True, exist_ok=True)
     status_path.write_text(dumps_json(status, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(
-        f"VNStock6 raw fundamentals {raw.release_id}: {counts['updated']} updated, "
-        f"{counts['unchanged']} unchanged, {counts['failed']} failed"
+        f"VNStock6 raw fundamentals {raw.release_id}: {counts['same_period']} same period "
+        f"(Gen6 vnstock_quant reused), {counts['period_mismatch']} period mismatch, "
+        f"{counts['native_unavailable']} native unavailable"
     )
     return status
 
@@ -1140,6 +1184,8 @@ def run_native(
             # this run. A missing factor is preferable to a divergent signal;
             # the dashboard will surface the resulting null in amber.
             cached = cache_entry_for_raw(cached, expected_fundamental_lineage)
+            if cached:
+                cached = raw_scoring_factors(cached)
         if cached:
             factors = dict(cached)
             factors["cache_stale"] = not cache_entry_is_fresh(cached, max_age_days)

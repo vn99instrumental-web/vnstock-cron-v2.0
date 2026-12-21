@@ -67,9 +67,11 @@ jobs:
           test -x ~/.venv_6x/bin/python || python3 -m venv ~/.venv_6x
           ~/.venv_6x/bin/python -m pip install -U --extra-index-url https://vnstocks.com/api/packages "vnstock==6.0.0" "vnstock-oapi==0.1.1" "vnstock_quant==1.0.0"
       - name: Refresh weekly Gen6 fundamentals
-        # Native-only: with a shared SSI release Gen6 rebuilds fundamentals
-        # from that release's FHSC statements below.
-        if: inputs.cadence == 'weekly' && inputs.raw_release_id == ''
+        # Gen6 computes quarterly BCTC ratios with its own vnstock_quant here,
+        # also on shared-raw cycles: vnstock_quant's daily quota cannot cover
+        # every cycle, so shared-raw runs reuse this result when the raw
+        # release reports the same statement periods (ADR-018 addendum).
+        if: inputs.cadence == 'weekly' && inputs.publish
         continue-on-error: true
         env:
           VNSTOCK_API_KEY: ${{ secrets.VNSTOCK_API_KEY }}

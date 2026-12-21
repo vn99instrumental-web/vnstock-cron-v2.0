@@ -274,7 +274,10 @@ def _growth(rows: list[dict[str, Any]], name: str) -> float | None:
 
 def is_financial_industry(industry: str | None) -> bool:
     text = unicodedata.normalize("NFKD", str(industry or "")).encode("ascii", "ignore").decode().lower()
-    return any(term in text for term in ("ngan hang", "chung khoan", "bao hiem", "dich vu tai chinh", "bank", "securities", "insurance", "financial services"))
+    return any(term in text for term in (
+        "ngan hang", "chung khoan", "bao hiem", "dich vu tai chinh", "tai chinh ca nhan",
+        "bank", "securities", "insurance", "financial services", "personal finance",
+    ))
 
 
 def canonical_fundamental_features(
