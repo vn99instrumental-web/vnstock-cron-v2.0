@@ -163,6 +163,14 @@ Mọi thay đổi trên đến từ insider: release 14:25 chưa có tape nên d
 - Hiệu ứng của định nghĩa mới: `_legacy_delta` (tổng), `_legacy_insider_delta`, `_legacy_depth_delta` của SSI.
 - Trạng thái dữ liệu: `indicator_evidence.insider_90d_status`, `depth_tape_status`.
 
+### 8.4 Gen 6 weekly 21/12 (run 50758222686, dispatch sớm 15:14 ICT)
+
+- **Kết quả:** SUCCESS, publish `a53828e`. Bước BCTC mất 104 phút (lần 14/12: 57 phút).
+- **BCTC:** `fundamental_refresh.status = success`, 100/100 mã cập nhật, 97 mã có số thay đổi. Không còn dùng cache 14/12.
+- **Khối ngoại:** `s_ff_net` 300/300. HDG = −2, nguồn `SSI_SESSION_STATS`, dữ liệu ngày 21/12 (trước đây trống).
+- **Insider:** 74/100 mã có điểm. 25 mã `empty_response_unverified` và 1 mã `unclassified_response` vẫn trống; Gen 6 giữ định nghĩa cũ.
+- **Proprietary:** 100/100 mã dừng ở 18/12 (`stale_proprietary_symbols = 100`). Không mã nào có `source_error`.
+
 ## 9. Cùng observation cho Gen 6 và SSI (ADR-018, 21/12 tối)
 
 - **Vấn đề đo được:** dashboard Gen 6 kẹt ở batch 10:55 vì bộ chọn ưu tiên độ phủ hơn thời điểm. Ledger có 4 batch: 10:55 (`s_ff_net` 99/100), 11:35 (71), 13:35 (91), 14:36 (90). Gen 6 thu lúc xx:35, SSI lúc xx:25, nên parity luôn `INPUT_DRIFT`.
