@@ -47,7 +47,7 @@ jobs:
       - name: Verify SSI standalone code boundary and unit contracts
         run: |
           python -m scripts.validate_ssi_standalone --no-release
-          python -m unittest tests.test_ssi_raw_store tests.test_ssi_direct_collector tests.test_ssi_raw_features tests.test_ssi_independent_pipeline -q
+          python -m unittest tests.test_ssi_raw_store tests.test_ssi_direct_collector tests.test_ssi_raw_features tests.test_ssi_independent_pipeline tests.test_ssi_shadow_depth_insider -q
       - name: Resolve exactly one SSI-owned raw release
         id: raw
         run: |

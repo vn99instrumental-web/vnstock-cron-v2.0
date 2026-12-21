@@ -5,7 +5,6 @@ import argparse
 import json
 import math
 import re
-import unicodedata
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Iterable
@@ -16,12 +15,13 @@ from scripts.ssi_raw_store import (
     load_history_bootstrap, read_dataset, read_endpoint_with_fallback, resolve_market_session, verify_release,
 )
 from scripts.ssi_normalization import (
-    POLICY_VERSION, canonical_fundamental_features, net_value as canonical_net_value,
+    POLICY_VERSION, _financial as _normalized_is_financial, canonical_fundamental_features,
+    net_value as canonical_net_value,
     select_ohlcv_history, select_preferred_foreign_rows,
 )
 
 
-FORMULA_VERSION = "ssi-raw-features-3.3.7"
+FORMULA_VERSION = "ssi-raw-features-3.3.8"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -210,8 +210,13 @@ def _growth(rows: list[dict[str, Any]], name: str) -> float | None:
 
 
 def _is_financial(industry: str | None) -> bool:
-    text = unicodedata.normalize("NFKD", str(industry or "")).encode("ascii", "ignore").decode().lower()
-    return any(term in text for term in ("ngan hang", "chung khoan", "bao hiem", "dich vu tai chinh", "bank", "securities", "insurance", "financial services"))
+    """One financial-sector classifier for features and scoring (ADR-016).
+
+    Delegates to the normalization layer, which already treats consumer and
+    personal finance (e.g. EVF) as financial for ratios; the cash-flow
+    eligibility here used a shorter list and disagreed for that industry.
+    """
+    return _normalized_is_financial(industry)
 
 
 def annual_cashflow_seed(
@@ -777,6 +782,154 @@ def flow_features(
         "flow_formula_version": FORMULA_VERSION,
     }
 
+# ── ADR-016 shadow inputs (never read by the production signals) ────────────
+TAPE_MIN_ACTIVE_TRADES = 30
+INSIDER_WINDOW_DAYS = 90
+TAPE_DEPTH_FIELDS = (
+    "depth_tape_wall_score", "depth_tape_status", "depth_tape_average_trade_size",
+    "depth_tape_bid_price", "depth_tape_bid_volume", "depth_tape_ask_price", "depth_tape_ask_volume",
+    "depth_tape_bid_multiple", "depth_tape_ask_multiple", "depth_tape_active_trades",
+    "depth_tape_volume_coverage", "depth_tape_observed_at", "depth_tape_snapshot_kind",
+    "depth_tape_snapshot_label", "depth_tape_snapshot_sha256", "depth_tape_min_active_trades",
+)
+INSIDER_WINDOW_FIELDS = (
+    "insider_90d_buy_count", "insider_90d_sell_count", "insider_90d_net_shares",
+    "insider_90d_status", "insider_window_days", "insider_source_release_id",
+)
+
+
+def tape_row_complete(row: dict[str, Any]) -> bool:
+    """Recompute completeness from the embedded counters; never trust a flag alone."""
+    reference = finite(row.get("reference_cumulative_volume"))
+    captured = sum(finite(row.get(key)) or 0 for key in (
+        "total_buy_trade_volume", "total_sell_trade_volume", "unclassified_trade_volume"))
+    return bool(
+        row.get("complete") is True and reference is not None and reference > 0
+        and captured == reference and finite(row.get("captured_volume")) == reference
+        and all(finite(row.get(key)) == 0 for key in (
+            "pre_join_volume", "missed_volume", "no_cumulative_ticks", "inconsistent"))
+    )
+
+
+def tape_depth_features(
+    envelope: dict[str, Any] | None, order_book: list[dict[str, Any]], signal_date: str,
+    current_price: float | None, *, min_active_trades: int = TAPE_MIN_ACTIVE_TRADES,
+) -> dict[str, Any]:
+    """Shadow depth_wall with the same-session SSI trade tape as denominator.
+
+    The wall formula is ``flow_features`` itself; only the denominator source
+    changes. A tape row is used only when every share of the session volume up
+    to the snapshot is accounted for (no late join, gap or inconsistency) and
+    enough active trades exist for a stable average trade size.
+    """
+    result: dict[str, Any] = dict.fromkeys(TAPE_DEPTH_FIELDS)
+    result["depth_tape_min_active_trades"] = min_active_trades
+    envelope = envelope or {}
+    selection = envelope.get("tape_selection") or {}
+    result.update({
+        "depth_tape_snapshot_kind": selection.get("kind"),
+        "depth_tape_snapshot_label": selection.get("label"),
+        "depth_tape_snapshot_sha256": selection.get("sha256"),
+    })
+    rows = list(envelope.get("rows") or []) if envelope.get("status") == "success" else []
+    row = next((item for item in reversed(rows) if _date_text(item) == signal_date), None)
+    if row is None:
+        result["depth_tape_status"] = "tape_other_session" if rows else "tape_missing"
+        return result
+    active = int((finite(row.get("total_buy_trade")) or 0) + (finite(row.get("total_sell_trade")) or 0))
+    reference = finite(row.get("reference_cumulative_volume"))
+    captured = finite(row.get("captured_volume"))
+    result.update({
+        "depth_tape_active_trades": active,
+        "depth_tape_volume_coverage": captured / reference if captured is not None and reference else None,
+        "depth_tape_observed_at": row.get("observed_at"),
+    })
+    if not tape_row_complete(row):
+        result["depth_tape_status"] = "tape_incomplete"
+        return result
+    if active < min_active_trades:
+        result["depth_tape_status"] = "tape_thin"
+        return result
+    depth = flow_features([], [], [], order_book, [], None, signal_date, current_price, trade_counts=[row])
+    result["depth_tape_average_trade_size"] = depth["depth_average_trade_size"]
+    if depth["depth_wall_score"] is None:
+        result["depth_tape_status"] = "missing_order_book"
+        return result
+    result.update({
+        "depth_tape_wall_score": depth["depth_wall_score"],
+        "depth_tape_status": "tape_scored",
+        "depth_tape_bid_price": depth["depth_bid_price"], "depth_tape_bid_volume": depth["depth_bid_volume"],
+        "depth_tape_ask_price": depth["depth_ask_price"], "depth_tape_ask_volume": depth["depth_ask_volume"],
+        "depth_tape_bid_multiple": depth["depth_bid_multiple"], "depth_tape_ask_multiple": depth["depth_ask_multiple"],
+    })
+    return result
+
+
+def _insider_event_date(row: dict[str, Any]) -> str:
+    """Execution date; a registration not yet executed dates from its start."""
+    executed = _date_text(row)
+    if executed:
+        return executed
+    registration = _value(row, "registration")
+    return str((registration or {}).get("start_date") or "")[:10] if isinstance(registration, dict) else ""
+
+
+def insider_window_features(
+    envelope: dict[str, Any] | None, signal_date: str, *, window_days: int = INSIDER_WINDOW_DAYS,
+    release_id: str | None = None,
+) -> dict[str, Any]:
+    """Shadow insider counts over a fixed window, with a confirmed-empty answer.
+
+    ``verified_empty``: FHSC paging confirmed no disclosure in its window, a
+    known neutral (0), not missing data. ``no_deals_in_window``: disclosures
+    exist but none dated inside the window, also neutral. Only an error or an
+    unknown answer stays missing.
+    """
+    envelope = envelope or {}
+    result: dict[str, Any] = dict.fromkeys(INSIDER_WINDOW_FIELDS)
+    result["insider_window_days"] = window_days
+    result["insider_source_release_id"] = envelope.get("resolved_from_release_id") or (release_id if envelope else None)
+    pagination = envelope.get("provider_pagination") if isinstance(envelope.get("provider_pagination"), dict) else {}
+    rows = list(envelope.get("rows") or []) if envelope.get("status") == "success" else []
+    if not rows:
+        if envelope.get("status") == "empty" and pagination.get("verified_empty") is True:
+            result.update({"insider_90d_buy_count": 0, "insider_90d_sell_count": 0,
+                           "insider_90d_net_shares": 0.0, "insider_90d_status": "verified_empty"})
+        else:
+            result["insider_90d_status"] = "missing"
+        return result
+    try:
+        end = date.fromisoformat(signal_date)
+    except ValueError:
+        result["insider_90d_status"] = "missing"
+        return result
+    start = (end.toordinal() - window_days)
+    buy = sell = 0
+    net_shares = 0.0
+    for row in rows:
+        event = _insider_event_date(row)
+        try:
+            ordinal = date.fromisoformat(event).toordinal()
+        except ValueError:
+            continue
+        if not start <= ordinal <= end.toordinal():
+            continue
+        kind = str(_value(row, "transaction_type", "deal_type", "type", "side") or "").lower()
+        execution = _value(row, "execution")
+        shares = finite(execution.get("shares")) if isinstance(execution, dict) else None
+        if any(word in kind for word in ("mua", "buy", "purchase", "acqui")):
+            buy += 1
+            net_shares += shares or 0
+        elif any(word in kind for word in ("ban", "sell", "dispos")):
+            sell += 1
+            net_shares -= shares or 0
+    result.update({
+        "insider_90d_buy_count": buy, "insider_90d_sell_count": sell, "insider_90d_net_shares": net_shares,
+        "insider_90d_status": "window_scored" if buy + sell else "no_deals_in_window",
+    })
+    return result
+
+
 def _by_symbol(release_dir: Path, endpoint: str) -> dict[str, dict[str, Any]]:
     path = ENDPOINTS[endpoint][1]
     if not (release_dir / path).exists():
@@ -938,6 +1091,13 @@ def build_feature_rows(
             trade_counts=_rows(maps.get("session_trade_counts", {}), symbol),
         )
         flow["foreign_selected_source"] = foreign_source
+        flow.update(tape_depth_features(
+            maps.get("trade_tape", {}).get(symbol), _rows(maps.get("order_book", {}), symbol),
+            signal_date, technical.get("price"),
+        ))
+        flow.update(insider_window_features(
+            maps.get("insider_deal", {}).get(symbol), signal_date, release_id=manifest["release_id"],
+        ))
         if flow.get("ff_intra_ratio") is None and flow.get("ff_intra_net") is not None and technical.get("adtv_bil"):
             flow["ff_intra_ratio"] = float(flow["ff_intra_net"]) / (float(technical["adtv_bil"]) * 1_000_000_000)
         rows.append({
