@@ -58,6 +58,7 @@ class N8nScheduleContractTests(unittest.TestCase):
             ],
             "Daily ICT weekdays": ["30 23 * * 1-5"],
             "Weekly ICT Sunday": ["15 7 * * 0"],
+            "Trade tape ICT weekdays": ["5 9 * * 1-5"],
         }
         for name, expressions in expected.items():
             actual = [item["expression"] for item in nodes[name]["parameters"]["rule"]["interval"]]
@@ -72,6 +73,32 @@ class N8nScheduleContractTests(unittest.TestCase):
             self.assertEqual(params["authentication"], "predefinedCredentialType")
             self.assertEqual(params["nodeCredentialType"], "githubApi")
             self.assertNotIn("token", json.dumps(params).lower())
+
+    def test_trade_tape_trigger_dispatches_shadow_collector_only(self):
+        value = json.loads(N8N_EXPORT.read_text(encoding="utf-8"))
+        nodes = {node["name"]: node for node in value["nodes"]}
+        self.assertEqual(len(value["nodes"]), 8)
+        self.assertEqual(
+            value["connections"]["Trade tape ICT weekdays"]["main"][0][0]["node"],
+            "Dispatch SSI trade tape",
+        )
+        params = nodes["Dispatch SSI trade tape"]["parameters"]
+        self.assertEqual(params["method"], "POST")
+        self.assertTrue(params["url"].endswith("/ssi_trade_tape.yml/dispatches"))
+        self.assertEqual(json.loads(params["body"]), {
+            "ref": "main",
+            "inputs": {
+                "stop_at_ict": "14:50", "max_minutes": "345",
+                "persist": "true", "store_ticks": "true",
+            },
+        })
+        self.assertEqual(params["authentication"], "predefinedCredentialType")
+        self.assertEqual(params["nodeCredentialType"], "githubApi")
+        self.assertNotIn("token", json.dumps(params).lower())
+        # The collector stays dispatch-only: n8n remains the single schedule owner.
+        tape = (ROOT / ".github" / "workflows" / "ssi_trade_tape.yml").read_text(encoding="utf-8")
+        self.assertNotIn("\n  schedule:", tape)
+        self.assertIn("group: ssi-trade-tape", tape)
 
     def test_orchestrator_dispatches_independent_jobs(self):
         text = DISPATCHER.read_text(encoding="utf-8")
