@@ -159,6 +159,76 @@ def classify_regime(index_rows: list[dict[str, Any]], signal_date: str) -> dict[
             "reason": "prior_close_only"}
 
 
+LIVE_REGIME_METHOD = "live_index_op2"
+LIVE_REGIME_SIDEWAYS_C20 = 2.0
+
+
+def classify_live_index_regime(
+    yesterday_pct: float | None, today_pct: float | None, return_20d: float | None,
+) -> tuple[str, str]:
+    """ADR-019, Gen6's own copy of the v4.16-v4.18 live index regime.
+
+    today = VNINDEX now vs yesterday's close; yesterday = yesterday's close vs
+    the close before it. Same direction: UPTREND/DOWNTREND. A reversal follows
+    today only when it is larger than yesterday's move, else SIDEWAYS. A flat
+    20-session index (|return| <= 2%) is SIDEWAYS first.
+    """
+    y = yesterday_pct if yesterday_pct is not None else 0.0
+    t = today_pct if today_pct is not None else 0.0
+    c20 = return_20d if return_20d is not None else 0.0
+    if abs(c20) <= LIVE_REGIME_SIDEWAYS_C20:
+        return "SIDEWAYS", "flat_20d"
+    up = y >= 0.0 and t >= 0.0
+    down = y <= 0.0 and t <= 0.0
+    if up and down:
+        return "SIDEWAYS", "flat_two_sessions"
+    if up:
+        return "UPTREND", "both_sessions_up"
+    if down:
+        return "DOWNTREND", "both_sessions_down"
+    if abs(t) > abs(y):
+        return ("UPTREND" if t > 0 else "DOWNTREND"), "reversal_beyond_yesterday"
+    return "SIDEWAYS", "reversal_within_yesterday"
+
+
+def live_index_regime(
+    index_rows: list[dict[str, Any]], signal_date: str,
+    live_level: float | None = None, live_source: str | None = None,
+) -> dict[str, Any]:
+    """Today's VNINDEX vs yesterday's close (ADR-019).
+
+    ``live_level`` is the latest in-session 5m close; a daily bar dated
+    ``signal_date`` (post-close) takes precedence. A level is rescaled onto
+    index points only when exactly one of 1, 1/1000, 1000 lands within 15% of
+    yesterday's close. Without a level the regime is None and the caller
+    keeps the prior-close classifier.
+    """
+    prior = sorted((row for row in index_rows if str(row.get("date", "")) < signal_date), key=lambda row: str(row["date"]))
+    closes = [finite(row.get("close")) for row in prior]
+    if len(closes) < 21 or not closes[-1] or not closes[-2] or not closes[-20]:
+        return {"regime": None, "reason": "insufficient_prior_vnindex_history"}
+    same_day = [row for row in index_rows if str(row.get("date", "")) == signal_date]
+    level, source = live_level, live_source
+    if same_day and finite(same_day[-1].get("close")):
+        level, source = finite(same_day[-1].get("close")), "daily_bar"
+    if not level:
+        return {"regime": None, "reason": "vnindex_live_unavailable"}
+    fits = [scale for scale in (1.0, 0.001, 1000.0) if 0.85 <= level * scale / closes[-1] <= 1.15]
+    if len(fits) != 1:
+        return {"regime": None, "reason": "vnindex_live_unit_unresolved"}
+    level *= fits[0]
+    today_pct = round((level / closes[-1] - 1) * 100, 2)
+    yesterday_pct = (closes[-1] - closes[-2]) / closes[-2] * 100
+    return_20d = round((level / closes[-20] - 1) * 100, 2)
+    regime, reason = classify_live_index_regime(yesterday_pct, today_pct, return_20d)
+    return {
+        "regime": regime, "reason": reason, "method": LIVE_REGIME_METHOD,
+        "vnindex_live_close": level, "vnindex_live_as_of": signal_date, "vnindex_live_source": source,
+        "vnindex_prev_close": closes[-1], "vnindex_chg_pct_today": today_pct,
+        "vnindex_chg_pct_yesterday": yesterday_pct, "vnindex_return_20d_live": return_20d,
+    }
+
+
 def depth_wall_metrics(market: dict[str,Any], price: float | None) -> dict[str, float | None]:
     """Return current top-of-book plus the exact inputs used by the depth score."""
     result={

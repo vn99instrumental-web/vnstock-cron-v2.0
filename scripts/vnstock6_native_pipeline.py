@@ -32,7 +32,8 @@ from vnstock6_raw_adapter import (
 )
 from vnstock6_json_safe import dumps_json
 from vnstock6_v4_scoring import (
-    PROFILES, SIGNAL_CONTRACT_VERSION, classify_regime, depth_wall_metrics, factor_values, indicator_snapshot, score_profile, signal_values,
+    PROFILES, SIGNAL_CONTRACT_VERSION, classify_regime, depth_wall_metrics, factor_values, indicator_snapshot,
+    live_index_regime, score_profile, signal_values,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -840,11 +841,33 @@ def score(symbol: str, rows: list[dict[str, Any]], version: str, snap_time: str,
     }
 
 
+REGIME_FALLBACK_METHOD = "prior_close_ema_fallback"
+
+
+def raw_live_index_level(raw: RawRelease, signal_date: str) -> tuple[float | None, str | None]:
+    """Latest complete in-session VNINDEX 5m close from the raw release (ADR-019)."""
+    best: tuple[str, float] | None = None
+    for row in raw.rows("index_ohlcv_intraday", "VNINDEX"):
+        stamp = str(
+            row.get("time") or row.get("datetime") or row.get("timestamp")
+            or row.get("date") or row.get("trading_date") or ""
+        ).replace("/", "-")
+        if stamp[:10] != signal_date:
+            continue
+        values = [finite(row.get(key)) for key in ("open", "high", "low", "close", "volume")]
+        if any(value is None for value in values):
+            continue
+        if best is None or stamp >= best[0]:
+            best = (stamp, float(values[3]))
+    return (best[1], "intraday_5m") if best else (None, None)
+
+
 def score_v4_profiles(
     symbol: str, rows: list[dict[str, Any]], versions: list[str], snap_time: str,
     fundamentals: dict[str, Any], index_rows: list[dict[str, Any]],
     market: dict[str, Any] | None = None, snapshot_at: str | None = None,
-    run_kind: str = "intraday",
+    run_kind: str = "intraday", live_index_level: float | None = None,
+    live_index_source: str | None = None,
 ) -> list[dict[str, Any]]:
     frame = pd.DataFrame(rows).sort_values("date")
     if len(frame) < 50:
@@ -854,6 +877,23 @@ def score_v4_profiles(
     current = finite(latest["close"])
     signal_date = str(latest["date"])
     regime_info = classify_regime(index_rows, signal_date)
+    # ADR-019: today's VNINDEX vs yesterday's close decides the regime; the
+    # prior-close EMA rule above stays only as the fallback and for the
+    # prior-close evidence fields (relative strength uses its return_20d).
+    live = live_index_regime(index_rows, signal_date, live_index_level, live_index_source)
+    regime_info = {
+        **regime_info,
+        "regime": live["regime"] or regime_info["regime"],
+        "reason": live.get("method") if live["regime"] else REGIME_FALLBACK_METHOD,
+    }
+    live_fields = {
+        key: live.get(key) for key in (
+            "vnindex_live_close", "vnindex_live_as_of", "vnindex_live_source", "vnindex_prev_close",
+            "vnindex_chg_pct_today", "vnindex_chg_pct_yesterday", "vnindex_return_20d_live",
+        )
+    }
+    live_fields["market_regime_live"] = live["regime"]
+    live_fields["market_regime_reason"] = live["reason"]
     indicators = indicator_snapshot(frame, quant, regime_info.get("return_20d"))
     market = market or {}
     market_raw = market.get("raw") or {}
@@ -920,6 +960,7 @@ def score_v4_profiles(
             "vnindex_ema20": finite(regime_info.get("ema20")),
             "vnindex_ema50": finite(regime_info.get("ema50")),
             "vnindex_ema200": finite(regime_info.get("ema200")),
+            **live_fields,
             **indicators, **levels, **signals, **scored,
             **{key: value for key, value in depth_metrics.items() if key != "score"},
             "ff_intra_net": foreign_net_1d, "ff_intra_ratio": foreign_ratio,
@@ -1176,6 +1217,9 @@ def run_native(
     if unknown_versions:
         raise ValueError(f"Unsupported Gen6 scoring profiles: {unknown_versions}")
     max_age_days = fundamental_ttl_days(config, now)
+    live_index_level, live_index_source = (
+        raw_live_index_level(raw, market_date.isoformat()) if raw else (None, None)
+    )
     for symbol in universe:
         attempts = []
         cached = factor_cache.get(symbol)
@@ -1261,6 +1305,7 @@ def run_native(
                 scored_rows = score_v4_profiles(
                     symbol, merged, versions, snap_time, factors, index_rows,
                     symbol_market, snapshot_at.isoformat(), run_kind,
+                    live_index_level, live_index_source,
                 )
                 for scored_row in scored_rows:
                     scored_row.update(history_metadata)

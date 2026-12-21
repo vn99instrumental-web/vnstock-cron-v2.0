@@ -44,6 +44,21 @@ def main() -> None:
             page_two = extract_rows(transport.ssi.get("/api/v3/data/securitiesSummary", params))
             print(json.dumps({"source": "SSI", "days": days, "page": 2, **_summary(page_two, args.day)}, sort_keys=True))
 
+    # ADR-019: does SSI serve VNINDEX 5m bars for the session? Counts and
+    # unit only; no prices are logged.
+    try:
+        bars = transport.fetch("index_ohlcv_intraday", "SSI", "VNINDEX", {"start": end, "end": end, "interval": "5m"})
+        stamps = sorted(str(row.get("time") or row.get("trading_date") or "").replace("/", "-") for row in bars)
+        closes = [float(row["close"]) for row in bars if isinstance(row.get("close"), (int, float))]
+        print(json.dumps({
+            "source": "SSI", "endpoint": "index_ohlcv_intraday", "rows": len(bars),
+            "session_rows": sum(stamp[:10] == end for stamp in stamps),
+            "first_time": stamps[0] if stamps else None, "last_time": stamps[-1] if stamps else None,
+            "close_in_point_range": bool(closes) and all(500 <= value <= 5000 for value in closes),
+        }, sort_keys=True))
+    except Exception as exc:
+        print(json.dumps({"source": "SSI", "endpoint": "index_ohlcv_intraday", "error": str(exc)[:160]}, sort_keys=True))
+
     try:
         active = transport.fetch("active_session", "FHSC", args.symbol, {})
         row = active[-1] if active else {}
