@@ -78,3 +78,37 @@ class MigrateSsiServingHistoryBootstrapTests(TestCase):
                     source_root=source_root,
                     output_root=output_root,
                 )
+
+
+class SupersedeServingHistoryBootstrapTests(TestCase):
+    def _source(self, root: Path) -> Path:
+        source_root = root / "source"
+        source_root.mkdir()
+        for source_version, _ in VERSION_PAIRS:
+            rows = [
+                {"symbol": "FPT", "signal_date": day, "snap_time": "15:00", "breakdown": {"price": 100}}
+                for day in ("2026-11-28", "2026-12-18", "2026-12-21")
+            ]
+            (source_root / f"{source_version}.json").write_text(
+                json.dumps({"version": source_version, "rows": rows}), encoding="utf-8")
+        return source_root
+
+    def test_supersede_requires_current_id_and_later_cutoff(self) -> None:
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            source_root, output_root = self._source(root), root / "out"
+            first = migrate(cutoff=date(2026, 12, 1), source_commit="1" * 40,
+                            source_root=source_root, output_root=output_root)
+            with self.assertRaisesRegex(RuntimeError, "ALREADY_INITIALIZED"):
+                migrate(cutoff=date(2026, 12, 21), source_commit="2" * 40,
+                        source_root=source_root, output_root=output_root, supersede="serving-history-x")
+            with self.assertRaisesRegex(RuntimeError, "NEEDS_LATER_CUTOFF"):
+                migrate(cutoff=date(2026, 11, 30), source_commit="2" * 40,
+                        source_root=source_root, output_root=output_root, supersede=first["bootstrap_id"])
+            second = migrate(cutoff=date(2026, 12, 21), source_commit="2" * 40,
+                             source_root=source_root, output_root=output_root, supersede=first["bootstrap_id"])
+            self.assertEqual([item["rows"] for item in second["datasets"]], [2, 2, 2])
+            self.assertEqual(second["supersedes"]["bootstrap_id"], first["bootstrap_id"])
+            pointer = json.loads((output_root / "current.json").read_text(encoding="utf-8"))
+            self.assertEqual(pointer["bootstrap_id"], second["bootstrap_id"])
+            self.assertTrue((output_root / first["bootstrap_id"] / "manifest.json").is_file())

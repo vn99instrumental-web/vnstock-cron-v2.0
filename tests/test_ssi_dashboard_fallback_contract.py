@@ -63,7 +63,12 @@ class SsiDashboardHistoryBootstrapContractTests(unittest.TestCase):
         self.assertNotIn("output/serving/vnstock6", source)
         self.assertNotIn("gen6HistoryFallback", source)
         self.assertNotIn("ssiHistoryBootstrap", source[source.index("async today("):source.index("async history(")])
-        self.assertNotIn("ssiHistoryBootstrap", source[source.index("async analysis("):])
+        # Analysis/IC stays SSI-native only. Chart markers (ADR: Gen 6 past rows are
+        # display-only history) may fill missing (date, symbol) cells from the bootstrap.
+        self.assertNotIn("ssiHistoryBootstrap", source[source.index("async analysis("):source.index("async chart(")])
+        chart_block = source[source.index("async chart("):]
+        self.assertIn("ssiHistoryBootstrap(nativeKeys, version)", chart_block)
+        self.assertIn("historical_only: true", chart_block)
 
     def test_current_dashboard_normalizes_price_units_and_preserves_depth_reason(self):
         source = SSI_SOURCE.read_text(encoding="utf-8")

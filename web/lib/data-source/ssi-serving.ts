@@ -389,7 +389,7 @@ export const ssiServing = {
     const normalized = symbol.toUpperCase();
     if (!/^[A-Z0-9]{2,12}$/.test(normalized)) throw new Error("Invalid SSI symbol");
     const data = await dashboard(version);
-    const signals = data.history.filter((row) => row.symbol === normalized).map((row) => {
+    const signals: Array<Record<string, unknown>> = data.history.filter((row) => row.symbol === normalized).map((row) => {
       const adjustedClose = numeric(row.outcome_base_close);
       const originalPrice = numeric(row.price);
       const adjustedToOhlc = row.signal_date < data.signal_date && adjustedClose != null
@@ -402,8 +402,10 @@ export const ssiServing = {
         price: adjustedToOhlc ? adjustedClose : row.price,
         original_price: adjustedToOhlc ? row.price : undefined,
         adjusted_to_ohlc: adjustedToOhlc,
+        display_source: "ssi_native",
       };
     });
+    let ohlc: Array<Record<string, unknown>> = [];
     try {
       const chart: unknown = JSON.parse(await fetchGitHubLedgerText(
         `output/serving/ssi/current/charts/${normalized}.json`,
@@ -413,13 +415,42 @@ export const ssiServing = {
         && chart.symbol === normalized
         && chart.raw_release_id === data.source_provenance.raw_release_id
         && Array.isArray(chart.ohlc)) {
-        return { ohlc: chart.ohlc.filter((row): row is Record<string, unknown> =>
+        ohlc = chart.ohlc.filter((row): row is Record<string, unknown> =>
           isRecord(row) && typeof row.date === "string" && row.date <= data.signal_date
-          && ["open", "high", "low", "close"].every((key) => numeric(row[key]) != null)), signals };
+          && ["open", "high", "low", "close"].every((key) => numeric(row[key]) != null));
       }
     } catch {
       // Older deployments still show SSI-native signal points until a chart snapshot is published.
     }
-    return { ohlc: [], signals };
+    // Past-only display history (immutable SSI-namespace copy of Gen 6 rows before the
+    // bootstrap cutoff) fills only (date, symbol) cells that SSI-native history lacks.
+    // It is never used for scoring, IC or the current decision.
+    const nativeKeys = new Set(data.history.flatMap((row) => {
+      const key = rowKey(row as unknown as Record<string, unknown>);
+      return key ? [key] : [];
+    }));
+    const closeByDate = new Map(ohlc.map((row) => [String(row.date), numeric(row.close)]));
+    const bootstrap = (await ssiHistoryBootstrap(nativeKeys, version))
+      .filter((row) => String(row.symbol ?? "").toUpperCase() === normalized);
+    for (const row of bootstrap) {
+      const rowBreakdown = isRecord(row.breakdown) ? row.breakdown : {};
+      const originalPrice = numeric(row.price ?? rowBreakdown.price);
+      const close = closeByDate.get(String(row.signal_date)) ?? null;
+      const adjustedToOhlc = close != null && originalPrice != null && originalPrice > 0
+        && Math.abs(close / originalPrice - 1) > 0.15;
+      signals.push({
+        signal_date: row.signal_date,
+        snap_time: row.snap_time,
+        decision: row.decision,
+        price: adjustedToOhlc ? close : originalPrice,
+        original_price: adjustedToOhlc ? originalPrice : undefined,
+        adjusted_to_ohlc: adjustedToOhlc,
+        display_source: "ssi_history_bootstrap",
+        historical_only: true,
+      });
+    }
+    signals.sort((left, right) => (String(left.signal_date) + "|" + String(left.snap_time ?? ""))
+      .localeCompare(String(right.signal_date) + "|" + String(right.snap_time ?? "")));
+    return { ohlc, signals };
   },
 };

@@ -152,3 +152,9 @@
 - **Lý do:** Tách chi phí tính toán khỏi request Vercel, giữ kết quả nhất quán giữa các lần reload và không đưa secret vào client.
 - **Hệ quả:** Diagnostics phản ánh lần daily refresh gần nhất, không phải realtime mỗi request. Nếu refresh thất bại, dashboard có thể hiển thị snapshot cũ; TTL/revalidation không tạo lại snapshot. IC daily history giữ 400 ngày; diagnostics và version summary ghi đè.
 - **Phạm vi:** Không thay đổi công thức scoring hoặc IC chính thức; header dashboard được giữ nguyên.
+
+## ADR-014 — Lịch sử Gen 6 trước 21/12/2026 là data quá khứ chỉ để hiển thị chart SSI (2026-12-21)
+- **Bối cảnh:** Owner quyết định ngày 21/12/2026: SSI là engine ưu tiên; ở các ngày trước 21/12 mà SSI chưa có đủ dòng điểm, được dùng dòng của Gen 6 như data quá khứ để xem và dựng chart trên dashboard Vercel. Đo trên repo cùng ngày: SSI v4.17/v4.19 thiếu 9 ngày (13/11–26/11), v4.18 thiếu 25/11.
+- **Quyết định:** Tạo bootstrap hiển thị bất biến `serving-history-20261221-f6b2376c` (cutoff 2026-12-21, nguồn Gen 6 serving history đến 18/12) bằng `migrate_ssi_serving_history_bootstrap.py --supersede serving-history-20261201-12e7f200`. Bản 01/12 giữ nguyên trên đĩa để truy vết. `ssiServing.chart()` ghép marker từ bootstrap chỉ vào ô (ngày, mã) mà SSI native thiếu, gắn `display_source=ssi_history_bootstrap`, `historical_only=true`, nhãn UI "lịch sử Gen 6"; giá marker căn theo nến SSI khi lệch >15%.
+- **Ranh giới:** Không dùng cho score, decision hiện hành, IC, expectancy hay analysis của SSI (contract test giữ `analysis()` không đọc bootstrap). Runtime SSI không đọc lại thư mục Gen 6; chỉ đọc bản sao trong namespace SSI.
+- **Hệ quả:** Chart v4.17/v4.19 có thêm 900 ô lịch sử (322/397 marker BUY), v4.18 thêm 100 ô (54 BUY). Từ 21/12 trở đi chỉ SSI native.
