@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "candidate_status": "PASS_DEGRADED",
-  "generated_at": "2026-12-14T03:14:05.554747+00:00",
+  "generated_at": "2026-12-21T10:08:06.280189+00:00",
   "run": {
-    "id": "49197028889",
-    "url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/49197028889"
+    "id": "50758222686",
+    "url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/50758222686"
   },
   "sources": {
     "reference": "SSI",
@@ -30,25 +30,24 @@
   },
   "failed_symbol_count": 0,
   "excluded_factor_counts": {
-    "growth": 18,
-    "fundamental": 2
+    "mean_reversion": 3
   },
-  "fundamental_scored_rows": 294,
-  "growth_scored_rows": 282,
+  "fundamental_scored_rows": 300,
+  "growth_scored_rows": 300,
   "indicator_coverage": {
     "adx": 300,
     "supertrend": 300,
     "s_trend_st": 300,
-    "s_ff_net": 213,
+    "s_ff_net": 300,
     "s_of_phasefix": 300,
     "s_prop_5d": 300,
     "s_insider": 222,
-    "s_depth_wall": 207,
+    "s_depth_wall": 0,
     "s_cf_core": 300
   },
   "data_quality": {
     "schema_version": 1,
-    "generated_at": "2026-12-14T03:14:05.554126+00:00",
+    "generated_at": "2026-12-21T10:08:06.279633+00:00",
     "status": "WARN",
     "rows": 300,
     "total_serving_rows": 300,
@@ -57,8 +56,8 @@
       "price": 300,
       "adtv_bil": 300,
       "adtv_20d_bil": 300,
-      "ff_intra_net": 213,
-      "ff_intra_ratio": 210,
+      "ff_intra_net": 300,
+      "ff_intra_ratio": 300,
       "ema20": 300,
       "ema50": 300,
       "ema200": 300,
@@ -66,40 +65,40 @@
       "atr_14": 300,
       "obv": 300,
       "position_52w": 300,
-      "s_depth_wall": 207,
-      "depth_average_trade_size": 207,
-      "order_book_bid_price": 216,
-      "order_book_bid_volume": 216,
-      "order_book_ask_price": 216,
-      "order_book_ask_volume": 216,
+      "s_depth_wall": 0,
+      "depth_average_trade_size": 0,
+      "order_book_bid_price": 0,
+      "order_book_bid_volume": 0,
+      "order_book_ask_price": 0,
+      "order_book_ask_volume": 0,
       "growth_input_count": 300
     },
     "metadata_coverage": {
-      "growth_period": 282,
+      "growth_period": 300,
       "cash_flow_period": 300
     },
     "low_coverage": {},
     "warnings": {
       "stale_proprietary_symbols": 100,
-      "missing_insider_as_of_symbols": 1,
-      "estimated_turnover_symbols": 100,
-      "single_input_growth_symbols": 0,
-      "missing_same_session_depth_symbols": 31,
+      "missing_insider_as_of_symbols": 71,
+      "estimated_turnover_symbols": 0,
+      "single_input_growth_symbols": 32,
+      "missing_same_session_depth_symbols": 100,
       "missing_cash_flow_overlay_symbols": 0,
-      "missing_order_book_symbols": 28
+      "missing_order_book_symbols": 100
     },
     "optional_source_coverage": {
-      "ff_intra_net": 213,
-      "ff_intra_ratio": 210,
-      "s_depth_wall": 207,
-      "depth_average_trade_size": 207,
-      "order_book_bid_price": 216,
-      "order_book_bid_volume": 216,
-      "order_book_ask_price": 216,
-      "order_book_ask_volume": 216
+      "ff_intra_net": 300,
+      "ff_intra_ratio": 300,
+      "s_depth_wall": 0,
+      "depth_average_trade_size": 0,
+      "order_book_bid_price": 0,
+      "order_book_bid_volume": 0,
+      "order_book_ask_price": 0,
+      "order_book_ask_volume": 0
     },
     "optional_indicator_coverage": {
-      "s_depth_wall": 207,
+      "s_depth_wall": 0,
       "s_cf_core": 300
     },
     "optional_metadata_coverage": {
@@ -119,25 +118,27 @@
   "fundamental_refresh": {
     "status": "success",
     "counts": {
-      "updated": 38,
+      "updated": 100,
       "unchanged": 0,
       "failed": 0,
-      "failed_preserved": 62,
-      "material_changed": 36,
-      "metadata_changed": 8,
-      "skipped_fresh": 0
+      "failed_preserved": 0,
+      "material_changed": 97,
+      "metadata_changed": 0,
+      "skipped_fresh": 0,
+      "skipped_not_failed": 0
     },
     "update_detection": "full_materialize",
-    "source_run_id": "49197028889",
-    "generated_at": "2026-12-14T03:12:51.498265+00:00",
+    "source_run_id": "50758222686",
+    "generated_at": "2026-12-21T10:00:32.082722+00:00",
     "last_refresh_counts": {
-      "updated": 38,
+      "updated": 100,
       "unchanged": 0,
       "failed": 0,
-      "failed_preserved": 62,
-      "material_changed": 36,
-      "metadata_changed": 8,
-      "skipped_fresh": 0
+      "failed_preserved": 0,
+      "material_changed": 97,
+      "metadata_changed": 0,
+      "skipped_fresh": 0,
+      "skipped_not_failed": 0
     }
   },
   "stages": {
