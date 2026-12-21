@@ -200,7 +200,7 @@ Mọi thay đổi trên đến từ insider: release 14:25 chưa có tape nên d
 
   Ghi chú: dry-run daily trên release **intraday** sẽ fail (run 50780991132). Release intraday chỉ có nến ngày đến 18/12, còn phần 21/12 nằm trong `ohlcv_intraday`. Luồng thật không gặp lỗi này, vì bộ điều phối luôn ghép SSI daily với Gen 6 daily, và release daily của SSI có nến của chính phiên (17/12 và 18/12 đều 100/100 mã).
 - **Kết quả parity đầu tiên cùng observation (14:25, 21/12):**
-  - 13/16 signal khớp tuyệt đối trên cả 100 mã: mọi signal thị trường, khối ngoại, order flow, insider, xu hướng.
+  - 14/17 signal khớp tuyệt đối trên cả 100 mã: mọi signal kỹ thuật, khối ngoại, tự doanh, order flow, insider, depth_wall và bối cảnh thị trường.
   - Toàn bộ lệch nằm ở 3 signal BCTC, cả ba profile giống nhau:
 
     | Signal | Số mã lệch |
