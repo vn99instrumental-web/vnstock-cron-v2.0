@@ -213,7 +213,15 @@ class SsiDirectCollectorTests(unittest.TestCase):
         calls = _specs(config, date(2026, 12, 2), "daily")
         self.assertEqual(calls["ohlcv"][0][1]["start"], "2026-09-03")
         self.assertEqual(calls["ohlcv"][0][1]["end"], "2026-12-02")
-        self.assertNotIn("cash_flow_annual", calls)
+        # BCTC is refreshed once per trading day by the daily cadence.
+        self.assertEqual(calls["cash_flow_annual"][0][1]["period"], "annual")
+        self.assertEqual(calls["balance_sheet"][0][1]["period"], "quarterly")
+        self.assertNotIn("order_book", calls)
+        intraday = _specs(config, date(2026, 12, 2), "intraday")
+        self.assertFalse({
+            "balance_sheet", "income_statement", "cash_flow",
+            "income_statement_annual", "cash_flow_annual", "insider_deal",
+        } & set(intraday))
         weekly = _specs(config, date(2026, 12, 2), "weekly")
         self.assertEqual(weekly["cash_flow_annual"][0][1]["period"], "annual")
         self.assertEqual(weekly["income_statement_annual"][0][1]["period"], "annual")
@@ -257,6 +265,60 @@ class SsiDirectCollectorTests(unittest.TestCase):
                     created_at=datetime(2026, 12, 2, 3, 0, tzinfo=timezone.utc),
                 )
         self.assertEqual(set(transport.endpoints), {"reference", "index_ohlcv", "ohlcv"})
+
+
+class PagedInsiderFhsc:
+    """FHSC insider pages of 20 rows with data.pagination.total_pages."""
+
+    def __init__(self, total_rows: int):
+        self.total_rows = total_rows
+        self.calls = []
+
+    def request(self, method, path, params=None):
+        self.calls.append((method, path, dict(params or {})))
+        page = int((params or {}).get("page") or 1)
+        total_pages = (self.total_rows + 19) // 20
+        start = (page - 1) * 20
+        items = [
+            {"disclosure_id": f"dc_{index}", "side": "TRADE_BUY", "execution": {"date": "2026-12-01", "shares": 1}}
+            for index in range(start, min(start + 20, self.total_rows))
+        ]
+        return {"data": {"items": items, "pagination": {"page": page, "page_size": 20, "total_pages": total_pages}}}
+
+
+class FhscInsiderPagingTests(unittest.TestCase):
+    def test_insider_reads_every_provider_page(self):
+        fhsc = PagedInsiderFhsc(45)
+        transport = DirectTransport({}, ssi=FakeSsi(), fhsc=fhsc)
+        rows = transport.fetch("insider_deal", "FHSC", "MBB", {})
+        self.assertEqual(len(rows), 45)
+        self.assertEqual(len({row["disclosure_id"] for row in rows}), 45)
+        self.assertEqual([call[2] for call in fhsc.calls], [{"page": 1}, {"page": 2}, {"page": 3}])
+        self.assertEqual(transport.pagination_for("insider_deal", "MBB"), {
+            "page_size_observed": 20, "pages_fetched": 3, "total_pages": 3,
+            "truncated": False, "verified_empty": False,
+        })
+
+    def test_insider_page_cap_marks_truncation(self):
+        transport = DirectTransport({}, ssi=FakeSsi(), fhsc=PagedInsiderFhsc(20 * 40))
+        rows = transport.fetch("insider_deal", "FHSC", "MBB", {})
+        self.assertEqual(len(rows), 20 * DirectTransport.FHSC_MAX_PAGES)
+        self.assertTrue(transport.pagination_for("insider_deal", "MBB")["truncated"])
+
+    def test_confirmed_empty_insider_is_recorded_in_envelope(self):
+        from scripts.ssi_direct_collector import _envelope
+        transport = DirectTransport({}, ssi=FakeSsi(), fhsc=PagedInsiderFhsc(0))
+        envelope = _envelope(transport, "insider_deal", "FHSC", "BID", {}, "2026-12-21T00:00:00+00:00")
+        self.assertEqual(envelope["status"], "empty")
+        self.assertTrue(envelope["provider_pagination"]["verified_empty"])
+        self.assertEqual(envelope["provider_pagination"]["total_pages"], 0)
+
+    def test_non_paged_fhsc_endpoints_keep_their_request(self):
+        fhsc = FakeFhsc()
+        transport = DirectTransport({}, ssi=FakeSsi(), fhsc=fhsc)
+        transport.fetch("proprietary_flow", "FHSC", "FPT", {"start": "2026-11-01", "end": "2026-12-01"})
+        self.assertEqual(fhsc.calls[0][2], {"from": "2026-11-01", "to": "2026-12-01", "resolution": "1D"})
+        self.assertIsNone(transport.pagination_for("proprietary_flow", "FPT"))
 
 
 if __name__ == "__main__":

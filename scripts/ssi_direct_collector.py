@@ -290,6 +290,7 @@ class DirectTransport:
         ) if fhsc_key else None)
         self._response_cache: dict[str, Any] = {}
         self._cache_lock = threading.Lock()
+        self._pagination: dict[tuple[str, str], dict[str, Any]] = {}
 
     def _cached(self, source: str, path: str, params: dict[str, Any]) -> Any:
         key = json.dumps([source, path, params], ensure_ascii=True, sort_keys=True, separators=(",", ":"))
@@ -325,6 +326,51 @@ class DirectTransport:
             "pageIndex": 1, "pageSize": 1000,
         }
 
+    # FHSC insider history is served 20 rows per page (probe run 50731544617:
+    # page_size is fixed, ``page`` selects the page, ``total_pages`` reports
+    # the count; MBB had 8 pages). Without paging, 24/100 symbols were cut at
+    # exactly 20 rows while Gen 6 (vnstock) already reads every page.
+    FHSC_PAGED_ENDPOINTS = frozenset({"insider_deal"})
+    FHSC_MAX_PAGES = 30
+
+    def pagination_for(self, endpoint: str, symbol: str | None) -> dict[str, Any] | None:
+        with self._cache_lock:
+            value = self._pagination.get((endpoint, str(symbol or "")))
+        return dict(value) if value else None
+
+    def _fhsc_paged_rows(self, endpoint: str, symbol: str, path: str) -> list[dict[str, Any]]:
+        rows: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        total_pages: int | None = None
+        page = 0
+        while page < self.FHSC_MAX_PAGES:
+            page += 1
+            payload = self._cached("FHSC", path, {"page": page})
+            data = payload.get("data") if isinstance(payload, dict) else None
+            pagination = data.get("pagination") if isinstance(data, dict) else None
+            reported = pagination.get("total_pages") if isinstance(pagination, dict) else None
+            if isinstance(reported, (int, float)) and not isinstance(reported, bool) and reported >= 0:
+                total_pages = int(reported)
+            batch = extract_rows(payload)
+            for row in batch:
+                key = str(row.get("disclosure_id") or "") or json.dumps(row, sort_keys=True, ensure_ascii=True, default=str)
+                if key in seen:
+                    continue
+                seen.add(key)
+                rows.append(row)
+            if not batch or total_pages is None or page >= total_pages:
+                break
+        meta = {
+            "page_size_observed": 20,
+            "pages_fetched": page,
+            "total_pages": total_pages,
+            "truncated": bool(total_pages is not None and total_pages > page),
+            "verified_empty": bool(total_pages == 0 and not rows),
+        }
+        with self._cache_lock:
+            self._pagination[(endpoint, symbol)] = meta
+        return rows
+
     def fetch(self, endpoint: str, source: str, symbol: str | None, parameters: dict[str, Any]) -> list[dict[str, Any]]:
         if endpoint == "reference":
             rows = []
@@ -347,6 +393,8 @@ class DirectTransport:
         if not symbol:
             raise ValueError("FHSC_SYMBOL_REQUIRED")
         path = self.FHSC_PATHS[endpoint].format(symbol=symbol)
+        if endpoint in self.FHSC_PAGED_ENDPOINTS:
+            return self._fhsc_paged_rows(endpoint, symbol, path)
         params: dict[str, Any]
         statement_endpoint = endpoint.removesuffix("_annual")
         if statement_endpoint in {"balance_sheet", "income_statement", "cash_flow"}:
@@ -388,11 +436,15 @@ def _specs(config: dict[str, Any], signal_date: date, cadence: str, *, enable_ss
         specs.update({"ohlcv_intraday": [(symbol, {"start": end, "end": end, "interval": "5m"}) for symbol in symbols], "order_book": [(symbol, {}) for symbol in symbols]})
     if cadence in {"daily", "weekly"}:
         specs.update({"proprietary_flow": [(symbol, {"start": flow_start, "end": end}) for symbol in symbols], "insider_deal": [(symbol, {}) for symbol in symbols]})
-    if cadence == "weekly":
+    if cadence in {"daily", "weekly"}:
+        # BCTC refresh once per trading day (daily 23:30 ICT) plus the weekly
+        # run, so a statement FHSC publishes late is picked up within a day
+        # instead of up to a week. Intraday never requests statements.
         specs.update({endpoint: [(symbol, {"period": "quarterly"}) for symbol in symbols] for endpoint in ("balance_sheet", "income_statement", "cash_flow")})
         specs.update({endpoint: [(symbol, {"period": "annual"}) for symbol in symbols] for endpoint in (
             "income_statement_annual", "cash_flow_annual",
         )})
+    if cadence == "weekly":
         specs["order_book"] = [(symbol, {}) for symbol in symbols]
     return specs
 
@@ -403,11 +455,16 @@ def _envelope(transport: DirectTransport, endpoint: str, source: str, symbol: st
         error = None
     except Exception as exc:
         rows, error = [], {"type": type(exc).__name__, "code": str(exc)[:160]}
-    return {
+    envelope = {
         "schema_version": 1, "source": source, "endpoint": endpoint, "symbol": symbol,
         "parameters": parameters, "fetched_at": fetched_at, "status": "success" if rows else ("error" if error else "empty"),
         "row_count": len(rows), "raw_sha256": content_hash(rows), "rows": rows, "error": error,
     }
+    pagination_for = getattr(transport, "pagination_for", None)
+    pagination = pagination_for(endpoint, symbol) if callable(pagination_for) and error is None else None
+    if pagination:
+        envelope["provider_pagination"] = pagination
+    return envelope
 
 
 def _release_id(created_at: datetime, signal_date: date, symbols: list[str], cadence: str) -> str:

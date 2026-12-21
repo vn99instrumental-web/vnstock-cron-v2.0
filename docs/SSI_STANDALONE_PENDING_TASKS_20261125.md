@@ -1,8 +1,17 @@
 # Gen 6 / SSI: việc còn pending
 
-Cập nhật: 2026-12-16. Repo: `vn99instrumental-web/vnstock-cron-v2.0`. Quy tắc đích: [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md). Các mốc cũ phía dưới là lịch sử; trạng thái hiện hành ở ngay dưới.
+Cập nhật: 2026-12-21. Repo: `vn99instrumental-web/vnstock-cron-v2.0`. Quy tắc đích: [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md). Các mốc cũ phía dưới là lịch sử; trạng thái hiện hành ở ngay dưới.
 
-## Trạng thái hiện hành 16/12 và gate còn mở
+## Trạng thái hiện hành 21/12
+
+- **Audit chỉ báo 21/12:** xem [INDICATOR_AUDIT_20261221.md](INDICATOR_AUDIT_20261221.md).
+  - Hai engine đều 0/100 mã đủ 17 tín hiệu: `depth_wall` trống 100/100, `insider` trống 26/100. BCTC Q3 thiếu HT1/NT2/PC1 do FHSC chưa có.
+  - Đã sửa ở tầng dữ liệu (ADR-015): insider FHSC đọc đủ trang, rỗng có xác nhận không fallback, BCTC SSI chạy 1 lần/ngày, Gen 6 retry insider/foreign.
+  - Chờ duyệt + shadow: insider rỗng = 0 điểm, cửa sổ insider, EVF phân loại tài chính, `depth_wall` từ trade tape.
+- **Trade tape SSI V3 (shadow):** PR [#144](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/pull/144) đã merge. n8n `RPjyobbCgj9dcOLM` có trigger thứ 4 lúc 09:05 ICT mỗi ngày giao dịch (đã publish, 4/4 trigger activated). Lượt đầu chạy thủ công 21/12 (run 50731090674). Cần ≥30 phiên trước khi nối vào `depth_wall`.
+- **Gen 6 tier:** vnstock tụt tier free 18–20/12 (daily 18/12, weekly 20/12, hai intraday 21/12 fail). Owner bật lại silver; run [#50723369482](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/50723369482) SUCCESS. BCTC Gen 6 còn cache 14/12 → chạy weekly Gen 6 một lần tối 21/12 sau daily.
+
+## Trạng thái 16/12 và gate còn mở
 
 - **Bằng chứng live sau sửa n8n:** dispatcher [#49718052037](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/49718052037) và cả hai child Gen 6/SSI đều SUCCESS. Gen 6 dùng vnstock 100/100 mã, publish release `20261216T043620Z`; SSI lưu raw direct `20261216T042702Z-675df61d`, tính riêng 100/100 mã, commit `52ab1375b5eac685dfc93d2d3121c7bf22852144`, Vercel `dpl_F1dCuwopdJKG9EwXa16hRBYKpXTC` READY đúng SHA. API live lúc 11:48 ICT báo `INPUT_DRIFT`, Gen 6 đang phục vụ nến 10:35 còn SSI 11:25; FPT giá lần lượt 48,2 và 48,3. Không được gọi đây là parity; cần EOD nguồn đã finalized và cùng market observation. SSI vẫn 0/100 đủ 17 signal do `depth_wall` thiếu mẫu số cùng phiên. PR [#139](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/pull/139) merge `07d7bc00261ec975db920a467d5c646930f10356`, source-boundary và pinned Gen 6 CI PASS; deployment code/docs `dpl_86QYrbzwnpFZhWrWQQHxeq8cVFAM` CANCELED theo Ignored Build Step, production data deployment ở trên READY.
 - **Probe SSI V3 stream:** PR [#140](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/pull/140) merge `217c22fd51e5d21a489b6c2e7ac59b4e9c9369fd`, PR [#141](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/pull/141) merge `7c86b7c1d0c6ce118f9c3aca6b55448235fd4f0b`, PR [#142](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/pull/142) merge `10b1e354d1f1978ca8bea46fa73b0fc920e031da`; source-boundary CI PASS. Hai workflow probe đều từng trả 422 `Workflow does not have workflow_dispatch trigger`. Nguyên nhân xác định: lệnh pip trong YAML chứa `:all: ` nhưng không quote, GitHub tạo push run thất bại không có job và không đăng ký dispatch. Đã quote lệnh trên workflow probe nguồn cũ. Nhánh `stream_scope` chỉ dùng key/secret V3, hỏi quyền trade tick, không in khóa/tick và không cần consumer/private key. Kết quả quyền stream hiện **chưa biết** cho đến khi probe thật PASS. Chỉ khi có trade tick scope và capture liên tục đủ phiên mới có thể tính mẫu số order size hợp lệ; private key dành cho giao dịch, không cần cho market data.
