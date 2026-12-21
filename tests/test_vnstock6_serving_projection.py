@@ -103,47 +103,56 @@ class ServingProjectionTests(unittest.TestCase):
         day = _latest_day_rows(rows, ["v6.4.18"])
         self.assertEqual([row["snap_time"] for row in day["v6.4.18"]], ["16:54"])
 
-    def test_richer_gen6_native_batch_is_not_discarded_for_ssi_parity(self):
-        rows = [
+    @staticmethod
+    def _batch(snap_time, release=None, symbols=("FPT", "ACB"), ff_net=1.0, day="2026-12-21"):
+        return [
             {
-                "symbol": symbol, "signal_date": "2026-12-03", "snap_time": snap_time,
-                "scoring_version": "v6.4.19-shadow", "decision": decision,
-                "snapshot_at": f"2026-12-03T{snap_time}:00+07:00",
-                "s_depth_wall": depth,
-                **({"raw_release_id": "20261203T072638Z-8c664685"} if canonical else {}),
+                "symbol": symbol, "signal_date": day, "snap_time": snap_time,
+                "scoring_version": "v6.4.18", "decision": "BUY",
+                "snapshot_at": f"{day}T{snap_time}:00+07:00",
+                "s_ff_net": ff_net,
+                **({"raw_release_id": release} if release else {}),
             }
-            for symbol, snap_time, decision, depth, canonical in (
-                ("FPT", "14:25", "BUY", None, True),
-                ("ACB", "14:25", "NEUTRAL", None, True),
-                ("FPT", "14:35", "SELL", 1.0, False),
-                ("ACB", "14:35", "BUY", 0.0, False),
-            )
+            for symbol in symbols
         ]
 
-        selected = _latest_day_rows(rows, ["v6.4.19-shadow"])["v6.4.19-shadow"]
-        self.assertEqual({row["snap_time"] for row in selected}, {"14:35"})
-        self.assertEqual({row["symbol"] for row in selected}, {"FPT", "ACB"})
-        self.assertTrue(all(not row.get("raw_release_id") for row in selected))
+    def test_newest_native_batch_wins_over_older_richer_batch(self):
+        # 21/12: the 10:55 batch had 99 ff_net vs 90 at 14:36; the dashboard
+        # must still serve 14:36 instead of freezing on the morning batch.
+        rows = self._batch("10:55", ff_net=1.0) + self._batch("14:36", ff_net=None)
+        selected = _latest_day_rows(rows, ["v6.4.18"])["v6.4.18"]
+        self.assertEqual({row["snap_time"] for row in selected}, {"14:36"})
 
-    def test_richer_shared_raw_batch_can_replace_native_benchmark(self):
-        rows = [
-            {
-                "symbol": "FPT", "signal_date": "2026-12-03", "snap_time": snap_time,
-                "scoring_version": "v6.4.19-shadow", "decision": "BUY",
-                "snapshot_at": f"2026-12-03T{snap_time}:00+07:00",
-                "s_insider": insider, "s_depth_wall": depth,
-                **({"raw_release_id": "20261203T072638Z-8c664685"} if canonical else {}),
-            }
-            for snap_time, insider, depth, canonical in (
-                ("14:25", 1.0, 0.0, True),
-                ("14:35", None, 0.0, False),
-            )
-        ]
+    def test_shared_ssi_observation_wins_over_later_native_batch(self):
+        release = "20261221T072708Z-4aa48cfd"
+        rows = self._batch("14:36", ff_net=1.0) + self._batch("14:25", release=release, ff_net=None)
+        selected = _latest_day_rows(rows, ["v6.4.18"])["v6.4.18"]
+        self.assertEqual({row["snap_time"] for row in selected}, {"14:25"})
+        self.assertEqual({row["raw_release_id"] for row in selected}, {release})
 
-        selected = _latest_day_rows(rows, ["v6.4.19-shadow"])["v6.4.19-shadow"]
-        self.assertEqual(selected[0]["snap_time"], "14:25")
-        self.assertEqual(selected[0]["raw_release_id"], "20261203T072638Z-8c664685")
+    def test_newest_shared_observation_wins_among_shared_batches(self):
+        rows = (
+            self._batch("13:25", release="20261221T062650Z-6e730f61")
+            + self._batch("14:25", release="20261221T072708Z-4aa48cfd", symbols=("FPT",))
+        )
+        selected = _latest_day_rows(rows, ["v6.4.18"])["v6.4.18"]
+        self.assertEqual({row["raw_release_id"] for row in selected}, {"20261221T072708Z-4aa48cfd"})
 
+    def test_native_batch_is_served_when_the_day_has_no_shared_release(self):
+        rows = (
+            self._batch("14:25", release="20261218T072708Z-aaaaaaaa", day="2026-12-18")
+            + self._batch("14:36", day="2026-12-21")
+        )
+        selected = _latest_day_rows(rows, ["v6.4.18"])["v6.4.18"]
+        self.assertEqual({(row["signal_date"], row["snap_time"]) for row in selected}, {("2026-12-21", "14:36")})
+
+    def test_mixed_offset_timestamps_compare_as_instants(self):
+        rows = self._batch("14:25", release="20261221T062650Z-6e730f61")
+        for row in rows:
+            row["snapshot_at"] = "2026-12-21T07:25:00Z"  # 14:25 ICT
+        later = self._batch("14:24", release="20261221T072708Z-4aa48cfd")
+        selected = _latest_day_rows(rows + later, ["v6.4.18"])["v6.4.18"]
+        self.assertEqual({row["raw_release_id"] for row in selected}, {"20261221T062650Z-6e730f61"})
 
 if __name__ == "__main__":
     unittest.main()

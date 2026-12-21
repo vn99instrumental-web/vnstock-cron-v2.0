@@ -1,6 +1,14 @@
 name: Dispatch independent Gen 6 and SSI
 run-name: Independent ${{ inputs.cadence }} ${{ inputs.engine || 'both' }}
 
+# ADR-018 same-observation contract:
+# - SSI runs first and alone owns collection from SSI and Finhay (FHSC).
+# - Gen 6 then runs as a separate workflow run on the SAME SSI raw release and
+#   calculates with its own vnstock_quant/profile code, so both engines score
+#   one observation. SSI never waits for, reads, or is gated by Gen 6.
+# - If SSI produced no raw release this cycle, Gen 6 still runs and collects
+#   natively through vnstock (labelled native, never as a shared observation).
+
 on:
   workflow_dispatch:
     inputs:
@@ -10,7 +18,7 @@ on:
         options: [intraday, daily, weekly]
         default: intraday
       raw_release_id:
-        description: Existing SSI-owned raw release for an SSI calculation-only retry
+        description: Existing SSI-owned raw release for a calculation-only retry (SSI) and the shared Gen 6 observation
         required: false
         type: string
         default: ""
@@ -29,46 +37,19 @@ permissions:
   contents: read
 
 jobs:
-  gen6:
-    if: inputs.engine == 'both' || inputs.engine == 'gen6'
-    runs-on: ubuntu-latest
-    timeout-minutes: 240
-    env:
-      GH_TOKEN: ${{ github.token }}
-      CADENCE: ${{ inputs.cadence }}
-    steps:
-      - name: Dispatch and observe native vnstock Gen 6
-        run: |
-          before=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow gen6_e2e_production.yml --limit 1 --json databaseId --jq '.[0].databaseId // 0')
-          before=${before:-0}
-          gh workflow run gen6_e2e_production.yml --repo "$GITHUB_REPOSITORY" --ref main -f "cadence=$CADENCE"
-          for attempt in $(seq 1 480); do
-            row=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow gen6_e2e_production.yml --limit 30 --json databaseId,displayTitle,status,conclusion --jq ".[] | select(.databaseId > $before and .displayTitle == \"Gen6 $CADENCE native\") | [.databaseId,.status,.conclusion] | @tsv" | head -n 1)
-            if [ -n "$row" ]; then
-              run_id=$(printf '%s' "$row" | cut -f1)
-              status=$(printf '%s' "$row" | cut -f2)
-              conclusion=$(printf '%s' "$row" | cut -f3)
-              echo "GEN6_RUN=$run_id STATUS=$status CONCLUSION=$conclusion"
-              if [ "$status" = "completed" ]; then
-                [ "$conclusion" = "success" ]
-                exit $?
-              fi
-            fi
-            sleep 15
-          done
-          echo "GEN6_RUN_TIMED_OUT" >&2
-          exit 1
-
   ssi:
     if: inputs.engine == 'both' || inputs.engine == 'ssi'
     runs-on: ubuntu-latest
     timeout-minutes: 240
+    outputs:
+      raw_release_id: ${{ steps.observe.outputs.raw_release_id }}
     env:
       GH_TOKEN: ${{ github.token }}
       CADENCE: ${{ inputs.cadence }}
       RAW_RELEASE_ID: ${{ inputs.raw_release_id }}
     steps:
       - name: Dispatch and observe direct SSI and Finhay
+        id: observe
         run: |
           args=(-f "cadence=$CADENCE")
           title="SSI $CADENCE collect"
@@ -88,6 +69,18 @@ jobs:
               conclusion=$(printf '%s' "$row" | cut -f3)
               echo "SSI_RUN=$run_id STATUS=$status CONCLUSION=$conclusion"
               if [ "$status" = "completed" ]; then
+                # Hand the exact persisted release of this SSI run to Gen 6,
+                # even when SSI calculation later failed or was not newer.
+                shared=""
+                if gh run download "$run_id" --repo "$GITHUB_REPOSITORY" -n ssi-raw-release -D "$RUNNER_TEMP/ssi-raw-release"; then
+                  shared=$(head -n 1 "$RUNNER_TEMP/ssi-raw-release/ssi-raw-release.txt" | tr -d '[:space:]')
+                fi
+                if [[ "$shared" =~ ^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$ ]]; then
+                  echo "SHARED_RAW_RELEASE_ID=$shared"
+                  echo "raw_release_id=$shared" >> "$GITHUB_OUTPUT"
+                else
+                  echo "SHARED_RAW_RELEASE_ID=none"
+                fi
                 [ "$conclusion" = "success" ]
                 exit $?
               fi
@@ -95,4 +88,46 @@ jobs:
             sleep 15
           done
           echo "SSI_RUN_TIMED_OUT" >&2
+          exit 1
+
+  gen6:
+    # Runs after SSI whatever SSI's outcome: Gen 6 failing or succeeding never
+    # changes SSI, and SSI failing only switches Gen 6 to native collection.
+    needs: ssi
+    if: always() && (inputs.engine == 'both' || inputs.engine == 'gen6')
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CADENCE: ${{ inputs.cadence }}
+      SHARED_RAW_RELEASE_ID: ${{ needs.ssi.outputs.raw_release_id || inputs.raw_release_id }}
+    steps:
+      - name: Dispatch and observe Gen 6 on the same observation
+        run: |
+          args=(-f "cadence=$CADENCE")
+          title="Gen6 $CADENCE native"
+          if [ -n "$SHARED_RAW_RELEASE_ID" ]; then
+            [[ "$SHARED_RAW_RELEASE_ID" =~ ^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$ ]]
+            args+=(-f "raw_release_id=$SHARED_RAW_RELEASE_ID")
+            title="Gen6 $CADENCE $SHARED_RAW_RELEASE_ID"
+          fi
+          echo "GEN6_INPUT=${SHARED_RAW_RELEASE_ID:-native}"
+          before=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow gen6_e2e_production.yml --limit 1 --json databaseId --jq '.[0].databaseId // 0')
+          before=${before:-0}
+          gh workflow run gen6_e2e_production.yml --repo "$GITHUB_REPOSITORY" --ref main "${args[@]}"
+          for attempt in $(seq 1 480); do
+            row=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow gen6_e2e_production.yml --limit 30 --json databaseId,displayTitle,status,conclusion --jq ".[] | select(.databaseId > $before and .displayTitle == \"$title\") | [.databaseId,.status,.conclusion] | @tsv" | head -n 1)
+            if [ -n "$row" ]; then
+              run_id=$(printf '%s' "$row" | cut -f1)
+              status=$(printf '%s' "$row" | cut -f2)
+              conclusion=$(printf '%s' "$row" | cut -f3)
+              echo "GEN6_RUN=$run_id STATUS=$status CONCLUSION=$conclusion"
+              if [ "$status" = "completed" ]; then
+                [ "$conclusion" = "success" ]
+                exit $?
+              fi
+            fi
+            sleep 15
+          done
+          echo "GEN6_RUN_TIMED_OUT" >&2
           exit 1

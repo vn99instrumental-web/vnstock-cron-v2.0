@@ -100,21 +100,110 @@ class N8nScheduleContractTests(unittest.TestCase):
         self.assertNotIn("\n  schedule:", tape)
         self.assertIn("group: ssi-trade-tape", tape)
 
-    def test_orchestrator_dispatches_independent_jobs(self):
+    def test_orchestrator_runs_gen6_on_ssi_observation_without_gating_ssi(self):
         text = DISPATCHER.read_text(encoding="utf-8")
         self.assertIn("name: Dispatch independent Gen 6 and SSI", text)
         self.assertIn("options: [both, gen6, ssi]", text)
-        self.assertIn("  gen6:\n    if: inputs.engine == 'both' || inputs.engine == 'gen6'", text)
         self.assertIn("  ssi:\n    if: inputs.engine == 'both' || inputs.engine == 'ssi'", text)
+        # ADR-018: Gen 6 runs after SSI whatever SSI's outcome; SSI has no needs.
+        self.assertIn("    needs: ssi\n    if: always() && (inputs.engine == 'both' || inputs.engine == 'gen6')", text)
+        self.assertEqual(text.count("needs:"), 1)
+        self.assertLess(text.index("  ssi:\n"), text.index("  gen6:\n"))
         self.assertIn("gh workflow run gen6_e2e_production.yml", text)
         self.assertIn("gh workflow run ssi_e2e_production.yml", text)
         self.assertIn("actions: write", text)
-        self.assertNotIn("needs:", text)
-        self.assertNotIn("scripts.ssi_direct_collector", text)
-        self.assertNotIn('enforce_parity', text)
+        self.assertIn("-n ssi-raw-release", text)
+        self.assertIn("SHARED_RAW_RELEASE_ID: ${{ needs.ssi.outputs.raw_release_id || inputs.raw_release_id }}", text)
+        self.assertIn('args+=(-f "raw_release_id=$SHARED_RAW_RELEASE_ID")', text)
         self.assertIn('args+=(-f "raw_release_id=$RAW_RELEASE_ID")', text)
-        self.assertNotIn('gh workflow run gen6_e2e_production.yml --repo "$GITHUB_REPOSITORY" --ref main -f "cadence=$CADENCE" -f "raw_release_id=', text)
+        self.assertNotIn("scripts.ssi_direct_collector", text)
+        self.assertNotIn("enforce_parity", text)
         self.assertNotIn("\n  schedule:", text)
+
+    @staticmethod
+    def _job_script(start_marker: str, end_marker: str | None = None) -> str:
+        text = DISPATCHER.read_text(encoding="utf-8")
+        body = text.split(start_marker, 1)[1]
+        if end_marker:
+            body = body.split(end_marker, 1)[0]
+        return textwrap.dedent(body)
+
+    def _run_job(self, script: str, gh_script: str, env: dict[str, str]) -> tuple[subprocess.CompletedProcess, list[str], Path]:
+        directory = tempfile.mkdtemp()
+        root = Path(directory)
+        calls = root / "calls.txt"
+        output = root / "output.txt"
+        stub = root / "gh"
+        stub.write_text("#!/bin/bash\nprintf '%s\\n' \"$*\" >> \"$CALLS\"\n" + gh_script, encoding="utf-8")
+        stub.chmod(0o755)
+        (root / "sleep").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        (root / "sleep").chmod(0o755)
+        result = subprocess.run(
+            ["bash", "-e", "-c", script],
+            env={
+                **os.environ, "PATH": f"{root}{os.pathsep}{os.environ['PATH']}",
+                "CALLS": str(calls), "GITHUB_OUTPUT": str(output), "RUNNER_TEMP": str(root),
+                "GITHUB_REPOSITORY": "owner/repo", "CADENCE": "intraday", **env,
+            },
+            capture_output=True, text=True, check=False,
+        )
+        lines = calls.read_text(encoding="utf-8").splitlines() if calls.exists() else []
+        return result, lines, output
+
+    def test_ssi_job_hands_its_persisted_release_to_gen6_even_when_ssi_fails(self):
+        script = self._job_script(
+            "        id: observe\n        run: |\n", "\n\n  gen6:\n",
+        )
+        gh = textwrap.dedent("""\
+            case "$*" in
+              "run list"*"--limit 1"*) echo 100;;
+              "run list"*) printf '101\\tcompleted\\tfailure\\n';;
+              "run download"*) d=$(echo "$*" | sed 's/.*-D //'); mkdir -p "$d"; echo 20261221T072708Z-4aa48cfd > "$d/ssi-raw-release.txt";;
+            esac
+        """)
+        result, calls, output = self._run_job(script, gh, {"RAW_RELEASE_ID": ""})
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("workflow run ssi_e2e_production.yml", calls[1])
+        self.assertTrue(any(call.startswith("run download 101") for call in calls))
+        self.assertIn("raw_release_id=20261221T072708Z-4aa48cfd", output.read_text(encoding="utf-8"))
+
+    def test_ssi_job_without_artifact_leaves_gen6_native(self):
+        script = self._job_script(
+            "        id: observe\n        run: |\n", "\n\n  gen6:\n",
+        )
+        gh = textwrap.dedent("""\
+            case "$*" in
+              "run list"*"--limit 1"*) echo 100;;
+              "run list"*) printf '101\\tcompleted\\tsuccess\\n';;
+              "run download"*) exit 1;;
+            esac
+        """)
+        result, _, output = self._run_job(script, gh, {"RAW_RELEASE_ID": ""})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("raw_release_id=", output.read_text(encoding="utf-8") if output.exists() else "")
+
+    def test_gen6_job_dispatches_shared_release_or_native(self):
+        script = self._job_script(
+            "      - name: Dispatch and observe Gen 6 on the same observation\n        run: |\n",
+        )
+        for shared, title in (
+            ("20261221T072708Z-4aa48cfd", "Gen6 intraday 20261221T072708Z-4aa48cfd"),
+            ("", "Gen6 intraday native"),
+        ):
+            gh = textwrap.dedent(f"""\
+                case "$*" in
+                  "run list"*"--limit 1"*) echo 200;;
+                  "run list"*) if echo "$*" | grep -q '{title}'; then printf '201\\tcompleted\\tsuccess\\n'; fi;;
+                esac
+            """)
+            result, calls, _ = self._run_job(script, gh, {"SHARED_RAW_RELEASE_ID": shared})
+            self.assertEqual(result.returncode, 0, result.stderr)
+            dispatch = [call for call in calls if call.startswith("workflow run gen6_e2e_production.yml")]
+            self.assertEqual(len(dispatch), 1)
+            if shared:
+                self.assertIn(f"raw_release_id={shared}", dispatch[0])
+            else:
+                self.assertNotIn("raw_release_id", dispatch[0])
 
     def test_canonical_workflows_have_independent_concurrency_and_storage(self):
         gen6 = GEN6.read_text(encoding="utf-8")
@@ -129,8 +218,13 @@ class N8nScheduleContractTests(unittest.TestCase):
         self.assertIn("SSI_API_KEY: ${{ secrets.SSI_API_KEY }}", gen6)
         self.assertIn("SSI_API_SECRET: ${{ secrets.SSI_API_SECRET }}", gen6)
         self.assertIn("FHSC_API_KEY: ${{ secrets.FINHAY_API_KEY }}", gen6)
-        self.assertNotIn("raw_release_id", gen6)
+        # ADR-018: Gen6 may read the shared SSI raw release, but it never
+        # collects it, and never runs SSI's feature or scoring code.
+        self.assertIn('--raw-release-id "$SHARED_RAW_RELEASE_ID"', gen6)
+        self.assertIn("run-name: Gen6 ${{ inputs.cadence }} ${{ inputs.raw_release_id || 'native' }}", gen6)
         self.assertNotIn("scripts.ssi_direct_collector", gen6)
+        self.assertNotIn("ssi_independent_pipeline", gen6)
+        self.assertNotIn("ssi_raw_features", gen6)
         self.assertIn("scripts.ssi_direct_collector collect", ssi)
         self.assertIn("scripts.ssi_independent_pipeline build", ssi)
         self.assertNotIn("vnstock6_native_pipeline.py", ssi)
