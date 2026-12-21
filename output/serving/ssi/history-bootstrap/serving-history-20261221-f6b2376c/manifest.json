@@ -1,0 +1,43 @@
+{
+  "bootstrap_id": "serving-history-20261221-f6b2376c",
+  "created_at": "2026-12-21T03:48:53.132716+00:00",
+  "cutoff_date": "2026-12-21",
+  "datasets": [
+    {
+      "bytes": 137709,
+      "path": "ssi-v4.17-independent.json.gz",
+      "rows": 2400,
+      "sha256": "001d5ec03bb394626998fb8c7a15e5094e7376c904fb96cc1805db4cb0399c1c",
+      "source_version": "v6.4.17",
+      "version": "ssi-v4.17-independent"
+    },
+    {
+      "bytes": 138379,
+      "path": "ssi-v4.18-independent.json.gz",
+      "rows": 2400,
+      "sha256": "4f1f6d1cb075fc51c41242ce8fdd6a0e7baf4a156d87504093378fbc989f7d71",
+      "source_version": "v6.4.18",
+      "version": "ssi-v4.18-independent"
+    },
+    {
+      "bytes": 138772,
+      "path": "ssi-v4.19-shadow-independent.json.gz",
+      "rows": 2400,
+      "sha256": "ea8c43799f36fb70695214916bf19a3e2ce66e15c318273e80be958dc823e059",
+      "source_version": "v6.4.19-shadow",
+      "version": "ssi-v4.19-shadow-independent"
+    }
+  ],
+  "historical_only": true,
+  "immutable": true,
+  "migration_origin": "gen6_serving_history_one_time",
+  "migration_policy": "copy_once_rows_strictly_before_cutoff",
+  "namespace": "ssi-independent-serving-history-bootstrap",
+  "runtime_gen6_dependency": false,
+  "schema_version": 1,
+  "source_commit": "80ffc4689843fdf4f4ac42eb9fe63fdca34081ee",
+  "supersedes": {
+    "bootstrap_id": "serving-history-20261201-12e7f200",
+    "cutoff_date": "2026-12-01"
+  }
+}

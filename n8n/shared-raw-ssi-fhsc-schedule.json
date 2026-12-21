@@ -9,6 +9,17 @@
              },
     "name":  "Unified SSI FHSC data cadence",
     "connections":  {
+                        "Trade tape ICT weekdays":  {
+                                                        "main":  [
+                                                                     [
+                                                                         {
+                                                                             "node":  "Dispatch SSI trade tape",
+                                                                             "type":  "main",
+                                                                             "index":  0
+                                                                         }
+                                                                     ]
+                                                                 ]
+                                                    },
                         "Daily ICT weekdays":  {
                                                    "main":  [
                                                                 [
@@ -240,6 +251,64 @@
                                          "authentication":  "predefinedCredentialType"
                                      },
                       "typeVersion":  4.2
+                  },
+                  {
+                      "id": "cadence-trade-tape",
+                      "name": "Trade tape ICT weekdays",
+                      "type": "n8n-nodes-base.scheduleTrigger",
+                      "position": [
+                          0,
+                          660
+                      ],
+                      "parameters": {
+                          "rule": {
+                              "interval": [
+                                  {
+                                      "expression": "5 9 * * 1-5",
+                                      "field": "cronExpression"
+                                  }
+                              ]
+                          }
+                      },
+                      "typeVersion": 1.2
+                  },
+                  {
+                      "id": "dispatch-trade-tape",
+                      "name": "Dispatch SSI trade tape",
+                      "type": "n8n-nodes-base.httpRequest",
+                      "position": [
+                          360,
+                          660
+                      ],
+                      "parameters": {
+                          "url": "https://api.github.com/repos/vn99instrumental-web/vnstock-cron-v2.0/actions/workflows/ssi_trade_tape.yml/dispatches",
+                          "options": {},
+                          "contentType": "raw",
+                          "method": "POST",
+                          "headerParameters": {
+                              "parameters": [
+                                  {
+                                      "value": "application/vnd.github+json",
+                                      "name": "Accept"
+                                  },
+                                  {
+                                      "value": "2022-11-28",
+                                      "name": "X-GitHub-Api-Version"
+                                  },
+                                  {
+                                      "value": "n8n-unified-data-dispatcher",
+                                      "name": "User-Agent"
+                                  }
+                              ]
+                          },
+                          "sendBody": true,
+                          "sendHeaders": true,
+                          "body": "{\"ref\":\"main\",\"inputs\":{\"stop_at_ict\":\"14:50\",\"max_minutes\":\"345\",\"persist\":\"true\",\"store_ticks\":\"true\"}}",
+                          "nodeCredentialType": "githubApi",
+                          "rawContentType": "application/json",
+                          "authentication": "predefinedCredentialType"
+                      },
+                      "typeVersion": 4.2
                   }
               ],
     "settings":  {

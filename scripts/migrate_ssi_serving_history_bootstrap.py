@@ -95,7 +95,14 @@ def migrate(
     source_commit: str,
     source_root: Path = SOURCE_ROOT,
     output_root: Path = OUTPUT_ROOT,
+    supersede: str | None = None,
 ) -> dict[str, Any]:
+    """Copy past-only Gen 6 display rows once.
+
+    ``supersede`` must name the bootstrap currently pointed to; only then is a
+    new snapshot with a later cutoff allowed to replace the pointer. The older
+    snapshot stays on disk unchanged for audit.
+    """
     source_commit = source_commit.lower()
     if not COMMIT_RE.fullmatch(source_commit):
         raise ValueError("SSI_SERVING_HISTORY_SOURCE_COMMIT_INVALID")
@@ -123,10 +130,15 @@ def migrate(
     bootstrap_id = f"serving-history-{cutoff.strftime('%Y%m%d')}-{fingerprint[:8]}"
     final = output_root / bootstrap_id
     current = _pointer(output_root)
-    if current is not None:
-        if current.get("bootstrap_id") != bootstrap_id:
-            raise RuntimeError("SSI_SERVING_HISTORY_BOOTSTRAP_ALREADY_INITIALIZED")
+    superseded: dict[str, Any] | None = None
+    if current is not None and current.get("bootstrap_id") == bootstrap_id:
         return json.loads((final / "manifest.json").read_text(encoding="utf-8"))
+    if current is not None:
+        if not supersede or current.get("bootstrap_id") != supersede:
+            raise RuntimeError("SSI_SERVING_HISTORY_BOOTSTRAP_ALREADY_INITIALIZED")
+        if str(current.get("cutoff_date") or "") >= cutoff.isoformat():
+            raise RuntimeError("SSI_SERVING_HISTORY_SUPERSEDE_NEEDS_LATER_CUTOFF")
+        superseded = {"bootstrap_id": current.get("bootstrap_id"), "cutoff_date": current.get("cutoff_date")}
 
     output_root.mkdir(parents=True, exist_ok=True)
     if final.exists():
@@ -173,6 +185,7 @@ def migrate(
             "migration_origin": "gen6_serving_history_one_time",
             "migration_policy": "copy_once_rows_strictly_before_cutoff",
             "source_commit": source_commit,
+            "supersedes": superseded,
             "datasets": datasets,
         }
         (staging / "manifest.json").write_bytes(_json_bytes(manifest, pretty=True))
@@ -197,10 +210,12 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--cutoff-date", required=True)
     parser.add_argument("--source-commit", required=True)
+    parser.add_argument("--supersede", default=None, help="Bootstrap id currently pointed to, to replace it")
     args = parser.parse_args()
     result = migrate(
         cutoff=date.fromisoformat(args.cutoff_date),
         source_commit=args.source_commit,
+        supersede=args.supersede,
     )
     print(json.dumps({
         "bootstrap_id": result["bootstrap_id"],

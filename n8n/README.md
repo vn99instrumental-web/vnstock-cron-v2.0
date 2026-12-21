@@ -1,12 +1,13 @@
 # n8n schedule - one owner, two independent data paths
 
-Updated: 2026-12-16.
+Updated: 2026-12-21.
 
 ## Repository export and migration target
 
 - Existing live workflow ID: RPjyobbCgj9dcOLM.
 - Repository export: n8n/shared-raw-ssi-fhsc-schedule.json. It dispatches one GitHub orchestrator; merged PR #102 makes that orchestrator launch two independent jobs.
-- The export has three Schedule Trigger nodes.
+- The export has four Schedule Trigger nodes: three cadences for the unified orchestrator and one trade-tape trigger.
+- The trade-tape trigger dispatches .github/workflows/ssi_trade_tape.yml (shadow SSI V3 tick collector, no scoring input) once per weekday at 09:05 ICT; the job collects until 14:50 ICT (cap 345 minutes) and commits `output/ssi/raw/trade-tape/<date>/` to `main`.
 - Every trigger dispatches .github/workflows/unified_raw_gen6_ssi.yml with engine=both and the matching cadence. On `main`, it dispatches native Gen 6 and direct SSI/Finhay independently.
 - Preserve the existing n8n GitHub credential when updating nodes.
 - Inspect the existing live graph and update it in place only if it differs from the reviewed export. Never activate a second scheduled workflow.
@@ -27,6 +28,7 @@ The 15:05 ICT daily dispatch on 15Dec found prior-day daily bars: Gen 6 deferred
 | intraday | Monday-Friday 09:25, 10:25, 11:25, 13:25, 14:25 | current market and flow; slow data from SSI-owned last-known-good |
 | daily | Monday-Friday 23:30 | finalized daily market and flow plus configured daily endpoints |
 | weekly | Sunday 07:15 | full slow refresh, including FHSC annual income and cash-flow |
+| trade tape (shadow) | Monday-Friday 09:05, one job until 14:50 | SSI V3 `trade.<symbol>` ticks for the 100-symbol universe; aggregates per symbol; not read by scoring |
 
 n8n is the only schedule owner. GitHub production workflows are dispatch-only executors and must not add competing cron schedules.
 
