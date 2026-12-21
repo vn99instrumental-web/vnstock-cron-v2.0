@@ -232,6 +232,24 @@ class ValidateGen6SsiParityTests(unittest.TestCase):
         self.assertEqual(report["versions"]["v6.4.18"]["missing_symbols"], ["KDC"])
         self.assertTrue(report["versions"]["v6.4.18"]["coverage_pass"])
 
+    def test_summary_keeps_counts_and_basis_but_no_raw_failure_rows(self):
+        summary = validator.summarize({
+            "status": "FAIL", "raw_release_id": "20261221T072708Z-4aa48cfd",
+            "market_signal_date": "2026-12-21", "market_snap_time": "14:25",
+            "failure_count": 2, "failures": ["SIGNAL_VALUE_MISMATCH:x"],
+            "versions": {"v6.4.18": {
+                "ssi_version": "ssi-v4.18-independent", "gen6_rows": 100, "ssi_rows": 100,
+                "compared_symbols": 100, "signal_value_mismatch_count": 2,
+                "signal_mismatch_by_name": {"cf_core": 2},
+                "ssi_comparison_basis": ["ssi_legacy_definitions"], "missing_symbols": [],
+            }},
+        })
+        self.assertNotIn("failures", summary)
+        detail = summary["versions"]["v6.4.18"]
+        self.assertEqual(detail["signal_mismatch_by_name"], {"cf_core": 2})
+        self.assertEqual(detail["ssi_comparison_basis"], ["ssi_legacy_definitions"])
+        self.assertEqual(summary["market_snap_time"], "14:25")
+
 
 if __name__ == "__main__":
     unittest.main()

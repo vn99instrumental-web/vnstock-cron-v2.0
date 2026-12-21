@@ -282,6 +282,27 @@ def validate(
     return report
 
 
+def summarize(report: dict[str, Any]) -> dict[str, Any]:
+    """Compact, log-safe parity summary: counts only, no raw provider rows."""
+    return {
+        "status": report.get("status"), "raw_release_id": report.get("raw_release_id"),
+        "market_signal_date": report.get("market_signal_date"),
+        "market_snap_time": report.get("market_snap_time"),
+        "failure_count": report.get("failure_count", 0),
+        "versions": {
+            version: {
+                key: detail.get(key) for key in (
+                    "ssi_version", "gen6_rows", "ssi_rows", "compared_symbols",
+                    "signal_value_mismatch_count", "score_mismatch_count",
+                    "decision_mismatch_count", "display_value_mismatch_count",
+                    "signal_mismatch_by_name", "ssi_comparison_basis",
+                )
+            }
+            for version, detail in (report.get("versions") or {}).items()
+        },
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--raw-release-id", required=True)
@@ -289,13 +310,19 @@ def main() -> None:
     parser.add_argument("--ssi-today-root")
     parser.add_argument("--report-path")
     args = parser.parse_args()
-    report = validate(
-        args.raw_release_id,
-        gen6_today_root=Path(args.gen6_today_root) if args.gen6_today_root else None,
-        ssi_today_root=Path(args.ssi_today_root) if args.ssi_today_root else None,
-        report_path=Path(args.report_path) if args.report_path else None,
-    )
-    print(json.dumps({"status": report["status"], "raw_release_id": report["raw_release_id"], "signal_count": report["signal_count"], "universe_size": report["universe_size"]}))
+    report_path = Path(args.report_path) if args.report_path else ROOT / "comparison" / "gen6-ssi-parity.json"
+    try:
+        report = validate(
+            args.raw_release_id,
+            gen6_today_root=Path(args.gen6_today_root) if args.gen6_today_root else None,
+            ssi_today_root=Path(args.ssi_today_root) if args.ssi_today_root else None,
+            report_path=report_path,
+        )
+    except RuntimeError:
+        if report_path.exists():
+            print(json.dumps(summarize(json.loads(report_path.read_text(encoding="utf-8"))), sort_keys=True))
+        raise
+    print(json.dumps(summarize(report), sort_keys=True))
 
 
 if __name__ == "__main__":
