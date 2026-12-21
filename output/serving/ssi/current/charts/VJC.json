@@ -1,6 +1,6 @@
 {
   "source": "SSI",
-  "raw_release_id": "20261220T001646Z-c0e65ded",
+  "raw_release_id": "20261221T022645Z-34d318f6",
   "symbol": "VJC",
   "ohlc": [
     {
@@ -6034,14 +6034,22 @@
       "low": 132.0,
       "close": 132.7,
       "volume": 870200.0
+    },
+    {
+      "date": "2026-12-21",
+      "open": 133.1,
+      "high": 140.0,
+      "low": 133.0,
+      "close": 140.0,
+      "volume": 482200.0
     }
   ],
   "history_provenance": {
     "history_policy_version": "ssi-input-policy-1.2.0",
     "history_source": "ssi_raw",
     "history_fallback_used": false,
-    "history_primary_rows": 754,
-    "history_selected_rows": 754,
+    "history_primary_rows": 755,
+    "history_selected_rows": 755,
     "history_bootstrap_id": null
   }
 }

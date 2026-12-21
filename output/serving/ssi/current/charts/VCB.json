@@ -1,6 +1,6 @@
 {
   "source": "SSI",
-  "raw_release_id": "20261220T001646Z-c0e65ded",
+  "raw_release_id": "20261221T022645Z-34d318f6",
   "symbol": "VCB",
   "ohlc": [
     {
@@ -6034,14 +6034,22 @@
       "low": 46.7,
       "close": 46.7,
       "volume": 5773700.0
+    },
+    {
+      "date": "2026-12-21",
+      "open": 46.9,
+      "high": 47.05,
+      "low": 46.6,
+      "close": 46.7,
+      "volume": 431300.0
     }
   ],
   "history_provenance": {
     "history_policy_version": "ssi-input-policy-1.2.0",
     "history_source": "ssi_raw",
     "history_fallback_used": false,
-    "history_primary_rows": 754,
-    "history_selected_rows": 754,
+    "history_primary_rows": 755,
+    "history_selected_rows": 755,
     "history_bootstrap_id": null
   }
 }
