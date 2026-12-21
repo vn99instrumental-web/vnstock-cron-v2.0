@@ -220,6 +220,40 @@ class SymbolTape:
         return tape
 
 
+SAMPLE_SYMBOLS = ("FPT", "HPG", "VCB", "SSI", "MBB")
+
+
+def _quantiles(values: list[float]) -> dict[str, float] | None:
+    if not values:
+        return None
+    ordered = sorted(values)
+    pick = lambda share: ordered[min(len(ordered) - 1, int(share * (len(ordered) - 1) + .5))]
+    return {"p10": round(pick(.1), 1), "p50": round(pick(.5), 1), "p90": round(pick(.9), 1)}
+
+
+def quality(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Aggregate-only quality evidence that is safe for a public log."""
+    totals = {key: sum(int(row[key] or 0) for row in rows) for key in (
+        "total_buy_trade", "total_sell_trade", "unclassified_trade",
+        "duplicates", "out_of_order", "inconsistent", "no_cumulative_ticks", "gap_events", "missed_volume",
+    )}
+    trades = totals["total_buy_trade"] + totals["total_sell_trade"] + totals["unclassified_trade"]
+    return {
+        **totals,
+        "side_share": {
+            "buy": round(totals["total_buy_trade"] / trades, 3) if trades else None,
+            "sell": round(totals["total_sell_trade"] / trades, 3) if trades else None,
+            "unclassified": round(totals["unclassified_trade"] / trades, 3) if trades else None,
+        },
+        "average_active_trade_size": _quantiles([
+            row["average_active_trade_size"] for row in rows if row["average_active_trade_size"]]),
+        "sample_average_active_trade_size": {
+            row["symbol"]: round(row["average_active_trade_size"], 1)
+            for row in rows if row["symbol"] in SAMPLE_SYMBOLS and row["average_active_trade_size"]
+        },
+    }
+
+
 class TapeBook:
     """All symbols of one trading date plus stream health counters."""
 
@@ -291,6 +325,7 @@ class TapeBook:
             "symbols_with_gaps": sum(1 for row in rows if row["missed_volume"]),
             "symbols_joined_late": sum(1 for row in rows if row["pre_join_volume"]),
             "ticks": sum(tape.counts["ticks"] for tape in self.tapes.values()),
+            "quality": quality(rows),
             "health": dict(self.health),
         }
 
