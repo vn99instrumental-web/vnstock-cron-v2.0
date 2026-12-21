@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-21T14:58:31.300449+00:00",
+  "generated_at": "2026-12-21T19:02:39.917629+00:00",
   "reference_source": "SSI",
   "fundamental_source": "FHSC",
   "input_layer": "shared_provider_raw",
-  "raw_release_id": "20261221T144319Z-6ce946b9",
-  "raw_cadence": "intraday",
+  "raw_release_id": "20261221T163159Z-29439aa2",
+  "raw_cadence": "daily",
   "basis": "gen6_native_vnstock_quant_same_period",
   "configured_symbols": 100,
   "symbols_requested": 100,
   "cache_symbols": 100,
-  "run_id": "50827655469",
+  "run_id": "50853627172",
   "counts": {
     "same_period": 100,
     "period_mismatch": 0,
@@ -20,1500 +20,1500 @@
     "ACB": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "ANV": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "BAF": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "BCM": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "BID": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "BMP": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "BSI": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "BSR": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "BVH": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "BWE": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "CII": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "CMG": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "CTD": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "CTG": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "CTR": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "CTS": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "DBC": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "DCM": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "DGW": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "DIG": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "DPM": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "DSE": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "DXG": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "EIB": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "EVF": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "FPT": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "FRT": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "FTS": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "GAS": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "GEE": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "GEX": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "GMD": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "GVR": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "HAG": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "HCM": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "HDB": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "HDG": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "HHV": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "HPG": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "HSG": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "HT1": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q2",
         "income-statement": "2026-Q2",
         "cash-flow": "2026-Q2"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q2",
         "income-statement": "2026-Q2",
+        "balance-sheet": "2026-Q2",
         "cash-flow": "2026-Q2"
       }
     },
     "KBC": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "KDC": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "KDH": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "KOS": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "LPB": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "MBB": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "MCH": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "MSB": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "MSN": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "MWG": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "NAB": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "NKG": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "NLG": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "NT2": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q2",
         "income-statement": "2026-Q2",
         "cash-flow": "2026-Q2"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q2",
         "income-statement": "2026-Q2",
+        "balance-sheet": "2026-Q2",
         "cash-flow": "2026-Q2"
       }
     },
     "NVL": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "OCB": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "PAN": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "PC1": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q2",
         "income-statement": "2026-Q2",
         "cash-flow": "2026-Q2"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q2",
         "income-statement": "2026-Q2",
+        "balance-sheet": "2026-Q2",
         "cash-flow": "2026-Q2"
       }
     },
     "PDR": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "PHR": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "PLX": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "PNJ": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "POW": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "PVD": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "PVT": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "REE": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "SAB": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "SBT": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "SHB": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "SIP": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "SJS": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "SSB": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "SSI": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "STB": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "TAL": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "TCB": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "TCH": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "TCX": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "TPB": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "VCB": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "VCG": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "VCI": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "VCK": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "VGC": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "VHC": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "VHM": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "VIB": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "VIC": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "VIX": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "VJC": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "VND": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "VNM": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "VPB": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "VPI": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "VPL": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "VPX": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "VRE": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "VSC": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     },
     "VTP": {
       "status": "same_period",
       "phase": "raw_release",
-      "raw_release_id": "20261221T144319Z-6ce946b9",
+      "raw_release_id": "20261221T163159Z-29439aa2",
       "raw_periods": {
         "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
         "cash-flow": "2026-Q3"
       },
       "native_periods": {
-        "balance-sheet": "2026-Q3",
         "income-statement": "2026-Q3",
+        "balance-sheet": "2026-Q3",
         "cash-flow": "2026-Q3"
       }
     }
