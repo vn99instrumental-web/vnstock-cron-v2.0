@@ -135,13 +135,18 @@ jobs:
         if: inputs.raw_release_id != ''
         continue-on-error: true
         run: |
-          ~/.venv_6x/bin/python scripts/validate_gen6_ssi_parity.py --raw-release-id "$SHARED_RAW_RELEASE_ID" --report-path "comparison/gen6-ssi-shared-$RUN_CADENCE.json"
+          ~/.venv_6x/bin/python -m scripts.validate_gen6_ssi_parity --raw-release-id "$SHARED_RAW_RELEASE_ID" --report-path "comparison/gen6-ssi-shared-$RUN_CADENCE.json"
       - name: Monitor independent Gen6/SSI drift
         continue-on-error: true
         run: ~/.venv_6x/bin/python -m scripts.monitor_gen6_ssi_drift
       - name: Record Gen6 independent run health
         run: |
-          input_release_id=$(~/.venv_6x/bin/python -c "import json; print(json.load(open('output/serving/vnstock6/current/metadata.json'))['release_id'])")
+          # Shared-raw runs record the SSI raw release they calculated from;
+          # native runs keep the Gen6 serving release id.
+          input_release_id="$SHARED_RAW_RELEASE_ID"
+          if [ -z "$input_release_id" ]; then
+            input_release_id=$(~/.venv_6x/bin/python -c "import json; print(json.load(open('output/serving/vnstock6/current/metadata.json'))['release_id'])")
+          fi
           signal_date=$(~/.venv_6x/bin/python -c "import json; x=json.load(open('output/serving/vnstock6/current/metadata.json')); print(max(v['max'] for v in x['coverage'].values()))")
           ~/.venv_6x/bin/python -m scripts.calculation_status standalone \
             --engine gen6 --status success --input-release-id "$input_release_id" \
