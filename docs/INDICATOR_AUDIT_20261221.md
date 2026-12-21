@@ -163,3 +163,15 @@ Mọi thay đổi trên đến từ insider: release 14:25 chưa có tape nên d
 - Hiệu ứng của định nghĩa mới: `_legacy_delta` (tổng), `_legacy_insider_delta`, `_legacy_depth_delta` của SSI.
 - Trạng thái dữ liệu: `indicator_evidence.insider_90d_status`, `depth_tape_status`.
 
+## 9. Cùng observation cho Gen 6 và SSI (ADR-018, 21/12 tối)
+
+- **Vấn đề đo được:** dashboard Gen 6 kẹt ở batch 10:55 vì bộ chọn ưu tiên độ phủ hơn thời điểm. Ledger có 4 batch: 10:55 (`s_ff_net` 99/100), 11:35 (71), 13:35 (91), 14:36 (90). Gen 6 thu lúc xx:35, SSI lúc xx:25, nên parity luôn `INPUT_DRIFT`.
+- **Cơ chế mới:**
+  - SSI thu 1 lần. Gen 6 chạy run riêng trên đúng release raw đó và tính bằng code `vnstock_quant` của mình.
+  - Dashboard Gen 6 lấy batch shared mới nhất.
+  - Parity đặt Gen 6 cạnh bản legacy của SSI: signal, điểm trade/hold, quyết định, confidence, n_aligned.
+- **Đọc kết quả so sánh:**
+  - `comparison/gen6-ssi-shared-<cadence>.json`: kết quả mỗi run Gen 6, có `signal_mismatch_by_name`.
+  - `/api/dashboard-parity`: trường `ssi_comparison_basis = ssi_legacy_definitions`, `signal_mismatch_by_name`.
+- **Đích bỏ Gen 6:** ≥10 phiên liên tiếp cùng release (có intraday, daily và ≥1 weekly), 0 lệch trên cả ba profile. Mọi lệch còn lại phải được giải thích bằng ADR.
+

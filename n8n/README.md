@@ -32,16 +32,20 @@ The 15:05 ICT daily dispatch on 15Dec found prior-day daily bars: Gen 6 deferred
 
 n8n is the only schedule owner. GitHub production workflows are dispatch-only executors and must not add competing cron schedules.
 
-## Production `main` flow after PR #102
+## Production `main` flow (ADR-018, 2026-12-21)
 
-    n8n trigger
+    n8n trigger (unchanged: cadence + engine=both)
       -> unified_raw_gen6_ssi.yml
-         -> Gen 6 job: collect/calculate through vnstock, publish Gen 6 namespace
-         -> SSI job: collect SSI/Finhay raw, calculate independently, publish SSI namespace
-         -> each job revalidates Vercel independently
-         -> parity/drift report is non-blocking
+         -> job ssi: SSI run collects SSI/Finhay raw R, persists it, calculates
+                     independently, publishes the SSI namespace, uploads artifact
+                     ssi-raw-release = R (non-blocking for SSI)
+         -> job gen6 (needs ssi, if: always()): separate Gen 6 run with raw_release_id=R,
+                     Gen 6's own vnstock_quant calculation, publishes the Gen 6 namespace;
+                     no R this cycle -> native vnstock collection
+         -> each run revalidates Vercel independently
+         -> same-release parity (Gen 6 vs SSI legacy view) is non-blocking
 
-Neither dispatcher job has a dependency on the other, and each stages its own calculation status and serving files. A Gen 6-off end-to-end test previously passed through the legacy fan-out; repeat on the new live graph remains a separate gate.
+SSI has no dependency on Gen 6. Gen 6 waits for SSI only to read the same observation; it runs whatever SSI's outcome. Both runs stage their own calculation status and serving files. The n8n graph needs no change.
 
 ## Slow BCTC policy
 
@@ -53,7 +57,8 @@ Neither dispatcher job has a dependency on the other, and each stages its own ca
 
 ## Retry rules
 
-- Gen 6 native rerun currently collects again; a same-input native replay mechanism is pending if calculation-only retry is required.
+- Gen 6 calculation-only retry: dispatch gen6_e2e_production.yml with the SSI raw_release_id of that cycle (or unified_raw_gen6_ssi.yml with engine=gen6 and raw_release_id). A blank raw_release_id collects natively through vnstock and is a new observation.
+- Gen 6 dry run on a branch: dispatch gen6_e2e_production.yml on the branch with publish=false; evidence is uploaded as artifact gen6-dry-run-evidence and nothing is committed.
 - SSI calculation-only retry: dispatch ssi_e2e_production.yml with its existing SSI-owned raw_release_id and cadence.
 - No parity setting may block SSI publication.
 - Never leave SSI raw_release_id blank for an SSI calculation-only retry; blank permits a new collection.
