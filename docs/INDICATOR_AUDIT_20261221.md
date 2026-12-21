@@ -183,3 +183,8 @@ Mọi thay đổi trên đến từ insider: release 14:25 chưa có tape nên d
   - `/api/dashboard-parity`: trường `ssi_comparison_basis = ssi_legacy_definitions`, `signal_mismatch_by_name`.
 - **Đích bỏ Gen 6:** ≥10 phiên liên tiếp cùng release (có intraday, daily và ≥1 weekly), 0 lệch trên cả ba profile. Mọi lệch còn lại phải được giải thích bằng ADR.
 
+- **Lỗi phát hiện qua dry-run (21/12 tối) và đã sửa:**
+  - Dry-run Gen 6 trên raw `20261221T072708Z-4aa48cfd` bị chặn ở `validate_vnstock6_candidate`: `fundamental_scored=0`, `growth_scored=0`, 200 dòng không an toàn.
+  - **Nguyên nhân:** endpoint BCTC của FHSC trả dạng "wide": mỗi quý 1 dòng, cột tên tiếng Việt (`doanhthuthuanvebanhangvacungcapdichvu`…). Bộ đọc raw của Gen 6 chỉ hiểu dạng "long" (`period/id/value`), nên không thấy kỳ nào và không ra tỷ số nào.
+  - **Cách sửa:** thêm bước tách wide → long (`expand_fhsc_wide_statement`) vào `shared_normalization.py`. Đây chỉ là chuẩn hoá input: đổi tên cột sang mã dòng, không đổi giá trị. Gen 6 vẫn tự tính factor, signal và điểm. `POLICY_VERSION` giữ nguyên để không làm mất hiệu lực cache BCTC native, vì thay đổi chỉ bổ sung.
+  - **Kiểm chứng local trên release 14:25:** 100/100 mã có fundamental, growth, cash_flow và kỳ `2026-Q3`. Dòng long tạo ra khớp 0 lệch với `normalize_fhsc_statement` của SSI trên 100 mã × 3 báo cáo. Có test bảo vệ hai bảng ánh xạ phải luôn giống nhau.

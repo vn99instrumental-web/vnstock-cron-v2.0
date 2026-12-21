@@ -29,6 +29,44 @@ ALIASES = {
 }
 
 
+# FHSC's direct statement endpoint returns one wide record per quarter with
+# Vietnamese line keys. Expand it to the line-item contract below so the
+# canonical features see the same periods/items for every calculator. This is
+# input normalization only: field names map to line ids, values are untouched.
+FHSC_WIDE_STATEMENT_FIELDS = {
+    "balance": (
+        ("BS_TOTAL_ASSETS", ("tongcongtaisan", "tongtaisan")),
+        ("BS_EQUITY", ("vonchusohuu", "vonchusohuu_tong")),
+        ("BS_MINORITY_INTEREST", ("loiichcodongkhongkiemsoat", "loiichcuacodongthieuso_bs")),
+        ("BS_TOTAL_LIABILITIES", ("nophaitra", "tongnophaitra")),
+        ("BS_SHORT_TERM_ASSETS", ("taisannganhan",)),
+        ("BS_SHORT_TERM_LIABILITIES", ("nonganhan",)),
+    ),
+    "income": (
+        ("IS_NET_REVENUE", (
+            "doanhthuthuanvebanhangvacungcapdichvu", "tongthunhaphoatdong",
+            "doanhthuhoatdong", "doanhthuthuan",
+        )),
+        ("IS_GROSS_PROFIT", ("loinhuangopvebanhangvacungcapdichvu", "lngop")),
+        ("IS_NET_PROFIT_AFTER_TAX_OF_PARENT", (
+            "loinhuansauthuecuacongtyme", "codongcuacongtyme",
+            "lnsauthuecuachusohuu", "lnstcuacongtyme",
+        )),
+        ("IS_NET_PROFIT_AFTER_TAX", (
+            "loinhuansauthuethunhapdoanhnghiep", "loinhuansauthue",
+            "lnsauthue", "lnstthunhapdn",
+        )),
+    ),
+    "cash": (
+        ("CF_CASH_FLOW_FROM_OPERATING_ACTIVITIES", (
+            "luuchuyentienthuantuhoatdongkinhdoanh",
+            "luuchuyentienthuantucachoatdongsxkd",
+            "luuchuyenthuantuhoatdongkd", "luuchuyentienthuantuhdkd",
+        )),
+    ),
+}
+
+
 def finite(value: Any) -> float | None:
     try:
         number = float(value)
@@ -155,6 +193,34 @@ def period_key(raw: Any) -> tuple[int, int] | None:
         return int(match.group(1)), (int(match.group(2)) - 1) // 3 + 1
     return None
 
+
+def expand_fhsc_wide_statement(rows: list[dict[str, Any]], kind: str) -> list[dict[str, Any]]:
+    """Expand FHSC wide quarterly rows to ``report_period/item_id/item_value``.
+
+    Rows that already carry a line id pass through unchanged. Rows without a
+    valid year and quarter 1-4 are dropped (no period may be invented).
+    """
+    if kind not in FHSC_WIDE_STATEMENT_FIELDS:
+        raise ValueError(f"FHSC_STATEMENT_KIND_INVALID:{kind}")
+    expanded: list[dict[str, Any]] = []
+    for row in rows:
+        if value(row, "item_id", "id", "line_code") is not None:
+            expanded.append(row)
+            continue
+        year, quarter = finite(value(row, "year")), finite(value(row, "quarter"))
+        if year is None or int(year) != year or not 1990 <= year <= 2100:
+            continue
+        if quarter is None or int(quarter) != quarter or not 1 <= quarter <= 4:
+            continue
+        period = f"{int(year)}-Q{int(quarter)}"
+        for item_id, fields in FHSC_WIDE_STATEMENT_FIELDS[kind]:
+            number = next((found for field in fields if (found := finite(value(row, field))) is not None), None)
+            if number is not None:
+                expanded.append({
+                    "report_period": period, "item_id": item_id,
+                    "item_value": number, "basis": "FHSC_DIRECT_WIDE",
+                })
+    return expanded
 
 def _statement_rows(rows: list[dict[str, Any]], signal_date: str) -> list[dict[str, Any]]:
     observed = date.fromisoformat(signal_date)

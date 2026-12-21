@@ -15,14 +15,14 @@ import pandas as pd
 
 try:
     from ssi_raw_store import ENDPOINTS, RAW_ROOT, RELEASE_RE, read_dataset, read_endpoint_with_fallback, resolve_market_session, verify_release
-    from shared_normalization import POLICY_VERSION, select_preferred_foreign_rows
+    from shared_normalization import POLICY_VERSION, expand_fhsc_wide_statement, select_preferred_foreign_rows
     from vnstock6_market_factors import (
         average_trade_size, foreign_score, insider_score, proprietary_score,
         rows_for_date, session_turnover_value,
     )
 except ModuleNotFoundError:  # package import used by unit tests
     from scripts.ssi_raw_store import ENDPOINTS, RAW_ROOT, RELEASE_RE, read_dataset, read_endpoint_with_fallback, resolve_market_session, verify_release
-    from scripts.shared_normalization import POLICY_VERSION, select_preferred_foreign_rows
+    from scripts.shared_normalization import POLICY_VERSION, expand_fhsc_wide_statement, select_preferred_foreign_rows
     from scripts.vnstock6_market_factors import (
         average_trade_size, foreign_score, insider_score, proprietary_score,
         rows_for_date, session_turnover_value,
@@ -134,10 +134,22 @@ def reference_industries(raw: RawRelease) -> dict[str, str]:
     }
 
 
-def _normalize_statement(frame: pd.DataFrame) -> pd.DataFrame:
-    """Map provider aliases to the long-frame contract expected by fa.Dataset."""
+def _normalize_statement(frame: pd.DataFrame, kind: str | None = None) -> pd.DataFrame:
+    """Map provider aliases to the long-frame contract expected by fa.Dataset.
+
+    FHSC's direct endpoint is wide (one row per year/quarter, Vietnamese line
+    keys). Expand it through the shared input normalizer first so periods and
+    line items exist; Gen6 still derives its own factors from these rows.
+    """
     data = frame.copy()
     lowered = {str(column).lower(): column for column in data.columns}
+    has_line_id = any(alias in lowered for alias in ("id", "item_id", "line_code"))
+    if kind and not has_line_id and {"year", "quarter"} <= set(lowered):
+        data = pd.DataFrame(
+            expand_fhsc_wide_statement(data.to_dict(orient="records"), kind),
+            columns=["report_period", "item_id", "item_value", "basis"],
+        )
+        lowered = {str(column).lower(): column for column in data.columns}
     rename: dict[Any, str] = {}
     for target, aliases in {
         "period": ("period", "report_period"),
@@ -151,8 +163,8 @@ def _normalize_statement(frame: pd.DataFrame) -> pd.DataFrame:
 
 
 def fundamental_frames(raw: RawRelease, symbol: str) -> list[pd.DataFrame]:
-    return [_normalize_statement(raw.frame(endpoint, symbol)) for endpoint in (
-        "balance_sheet", "income_statement", "cash_flow"
+    return [_normalize_statement(raw.frame(endpoint, symbol), kind) for endpoint, kind in (
+        ("balance_sheet", "balance"), ("income_statement", "income"), ("cash_flow", "cash"),
     )]
 
 
