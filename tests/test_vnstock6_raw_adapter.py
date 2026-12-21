@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import tempfile
 import unittest
 from datetime import date, datetime, timezone
@@ -12,8 +13,10 @@ from scripts import ssi_direct_collector as collector
 from scripts import ssi_raw_store as raw_store
 from scripts.vnstock6_quant import fundamental_factors_from_frames
 from scripts.vnstock6_raw_adapter import (
-    RawRelease, accumulated_market_frames, fundamental_frames, market_factors_from_raw,
+    KVND_PRICE_ENDPOINTS, RawRelease, accumulated_market_frames, fundamental_frames,
+    market_factors_from_raw,
 )
+from scripts.ssi_raw_store import ENDPOINTS
 from tests.test_shared_raw_collector import FakeTransport, config
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -59,6 +62,43 @@ class Gen6RawAdapterTests(unittest.TestCase):
             }]}},
         })
         self.assertEqual(raw.frame("ohlcv", "FPT").iloc[0]["close"], 102.0)
+
+    def test_direct_ssi_index_frame_stays_in_points(self):
+        rows = [{
+            "time": "2026-12-21", "open": 1645.21, "high": 1647.97,
+            "low": 1609.86, "close": 1618.66, "volume": 733_373_048,
+        }]
+        raw = self._market_raw({"index_ohlcv": {"VNINDEX": {"rows": rows}}})
+        self.assertEqual(raw.frame("index_ohlcv", "VNINDEX").iloc[0]["close"], 1618.66)
+        self.assertNotIn("index_ohlcv", KVND_PRICE_ENDPOINTS)
+        self.assertNotIn("index_ohlcv_intraday", KVND_PRICE_ENDPOINTS)
+
+    def test_accumulated_index_frame_stays_in_points_and_equity_is_kvnd(self):
+        with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as tmp:
+            releases = Path(tmp) / "releases"
+            for release_id, day, index_close, equity_close in (
+                ("20261218T080000Z-aaaaaaaa", "2026-12-18", 1643.33, 25_000),
+                ("20261221T080000Z-bbbbbbbb", "2026-12-21", 1618.66, 24_500),
+            ):
+                release = releases / release_id
+                (release / "market").mkdir(parents=True)
+                (release / "manifest.json").write_text("{}", encoding="utf-8")
+                for endpoint, symbol, close in (
+                    ("index_ohlcv", "VNINDEX", index_close), ("ohlcv", "FPT", equity_close),
+                ):
+                    envelope = {"symbol": symbol, "rows": [{
+                        "time": day, "open": close, "high": close,
+                        "low": close, "close": close, "volume": 1,
+                    }]}
+                    (release / ENDPOINTS[endpoint][1]).write_text(
+                        json.dumps(envelope) + "\n", encoding="utf-8",
+                    )
+            raw = RawRelease("20261221T080000Z-bbbbbbbb", releases / "20261221T080000Z-bbbbbbbb", {}, {}, {})
+            with patch("scripts.vnstock6_raw_adapter.verify_release", return_value={}):
+                index = accumulated_market_frames(raw, "index_ohlcv")["VNINDEX"]
+                equity = accumulated_market_frames(raw, "ohlcv")["FPT"]
+        self.assertEqual(list(index["close"]), [1643.33, 1618.66])
+        self.assertEqual(list(equity["close"]), [25.0, 24.5])
 
     def test_cached_foreign_flow_keeps_its_actual_as_of_date(self):
         raw = self._market_raw({

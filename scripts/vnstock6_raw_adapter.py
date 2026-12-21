@@ -28,6 +28,10 @@ except ModuleNotFoundError:  # package import used by unit tests
         rows_for_date, session_turnover_value,
     )
 
+# SSI raw equity OHLC is VND; Gen6 works in kVND. SSI raw VNINDEX is already
+# in points, Gen6's own index scale, so index endpoints are never rescaled.
+KVND_PRICE_ENDPOINTS = frozenset({"ohlcv", "ohlcv_intraday"})
+
 
 @dataclass(frozen=True)
 class RawRelease:
@@ -64,9 +68,10 @@ class RawRelease:
 
     def frame(self, endpoint: str, symbol: str | None = None) -> pd.DataFrame:
         frame = pd.DataFrame(self.rows(endpoint, symbol))
-        if endpoint in {"index_ohlcv", "ohlcv", "ohlcv_intraday"}:
-            # Direct SSI stores official prices in VND. Gen6's indicator and
-            # turnover contracts use kVND, identical to vnstock compat=v6.
+        if endpoint in KVND_PRICE_ENDPOINTS:
+            # Direct SSI stores official equity prices in VND. Gen6's indicator
+            # and turnover contracts use kVND, identical to vnstock compat=v6.
+            # Index endpoints are already in points and stay unscaled.
             lowered = {str(column).lower(): column for column in frame.columns}
             for name in ("open", "high", "low", "close"):
                 column = lowered.get(name)
@@ -106,11 +111,12 @@ def accumulated_market_frames(raw: RawRelease, endpoint: str) -> dict[str, pd.Da
     output: dict[str, pd.DataFrame] = {}
     for symbol, dated in by_symbol.items():
         frame = pd.DataFrame([dated[day] for day in sorted(dated)])
-        lowered = {str(column).lower(): column for column in frame.columns}
-        for name in ("open", "high", "low", "close"):
-            column = lowered.get(name)
-            if column is not None:
-                frame[column] = pd.to_numeric(frame[column], errors="coerce") / 1000.0
+        if endpoint in KVND_PRICE_ENDPOINTS:
+            lowered = {str(column).lower(): column for column in frame.columns}
+            for name in ("open", "high", "low", "close"):
+                column = lowered.get(name)
+                if column is not None:
+                    frame[column] = pd.to_numeric(frame[column], errors="coerce") / 1000.0
         output[symbol] = frame
     return output
 

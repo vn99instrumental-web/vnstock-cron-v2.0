@@ -542,6 +542,49 @@ class SsiRawFeatureTests(unittest.TestCase):
             ):
                 self.assertIsNotNone(row[key], key)
 
+    def test_exact_session_turnover_and_foreign_ratio_follow_gen6(self):
+        self.assertAlmostEqual(features._exact_session_turnover_bil([
+            {"time": "2026-11-24", "total_match_value": 1},
+            {"trading_date": "2026/11/25", "total_match_value": 118_637_605_000,
+             "total_deal_value": 19_403_577_000},
+        ], "2026-11-25"), 118.637605)
+        self.assertIsNone(features._exact_session_turnover_bil(
+            [{"time": "2026-11-24", "total_match_value": 1}], "2026-11-25",
+        ))
+        self.assertAlmostEqual(features.foreign_intraday_ratio(-50e9, 100.0), -0.5)
+        # VJC 21/12: net -524.8 bil includes put-through, matched value 165.9 bil.
+        self.assertIsNone(features.foreign_intraday_ratio(-524_842_516_400, 165.94228))
+        self.assertIsNone(features.foreign_intraday_ratio(None, 100.0))
+        self.assertIsNone(features.foreign_intraday_ratio(1.0, 0))
+
+    def test_feature_rows_prefer_exact_session_turnover(self):
+        class ExactTransport(FeatureTransport):
+            def fetch(self, endpoint, source, symbol, parameters):
+                rows = super().fetch(endpoint, source, symbol, parameters)
+                if endpoint == "session_stats":
+                    rows = [dict(rows[0], total_match_value=250_000_000_000)]
+                return rows
+
+        config = {
+            "schema_version": 1, "namespace": "ssi-independent-raw", "sources": {},
+            "market_history_calendar_days": 800, "flow_history_calendar_days": 45,
+            "minimum_ohlcv_symbols": 1, "max_workers": 1, "universe": ["FPT"],
+        }
+        with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:
+            root = Path(temp)
+            manifest = collector.collect_release(
+                config, ExactTransport(), root, cadence="weekly", signal_date=date(2026, 11, 25),
+                created_at=datetime(2026, 11, 25, 4, 30, tzinfo=timezone.utc),
+            )
+            _, rows = features.build_feature_rows(root / "releases" / manifest["release_id"])
+        row = rows[0]
+        self.assertEqual(row["adtv_bil"], 250.0)
+        self.assertEqual(row["session_turnover_bil"], 250.0)
+        self.assertEqual(row["liquidity_source"], "SSI_SESSION_STATS")
+        self.assertEqual(row["turnover_quality"], "exact")
+        if row.get("ff_intra_net") is not None:
+            self.assertAlmostEqual(row["ff_intra_ratio"], row["ff_intra_net"] / 250e9)
+
     def test_legacy_weekend_manifest_derives_friday_market_session(self):
         config = {
             "schema_version": 1, "namespace": "ssi-independent-raw", "sources": {},

@@ -744,15 +744,15 @@ def normalize_ohlcv(frame: pd.DataFrame, symbol: str, market_source: str) -> lis
 
 
 def normalize_vnindex_points(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Repair kpoint rows in Gen6's own VNINDEX cache using point-scale rows as anchor.
+    """Repair kpoint rows in Gen6's own VNINDEX cache; points are canonical.
 
     Older vnstock SSI index observations were persisted as 1.x kpoints while
     newer observations are 1xxx points.  Keeping both scales corrupts the
-    index EMAs and every profile's market-context signal.
+    index EMAs and every profile's market-context signal.  VNINDEX has never
+    traded at 0.5-5 points, so a row whose whole OHLC sits in that band is a
+    kpoint row even with no point-scale anchor (the raw-mode adapter wrote a
+    fully kpoint cache on 2026-12-21 before ADR-019 addendum A).
     """
-    point_rows = sum(500 <= (finite(row.get("close")) or 0) <= 5000 for row in rows)
-    if point_rows < 50:
-        return rows
     normalized: list[dict[str, Any]] = []
     for row in rows:
         close = finite(row.get("close"))
