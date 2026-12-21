@@ -258,6 +258,29 @@ Mọi thay đổi trên đến từ insider: release 14:25 chưa có tape nên d
 - **Lỗi đơn vị phát hiện thêm (Gen 6 raw):** VNINDEX ghi theo nghìn điểm (1,64333) và cache `output/market/vnindex.json` bị ghi đè 755/755 dòng. Regime không sai (chỉ dùng tỷ lệ). Đã sửa adapter (index giữ điểm) và luật tự sửa cache. Có test cho cả hai.
 - **Cần đo sau merge:** lượt raw kế tiếp phải ghi `vnindex_close` ≈ 1.6xx và cache 0 dòng < 5. Parity hiển thị kỳ vọng ≤ 2 dòng/profile (EVF) trước 23:30, 0 sau 23:30.
 
+#### 10.1.1 Đo lại ở lượt daily 23:30 (release `20261221T163159Z-29439aa2`)
+
+Unified run 50846591913: SSI 50846645387 thành công, Gen 6 50853627172 thành công (17:05→19:05Z). SSI tính lại theo ADR-020 trên cùng release: run 50867985519.
+
+| Hạng mục | Kết quả đo | Đánh giá |
+|---|---|---|
+| Regime | Gen 6 `live_index_op2` 100/100, DOWNTREND 100/100, `vnindex_close` 1643,33 (điểm, đóng cửa hôm trước). SSI: 1618,66 / 1643,33, both_sessions_down. | Đạt |
+| Cache VNINDEX | `output/market/vnindex.json` 755 dòng, 0 dòng < 5, dòng 21/12 close 1618,66 | Đạt — lỗi nghìn điểm đã hết |
+| EVF | Gen 6 `cash_flow_source` FHSC_QUARTERLY_TTM, CFO −34,044 tỷ, kỳ 2026-Q3, `s_cf_core` −3 = SSI | Đạt — lệch EVF đã hết |
+| BCTC Gen 6 | 100 updated / 0 failed; 100/100 `same_period` với raw SSI | Đạt, nhưng chậm (xem dưới) |
+| Parity tín hiệu / điểm / quyết định | 0 / 0 / 0 trên cả 3 profile (validator cục bộ, không giới hạn 100) | Đạt |
+| Parity hiển thị | 100 dòng/profile, **cả 300 dòng chỉ là một trường** `order_book_observed_source`: Gen 6 `FHSC_RAW_SESSION_CACHE`, SSI `FHSC` | Chưa đạt — nhãn nguồn, không phải giá trị |
+| `/api/dashboard-parity` (deploy `1c02d94`) | `input_comparable` true cả 3 profile, cùng release, cùng observation 15:00; chỉ fail `display` | Khớp validator |
+| Raw SSI daily | Insider có `provider_pagination` 100/100 (DXG 40 dòng/2 trang, MBB 141/8, BID verified_empty); 5 file BCTC 100/100; trade tape 100 envelope `session_final` 14:50 | Đạt |
+| BCTC quý 3/2026 | 97/100 có Q3; **HT1, NT2, PC1 vẫn Q2** ở raw SSI | Nguồn chưa trả — không phải lỗi pipeline |
+| SSI insider | window_scored 43 · no_deals_in_window 29 · verified_empty 28 · thiếu 0 | Đạt (trước: thiếu 25) |
+| SSI độ phủ | 17/17: 85 mã · 16/17: 14 (thiếu depth_wall) · 15/17: KDC (thiếu thêm bb_mr) | Theo ADR-020 |
+
+**Hai phát hiện cần quyết định (chưa sửa code):**
+
+1. **Nhãn nguồn sổ lệnh lệch.** Release daily không có file `order-book`; cả hai lane đều lấy sổ lệnh từ release trước (sau ATC). Gen 6 ghi đúng là `FHSC_RAW_SESSION_CACHE`; SSI ghi `FHSC` (`scripts/ssi_raw_features.py`, dòng ghi `order_book_observed_source`) nên che mất việc dùng lại. Hướng sửa đúng là SSI ghi nhãn cache khi envelope có `resolved_from_release_id` — gộp với ADR riêng về sổ lệnh sau ATC.
+2. **Gen 6 daily làm mới BCTC mất ~1 giờ 55 phút.** Cache sau weekly full (a53828e28) có 0/100 `latest_statement_signature`, vì chế độ full không ghi chữ ký probe. Lượt `--check-updates` đầu tiên sau weekly vì thế coi cả 100 mã là đã đổi. Sau lượt này cache có 100/100 chữ ký, nên daily 22/12 kỳ vọng nhanh; nhưng mỗi Chủ nhật weekly sẽ xoá lại. Hướng sửa: chế độ full cũng ghi chữ ký probe.
+
 ### 10.2 Tường thanh khoản bị loại 100/100 mã ngày 21/12 (ADR-020)
 
 - **Hiện tượng:** dashboard ghi "thiếu cỡ lệnh trung bình; đã loại khỏi điểm" cho mọi mã (ví dụ SJS: B 1.800 @31,80 / A 1.000 @32,75).
