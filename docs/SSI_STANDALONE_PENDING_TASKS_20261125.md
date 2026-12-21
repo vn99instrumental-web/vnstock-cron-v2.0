@@ -7,8 +7,8 @@ Cập nhật: 2026-12-21. Repo: `vn99instrumental-web/vnstock-cron-v2.0`. Quy t�
 - **Audit chỉ báo 21/12:** xem [INDICATOR_AUDIT_20261221.md](INDICATOR_AUDIT_20261221.md).
   - Hai engine đều 0/100 mã đủ 17 tín hiệu: `depth_wall` trống 100/100, `insider` trống 26/100. BCTC Q3 thiếu HT1/NT2/PC1 do FHSC chưa có.
   - Đã sửa ở tầng dữ liệu (ADR-015): insider FHSC đọc đủ trang, rỗng có xác nhận không fallback, BCTC SSI chạy 1 lần/ngày, Gen 6 retry insider/foreign.
-  - Chờ duyệt + shadow: insider rỗng = 0 điểm, cửa sổ insider, EVF phân loại tài chính, `depth_wall` từ trade tape.
-- **Trade tape SSI V3 (shadow):** PR [#144](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/pull/144) đã merge. n8n `RPjyobbCgj9dcOLM` có trigger thứ 4 lúc 09:05 ICT mỗi ngày giao dịch (đã publish, 4/4 trigger activated). Lượt đầu chạy thủ công 21/12 (run 50731090674). Cần ≥30 phiên trước khi nối vào `depth_wall`.
+  - Đợt 2 (ADR-016, đã duyệt 21/12): `depth_wall` từ trade tape và insider v2 (cửa sổ 90 ngày, rỗng có xác nhận = 0) chạy **shadow** với điểm đối chứng riêng; EVF sửa phân loại tài chính trực tiếp. Chi tiết ở mục 7 của audit.
+- **Trade tape SSI V3 (shadow):** PR [#144](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/pull/144) đã merge. n8n `RPjyobbCgj9dcOLM` có trigger thứ 4 lúc 09:05 ICT mỗi ngày giao dịch (đã publish, 4/4 trigger activated). Lượt đầu chạy thủ công 21/12 (run 50731090674). Từ ADR-016, job tape publish snapshot lúc :22 để intraday nhúng vào raw release (shadow `depth_tape_*`). Cần ≥30 phiên `tape_scored` trước khi nối vào `depth_wall` production.
 - **Gen 6 tier:** vnstock tụt tier free 18–20/12 (daily 18/12, weekly 20/12, hai intraday 21/12 fail). Owner bật lại silver; run [#50723369482](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/50723369482) SUCCESS. BCTC Gen 6 còn cache 14/12 → chạy weekly Gen 6 một lần tối 21/12 sau daily.
 
 ## Trạng thái 16/12 và gate còn mở

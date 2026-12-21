@@ -18,16 +18,16 @@
 
 | # | Chỉ báo | Engine | Mức độ (số mã) | Nguyên nhân gốc (đã kiểm bằng data) | Cách khắc phục | Trạng thái |
 |---|---|---|---|---|---|---|
-| 1 | `depth_wall` | SSI + Gen 6 | 100/100 trống, `missing_trade_size` | Mẫu số "cỡ lệnh trung bình" phải **cùng phiên**. FHSC `active-session` luôn trả phiên **T-1**: 12/12 release gần nhất đều lệch ngày, ví dụ release 21/12 trả số của 18/12, `updated_at` 19/12 08:58. SSI V3 `securitiesSummary` không có số lệnh khớp. SSI V2 cần consumer ID mà dự án chưa có. | Trade tape SSI V3 (shadow) lấy được cỡ lệnh cùng phiên. Smoke 10 phút cho 100% tick có bên mua/bán, cỡ lệnh trung vị 932 cp. Từ hôm nay n8n chạy tape tự động 09:05→14:50. Chỉ nối vào điểm sau ≥30 phiên shadow. | Thu thập từ 21/12; **chưa chấm** |
+| 1 | `depth_wall` | SSI + Gen 6 | 100/100 trống, `missing_trade_size` | Mẫu số "cỡ lệnh trung bình" phải **cùng phiên**. FHSC `active-session` luôn trả phiên **T-1**: 12/12 release gần nhất đều lệch ngày, ví dụ release 21/12 trả số của 18/12, `updated_at` 19/12 08:58. SSI V3 `securitiesSummary` không có số lệnh khớp. SSI V2 cần consumer ID mà dự án chưa có. | Trade tape SSI V3 (shadow) lấy được cỡ lệnh cùng phiên. Smoke 10 phút cho 100% tick có bên mua/bán, cỡ lệnh trung vị 932 cp. Từ hôm nay n8n chạy tape tự động 09:05→14:50. Đợt 2 (ADR-016): tape đóng băng snapshot bất biến lúc :22 trước mỗi lượt intraday :25; collector SSI nhúng snapshot vào raw release; features tính `depth_tape_*` bằng đúng công thức wall cũ, chỉ khi tape **đủ 100% khối lượng** (không vào muộn, không hụt, không lệch) và ≥30 lệnh chủ động. Điểm production chưa đổi; có điểm đối chứng `score_trade_shadow_depth`. | **Shadow** từ 22/12; production sau ≥30 phiên |
 | 2a | `insider` | SSI | 24/100 bị cắt đúng 20 dòng | FHSC phân trang cố định 20 dòng/trang và trả `data.pagination.total_pages`. Collector chỉ đọc trang 1. Ví dụ: DXG có 2 trang, MBB có 8 trang. Gen 6 (vnstock) đọc đủ trang nên DXG ra 40 dòng ở Gen 6, 20 dòng ở SSI → SSI chấm +2, Gen 6 chấm −1. | Collector đọc mọi trang (trần 30 trang), loại trùng theo `disclosure_id`, ghi `provider_pagination` vào envelope raw. | **Đã sửa** (PR này) |
 | 2b | `insider` | SSI | 3 mã chấm bằng giao dịch đã quá 12 tháng: STB, VPI, VPL | FHSC chỉ giữ khoảng 12 tháng. Khi giao dịch cũ (ví dụ STB 09/12/2025) rời cửa sổ, FHSC trả rỗng. Fallback raw lại lấy release 08/12 và chấm STB −1 bằng dữ liệu 1 năm tuổi. | Rỗng **có xác nhận phân trang** (`total_pages=0`) được coi là kết quả hợp lệ và chặn fallback về release cũ hơn. | **Đã sửa** (PR này) |
-| 2c | `insider` | SSI + Gen 6 | 26/100 trống (cùng tập mã) | 25 mã FHSC trả rỗng ở cả 22/22 release từ 02/12 tới 20/12. Probe BID cho `total_pages=0`, tức FHSC xác nhận không có giao dịch. VHM có 4 dòng nhưng toàn `TRANSFER_OUT` (chuyển nhượng, không phải mua/bán) nên không phân loại được. | Hiện "không có giao dịch" được coi là **thiếu** (loại khỏi trọng số). Muốn coi là **0 điểm** thì phải đổi luật chấm điểm. | **Đề xuất**, chờ duyệt + shadow |
+| 2c | `insider` | SSI + Gen 6 | 26/100 trống (cùng tập mã) | 25 mã FHSC trả rỗng ở cả 22/22 release từ 02/12 tới 20/12. Probe BID cho `total_pages=0`, tức FHSC xác nhận không có giao dịch. VHM có 4 dòng nhưng toàn `TRANSFER_OUT` (chuyển nhượng, không phải mua/bán) nên không phân loại được. | Đợt 2 (ADR-016): biến thể shadow `insider` v2 coi rỗng có xác nhận (`verified_empty`) và "có giao dịch nhưng ngoài cửa sổ" là **0 điểm**; lỗi/không rõ vẫn là thiếu. Điểm đối chứng `score_trade_shadow_insider`. | **Shadow** từ 22/12 |
 | 2d | `insider` | Gen 6 | 25/100 `source_error` (dùng cache cũ) | Lượt refresh daily 17/12 gọi insider **1 lần, không retry**. Proprietary thì có retry 3 lần. | Thêm retry 3 lần có backoff, giống proprietary. | **Đã sửa** (PR này) |
 | 3 | BCTC Q3/2026 (`fund_core`, `growth_core`, `cf_core`) | SSI + Gen 6 | 3 mã còn ở Q2: HT1, NT2, PC1 | Raw FHSC 20/12 của 3 mã chỉ có tới 2026-Q2. Đây là khoảng trống từ phía FHSC, không phải lỗi tính. Thêm nữa, BCTC chỉ được gọi ở **weekly**, nên báo cáo FHSC đăng trễ phải chờ tới Chủ nhật kế tiếp. | BCTC SSI gọi **1 lần/ngày** trong lượt daily 23:30, cùng weekly. Báo cáo mới vào hệ thống chậm nhất sau một ngày. | **Đã sửa** cadence; dữ liệu chờ FHSC |
 | 4 | BCTC Gen 6 | Gen 6 | 100/100 dùng cache 14/12 | Weekly 20/12 và daily 18/12 fail vì vnstock tụt tier free. Bước fundamentals log `cache_reused`, nguồn run 49330869526 (14/12). | Chạy Gen 6 weekly **1 lần** tối 21/12, sau daily 23:30. Không chạy giữa phiên, vì cadence weekly ghi snapshot "daily" bằng nến chưa chốt. | Đã hẹn 23:40 ICT |
 | 5 | `prop_5d` | Gen 6 | 100/100 `stale_proprietary` (cache 17/12) | Cùng nguyên nhân với mục 4. 18/100 mã lệch \|Δ\|>1 so với SSI, vốn dùng dữ liệu 18/12. | Tự hết sau lượt daily 23:30 tối nay (tier silver đã bật lại). | Chờ run tối nay |
 | 6 | `ff_net` | Gen 6 | 1/100 (HDG) | Một lần gọi foreign-flow lỗi, không retry. Không có lỗi tương tự ở SSI. | Retry 1 lần khi gặp exception (không retry khi dữ liệu cũ/rỗng). | **Đã sửa** (PR này) |
-| 7 | `cf_core` EVF | SSI | 1/100 | Hai hàm phân loại ngành lệch nhau. `ssi_normalization` coi "Tài chính cá nhân" là tài chính, nên CFO/LNST = None. `ssi_raw_features` không coi là tài chính, nên chấm CFO quý đơn lẻ, ra +2. Nếu thống nhất thì EVF dùng TTM: CFO 4 quý = −34 tỷ, ra **−3**. | Thêm "tài chính cá nhân" vào hai hàm còn lại. Việc này đổi điểm production của EVF nên **không** gộp vào đợt này. | **Đề xuất**, chờ duyệt + shadow |
+| 7 | `cf_core` EVF | SSI | 1/100 | Hai hàm phân loại ngành lệch nhau. `ssi_normalization` coi "Tài chính cá nhân" là tài chính, nên CFO/LNST = None. `ssi_raw_features` không coi là tài chính, nên chấm CFO quý đơn lẻ, ra +2. Nếu thống nhất thì EVF dùng TTM: CFO 4 quý = −34 tỷ, ra **−3**. | Đợt 2 (ADR-016): hai hàm dùng chung một bộ phân loại (`ssi_normalization._financial`). Đo trên release 11:25: chỉ EVF đổi; cf_core +2 → −3; điểm v4.18 20,31 → 12,57; quyết định giữ NEUTRAL ở cả 3 profile. | **Đã sửa** (sửa lỗi nhất quán, không qua shadow; lý do ở ADR-016) |
 
 Các ô trống **đúng thiết kế**, không phải lỗi:
 
@@ -72,8 +72,10 @@ Các ô trống **đúng thiết kế**, không phải lỗi:
    - Hiện tại đếm mọi giao dịch FHSC còn giữ, tức khoảng 12 tháng. Ví dụ ACB còn chấm giao dịch 06/2026.
    - Lợi: tín hiệu "nóng" hơn.
    - Hại: đổi công thức; cần shadow.
-3. **EVF thống nhất phân loại tài chính** (mục 7). Điểm cf_core đổi từ +2 sang −3; cần shadow.
-4. **`depth_wall` từ trade tape:** sau ≥30 phiên tape (sớm nhất khoảng đầu 02/2027), so `average_active_trade_size` với mẫu số cũ rồi mới nối vào điểm.
+3. **EVF thống nhất phân loại tài chính** (mục 7). → Đã sửa ở đợt 2 (mục 7 dưới).
+4. **`depth_wall` từ trade tape.** → Đã thành shadow ở đợt 2; nối vào điểm production sau ≥30 phiên có `tape_scored`.
+
+Mục 1–2 → đã thành shadow `insider` v2 ở đợt 2 (mục 7). Mỗi biến thể có điểm đối chứng riêng để đo IC tách bạch.
 
 ## 6. Lịch chạy liên quan
 
@@ -83,3 +85,49 @@ Các ô trống **đúng thiết kế**, không phải lỗi:
 | SSI + Gen 6 daily (n8n) | 21/12 23:30 | Lượt đầu có insider đủ trang + BCTC daily; Gen 6 refresh slow-flow |
 | Gen 6 weekly (1 lần) | 21/12 ~23:40, xếp hàng sau daily | Refresh BCTC Gen 6 cũ từ 14/12 |
 | Kiểm tra | 22/12 sáng | Đo lại mục 2a–2d, 3–6 bằng data mới |
+
+## 7. Đợt 2 — xử lý 4 việc chờ quyết định (ADR-016, 21/12 chiều)
+
+Owner duyệt 21/12: "xử lý theo đề xuất tối ưu nhất; depth_wall phải có dữ liệu và tính toán đầy đủ".
+
+### 7.1 Kết quả theo từng việc
+
+| Việc | Cách xử lý | Ảnh hưởng production | Bằng chứng (release `20261221T042639Z-b2a480a1`, 100 mã) |
+|---|---|---|---|
+| `depth_wall` từ trade tape | Dữ liệu: tape SSI V3 → snapshot bất biến `snapshots/<HHMM>.jsonl` (sha256) lúc 09:22/10:22/11:22/13:22/14:22 → nhúng vào raw release (`market/trade-tape.jsonl`). Tính: dùng lại nguyên hàm `flow_features`, chỉ thay mẫu số. Cổng chất lượng: tape đủ 100% khối lượng tới lúc snapshot và ≥30 lệnh chủ động | **Không.** Chỉ ghi `depth_tape_*` và `score_trade_shadow_depth` | Hôm nay `tape_missing` 100/100: chưa có snapshot nào được publish. Lượt đầu có dữ liệu là intraday 22/12 09:25 |
+| Insider: rỗng có xác nhận = 0 | Biến thể shadow `insider` v2 | **Không.** `score_trade_shadow_insider` | Xem dòng dưới (gộp với cửa sổ 90 ngày) |
+| Insider: cửa sổ 90 ngày | Đếm giao dịch có ngày thực hiện, hoặc ngày bắt đầu đăng ký nếu chưa thực hiện, trong 90 ngày tới ngày tín hiệu | **Không** | `window_scored` 43, `no_deals_in_window` 32, `missing` 25. Signal đổi ở 54/100 mã. Quyết định đối chứng khác production: v4.17 5 mã, v4.18 3 mã (ANV, MSN, SJS), v4.19 4 mã |
+| EVF phân loại tài chính | Một bộ phân loại dùng chung | **Có, 1 mã** | EVF cf_core +2 → −3 (CFO quý Q3 +1.842,7 tỷ → CFO TTM −34 tỷ, CFO/LNST −0,03). Điểm v4.17 9,24 → 0,76; v4.18 20,31 → 12,57; v4.19 không đổi 9,25. Quyết định NEUTRAL giữ nguyên ở cả 3 profile. 99 mã còn lại không đổi |
+
+25 mã insider `missing` trùng tập mã ở mục 2c. Chúng chưa có envelope rỗng có xác nhận vì code phân trang mới chạy từ daily 23:30 tối nay. Sau lượt đó, số `verified_empty` sẽ đo lại.
+
+### 7.2 Vì sao depth_wall "đầy đủ" phải có cổng 100%
+
+- Mẫu số là cỡ lệnh trung bình = khối lượng chủ động ÷ số lệnh chủ động **trong cùng phiên**.
+- Nếu collector vào muộn hoặc mất kết nối, phần lệnh bị hụt không thể khôi phục: SSI không phát lại tick, và REST không có số lệnh trong phiên. Khi đó số lệnh bị đếm thiếu, mẫu số sai và wall sai.
+- Vì vậy mỗi mã chỉ được chấm khi `captured_volume == reference_cumulative_volume` và `pre_join = missed = inconsistent = no_cumulative = 0`. Hàm `tape_row_complete` kiểm lại từ bộ đếm, không tin cờ `complete`.
+- Mã chưa đủ lệnh (<30 lệnh chủ động) ghi `tape_thin`, không chấm.
+
+### 7.3 Trạng thái `depth_tape_status`
+
+`tape_scored` · `tape_incomplete` · `tape_thin` · `tape_other_session` · `tape_missing` · `missing_order_book`
+
+### 7.4 File thay đổi
+
+| File | Thay đổi | Test |
+|---|---|---|
+| `scripts/ssi_trade_tape.py` | `write_snapshot` (bất biến, sha256), `select_tape` (không thấy tương lai; ưu tiên bản final), lệnh `snapshot` | `SnapshotTests` (3) |
+| `scripts/ssi_trade_tape_run.sh` (mới) + `.github/workflows/ssi_trade_tape.yml` | Collector chạy nền; publish snapshot qua git worktree riêng, retry rebase; lỗi publish không dừng collector. Input mới `snapshot_slots` | Chạy thử trên remote giả lập: publish thành công dù remote có commit chen ngang; bước persist cuối rebase sạch |
+| `scripts/ssi_raw_store.py`, `scripts/ssi_direct_collector.py` | Endpoint `trade_tape` (SSI); `trade_tape_envelopes` nhúng snapshot vào mọi release không phải history | `test_collector_embeds_selected_tape_per_symbol` |
+| `scripts/ssi_raw_features.py` (3.3.8) | `tape_depth_features`, `insider_window_features`, `_is_financial` dùng chung | `TapeDepthTests` (3), `InsiderWindowTests` (2), `FinancialClassifierTests` |
+| `scripts/ssi_independent_pipeline.py` (calc 2.4.4) | `shadow_signals`, `score_trade_shadow_{depth,insider}`, `decision_shadow_*`, `_shadow_*_delta`, `shadow_contract`; 22 trường evidence mới | `ShadowScoringTests` (3): production giữ nguyên từng trường |
+| CI | `tests.test_ssi_shadow_depth_insider` vào `source_boundary_ci` và `ssi_e2e_production`; `bash -n` script tape | 123/123 test; rescore check 20261202 OK; `validate_ssi_standalone` OK |
+
+### 7.5 Lịch đo
+
+| Mốc | Đo gì |
+|---|---|
+| 21/12 ~14:52 | Run tape 50731090674 persist. Do vào muộn (11:53), mọi mã có giao dịch sẽ `tape_incomplete`. Mục đích chỉ là đo tỷ lệ hụt sau khi đã vào |
+| 22/12 09:22 | Snapshot đầu tiên; intraday 09:25 là release đầu có `trade-tape.jsonl` |
+| 22/12 tối | Đếm `tape_scored`/`tape_incomplete`; nếu hụt do reconnect nhiều thì xử lý độ ổn định stream trước khi tính 30 phiên |
+| Sau ≥30 phiên `tape_scored` | So IC của `score_trade_shadow_depth` và `score_trade_shadow_insider` với production; mỗi chu kỳ promote đúng 1 biến thể |

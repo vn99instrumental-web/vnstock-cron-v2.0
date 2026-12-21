@@ -2,8 +2,9 @@
 
 Shadow collector: it records direct SSI trade ticks and per-symbol session
 aggregates in ``output/ssi/raw/trade-tape/<trading_date>/``. It does not change
-any score. A later, separately approved step may read the aggregates as the
-``depth_wall`` average-trade-size denominator.
+any production score. ADR-016: intraday snapshots of the aggregates are frozen
+and embedded into SSI raw releases as the same-session average-trade-size
+denominator of the shadow ``depth_wall`` (``depth_tape_*``) only.
 
 Protocol (official ``@ssi.developer/ssi-sdk`` 3.4.2): connect to
 ``wss://stream.ssi.com.vn/ws/v3`` with a key/secret V3 data token, subscribe
@@ -421,6 +422,119 @@ def verify_day(trading_date: str, root: Path = TAPE_ROOT) -> dict[str, Any]:
     return manifest["summary"]
 
 
+# ── intraday snapshots (ADR-016) ────────────────────────────────────────────
+# The collector rewrites session-trade-counts.jsonl every checkpoint. Before
+# each intraday SSI run the workflow freezes a copy as snapshots/<HHMM>.jsonl
+# and publishes it, so a raw release can embed one immutable, hash-verified
+# same-session tape observation. A snapshot is written once and never replaced.
+SNAPSHOT_DIR = "snapshots"
+# Rows embedded into a raw release keep only provider-derived counters and
+# their quality evidence, never averages: depth_wall is calculated downstream.
+EMBEDDED_ROW_FIELDS = (
+    "symbol", "trading_date", "observed_at", "source",
+    "total_buy_trade", "total_sell_trade", "total_buy_trade_volume", "total_sell_trade_volume",
+    "unclassified_trade", "unclassified_trade_volume", "captured_volume", "reference_cumulative_volume",
+    "pre_join_volume", "missed_volume", "gap_events", "duplicates", "out_of_order", "inconsistent",
+    "no_cumulative_ticks", "first_tick_at", "last_tick_at", "complete",
+)
+
+
+def _valid_label(label: str) -> bool:
+    return len(label) == 4 and label.isdigit() and 0 <= int(label[:2]) <= 23 and 0 <= int(label[2:]) <= 59
+
+
+def _parse_rows(body: bytes) -> list[dict[str, Any]]:
+    return [json.loads(line) for line in body.decode("utf-8").splitlines() if line.strip()]
+
+
+def write_snapshot(
+    trading_date: str, label: str, source_root: Path = TAPE_ROOT, dest_root: Path | None = None,
+    run_id: str | None = None,
+) -> dict[str, Any]:
+    """Freeze the current session aggregates as an immutable snapshot."""
+    if not _valid_label(label):
+        raise ValueError("TRADE_TAPE_SNAPSHOT_LABEL_INVALID")
+    body = (day_dir(trading_date, source_root) / "session-trade-counts.jsonl").read_bytes()
+    rows = _parse_rows(body)
+    if not rows:
+        raise RuntimeError("TRADE_TAPE_SNAPSHOT_EMPTY")
+    if any(row.get("trading_date") != trading_date for row in rows):
+        raise RuntimeError("TRADE_TAPE_SNAPSHOT_DATE_MISMATCH")
+    directory = day_dir(trading_date, dest_root or source_root) / SNAPSHOT_DIR
+    rows_path, meta_path = directory / f"{label}.jsonl", directory / f"{label}.json"
+    if rows_path.exists() or meta_path.exists():
+        raise FileExistsError(f"TRADE_TAPE_SNAPSHOT_IMMUTABLE:{trading_date}/{label}")
+    meta = {
+        "schema_version": SCHEMA_VERSION, "namespace": "ssi-trade-tape-snapshot", "source": SOURCE,
+        "trading_date": trading_date, "label": label,
+        "observed_at": max(str(row.get("observed_at") or "") for row in rows),
+        "rows_file": rows_path.name, "sha256": hashlib.sha256(body).hexdigest(), "bytes": len(body),
+        "symbols": len(rows),
+        "symbols_traded": sum(1 for row in rows if row.get("reference_cumulative_volume")),
+        "symbols_complete": sum(1 for row in rows if row.get("complete") is True),
+        "run_id": run_id,
+        "contract": {"gen6_dependency": False, "vnstock_dependency": False, "fhsc_dependency": False,
+                     "immutable": True, "shadow": True},
+    }
+    _atomic_write(rows_path, body)
+    _atomic_write(meta_path, json.dumps(meta, indent=2, sort_keys=True).encode("utf-8"))
+    return meta
+
+
+def _snapshot_candidates(trading_date: str, root: Path) -> list[dict[str, Any]]:
+    directory = day_dir(trading_date, root)
+    candidates: list[dict[str, Any]] = []
+    for meta_path in sorted((directory / SNAPSHOT_DIR).glob("*.json")):
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        body = (meta_path.parent / str(meta.get("rows_file") or "")).read_bytes()
+        if hashlib.sha256(body).hexdigest() != meta.get("sha256") or meta.get("trading_date") != trading_date:
+            raise RuntimeError(f"TRADE_TAPE_SNAPSHOT_HASH_MISMATCH:{meta_path.name}")
+        candidates.append({"kind": "intraday_snapshot", "label": meta.get("label"),
+                           "observed_at": str(meta["observed_at"]), "sha256": meta["sha256"],
+                           "run_id": meta.get("run_id"), "body": body})
+    manifest_path = directory / "manifest.json"
+    if manifest_path.is_file():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        meta = (manifest.get("files") or {}).get("session-trade-counts.jsonl")
+        if manifest.get("final") is True and meta:
+            body = (directory / "session-trade-counts.jsonl").read_bytes()
+            if hashlib.sha256(body).hexdigest() != meta.get("sha256"):
+                raise RuntimeError("TRADE_TAPE_HASH_MISMATCH:session-trade-counts.jsonl")
+            candidates.append({"kind": "session_final", "label": "final",
+                               "observed_at": str((manifest.get("summary") or {}).get("observed_at") or ""),
+                               "sha256": meta["sha256"], "run_id": None, "body": body})
+    return candidates
+
+
+def select_tape(trading_date: str, not_after: datetime, root: Path = TAPE_ROOT) -> tuple[dict[str, dict[str, Any]], dict[str, Any]] | None:
+    """Newest same-session tape observation made no later than ``not_after``.
+
+    Returns per-symbol embedded rows and the selection evidence, or None when
+    no published observation of that trading date exists yet. Deterministic for
+    a given repository state: snapshots are immutable and ordered by time.
+    """
+    usable = []
+    for candidate in _snapshot_candidates(trading_date, root):
+        try:
+            observed = datetime.fromisoformat(candidate["observed_at"])
+        except ValueError:
+            continue
+        if observed.tzinfo is None:
+            observed = observed.replace(tzinfo=ICT)
+        if observed <= not_after:
+            usable.append((observed, candidate))
+    if not usable:
+        return None
+    _, chosen = max(usable, key=lambda item: (item[0], item[1]["kind"] == "session_final"))
+    rows = {}
+    for row in _parse_rows(chosen["body"]):
+        if row.get("trading_date") == trading_date and row.get("symbol"):
+            rows[str(row["symbol"]).upper()] = {key: row.get(key) for key in EMBEDDED_ROW_FIELDS}
+    evidence = {key: chosen[key] for key in ("kind", "label", "observed_at", "sha256", "run_id")}
+    evidence["trading_date"] = trading_date
+    return rows, evidence
+
+
 # ── stream loop ─────────────────────────────────────────────────────────────
 def subscribe_frames(symbols: list[str]) -> list[dict[str, Any]]:
     if len(symbols) > MAX_TOPICS_PER_CONNECTION:
@@ -542,10 +656,22 @@ def main() -> None:
     collect.add_argument("--no-ticks", action="store_true", help="Keep aggregates only, not the tick file")
     verify = sub.add_parser("verify")
     verify.add_argument("--date", default=None)
+    snapshot = sub.add_parser("snapshot", help="Freeze current aggregates as an immutable intraday snapshot")
+    snapshot.add_argument("--label", required=True, help="Slot label HHMM (ICT)")
+    snapshot.add_argument("--date", default=None)
+    snapshot.add_argument("--dest", default=None, help="Trade-tape root to write into (a publish worktree)")
     args = parser.parse_args()
 
     if args.command == "verify":
         print(json.dumps(verify_day(args.date or now_ict().date().isoformat()), sort_keys=True))
+        return
+    if args.command == "snapshot":
+        meta = write_snapshot(args.date or now_ict().date().isoformat(), args.label,
+                              dest_root=Path(args.dest) if args.dest else None,
+                              run_id=os.getenv("GITHUB_RUN_ID"))
+        print(json.dumps({key: meta[key] for key in (
+            "trading_date", "label", "observed_at", "symbols", "symbols_traded", "symbols_complete")},
+            sort_keys=True), flush=True)
         return
 
     from websocket import create_connection

@@ -24,6 +24,7 @@ from scripts.ssi_raw_store import (
     CONFIG_PATH, ENDPOINTS, RAW_ROOT, RELEASE_RE, canonical_bytes, content_hash,
     derive_market_session, publish_pointer, verify_release, write_jsonl,
 )
+from scripts.ssi_trade_tape import select_tape
 
 UTC = timezone.utc
 ICT = timezone(timedelta(hours=7))
@@ -467,12 +468,47 @@ def _envelope(transport: DirectTransport, endpoint: str, source: str, symbol: st
     return envelope
 
 
+def trade_tape_envelopes(
+    symbols: list[str], trading_date: date, not_after: datetime, fetched_at: str, tape_root: Path,
+) -> list[dict[str, Any]]:
+    """Embed the newest published same-session SSI trade-tape observation.
+
+    ADR-016: the tape is collected from the SSI V3 stream by a separate job and
+    published as immutable snapshots. Only an observation made no later than
+    this collection's start is eligible, so a release never sees the future and
+    a rescore of the release reads exactly the counters embedded here.
+    """
+    parameters = {
+        "trading_date": trading_date.isoformat(),
+        "not_after": not_after.astimezone(ICT).isoformat(timespec="seconds"),
+    }
+    try:
+        selected = select_tape(trading_date.isoformat(), not_after.astimezone(ICT), tape_root)
+        error = None
+    except Exception as exc:
+        selected, error = None, {"type": type(exc).__name__, "code": str(exc)[:160]}
+    rows_by_symbol, selection = selected if selected else ({}, None)
+    envelopes = []
+    for symbol in symbols:
+        rows = [rows_by_symbol[symbol]] if symbol in rows_by_symbol else []
+        envelope = {
+            "schema_version": 1, "source": "SSI", "endpoint": "trade_tape", "symbol": symbol,
+            "parameters": parameters, "fetched_at": fetched_at,
+            "status": "success" if rows else ("error" if error else "empty"),
+            "row_count": len(rows), "raw_sha256": content_hash(rows), "rows": rows, "error": error,
+        }
+        if selection:
+            envelope["tape_selection"] = selection
+        envelopes.append(envelope)
+    return envelopes
+
+
 def _release_id(created_at: datetime, signal_date: date, symbols: list[str], cadence: str) -> str:
     seed = content_hash({"date": signal_date.isoformat(), "symbols": symbols, "cadence": cadence, "created_at": created_at.isoformat()})[:8]
     return f"{created_at.strftime('%Y%m%dT%H%M%SZ')}-{seed}"
 
 
-def collect_release(config: dict[str, Any], transport: DirectTransport, output_root: Path = RAW_ROOT, *, cadence: str = "weekly", signal_date: date | None = None, created_at: datetime | None = None, release_id: str | None = None) -> dict[str, Any]:
+def collect_release(config: dict[str, Any], transport: DirectTransport, output_root: Path = RAW_ROOT, *, cadence: str = "weekly", signal_date: date | None = None, created_at: datetime | None = None, release_id: str | None = None, tape_root: Path | None = None) -> dict[str, Any]:
     if cadence not in {"intraday", "daily", "weekly", "history"}:
         raise ValueError("SSI_RAW_CADENCE_INVALID")
     created_at = (created_at or datetime.now(UTC)).astimezone(UTC)
@@ -519,6 +555,15 @@ def collect_release(config: dict[str, Any], transport: DirectTransport, output_r
                 short = [value.get("symbol") for value in values if value.get("status") == "success" and len({str(row.get("time") or "")[:10] for row in value["rows"]}) < 252]
                 if short:
                     raise RuntimeError(f"SSI_HISTORY_INSUFFICIENT_BARS:{endpoint}:{len(short)}:{','.join(str(x) for x in short[:5])}")
+        if cadence != "history":
+            values = trade_tape_envelopes(
+                symbols, query_end, created_at, fetched_at,
+                tape_root if tape_root is not None else output_root / "trade-tape",
+            )
+            values_by_endpoint["trade_tape"] = values
+            metadata = write_jsonl(staging / ENDPOINTS["trade_tape"][1], values)
+            metadata["path"] = ENDPOINTS["trade_tape"][1]
+            datasets.append(metadata)
         by_path = {item["path"]: item for item in datasets}
         ohlcv, index = by_path[ENDPOINTS["ohlcv"][1]], by_path[ENDPOINTS["index_ohlcv"][1]]
         if ohlcv["successful"] < minimum:

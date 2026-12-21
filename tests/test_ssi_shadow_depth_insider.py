@@ -1,0 +1,216 @@
+"""ADR-016: trade-tape depth_wall and windowed insider as shadow-only variants,
+plus the single financial-sector classifier (EVF consistency fix)."""
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from datetime import date, datetime
+from pathlib import Path
+
+from scripts import ssi_trade_tape as tape
+from scripts.ssi_direct_collector import trade_tape_envelopes
+from scripts.ssi_independent_pipeline import (
+    INDICATOR_EVIDENCE_FIELDS, independent_signals, score_row, shadow_signals,
+)
+from scripts.ssi_raw_features import (
+    INSIDER_WINDOW_FIELDS, TAPE_DEPTH_FIELDS, _is_financial, insider_window_features,
+    tape_depth_features, tape_row_complete,
+)
+from scripts.ssi_trade_tape import ICT, TapeBook
+
+ROOT = Path(__file__).resolve().parents[1]
+DAY = "2026-12-21"
+
+
+def tick(q, v, si="B"):
+    return {"topic": "trade.FPT", "channel": "DATA", "data": {"s": "FPT", "q": q, "v": v, "si": si}}
+
+
+def complete_row(**overrides):
+    row = {
+        "symbol": "FPT", "trading_date": DAY, "observed_at": f"{DAY}T10:21:30+07:00", "source": tape.SOURCE,
+        "total_buy_trade": 40, "total_sell_trade": 20, "total_buy_trade_volume": 40_000,
+        "total_sell_trade_volume": 20_000, "unclassified_trade": 1, "unclassified_trade_volume": 5_000,
+        "captured_volume": 65_000, "reference_cumulative_volume": 65_000, "pre_join_volume": 0,
+        "missed_volume": 0, "gap_events": 0, "duplicates": 0, "out_of_order": 0, "inconsistent": 0,
+        "no_cumulative_ticks": 0, "first_tick_at": f"{DAY}T09:15:01+07:00",
+        "last_tick_at": f"{DAY}T10:21:20+07:00", "complete": True,
+    }
+    row.update(overrides)
+    return row
+
+
+def book_row(bid_volume=250_000, ask_volume=10_000):
+    # price 100 (kVND); levels within +-2% of price, volumes in shares.
+    return {"bid_price_1": 99_800, "bid_volume_1": bid_volume, "ask_price_1": 100_200, "ask_volume_1": ask_volume}
+
+
+class SnapshotTests(unittest.TestCase):
+    def save_book(self, root, observed_at, final=False):
+        book = TapeBook(DAY, ["FPT"])
+        book.observe(tick(100, 100), f"{DAY}T09:15:00+07:00")
+        return tape.save(book, "run1", observed_at, root, final=final)
+
+    def test_snapshot_is_immutable_and_hash_verified(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.save_book(root, f"{DAY}T09:21:40+07:00")
+            meta = tape.write_snapshot(DAY, "0922", root, run_id="42")
+            self.assertEqual((meta["label"], meta["symbols_complete"], meta["run_id"]), ("0922", 1, "42"))
+            with self.assertRaises(FileExistsError):
+                tape.write_snapshot(DAY, "0922", root)
+            with self.assertRaises(ValueError):
+                tape.write_snapshot(DAY, "9:22", root)
+            (root / DAY / "snapshots" / "0922.jsonl").write_text("tampered\n")
+            with self.assertRaises(RuntimeError):
+                tape.select_tape(DAY, datetime(2026, 12, 21, 10, 0, tzinfo=ICT), root)
+
+    def test_selection_never_sees_the_future_and_prefers_final(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.save_book(root, f"{DAY}T09:21:40+07:00")
+            tape.write_snapshot(DAY, "0922", root)
+            self.save_book(root, f"{DAY}T10:21:40+07:00")
+            tape.write_snapshot(DAY, "1022", root)
+            self.assertIsNone(tape.select_tape(DAY, datetime(2026, 12, 21, 9, 20, tzinfo=ICT), root))
+            rows, evidence = tape.select_tape(DAY, datetime(2026, 12, 21, 10, 0, tzinfo=ICT), root)
+            self.assertEqual((evidence["label"], evidence["kind"]), ("0922", "intraday_snapshot"))
+            self.assertNotIn("average_active_trade_size", rows["FPT"])
+            self.save_book(root, f"{DAY}T14:50:00+07:00", final=True)
+            _, evidence = tape.select_tape(DAY, datetime(2026, 12, 21, 23, 30, tzinfo=ICT), root)
+            self.assertEqual(evidence["kind"], "session_final")
+            _, evidence = tape.select_tape(DAY, datetime(2026, 12, 21, 10, 30, tzinfo=ICT), root)
+            self.assertEqual(evidence["label"], "1022")
+
+    def test_collector_embeds_selected_tape_per_symbol(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.save_book(root, f"{DAY}T10:21:40+07:00")
+            tape.write_snapshot(DAY, "1022", root)
+            values = trade_tape_envelopes(
+                ["FPT", "HPG"], date(2026, 12, 21), datetime(2026, 12, 21, 10, 26, tzinfo=ICT),
+                "2026-12-21T03:26:00+00:00", root,
+            )
+            by_symbol = {value["symbol"]: value for value in values}
+            self.assertEqual(by_symbol["FPT"]["status"], "success")
+            self.assertEqual(by_symbol["FPT"]["tape_selection"]["label"], "1022")
+            self.assertEqual(by_symbol["HPG"]["status"], "empty")
+            empty = trade_tape_envelopes(["FPT"], date(2026, 12, 22), datetime(2026, 12, 22, 10, 26, tzinfo=ICT), "x", root)
+            self.assertEqual(empty[0]["status"], "empty")
+            self.assertNotIn("tape_selection", empty[0])
+
+
+class TapeDepthTests(unittest.TestCase):
+    def envelope(self, row):
+        return {"status": "success", "rows": [row], "tape_selection": {
+            "kind": "intraday_snapshot", "label": "1022", "sha256": "abc", "observed_at": row["observed_at"]}}
+
+    def test_complete_tape_scores_wall_with_same_formula(self):
+        result = tape_depth_features(self.envelope(complete_row()), [book_row()], DAY, 100)
+        self.assertEqual(result["depth_tape_status"], "tape_scored")
+        self.assertEqual(result["depth_tape_average_trade_size"], 1000)  # (40k+20k)/(40+20)
+        self.assertEqual(result["depth_tape_bid_multiple"], 250)
+        self.assertEqual(result["depth_tape_wall_score"], 3.0)
+        self.assertEqual(result["depth_tape_snapshot_label"], "1022")
+        self.assertEqual(set(result), set(TAPE_DEPTH_FIELDS))
+
+    def test_any_late_join_gap_or_mismatch_blocks_scoring(self):
+        for overrides in ({"pre_join_volume": 500}, {"missed_volume": 10}, {"inconsistent": 1},
+                          {"reference_cumulative_volume": 70_000}, {"complete": False}):
+            row = complete_row(**overrides)
+            self.assertFalse(tape_row_complete(row), overrides)
+            result = tape_depth_features(self.envelope(row), [book_row()], DAY, 100)
+            self.assertEqual(result["depth_tape_status"], "tape_incomplete", overrides)
+            self.assertIsNone(result["depth_tape_wall_score"])
+
+    def test_thin_other_session_missing_and_no_book(self):
+        thin = complete_row(total_buy_trade=10, total_sell_trade=5)
+        self.assertEqual(tape_depth_features(self.envelope(thin), [book_row()], DAY, 100)["depth_tape_status"], "tape_thin")
+        other = complete_row(trading_date="2026-12-18")
+        self.assertEqual(tape_depth_features(self.envelope(other), [book_row()], DAY, 100)["depth_tape_status"], "tape_other_session")
+        self.assertEqual(tape_depth_features(None, [book_row()], DAY, 100)["depth_tape_status"], "tape_missing")
+        self.assertEqual(tape_depth_features(self.envelope(complete_row()), [], DAY, 100)["depth_tape_status"], "missing_order_book")
+
+
+class InsiderWindowTests(unittest.TestCase):
+    def deal(self, side, executed=None, registered=None, shares=1000):
+        return {"side": side, "execution": {"date": executed, "shares": shares if executed else None},
+                "registration": {"start_date": registered}}
+
+    def test_verified_empty_is_neutral_not_missing(self):
+        envelope = {"status": "empty", "rows": [], "provider_pagination": {"verified_empty": True}}
+        result = insider_window_features(envelope, DAY, release_id="r1")
+        self.assertEqual((result["insider_90d_status"], result["insider_90d_buy_count"]), ("verified_empty", 0))
+        self.assertEqual(shadow_signals(result)["insider"], 0.0)
+        unknown = insider_window_features({"status": "empty", "rows": []}, DAY)
+        self.assertEqual(unknown["insider_90d_status"], "missing")
+        self.assertIsNone(shadow_signals(unknown)["insider"])
+
+    def test_window_counts_only_recent_deals(self):
+        envelope = {"status": "success", "resolved_from_release_id": "old", "rows": [
+            self.deal("TRADE_BUY", "2026-12-02"), self.deal("TRADE_BUY", "2026-10-01"),
+            self.deal("TRADE_SELL", "2026-06-01"), self.deal("TRADE_BUY", registered="2026-12-10"),
+            self.deal("TRANSFER_OUT", "2026-12-01"),
+        ]}
+        result = insider_window_features(envelope, DAY)
+        self.assertEqual((result["insider_90d_buy_count"], result["insider_90d_sell_count"]), (3, 0))
+        self.assertEqual(result["insider_source_release_id"], "old")
+        self.assertEqual(shadow_signals(result)["insider"], 2.0)
+        stale = insider_window_features({"status": "success", "rows": [self.deal("TRADE_SELL", "2025-12-01")]}, DAY)
+        self.assertEqual(stale["insider_90d_status"], "no_deals_in_window")
+        self.assertEqual(shadow_signals(stale)["insider"], 0.0)
+        self.assertEqual(set(result), set(INSIDER_WINDOW_FIELDS))
+
+
+class ShadowScoringTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.config = json.loads((ROOT / "config" / "ssi_independent.json").read_text(encoding="utf-8"))
+
+    def sample(self):
+        from tests.test_ssi_independent_pipeline import SsiIndependentPipelineTests
+        row = SsiIndependentPipelineTests.sample(None)
+        row.pop("depth_bid_multiple")
+        row.pop("depth_ask_multiple")
+        return row
+
+    def test_shadow_variants_never_change_production(self):
+        row = self.sample()
+        baseline = score_row(row, self.config, "ssi-v4.18-independent")
+        row.update({"depth_tape_status": "tape_scored", "depth_tape_wall_score": -3.0,
+                    "insider_90d_status": "window_scored", "insider_90d_buy_count": 0, "insider_90d_sell_count": 5})
+        scored = score_row(row, self.config, "ssi-v4.18-independent")
+        for key in ("score_trade", "score_hold", "decision", "signals", "factors"):
+            self.assertEqual(scored[key], baseline[key], key)
+        self.assertIsNone(scored["signals"]["depth_wall"])
+        self.assertEqual(scored["shadow_signals"], {"depth_wall": -3.0, "insider": -2.0})
+        self.assertLess(scored["score_trade_shadow_depth"], scored["score_trade"])
+        self.assertLess(scored["score_trade_shadow_insider"], scored["score_trade"])
+        self.assertEqual(scored["_shadow_depth_delta"], round(scored["score_trade_shadow_depth"] - scored["score_trade"], 2))
+        self.assertFalse(scored["shadow_contract"]["production_effect"])
+        self.assertTrue(set(TAPE_DEPTH_FIELDS) | set(INSIDER_WINDOW_FIELDS) <= set(INDICATOR_EVIDENCE_FIELDS))
+
+    def test_depth_shadow_requires_tape_scored_status(self):
+        row = {"depth_tape_status": "tape_incomplete", "depth_tape_wall_score": 3.0}
+        self.assertIsNone(shadow_signals(row)["depth_wall"])
+
+    def test_v419_without_extras_ignores_depth_shadow(self):
+        row = self.sample()
+        row.update({"depth_tape_status": "tape_scored", "depth_tape_wall_score": 3.0})
+        scored = score_row(row, self.config, "ssi-v4.19-shadow-independent")
+        self.assertEqual(scored["score_trade_shadow_depth"], scored["score_trade"])
+
+
+class FinancialClassifierTests(unittest.TestCase):
+    def test_personal_finance_is_financial_in_features_and_scoring(self):
+        for industry in ("Tài chính cá nhân", "Personal Finance", "Ngân hàng", "Dịch vụ tài chính"):
+            self.assertTrue(_is_financial(industry), industry)
+        self.assertFalse(_is_financial("Công nghệ thông tin"))
+        row = {"fundamental_metrics": {"industry": "Tài chính cá nhân"}, "cash_flow_operating": 10,
+               "cash_flow_quality": None}
+        self.assertIsNone(independent_signals(row, "UPTREND")["cf_core"])
+
+
+if __name__ == "__main__":
+    unittest.main()

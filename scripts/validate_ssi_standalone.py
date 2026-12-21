@@ -17,6 +17,7 @@ RUNTIME_FILES = (
     ROOT / "scripts" / "ssi_serving_freshness.py",
     ROOT / "scripts" / "rescore_ssi_historical_release.py",
     ROOT / "scripts" / "ssi_trade_tape.py",
+    ROOT / "scripts" / "ssi_trade_tape_run.sh",
     ROOT / ".github" / "workflows" / "ssi_trade_tape.yml",
     ROOT / ".github" / "workflows" / "ssi_e2e_production.yml",
     ROOT / ".github" / "workflows" / "ssi_history_backfill.yml",
