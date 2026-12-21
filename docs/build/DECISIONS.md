@@ -209,3 +209,16 @@
   - Gen 6 publish muộn hơn khoảng một vòng SSI (≈15 phút) mỗi chu kỳ.
   - Gen 6 phụ thuộc SSI về dữ liệu, nhưng không phụ thuộc về run.
 - **Ranh giới:** không đổi trọng số, gate, `SCORING_VERSION` hay định nghĩa signal của Gen 6. Retry Gen 6 trên cùng raw giờ là calculation-only thật, nên mục "replay native Gen 6" trong pending được đóng bởi chính cơ chế này.
+
+### ADR-018 phụ lục A — BCTC của Gen 6 ở chế độ raw (2026-12-21 tối)
+- **Trạng thái:** ACCEPTED (2026-12-21). Owner: "theo cách tối ưu nhất… luôn bám theo yêu cầu từ đầu" (SSI ưu tiên; Gen 6 để so sánh và tính ngược; cùng nguồn nhưng tính riêng).
+- **Bằng chứng:**
+  - **SSI đã khớp `vnstock_quant`.** Trên 100 mã, tỷ số BCTC của SSI trùng tuyệt đối với Gen 6 native: ROE, ROA, biên gộp, biên ròng, thanh toán hiện hành, D/E, tăng trưởng doanh thu, tăng trưởng lợi nhuận đều 100/100; CFO và chất lượng dòng tiền 99/100, chỉ EVF lệch do phân ngành. Công thức BCTC của SSI đã được tính ngược đúng theo Gen 6.
+  - **Lệch parity đến từ adapter raw.** Toàn bộ chỗ lệch (`fund_core` 100, `growth_core` 40, `cf_core` 13) là do Gen 6 raw không dùng `vnstock_quant` mà dùng `shared_normalization` cũ (số dư trung bình năm, dòng đầu tiên gặp).
+  - **Không gọi được `fa.ratios` mỗi chu kỳ.** Probe CI (run 50802783891) cho thấy gói `vnstock_quant` bản Cộng đồng giới hạn **30 phép tính/ngày** (`QUANT_TRIAL_EXHAUSTED`). Trên 30 mã tính được từ raw, ROE/ROA trống 30/30 vì raw thiếu dòng mà thư viện cần.
+- **Quyết định:**
+  1. **Raw mode dùng lại kết quả native khi cùng kỳ.** BCTC theo quý của Gen 6 vẫn do chính `vnstock_quant` tính, trong lần refresh native hằng tuần. Lần refresh này chạy cả trong chu kỳ shared-raw và chỉ khi publish. Chu kỳ shared-raw **dùng lại** kết quả đó khi kỳ báo cáo trong raw release trùng kỳ đã tính (`raw_fundamental_check.status = same_period`). Nếu khác kỳ hoặc chưa có kết quả native thì để null, ghi lý do `gen6_native_bctc_period_mismatch` hoặc `gen6_native_bctc_native_unavailable`. Không dùng số của kỳ khác.
+  2. **Raw mode không ghi đè giá trị native.** Lệnh `fundamentals --raw-release-id` không còn ghi đè giá trị hay metadata refresh của cache native. Nó chỉ gắn lineage raw và kết quả kiểm kỳ. Trước đây lệnh này ghi đè cache bằng kết quả `shared_normalization`, làm hỏng cache `vnstock_quant` và buộc lần refresh native sau phải tính lại 100 mã, vượt quota.
+  3. **Gen 6 phân "Tài chính cá nhân" vào nhóm tài chính**, giống SSI từ ADR-017. Chỉ EVF được tính lại một lần ở refresh native kế tiếp, tốn 1 lượt quota.
+- **Kết quả mô phỏng trên release 14:25 ngày 21/12:** kỳ khớp 100/100. `fund_core` khớp SSI 100/100 (trước 0/100), `growth_core` 100/100 (trước 60/100), `cf_core` 99/100 (EVF khớp sau refresh native kế tiếp).
+- **Đánh đổi:** trong mùa công bố BCTC, nếu FHSC có báo cáo quý mới giữa tuần, Gen 6 để null phần BCTC của mã đó cho tới lần refresh native kế tiếp; SSI vẫn chấm. Chấp nhận được vì Gen 6 là benchmark, và null minh bạch hơn số lệch kỳ.

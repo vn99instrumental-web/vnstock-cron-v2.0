@@ -624,5 +624,47 @@ class SharedRawPredictionIdTest(unittest.TestCase):
             self.assertEqual(len(partition.read_text(encoding="utf-8").splitlines()), 2)
 
 
+class RawFundamentalPeriodCheckTest(unittest.TestCase):
+    PERIODS = {"balance-sheet": "2026-Q3", "income-statement": "2026-Q3", "cash-flow": "2026-Q3"}
+    LINEAGE = {"balance_sheet": "20261220T001646Z-c0e65ded"}
+
+    def native(self, periods=None):
+        return {
+            "engine": "vnstock_quant.fa", "fundamental": 0.4, "growth": 0.2, "cash_flow": 0.5,
+            "cash_flow_score": 5, "ratios": {"RT_PRT_ROE": 0.16}, "checked_at": "2026-12-21T08:24:26+00:00",
+            "latest_statement_signature": "sig", "latest_statement_periods": dict(periods or self.PERIODS),
+        }
+
+    def test_same_period_reuses_gen6_vnstock_quant_without_touching_native_metadata(self):
+        previous = self.native()
+        entry, status = pipeline.raw_fundamental_entry(
+            previous, dict(self.PERIODS), "20261221T072708Z-4aa48cfd", self.LINEAGE, "2026-12-21T07:27:08Z")
+        self.assertEqual(status, "same_period")
+        for key in ("fundamental", "growth", "cash_flow", "ratios", "checked_at", "latest_statement_signature"):
+            self.assertEqual(entry[key], previous[key])
+        self.assertIsNotNone(pipeline.cache_entry_for_raw(entry, self.LINEAGE))
+        self.assertEqual(pipeline.raw_scoring_factors(entry)["fundamental"], 0.4)
+        self.assertEqual(
+            pipeline.fundamental_material_value(entry), pipeline.fundamental_material_value(previous))
+
+    def test_period_mismatch_or_missing_native_is_withheld_not_recomputed(self):
+        behind = self.native({**self.PERIODS, "income-statement": "2026-Q2"})
+        entry, status = pipeline.raw_fundamental_entry(
+            behind, dict(self.PERIODS), "20261221T072708Z-4aa48cfd", self.LINEAGE, "t")
+        self.assertEqual(status, "period_mismatch")
+        self.assertEqual(entry["fundamental"], 0.4)  # native cache value preserved
+        scored = pipeline.raw_scoring_factors(entry)
+        self.assertIsNone(scored["fundamental"])
+        self.assertIsNone(scored["cash_flow_score"])
+        self.assertEqual(scored["fundamental_reason"], "gen6_native_bctc_period_mismatch")
+        _, status = pipeline.raw_fundamental_entry(
+            None, dict(self.PERIODS), "20261221T072708Z-4aa48cfd", self.LINEAGE, "t")
+        self.assertEqual(status, "native_unavailable")
+        legacy_raw = {**self.native(), "engine": "gen6_fundamental+shared_input_normalization"}
+        _, status = pipeline.raw_fundamental_entry(
+            legacy_raw, dict(self.PERIODS), "20261221T072708Z-4aa48cfd", self.LINEAGE, "t")
+        self.assertEqual(status, "native_unavailable")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -211,3 +211,8 @@ Mọi thay đổi trên đến từ insider: release 14:25 chưa có tape nên d
 
   - Số lệch còn lại: decision 8–9 mã mỗi profile, score 197–198 giá trị, display 627–650 trường.
   - **Việc tiếp theo** để tiến tới bỏ Gen 6: đối chiếu công thức BCTC (tỷ số, ngành tài chính, kỳ TTM) giữa hai bản. Ví dụ ACB: `cf_core` Gen 6 = 3, SSI = 0, vì SSI loại dòng tiền với ngân hàng.
+- **Nguyên nhân gốc của lệch BCTC và cách sửa (ADR-018 phụ lục A):**
+  - **SSI đã khớp `vnstock_quant` trên 100 mã:** 8 tỷ số và chỉ số tăng trưởng 100/100, dòng tiền 99/100 (EVF lệch do phân ngành).
+  - **Lệch đến từ adapter raw của Gen 6.** Adapter dùng bộ chuẩn hoá cũ thay vì `vnstock_quant`. Gói `vnstock_quant` bản Cộng đồng chỉ cho 30 phép tính/ngày, nên không thể tính lại mỗi chu kỳ.
+  - **Sửa:** chu kỳ raw dùng lại kết quả `vnstock_quant` của chính Gen 6 khi kỳ BCTC trùng; khác kỳ thì để null. Mô phỏng: `fund_core` 100/100, `growth_core` 100/100, `cf_core` 99/100.
+  - **Sửa kèm:** lệnh raw không còn ghi đè cache native; refresh BCTC native hằng tuần chạy cả trong chu kỳ shared-raw; Gen 6 xếp "Tài chính cá nhân" vào nhóm tài chính.

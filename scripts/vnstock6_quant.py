@@ -112,7 +112,7 @@ def _clip(value: float) -> float:
 
 def _is_financial_industry(industry: str | None) -> bool:
     sector=unicodedata.normalize("NFKD",str(industry or "")).encode("ascii","ignore").decode().lower()
-    return any(term in sector for term in ("ngan hang","chung khoan","bao hiem","dich vu tai chinh","bank","securities","insurance","financial services"))
+    return any(term in sector for term in ("ngan hang","chung khoan","bao hiem","dich vu tai chinh","tai chinh ca nhan","bank","securities","insurance","financial services","personal finance"))
 
 def _latest_statement_period(frame: pd.DataFrame) -> str | None:
     """Read actual reported quarter from normalized FHSC statement rows.
