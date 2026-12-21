@@ -64,10 +64,10 @@ INDICATOR_EVIDENCE_FIELDS = (
 # production ``depth_wall`` uses the same-session SSI trade tape. The previous
 # (Gen 6-equivalent) definitions stay as counterfactual "legacy" scores so SSI
 # can still be compared with Gen 6 signal for signal.
-SIGNAL_DEFINITION_VERSION = "ssi-signal-defs-2"
+SIGNAL_DEFINITION_VERSION = "ssi-signal-defs-3"
 SIGNAL_DEFINITIONS = {
     "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
-    "depth_wall": "ssi_v3_trade_tape_same_session_complete_only",
+    "depth_wall": "ssi_v3_trade_tape_same_session_accounted_min50pct",
 }
 LEGACY_VARIANTS = {"insider": "insider", "depth": "depth_wall"}
 REGIMES = ("UPTREND", "SIDEWAYS", "RECOVERY", "DOWNTREND", "DEEP_DOWN", "UNKNOWN")
@@ -205,9 +205,13 @@ def _production_insider(row: dict[str, Any]) -> float | None:
         return _insider_window_signal(row)
     return _insider_signal(row)
 
+TAPE_SCORED_STATUSES = frozenset({"tape_scored", "tape_partial_scored"})
+
+
 def _production_depth(row: dict[str, Any]) -> float | None:
-    """ADR-017: the complete same-session SSI trade tape; otherwise the legacy wall."""
-    if row.get("depth_tape_status") == "tape_scored":
+    """ADR-017/020: the same-session SSI trade tape (complete, or partial with an
+    exactly accounted gap and enough coverage); otherwise the legacy wall."""
+    if row.get("depth_tape_status") in TAPE_SCORED_STATUSES:
         return finite(row.get("depth_tape_wall_score"))
     return _depth_signal(row)
 
@@ -422,7 +426,7 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
         "reference_profile": profile["reference_profile"], "profile_extras": include_extras,
         "pipeline_generation": "SSI_INDEPENDENT_2", "market_source": "SSI",
         "fundamental_source": "FHSC", "data_origin": "ssi_raw_independent_calculation",
-        "calculation_engine": "ssi_independent_python", "calculation_version": "2.6.0",
+        "calculation_engine": "ssi_independent_python", "calculation_version": "2.7.0",
         "signal_contract_version": SIGNAL_CONTRACT_VERSION,
         "signal_definition_version": SIGNAL_DEFINITION_VERSION,
         "signal_definitions": dict(SIGNAL_DEFINITIONS),
