@@ -66,6 +66,10 @@ jobs:
         run: |
           test -x ~/.venv_6x/bin/python || python3 -m venv ~/.venv_6x
           ~/.venv_6x/bin/python -m pip install -U --extra-index-url https://vnstocks.com/api/packages "vnstock==6.0.0" "vnstock-oapi==0.1.1" "vnstock_quant==1.0.0"
+      - name: Probe vnstock_quant on shared raw statements (dry run only)
+        if: ${{ !inputs.publish && inputs.raw_release_id != '' }}
+        continue-on-error: true
+        run: ~/.venv_6x/bin/python -m scripts.probe_gen6_raw_quant --raw-release-id "$SHARED_RAW_RELEASE_ID"
       - name: Refresh weekly Gen6 fundamentals
         # Native-only: with a shared SSI release Gen6 rebuilds fundamentals
         # from that release's FHSC statements below.
