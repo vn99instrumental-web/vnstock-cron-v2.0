@@ -77,8 +77,15 @@ jobs:
         # ADR-019: the daily post-close cycle (23:30 ICT) probes FHSC for new
         # statements and recalculates only changed symbols; Sunday recomputes
         # the full universe. The Silver account must be logged in first.
+        # Owner decision 22/12/2026 (A with C): BCTC stays in the post-midnight
+        # daily cycle with a deadline. After 200 minutes (weekly full: 190,
+        # after its 3-symbol preflight) no new symbol starts and the rest keep
+        # their previous BCTC; the step is cut at 210 minutes.
+        # Either way Gen6 still scores and publishes inside the 240-minute job,
+        # and BCTC never reaches the 09:05 trading session.
         if: (inputs.cadence == 'daily' || inputs.cadence == 'weekly') && inputs.publish
         continue-on-error: true
+        timeout-minutes: 210
         env:
           VNSTOCK_API_KEY: ${{ secrets.VNSTOCK_API_KEY }}
           VNSTOCK_DEVICE_ID: ${{ secrets.VNSTOCK_DEVICE_ID }}
@@ -89,11 +96,11 @@ jobs:
         run: |
           ~/.venv_6x/bin/python scripts/verify_vnstock_account.py
           if [ "$RUN_CADENCE" = "daily" ]; then
-            ~/.venv_6x/bin/python scripts/vnstock6_native_pipeline.py fundamentals --check-updates
+            ~/.venv_6x/bin/python scripts/vnstock6_native_pipeline.py fundamentals --check-updates --max-minutes 200
           else
             ~/.venv_6x/bin/python scripts/vnstock6_native_pipeline.py fundamentals --fundamental-limit 3
             ~/.venv_6x/bin/python scripts/validate_vnstock6_fundamentals.py
-            ~/.venv_6x/bin/python scripts/vnstock6_native_pipeline.py fundamentals
+            ~/.venv_6x/bin/python scripts/vnstock6_native_pipeline.py fundamentals --max-minutes 190
           fi
           ~/.venv_6x/bin/python scripts/validate_vnstock6_fundamentals.py
       - name: Collect and calculate Gen6 through vnstock

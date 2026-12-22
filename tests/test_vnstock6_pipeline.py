@@ -487,6 +487,52 @@ class PipelineCadenceTest(unittest.TestCase):
         self.assertNotIn("latest_statement_signature", saved)
         self.assertEqual(saved["latest_income_period"], "2026-Q3")
 
+    def test_deadline_defers_remaining_symbols_and_keeps_their_cache(self):
+        # Option C (owner, 22/12/2026): once the soft deadline passes no new
+        # symbol starts; the rest keep their previous BCTC and the run publishes.
+        config = {
+            "sources": {"reference": "ssi", "fundamental": "fhsc"},
+            "universe": ["FPT", "HPG", "SSI"],
+            "fundamental_refresh": {"max_workers": 1},
+        }
+        previous = {
+            symbol: {"fundamental": .1, "growth_revenue_yoy": .1, "growth_profit_yoy": .1}
+            for symbol in config["universe"]
+        }
+        reference = pd.DataFrame({"symbol": config["universe"], "industry": ["Technology"] * 3})
+        # Run start, FPT starts on time, then the deadline has passed.
+        clock = iter([0.0, 0.0] + [999 * 60.0] * 10)
+        with patch.object(pipeline, "load_fundamental_cache", return_value=dict(previous)), patch.object(
+            pipeline, "Reference"
+        ) as reference_factory, patch.object(
+            pipeline, "latest_statement_probe", return_value={"error": {"type": "X"}, "request_count": 1}
+        ), patch.object(
+            pipeline, "fundamental_factors", return_value={"fundamental": .9}
+        ) as fetch, patch.object(
+            pipeline, "save_fundamental_cache"
+        ) as save, patch.object(pipeline.time, "sleep"), patch.object(
+            pipeline.time, "monotonic", side_effect=lambda: next(clock)
+        ), patch.object(Path, "mkdir"), patch.object(Path, "write_text"):
+            reference_factory.return_value.equity.list.return_value = reference
+            status = pipeline.refresh_fundamental_cache(config, max_minutes=200)
+        self.assertEqual(fetch.call_count, 1)
+        self.assertEqual(status["counts"]["updated"], 1)
+        self.assertEqual(status["counts"]["deferred_deadline"], 2)
+        self.assertTrue(status["deadline_reached"])
+        self.assertEqual(status["max_minutes"], 200)
+        self.assertEqual(status["symbols"]["HPG"]["status"], "deferred_deadline")
+        saved = save.call_args.args[1]
+        self.assertEqual(saved["FPT"]["fundamental"], .9)
+        self.assertEqual(saved["HPG"], previous["HPG"])
+        self.assertEqual(saved["SSI"], previous["SSI"])
+
+    def test_no_deadline_by_default(self):
+        status, _saved, _probe, fetch = self._full_refresh({"error": {"type": "X"}, "request_count": 1})
+        fetch.assert_called_once()
+        self.assertIsNone(status["max_minutes"])
+        self.assertFalse(status["deadline_reached"])
+        self.assertEqual(status["counts"]["deferred_deadline"], 0)
+
     def test_raw_fundamental_status_keeps_same_run_native_refresh(self):
         with tempfile.TemporaryDirectory() as directory:
             status_path = Path(directory) / "fundamental-status.json"
