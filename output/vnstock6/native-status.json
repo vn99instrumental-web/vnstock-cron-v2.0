@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-22T15:40:49.247924+00:00",
-  "raw_release_id": "20261222T143200Z-062ea9c3",
+  "generated_at": "2026-12-22T17:17:03.660928+00:00",
+  "raw_release_id": "20261222T163220Z-9e7a4d1d",
   "input_layer": "shared_provider_raw",
   "raw_cadence": "daily",
   "scoring_version": "v6.4.18",
@@ -37,7 +37,7 @@
   },
   "session_stats_probe": {
     "status": "raw_release",
-    "release_id": "20261222T143200Z-062ea9c3"
+    "release_id": "20261222T163220Z-9e7a4d1d"
   },
   "depth_input_coverage": 0,
   "successful_symbols": 100,
@@ -47,9 +47,9 @@
   "records_added": 300,
   "daily_close": {
     "status": "finalized",
-    "expected_date": "2026-12-22",
+    "expected_date": "2026-12-23",
     "market_date": "2026-12-22",
-    "raw_release_id": "20261222T143200Z-062ea9c3",
-    "checked_at": "2026-12-22T15:40:49.248326+00:00"
+    "raw_release_id": "20261222T163220Z-9e7a4d1d",
+    "checked_at": "2026-12-22T17:17:03.661262+00:00"
   }
 }
