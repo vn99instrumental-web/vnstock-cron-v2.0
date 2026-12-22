@@ -464,3 +464,34 @@ Merge PR #156 lúc 09:57 ICT; Vercel `dpl_3Rwptvr7meFhonQuKswpSHnLPpnv` READY. D
   - Lượt daily 21/12 (`20261221T163159Z-29439aa2`, lấy lúc 23:31) hỏi FHSC khoảng 06/11–21/12; dòng mới nhất FHSC trả về là 18/12.
   - Ngày 22/12, cả 100 mã có `proprietary_as_of` = 18/12.
   - Owner đã chấp nhận trễ 1 phiên, không phải 2. Cần kiểm lại ở lượt daily 22/12.
+
+### 11.9 Tape cả phiên và 5 lượt intraday ngày 22/12
+
+**Tape** (run 50950552725, chạy 09:05–14:50, hết 345 phút, dưới trần 355 phút):
+
+- 100/100 mã đủ dữ liệu, 0 mã có khoảng trống, 0 mã tham gia muộn.
+- 1 kết nối, 0 lần nối lại, 261.453 lệnh khớp.
+- 0 lệnh trùng, 0 lệnh sai thứ tự, 0 khối lượng bị sót.
+- Đủ 5 snapshot:
+
+  | Snapshot | Giờ chụp | Mã có dữ liệu đủ |
+  |---|---|---|
+  | 0922 | 09:21 | 98 |
+  | 1022 | 10:21 | 99 |
+  | 1122 | 11:21 | 99 |
+  | 1322 | 13:21 | 100 |
+  | 1422 | 14:21 | 100 |
+
+**Từng lượt intraday.** SSI lấy từ file serving ở commit publish của lượt đó; Gen 6 lấy từ `output/history/vnstock6/predictions/2026-12-22.jsonl`. Cột 17/17 là số mã có đủ 17 tín hiệu.
+
+| Lượt (snap) | Snapshot tape | SSI có `depth_wall` | Mã chưa chấm được tường lệnh (số lệnh) | 17/17 SSI | 17/17 Gen 6 | Định nghĩa Gen 6 | Lệch (production + legacy) |
+|---|---|---|---|---|---|---|---|
+| 09:25 (09:35) | 0922 | 72/99 | 26 thưa + 1 chưa đủ; SJS chưa có lệnh | 72 | — | chưa có (trước ADR-022) | Chưa vào sổ; so trên cách cũ: 0 |
+| 10:25 (10:30) | 1022 | 96/99 | BAF 29, BWE 4, KDC 1; SJS vắng | 96 | 96 | `gen6-signal-defs-2` | 0 / 0 / 0 / 0 |
+| 11:25 (11:25) | 1122 | 97/99 | BWE 13, KDC 1; SJS vắng | 97 | 97 | `gen6-signal-defs-2` | 0 / 0 / 0 / 0 |
+| 13:25 (13:30) | 1322 | 97/100 | BWE 22, KDC 12, SJS 1 | 97 | 97 | `gen6-signal-defs-2` | 0 / 0 / 0 / 0 |
+| 14:25 (14:25) | 1422 | 98/100 | KDC 13, SJS 8 | 98 | 98 | `gen6-signal-defs-2` | 0 / 0 / 0 / 0 |
+
+- Sổ `gen6-ssi-parity.jsonl` có dòng cho cả 4 lượt từ 10:25, mỗi dòng ghi cả hai cách so (production và legacy_definitions), lệch 0 ở cả 4 loại: tín hiệu, điểm, quyết định, hiển thị.
+- Cổng bỏ Gen 6 vẫn 0/10: phiên 22/12 có 4 lần đo nhưng ở trạng thái `no_daily`, chỉ được tính sau lượt daily 23:30.
+- Không có lỗi cần sửa. Mã thiếu `depth_wall` đều do băng giao dịch thưa (dưới 30 lệnh), đúng quy tắc ADR-017/020.
