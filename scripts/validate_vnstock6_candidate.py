@@ -10,6 +10,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
+# Label of the Gen6 scoring code (not of the vnstock libraries, ADR-024).
+# It must equal the "calculation_version" that scripts/vnstock6_native_pipeline.py
+# writes on prediction rows; tests/test_v4_restored_definitions.py checks it.
+# 1.2.0: ADR-025 restored v4 parts (foreign momentum, volume bands, extras).
+GEN6_CALCULATION_VERSION = "1.2.0"
+
 QUALITY_FIELDS = (
     "price", "adtv_bil", "adtv_20d_bil", "ff_intra_net", "ff_intra_ratio",
     "ema20", "ema50", "ema200", "rsi_14", "atr_14", "obv",
@@ -248,7 +254,7 @@ def main() -> None:
     if invalid:
         raise RuntimeError("Candidate contains rows without native SSI generation provenance")
     invalid_scoring = [row for row in rows if row.get("missing_data_policy") != "exclude_and_renormalize" or not isinstance(row.get("factor_status"), dict) or not isinstance(row.get("excluded_factors"), list) or not row.get("included_factors")]
-    invalid_quant = [row for row in rows if row.get("calculation_engine") != "vnstock_quant+gen6_v4_profiles" or row.get("calculation_version") != "1.1.0"]
+    invalid_quant = [row for row in rows if row.get("calculation_engine") != "vnstock_quant+gen6_v4_profiles" or row.get("calculation_version") != GEN6_CALCULATION_VERSION]
     if invalid_quant:
         raise RuntimeError("Candidate contains rows not calculated by pinned vnstock_quant")
     if invalid_scoring:

@@ -248,5 +248,15 @@ class DisplayFieldTests(unittest.TestCase):
         self.assertIsNone(bad["foreign_room_remaining_pct"])
 
 
+class CalculationLabelTests(unittest.TestCase):
+    def test_gen6_rows_carry_the_label_the_candidate_validator_accepts(self) -> None:
+        # The pipeline imports vnstock, so read its source instead of importing it.
+        from scripts.validate_vnstock6_candidate import GEN6_CALCULATION_VERSION
+
+        source = (ROOT / "scripts" / "vnstock6_native_pipeline.py").read_text(encoding="utf-8")
+        row_label = '"calculation_engine": "vnstock_quant+gen6_v4_profiles", "calculation_version": "%s"'
+        self.assertIn(row_label % GEN6_CALCULATION_VERSION, source)
+
+
 if __name__ == "__main__":
     unittest.main()
