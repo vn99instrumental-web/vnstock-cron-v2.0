@@ -37,8 +37,10 @@ V4_RESTORED_DEFINITIONS = {
     "trade_extras": "ff_intra_flag_3_tape_buy_pressure_4_extras_guard_v4",
     # ADR-026 (E9.17, hybrid): old v4 P/E and P/B bands join the six-ratio mean.
     "fund_core": "six_ratio_mean_plus_pe_pb_bands_v4",
+    # ADR-029: revenue YoY counts for financial firms too (old v4 growth).
+    "growth_core": "revenue_profit_yoy_mean_all_sectors_v4",
 }
-SIGNAL_DEFINITION_VERSION = "gen6-signal-defs-4"
+SIGNAL_DEFINITION_VERSION = "gen6-signal-defs-5"
 # Definition names are a cross-engine contract: equal names mean both engines
 # claim the same definition, and the parity check then compares production.
 SIGNAL_DEFINITIONS = {
@@ -46,7 +48,7 @@ SIGNAL_DEFINITIONS = {
     "depth_wall": "ssi_v3_trade_tape_same_session_accounted_min50pct",
     **V4_RESTORED_DEFINITIONS,
 }
-LEGACY_SIGNAL_DEFINITION_VERSION = "gen6-legacy-signal-defs-3"
+LEGACY_SIGNAL_DEFINITION_VERSION = "gen6-legacy-signal-defs-4"
 LEGACY_SIGNAL_DEFINITIONS = {
     "insider": "fhsc_all_disclosures_net_count",
     "depth_wall": "session_stats_average_trade_size",

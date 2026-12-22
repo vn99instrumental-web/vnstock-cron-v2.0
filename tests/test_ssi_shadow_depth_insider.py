@@ -244,7 +244,7 @@ class ProductionDefinitionTests(unittest.TestCase):
         self.assertEqual(scored["_legacy_delta"], round(scored["score_trade_legacy"] - scored["score_trade"], 2))
         self.assertIn("score_trade_legacy_insider", scored)
         self.assertIn("score_trade_legacy_depth", scored)
-        self.assertEqual(scored["signal_definition_version"], "ssi-signal-defs-5")
+        self.assertEqual(scored["signal_definition_version"], "ssi-signal-defs-6")
         self.assertFalse(scored["legacy_contract"]["production_effect"])
         self.assertTrue(set(TAPE_DEPTH_FIELDS) | set(INSIDER_WINDOW_FIELDS) <= set(INDICATOR_EVIDENCE_FIELDS))
 

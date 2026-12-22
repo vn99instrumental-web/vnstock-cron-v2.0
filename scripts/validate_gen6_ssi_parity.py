@@ -68,6 +68,11 @@ VALUATION_EVIDENCE_FIELDS = (
 )
 HYBRID_FUND_CORE = "six_ratio_mean_plus_pe_pb_bands_v4"
 
+# ADR-029: the YoY inputs behind growth_core, compared when both engines
+# count revenue for financial firms.
+GROWTH_EVIDENCE_FIELDS = ("growth_revenue_yoy", "growth_profit_yoy")
+ALL_SECTOR_GROWTH = "revenue_profit_yoy_mean_all_sectors_v4"
+
 
 def declares_restored_v4(breakdown: dict[str, Any], ssi: dict[str, Any]) -> bool:
     return all("trade_extras" in (row.get("signal_definitions") or {}) for row in (breakdown, ssi))
@@ -76,6 +81,13 @@ def declares_restored_v4(breakdown: dict[str, Any], ssi: dict[str, Any]) -> bool
 def declares_hybrid_fund_core(breakdown: dict[str, Any], ssi: dict[str, Any]) -> bool:
     return all(
         (row.get("signal_definitions") or {}).get("fund_core") == HYBRID_FUND_CORE
+        for row in (breakdown, ssi)
+    )
+
+
+def declares_all_sector_growth(breakdown: dict[str, Any], ssi: dict[str, Any]) -> bool:
+    return all(
+        (row.get("signal_definitions") or {}).get("growth_core") == ALL_SECTOR_GROWTH
         for row in (breakdown, ssi)
     )
 
@@ -349,6 +361,10 @@ def validate(
             if declares_hybrid_fund_core(breakdown, ssi):
                 display_pairs.extend(
                     (field, breakdown.get(field), evidence.get(field)) for field in VALUATION_EVIDENCE_FIELDS
+                )
+            if declares_all_sector_growth(breakdown, ssi):
+                display_pairs.extend(
+                    (field, breakdown.get(field), evidence.get(field)) for field in GROWTH_EVIDENCE_FIELDS
                 )
             for field, gen6_value, ssi_value in display_pairs:
                 if not same_value(gen6_value, ssi_value, tolerance=1e-6):

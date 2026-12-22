@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 # writes on prediction rows; tests/test_v4_restored_definitions.py checks it.
 # 1.2.0: ADR-025 restored v4 parts (foreign momentum, volume bands, extras).
 # 1.3.0: ADR-026 P/E and P/B bands in fund_core.
-GEN6_CALCULATION_VERSION = "1.3.0"
+GEN6_CALCULATION_VERSION = "1.4.0"
 
 QUALITY_FIELDS = (
     "price", "adtv_bil", "adtv_20d_bil", "ff_intra_net", "ff_intra_ratio",

@@ -53,7 +53,7 @@ def tape_row(buys: int, sells: int, unclassified: int = 0, **overrides) -> dict:
 class DefinitionContractTests(unittest.TestCase):
     def test_both_engines_declare_the_same_definitions(self):
         self.assertEqual(ssi.SIGNAL_DEFINITIONS, GEN6_DEFINITIONS)
-        self.assertEqual(ssi.SIGNAL_DEFINITION_VERSION, "ssi-signal-defs-5")
+        self.assertEqual(ssi.SIGNAL_DEFINITION_VERSION, "ssi-signal-defs-6")
 
 
 class ForeignMomentumTests(unittest.TestCase):

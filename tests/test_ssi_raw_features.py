@@ -181,12 +181,13 @@ class SsiRawFeatureTests(unittest.TestCase):
         bank = features.fundamental_features(balance, income, [], "2026-11-25", "Bank")
         self.assertAlmostEqual(bank["ratio_roe"], 100 / 1250)
         self.assertIsNone(bank["ratio_net_margin"])
-        self.assertIsNone(bank["growth_revenue_yoy"])
+        # ADR-029: revenue YoY counts for financial firms too (old v4 growth).
+        self.assertAlmostEqual(bank["growth_revenue_yoy"], 100 / 100 - 1)
         for sector in ("Bảo hiểm nhân thọ", "Tài chính cá nhân"):
             financial = features.fundamental_features(balance, income, [], "2026-11-25", sector)
             self.assertIsNone(financial["ratio_gross_margin"])
             self.assertIsNone(financial["ratio_net_margin"])
-            self.assertIsNone(financial["growth_revenue_yoy"])
+            self.assertAlmostEqual(financial["growth_revenue_yoy"], 100 / 100 - 1)
 
     def test_fhsc_wide_minority_interest_is_kept_for_parent_equity(self):
         rows = features.normalize_fhsc_statement([
