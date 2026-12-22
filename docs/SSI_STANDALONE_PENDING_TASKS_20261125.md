@@ -1,12 +1,12 @@
 # Gen 6 / SSI: việc còn pending
 
-Cập nhật: 2026-12-22 14:30 ICT. Repo: `vn99instrumental-web/vnstock-cron-v2.0`. Quy tắc đích: [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md). Các mốc cũ phía dưới là lịch sử; trạng thái hiện hành ở ngay dưới.
+Cập nhật: 2026-12-22 21:30 ICT. Repo: `vn99instrumental-web/vnstock-cron-v2.0`. Quy tắc đích: [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md). Các mốc cũ phía dưới là lịch sử; trạng thái hiện hành ở ngay dưới.
 
-## Việc còn pending (22/12 14:30 ICT, đọc từ dữ liệu thật)
+## Việc còn pending (22/12 21:30 ICT, đọc từ dữ liệu thật)
 
 Số liệu lấy từ lượt 13:25, release `20261222T062658Z-24475f18`. Lượt này là lượt production đầu tiên Gen 6 chạy bằng vnstock 6.0.4 / vnstock-oapi 0.1.5 / vnstock_quant 1.3.0 (ADR-024).
 
-**Đã xong trong ngày 22/12:** ADR-022 lên production; ADR-023; E9.9 (IC theo nhóm định nghĩa); PR #161 (ô chọn version trên màn 390px); nâng vnstock ADR-024 (PR #163); ADR-025 (PR #168, phần v4 cũ vào điểm); ADR-026 (PR #169, P/E và P/B vào `fund_core`); ADR-027 (giữ bậc chấm hiện tại, không khôi phục bậc v4 cũ, không đổi điểm). ADR-028 (IC forward của SSI và Gen 6 tự tính từ sổ cái của từng engine, hiện trên `/ic` và `/ssi/ic`; sửa lỗi lợi suất Gen 6 quanh sự kiện quyền). E9.14 đóng: owner quyết định không đổi token. ADR-025 và ADR-026 áp dụng từ lượt daily 22/12 23:30.
+**Đã xong trong ngày 22/12:** ADR-022 lên production; ADR-023; E9.9 (IC theo nhóm định nghĩa); PR #161 (ô chọn version trên màn 390px); nâng vnstock ADR-024 (PR #163); ADR-025 (PR #168, phần v4 cũ vào điểm); ADR-026 (PR #169, P/E và P/B vào `fund_core`); ADR-027 (giữ bậc chấm hiện tại, không khôi phục bậc v4 cũ, không đổi điểm). ADR-028 (IC forward của SSI và Gen 6 tự tính từ sổ cái của từng engine, hiện trên `/ic` và `/ssi/ic`; sửa lỗi lợi suất Gen 6 quanh sự kiện quyền). E9.14 đóng: owner quyết định không đổi token. ADR-025 và ADR-026 áp dụng từ lượt daily 22/12 23:30. Tối 22/12: ADR-029 (doanh thu YoY nhóm tài chính ở cả hai engine; mốc −10/−25 của SSI theo v4 cũ); trang chi tiết tín hiệu hết 404; đóng backlog cũ (audit §15).
 
 **Flow Zalo nhóm đã chuyển sang feed SSI V4.17.**
 - Workflow n8n `gy5bMCRrABkdbjEc` chạy 09:45 / 10:45 / 11:45 / 13:45 / 14:45, thứ 2–6.
@@ -15,18 +15,18 @@ Số liệu lấy từ lượt 13:25, release `20261222T062658Z-24475f18`. Lư�
 
 | Nhóm | Việc | Bằng chứng hiện tại | Ai làm / khi nào |
 |---|---|---|---|
-| **A. Cổng bỏ Gen 6** | E9.7: đủ 10 phiên sạch liên tiếp | 0/10. Ngày 22/12 đã đo 4 lượt intraday (10:25, 11:25, 13:25, 14:25), cả 4 lệch 0 trên cách so production. Phiên chỉ được tính sau lượt daily 23:30. Nếu không phiên nào lệch, sớm nhất đạt 10/10 ở phiên 05/01/2027 | Tự động; lịch kiểm 23/12 01:30 và 06/01 09:10 |
+| **A. Cổng bỏ Gen 6** | E9.7: đủ 10 phiên sạch liên tiếp | 1/10: phiên 22/12 sạch ở lượt daily sớm (5 lần đo, 0 lệch). Lượt daily 23:30 chạy code ADR-029 ở cả hai engine; Gen 6 chạy thử cùng code trên release daily cho parity 0 | Tự động; sớm nhất khoảng 05/01/2027 |
 | | E9.10: chuyển dashboard mặc định và n8n sang `engine=ssi` | `web/lib/data-source/source.ts` vẫn chỉ trả `vnstock6` | **Owner quyết** sau E9.7 |
-| **B. Dữ liệu nguồn** | Tự doanh trễ **2 phiên**, không phải 1 | Lượt daily 21/12 (23:31) hỏi FHSC tới 21/12, FHSC chỉ trả tới 18/12. Cả 100 mã ngày 22/12 có `proprietary_as_of` = 18/12 | Kiểm lại ở lượt daily 22/12. Nếu vẫn trễ 2 phiên: owner chọn lấy lại muộn hơn, hoặc chấp nhận |
+| **B. Dữ liệu nguồn** | ~~Tự doanh trễ 2 phiên~~ **Đóng 22/12** | Daily 22/12: `proprietary_as_of` = 21/12 ở 100/100 mã, tức trễ 1 phiên. Ghi "2 phiên" trước đây là đếm sai (21/12 thứ Hai nhận 18/12 thứ Sáu, cũng 1 phiên) | Owner đã chấp nhận trễ 1 phiên |
 | | `depth_wall` thiếu ở mã thanh khoản thấp | Lúc 13:25: BWE (22 lệnh), KDC (12), SJS (1), đều dưới ngưỡng 30 lệnh. 17/17 tín hiệu: SSI 97 = Gen 6 97. Đúng quy tắc ADR-017/020 | Không sửa; theo dõi |
-| | BCTC quý 3 của HT1 / NT2 / PC1 | Cache Gen 6 vẫn ở quý 2 (kiểm 21/12 lúc 17:55–18:17Z). FHSC chưa có | Lượt daily tự kiểm mỗi đêm |
+| | BCTC quý 3 của HT1 / NT2 / PC1 | Daily 22/12 vẫn quý 2. Raw FHSC của HT1 mới tới quý 2/2026, tức nguồn chưa công bố | Lượt daily tự kiểm mỗi đêm |
 | | Insider | 42 mã chấm được trong cửa sổ 90 ngày, 30 không có giao dịch, 28 rỗng có xác nhận. Không mã nào thiếu tín hiệu | Không còn việc |
 | **C. Vận hành n8n / Zalo** | Đổi token đang ghi thẳng trong node n8n | `gy5bMCRrABkdbjEc`: 2 GitHub token, token bot Zalo, token Browserless (cả ở node legacy). `CGhTm7NrZfXcIAPB`: token bot Zalo trong URL node gửi | **Đóng 22/12:** owner quyết định không đổi token |
 | | ~~Bot tra cứu 1 mã `CGhTm7NrZfXcIAPB` trả dữ liệu cũ~~ **Xong 22/12 14:31** | Bot đọc feed SSI V4.17 qua credential GitHub. Lượt chạy thử 5454: nội dung trả về cho HPG khớp feed. Lệnh "BCTC <mã>" trả các chỉ tiêu do SSI tính; chưa có số tuyệt đối doanh thu/LNST | — |
 | | ~~Lần gửi Zalo tự động đầu tiên (14:45)~~ **Xong** | Lượt 5455: dữ liệu đạt ngay lần kiểm đầu, slot 14:25, 31 BUY, Zalo `ok: true` | — |
-| **D. Legacy / backlog cũ** | Bản sao Supabase `v4_*` dừng cập nhật | `sync_data_daily.yml` chạy lần cuối 10/11. Trước ADR-028, trang `/ic` của Gen 6 vẫn đọc `v4_ic_metrics` (dừng 10/11); nay đọc file IC do Gen 6 ghi, `v4_*` chỉ còn là đường dự phòng. Dashboard 14:49 hiển thị lượt 14:25 của cả hai engine (parity PASS, lệch 0) | **Owner** quyết xóa code thừa và dừng bản sao, hay giữ |
-| | 6 mục kiểm thử UI cũ (E2.6, E3.5, E3.6, E4.8, E6.4, E7.6) | Chưa có bằng chứng đã làm | Đóng hoặc làm cùng quyết định ở dòng trên |
-| | E5: chấm điểm theo `active.json` | Vẫn `NEEDS-APPROVAL` | **Owner** |
+| **D. Legacy / backlog cũ** | ~~Bản sao Supabase `v4_*` dừng cập nhật~~ **Đóng 22/12** | `v4_signals` 54.660 dòng tới 10/11, `v4_ic_metrics` 144 dòng tới 10/11, `v4_scoring_configs` 0 dòng. Không trang nào cần nữa (`/ic` đọc file IC của engine; chỉ còn là đường dự phòng). Giữ làm lưu trữ, không xóa. E1.9, E6.5 chuyển SUPERSEDED | Owner có thể bảo xóa code dự phòng sau |
+| | ~~6 mục kiểm thử UI cũ (E2.6, E3.5, E3.6, E4.8, E6.4, E7.6)~~ **Xong 22/12** | QA local trên bản build production: 12 trang × 2 khổ trả 200, 0 lỗi JS. Đã sửa: dòng lịch sử dẫn tới 404, `/history` tràn 69 px ở 390 px, trang chi tiết tràn 13–40 px | — |
+| | ~~E5: chấm điểm theo `active.json`~~ **SUPERSEDED** | Scorer cũ không còn chạy (workflow cũ chỉ chạy tay, lần cuối 11/11 lỗi). Trang `/config` nay ghi rõ Promote chỉ lưu đề xuất | — |
 | **E. Kiểm định kỳ** | IC theo nhóm định nghĩa `ssi-signal-defs-3` đến `-5` | Cần ≥ 3 ngày đã có kết quả D+3 | Lịch kiểm 29/12 |
 | | IC nhóm Hồi quy giá và `score_trade` v4.18 đổi dấu theo giai đoạn (ADR-027) | Hồi quy giá: −0,09 ở 09–11/2026, +0,05 ở 11–12/2026 trên SSI. `score_trade` v4.18: −0,076 rồi +0,059. Chưa có cơ sở đổi trọng số | Lịch kiểm 29/12 đo tiếp |
 | | Bản vnstock mới hơn 6.0.4 / 0.1.5 / 1.3.0 | Chạy `vnstock6_upgrade_probe.yml` | Lịch kiểm 06/01 |

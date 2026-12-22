@@ -632,3 +632,34 @@
   - SSI và Gen 6 v4.18 cho IC điểm tổng 5 phiên gần như bằng nhau (+0,059 và +0,058).
 - **Giới hạn:** mỗi version mới có 15–23 ngày có kết quả; sai số chuẩn khoảng 0,03–0,04 (ADR-027). IC theo ngành có nhiều ô dưới 30 quan sát; trang ghi rõ chỉ để tham khảo. Đây là đo forward, không phải backtest. Không đổi trọng số hay ngưỡng.
 - **Tác động:** không đổi điểm, quyết định hay nhãn định nghĩa. Sổ outcome Gen 6 được ghi lại cho các dự báo bị ảnh hưởng, nên trang Mua/Phân tích của Gen 6 (expectancy, kết quả) cũng dùng lợi suất đúng. Từ lượt daily 22/12 23:30, SSI và Gen 6 ghi IC mới ở mỗi lượt.
+
+## ADR-029 — Doanh thu YoY cho nhóm tài chính ở SSI và Gen 6; mốc −10/−25 của SSI theo v4 cũ (2026-12-22)
+
+- **Bối cảnh** (owner: "đề xuất hướng tối ưu nhất cho toàn bộ và triển khai"; làm theo phương án Claude đề xuất):
+  - Điểm Tăng trưởng = trung bình hai phần (doanh thu YoY, LNST YoY), mỗi phần giới hạn ở ±25%, nhân 5.
+  - SSI đang bỏ doanh thu YoY của nhóm tài chính (`ssi_normalization.py`), vì đường vnstock của Gen 6 không có chuỗi doanh thu tương đương. Hệ quả: 32 mã (ngân hàng 18, chứng khoán 12, bảo hiểm nhân thọ 1, tài chính cá nhân 1) chỉ được chấm bằng LNST. Lượt daily Gen 6 22/12 cũng báo `single_input_growth_symbols` = 32.
+  - Bản v4 cũ (`steps/step_finance_scan.py`, `_REVENUE_IDS`) lấy dòng doanh thu theo ngành trước: doanh thu thuần bảo hiểm, tổng thu nhập hoạt động, thu nhập lãi thuần, rồi mới đến doanh thu thuần.
+  - FHSC đã trả dòng này trong cùng BCTC: ngân hàng `tongthunhaphoatdong`, chứng khoán `doanhthuhoatdong`. Cả hai đã nằm trong ánh xạ `IS_NET_REVENUE`. Ví dụ VCB quý 3/2026: 25.431 tỷ, so với 18.052 tỷ cùng kỳ, tức +40,9%.
+  - Mốc quyết định: SSI xếp đúng −10 vào SELL và đúng −25 vào STRONG SELL (`<=`). Bản v4 cũ (`điểm >= mốc`) và Gen 6 xếp −10 vào NEUTRAL, −25 vào SELL. Sổ SSI (6.200 dòng) chưa có dòng nào đúng −10 hay −25, nên chưa từng gây lệch; sửa để không lệch về sau.
+- **Quyết định:**
+  1. SSI tính doanh thu YoY cho mọi ngành (bỏ ngoại lệ nhóm tài chính).
+  2. Gen 6 tự đọc dòng doanh thu từ BCTC FHSC của chính release dùng chung, bằng code của mình (`statement_revenue_growth`: quý gần nhất so với cùng quý năm trước, cần đủ 5 quý), rồi tính lại `growth` cho nhóm tài chính. Nhánh này chỉ chạy khi kỳ BCTC hai bên khớp (`same_period`), như P/E, P/B ở ADR-026.
+  3. Hai engine khai cùng `growth_core = revenue_profit_yoy_mean_all_sectors_v4`. Nhãn mới: `ssi-signal-defs-6`, `gen6-signal-defs-5`, legacy `gen6-legacy-signal-defs-4`; calculation 2.10.0 (SSI) và 1.4.0 (Gen 6). Khi cả hai khai định nghĩa này, parity so thêm `growth_revenue_yoy` và `growth_profit_yoy`.
+  4. SSI `_decision`: mỗi mốc thuộc nhóm phía trên (dùng `<` cho SELL và STRONG SELL), giống v4 cũ và Gen 6.
+  5. Đưa thẳng vào production, không chạy shadow, như ADR-025/026 (owner đã chọn "không shadow"). Chu kỳ này có 2 thay đổi; thay đổi mốc chưa ảnh hưởng dòng nào trong lịch sử.
+- **Đo tác động** (release daily `20261222T114711Z-6086b1c3`; SSI chấm lại bằng code mới, so với bản đã publish):
+
+  | Version | Mã đổi điểm | Điểm tăng trung bình | Khuyến nghị đổi |
+  |---|---|---|---|
+  | v4.17 | 24 | +1,76 | 3: BSI SELL→NEUTRAL, OCB NEUTRAL→BUY, VCB NEUTRAL→BUY |
+  | v4.18 | 24 | +1,64 | 5: BSI STRONG SELL→SELL, FTS NEUTRAL→BUY, MSB SELL→STRONG SELL, STB NEUTRAL→BUY, VCB BUY→STRONG BUY |
+  | v4.19-shadow | 24 | +3,66 | 6: ACB NEUTRAL→BUY, BSI SELL→NEUTRAL, DSE STRONG SELL→SELL, FTS SELL→NEUTRAL, STB STRONG SELL→SELL, VPX STRONG SELL→SELL |
+
+  - Cả 24 mã đổi điểm đều thuộc nhóm tài chính; 8 mã tài chính còn lại không đổi điểm. v4.19-shadow đổi nhiều nhất vì trọng số Tăng trưởng 0,35 (v4.18: 0,10).
+  - Ví dụ STB: doanh thu +17,2%, LNST −53,6%. Điểm Tăng trưởng đổi từ −1,00 (chỉ có LNST) thành −0,16. Điểm tổng v4.19-shadow đổi từ −43,93 lên −13,03.
+- **Gen 6 chạy thử** (run 51063334678; `publish=false`; cùng release; SSI dựng lại bằng cùng code trong bước tạm, bước này đã xóa trước khi mở PR):
+  - 95 test đạt; candidate `PASS_DEGRADED`, giống lượt production cùng release;
+  - `single_input_growth_symbols` giảm từ 32 xuống 0;
+  - parity trên định nghĩa production: 3 version × 100 mã, 0 lệch điểm, 0 lệch khuyến nghị, 0 lệch tín hiệu, 0 lệch giá trị hiển thị (đã gồm hai trường YoY mới).
+- **Giới hạn:** với ngân hàng và công ty chứng khoán, "doanh thu" là tổng thu nhập hoạt động, khác doanh thu bán hàng của doanh nghiệp sản xuất; cách này theo đúng bản v4 cũ. Mã có dưới 5 quý BCTC vẫn chỉ được chấm bằng LNST.
+- **Tác động:** đổi điểm Tăng trưởng của nhóm tài chính và nhãn định nghĩa ở cả hai engine. Dashboard và bot hiển thị doanh thu YoY từ chính dòng dữ liệu, nên không cần sửa giao diện. Theo ADR-022, cổng bỏ Gen 6 vẫn đếm phiên sạch khi hai engine cùng định nghĩa.

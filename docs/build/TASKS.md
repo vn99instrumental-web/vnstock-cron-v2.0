@@ -34,7 +34,7 @@
 | E1.6 | Test idempotency + schema (DB thật) | app-test | Upsert 2× qua MCP → counts 1/2/1 không đổi; FK+unique OK; dọn về 0 rows | **DONE** | E1.4-5 |
 | E1.7 | Security review (service_role, không log secret) | security-review | **DONE** — PASS, 0 Critical/High/Med; fix gitignore __pycache__; note escape breakdown ở E3 | **DONE** | E1.4-5 |
 | E1.8 | Append step sync non-blocking vào `v2f_cron_intraday.yml` (ADR-008) | security-review | **DONE** — commit `1fad8df`; step SAU "Commit V2F output", `continue-on-error: true`, skip mềm khi thiếu secret; YAML hợp lệ. **Chờ anh: (1) set secret GH `SUPABASE_SERVICE_ROLE_KEY`, (2) merge vào main** | **DONE** | E1.6-7 |
-| E1.9 | Sync FULL data thật lên bảng | — | 2 đường: (a) tự chạy ở intraday kế tiếp (E1.8); (b) **workflow bấm-tay `sync_supabase.yml`** — nạp toàn bộ ledger bất cứ lúc nào (kể cả ngoài giờ). Verify row count khớp ledger | READY (chờ owner merge + Run workflow) | E1.8 |
+| E1.9 | Sync FULL data thật lên bảng | — | Không còn cần: dashboard đọc serving trên GitHub. Supabase `v4_*` dừng ở 10/11/2026 (`v4_signals` 54.660 dòng, `v4_outcomes` tới 27/10), giữ làm lưu trữ, không xóa | **SUPERSEDED** | — |
 
 ---
 
@@ -47,7 +47,7 @@
 | E2.3 | `lib/supabase/{server,client,middleware}.ts` (đúng lớp key) | — | **DONE** — client+server dùng anon+cookie; getUser/isOwner; service_role KHÔNG dùng ở E2 | **DONE** | E2.2 |
 | E2.4 | Supabase Auth **đơn owner** (login) + `middleware.ts` (ADR-007) | — | **DONE** — middleware gate /config (redirect /login), kiểm lại server-side; login email+password; allowlist NEXT_PUBLIC_OWNER_EMAIL | **DONE** | E2.3 |
 | E2.5 | Verify secret không vào client bundle | security-review | **DONE** — grep web/ sạch; service_role/GITHUB_TOKEN chỉ trong comment/env-example | **DONE** | E2.3-4 |
-| E2.6 | Visual QA khung + responsive | visual-qa | ⏳ PENDING — cần app chạy local (chưa install ở phiên) | TODO | E2.2 |
+| E2.6 | Visual QA khung + responsive | visual-qa | QA local 22/12 (bản build production, dữ liệu repo thật, Playwright 1280 px và 390 px): 12 trang × 2 khổ, 0 tràn ngang sau khi sửa bộ lọc `/history` (trước đó tràn 69 px ở 390 px), 0 lỗi JS | **DONE** | E2.2 |
 
 ---
 
@@ -59,8 +59,8 @@
 | E3.2 | Trang `today` (run mới nhất) | — | **DONE (code)** — đọc v4_runs started_at max + signals; stat cards; version động | **DONE (code)** | E1, E3.1 |
 | E3.3 | Trang `history` (filter + phân trang server-side) | — | **DONE (code)** — filter ngày/mã/decision + phân trang range(50) + count; empty state | **DONE (code)** | E1, E3.1 |
 | E3.4 | Trang `history/[id]` (drill-down) | — | **DONE (code)** — breakdown s_*/norms/gates/ranks/shadow/trade-levels + outcome forward. React escape mặc định → XSS-safe (thỏa note E1) | **DONE (code)** | E1, E3.1 |
-| E3.5 | App-test luồng đọc | app-test | ⏳ PENDING — cần app chạy + data | TODO | E3.2-4 |
-| E3.6 | Visual QA | visual-qa | ⏳ PENDING — cần app chạy | TODO | E3.2-4 |
+| E3.5 | App-test luồng đọc | app-test | QA local 22/12 (bản build production, dữ liệu repo thật, Playwright 1280 px và 390 px): mọi trang trả 200; bấm dòng ở `/history` và `/ssi/history` mở được trang chi tiết (trước đó mọi dòng dẫn tới 404); mã sai hoặc ngày sai hiện trang không tìm thấy | **DONE** | E3.2-4 |
+| E3.6 | Visual QA | visual-qa | QA local 22/12 (bản build production, dữ liệu repo thật, Playwright 1280 px và 390 px): trang chi tiết 0 tràn ngang ở cả hai engine; số dài hiển thị tối đa 4 chữ số thập phân, 1 cột trên điện thoại | **DONE** | E3.2-4 |
 
 ---
 
@@ -75,7 +75,7 @@
 | E4.5 | `app/api/promote/route.ts` (server-only) | security-review | **DONE (code)** — owner gate + validate + commit active.json (GITHUB_TOKEN) + ghi v4_scoring_configs (service_role). Cần env runtime GITHUB_TOKEN+service key | **DONE (code)** | E4.3 |
 | E4.6 | Enforce one-change-per-cycle | — | **DONE** — guard đếm nhóm đổi >1 → 409; nút Force cố ý. (shadow≥30 enforce ở E5 scorer) | **DONE** | E4.5 |
 | E4.7 | Security review (Promote/secret/input) | security-review | **DONE** — 0 Critical/High; +same-origin guard CSRF. Low: commit+insert không atomic (207 handled) | **DONE** | E4.5 |
-| E4.8 | App-test + Visual QA | app-test, visual-qa | ⏳ PENDING — cần app chạy + env GITHUB_TOKEN/service key để test promote thật | TODO | E4.5 |
+| E4.8 | App-test + Visual QA | app-test, visual-qa | Kiểm phần bảo vệ: `/config` chưa đăng nhập chuyển về `/login`; `POST /api/promote` không phải owner → 403, khác origin → 403. Không promote thật: Promote chỉ lưu đề xuất, không scorer nào đọc (`v4_scoring_configs` 0 dòng); chữ trên trang đã nói rõ | **DONE** | E4.5 |
 
 ---
 
@@ -83,11 +83,11 @@
 
 | ID | Task | Skill | Definition of Done | Status | Dep |
 |---|---|---|---|---|---|
-| E5.0 | **HỎI DUYỆT** sửa `steps/v2f_step_scoring_v4.py` | grill-me | User approve rõ ràng | **NEEDS-APPROVAL** | E4 |
-| E5.1 | Loader đọc `active.json` + fallback registry | — | `py_compile`+AST pass; không config → output byte-identical | TODO | E5.0 |
-| E5.2 | Shadow fields + bump version khi đổi số | — | Shadow ghi riêng; đổi số → bump SCORING_VERSION + reset bucket | TODO | E5.1 |
-| E5.3 | Security review (production Python) | security-review | Pass | TODO | E5.1 |
-| E5.4 | Shadow ≥30 phiên trước promote thật | — | Đủ 30 phiên forward → mới promote | TODO | E5.2 |
+| E5.0 | **HỎI DUYỆT** sửa `steps/v2f_step_scoring_v4.py` | grill-me | Không còn áp dụng: scorer cũ không chạy nữa (`cron_daily`, `v2f_cron_intraday`, `cron_weekly` chỉ chạy tay; lần cuối 11/11/2026, lỗi). Điểm production do SSI (`config/ssi_independent.json`) và Gen 6 (hồ sơ trong code) tính; đổi điểm đi qua PR + ADR + chạy thử trên release thật | **SUPERSEDED** | — |
+| E5.1 | Loader đọc `active.json` + fallback registry | — | Xem E5.0 | **SUPERSEDED** | — |
+| E5.2 | Shadow fields + bump version khi đổi số | — | Xem E5.0 | **SUPERSEDED** | — |
+| E5.3 | Security review (production Python) | security-review | Xem E5.0 | **SUPERSEDED** | — |
+| E5.4 | Shadow ≥30 phiên trước promote thật | — | Xem E5.0 | **SUPERSEDED** | — |
 
 ---
 
@@ -98,8 +98,8 @@
 | E6.1 | `scripts/export_ic_to_supabase.py` (rank-IC Python) | — | **DONE** — import methodology IC chính thức (eval_forward_ic: daily-last→IC/ngày→trung bình) + class Supabase (sync). 7 factor × 4 horizon | **DONE** | E1 |
 | E6.2 | Ghi `v4_ic_metrics` idempotent | — | **DONE** — upsert on_conflict(config_version,factor,horizon); dry-run 64 dòng trên data 07/08 (MR IC dương mạnh nhất, verify hợp lý). Ghi thật cần service key | **DONE** | E6.1 |
 | E6.3 | Trang `ic` (bảng/heatmap) | frontend-design | **DONE (code)** — heatmap table factor×horizon theo version, màu diverging theo IC (|IC| chuẩn ±0.2), hover xem n; empty state | **DONE (code)** | E2, E6.2 |
-| E6.4 | App-test + Visual QA | app-test, visual-qa | TODO | TODO | E6.3 |
-| E6.5 | Chạy export_ic lên Supabase | — | **READY** — đã gộp vào workflow bấm-tay `sync_supabase.yml` (chạy sau sync). Wire vào cron_weekly tự động vẫn để sau (NEEDS-APPROVAL) | READY | E6.2 |
+| E6.4 | App-test + Visual QA | app-test, visual-qa | QA local 22/12 (bản build production, dữ liệu repo thật, Playwright 1280 px và 390 px): `/ic` và `/ssi/ic` trả 200, 0 tràn ngang, 0 lỗi JS; số IC theo ADR-028 | **DONE** | E6.3 |
+| E6.5 | Chạy export_ic lên Supabase | — | Không còn cần: IC chính thức nằm trong `ic.json` của SSI và Gen 6 (ADR-028); `v4_ic_metrics` (144 dòng, tới 10/11) chỉ còn là đường dự phòng | **SUPERSEDED** | — |
 
 ---
 
@@ -112,10 +112,11 @@
 | E7.3 | Trang `/buy`: list BUY/STRONG BUY (run mới nhất) | frontend-design | **DONE (code)** — `buy/page.tsx` + `buy-board.tsx` master-detail; `.in(decision,[BUY,STRONG BUY])`; sort score; mobile xếp dọc | **DONE (code)** | E7.2 |
 | E7.4 | Component chart nến + overlay entry/stop/TP + highlight TP-hit | dataviz | **DONE (code)** — `price-chart.tsx` SVG nến daily + IntradayStrip; entry/stop/tp1/tp2 lines; ★ highlight khi high≥TP; nhãn "không phải tick OHLC" | **DONE (code)** | E7.2 |
 | E7.5 | Nav thêm mục "Mua" (/buy) + empty/loading states | — | **DONE** — nav có "Mua"; empty + loading states | **DONE** | E7.3 |
-| E7.6 | App-test + Visual QA | app-test, visual-qa | ⏳ PENDING — verify sau khi merge + deploy (cần app chạy với data thật) | TODO | E7.3-4 |
+| E7.6 | App-test + Visual QA | app-test, visual-qa | QA local 22/12 (bản build production, dữ liệu repo thật, Playwright 1280 px và 390 px): `/buy` và `/ssi/buy` 0 tràn ngang. Biểu đồ cần đăng nhập (`/api/chart` trả 401 cho khách, đúng thiết kế; production bật bắt buộc đăng nhập) | **DONE** | E7.3-4 |
 
 ## Cột mốc cập nhật
 - 2026-09-12: Khởi tạo backlog. E0.1-E0.7 DONE (push `adb5d4f`).
+- 2026-12-22 (tối): E9.20 (ADR-029), E9.21, E9.22 DONE. Đóng E9.15 (trễ 1 phiên, owner đã chấp nhận). E5 và E1.9/E6.5 chuyển SUPERSEDED (scorer cũ và Supabase `v4_*` không còn chạy). E2.6, E3.5, E3.6, E4.8, E6.4, E7.6 DONE qua QA local; sửa trang chi tiết bị 404 và bộ lọc `/history` tràn ngang ở 390 px.
 - 2026-12-22 (tối): E9.19 (ADR-028) DONE: IC forward của SSI và Gen 6 tính lại từ sổ cái của từng engine (theo nhân tố, chỉ báo, ngành, IC biên), hiện trên `/ic` và `/ssi/ic`; Gen 6 đo lợi suất đóng cửa–đóng cửa (bỏ lỗi chia giá đã điều chỉnh cho giá chưa điều chỉnh). E9.14 đóng: owner quyết định không đổi token (22/12).
 - 2026-12-22 (tối): E9.18 (ADR-027) DONE: đo IC trên sổ cái v4.18 cũ và sổ cái SSI, giữ bậc chấm hiện tại, không khôi phục bậc v4 cũ.
 - 2026-12-22 (tối): owner chọn phương án lai cho E9.17; ADR-026 DONE.
@@ -156,8 +157,11 @@ Chi tiết bằng chứng: `docs/INDICATOR_AUDIT_20261221.md`; backlog đầy đ
 | E9.12 | Zalo nhóm gửi ảnh BUY V4.17 từ feed SSI (n8n `gy5bMCRrABkdbjEc`) | app-test | Bỏ gọi pipeline cũ; nhận diện slot theo giờ thu raw; gửi 22/12 14:07 `ok: true` | **DONE** | — |
 | E9.13 | Bot tra cứu 1 mã qua Zalo (`CGhTm7NrZfXcIAPB`) đọc feed SSI | app-test | Đọc `ssi-v4.17-independent.json` qua credential GitHub; chạy thử 5454 khớp feed; publish 22/12 14:31 | **DONE** | — |
 | E9.14 | Đổi token đang ghi thẳng trong node n8n, chuyển vào Credentials | security-review | `gy5bMCRrABkdbjEc`: GitHub token ×2, token bot Zalo, token Browserless; `CGhTm7NrZfXcIAPB`: token bot Zalo. Owner quyết định 22/12: không đổi token, giữ nguyên cấu hình hiện tại | **CLOSED (owner: không đổi)** | — |
-| E9.15 | Tự doanh trễ 2 phiên (FHSC trả tới 18/12 ở lượt daily 21/12) | — | Kiểm lượt daily 22/12; nếu vẫn trễ 2 phiên, owner chọn lấy lại muộn hơn hay chấp nhận | **TODO** | — |
+| E9.15 | Tự doanh trễ (FHSC) | — | Đã kiểm daily 22/12: `proprietary_as_of` = 21/12 ở 100/100 mã, tức trễ 1 phiên. Daily 21/12 (thứ Hai) nhận 18/12 (thứ Sáu) cũng là 1 phiên; ghi "2 phiên" trước đây là đếm sai. Owner đã chấp nhận trễ 1 phiên | **CLOSED** | — |
 | E9.16 | Đưa lại vào điểm các phần v4 cũ có dùng; thêm định giá và số tuyệt đối BCTC vào feed SSI (ADR-025) | security-review | SSI và Gen 6 cùng định nghĩa (`ssi-signal-defs-4` / `gen6-signal-defs-3`); lượt 14:25 dựng lại: đổi 10/17/11 khuyến nghị, đẳng thức cộng điểm 300/300; Gen 6 chạy thử cùng release lệch 0; bot Zalo publish bản mới | **DONE** | E9.6 |
 | E9.17 | P/E, P/B vào `fund_core` theo phương án lai (ADR-026) | security-review | SSI `ssi-signal-defs-5` / Gen 6 `gen6-signal-defs-4` cùng định nghĩa; lượt 14:25: đổi 7/5/7 khuyến nghị; Gen 6 chạy thử cùng release (run 51032502452) parity 0 lệch; dashboard và bot Zalo (bản `ab52001d`) đổi nhãn theo định nghĩa của dòng | **DONE** | E9.16 |
 | E9.18 | Đối chiếu các bậc chấm v4 cũ còn khác (audit 13.2) và quyết định (ADR-027) | — | Hàm cũ chạy lại khớp 16.800/16.800 điểm production; đo IC 5 phiên trên sổ cái cũ (09–11) và sổ cái SSI (11–12): bậc cũ không thắng ở tín hiệu nào, đồng thuận hơn kém ngược chiều; giữ định nghĩa hiện tại; thêm `scripts/diag_v4_band_ic.py` | **DONE** | E9.17 |
 | E9.19 | IC forward theo engine: SSI và Gen 6 tự tính từ sổ cái của mình; sửa gốc lợi suất Gen 6 (ADR-028) | app-test, visual-qa | `scripts/forward_ic_snapshot.py` khớp tuyệt đối evaluator chính thức (nhân tố, ngành, IC biên); `ic.json` của SSI và Gen 6 có đủ 4 bảng; `/ic` đọc file IC Gen 6 (không còn đọc Supabase dừng từ 10/11), `/ssi/ic` có cùng các bảng; Gen 6 `evaluate()` lấy giá đóng cửa ngày tín hiệu trên cùng chuỗi nến | **DONE** | E9.9 |
+| E9.20 | Doanh thu YoY cho nhóm tài chính ở SSI và Gen 6; mốc −10/−25 của SSI theo v4 cũ (ADR-029) | security-review | `ssi-signal-defs-6` / `gen6-signal-defs-5` cùng định nghĩa; release daily 22/12 chấm lại: 24 mã tài chính đổi điểm, đổi 3/5/6 khuyến nghị; Gen 6 chạy thử (run 51063334678): mã thiếu một đầu vào tăng trưởng 32 → 0, parity 0 lệch | **DONE** | — |
+| E9.21 | Trang chi tiết tín hiệu đọc sổ cái của từng engine; `/ssi/history/[id]` | app-test, visual-qa, security-review | Dòng ở `/history` và `/ssi/history` mở được chi tiết (trước đó 404); kết quả forward đúng sổ (ví dụ ret_5d −2,01% ở cả hai engine); mã và ngày được kiểm định dạng trước khi đọc sổ | **DONE** | E3.5 |
+| E9.22 | Vì sao IC nhân tố Cơ bản của Gen 6 cao hơn SSI | — | Mẫu và lợi suất giống nhau; toàn bộ chênh đến từ giá trị nhân tố của 16–27/11 (Gen 6 lúc đó tính Cơ bản khác SSI); từ 21/12 hai bên trùng. Chi tiết: audit §15 | **DONE** | E9.19 |
