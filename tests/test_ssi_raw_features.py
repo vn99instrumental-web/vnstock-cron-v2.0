@@ -719,5 +719,17 @@ class SsiRawFeatureTests(unittest.TestCase):
         self.assertIsNone(flow["depth_wall_score"])
         self.assertEqual(flow["depth_status"], "missing_trade_size")
 
+    def test_order_book_reused_from_earlier_release_is_labelled_cache(self):
+        # A daily release has no order-book file; the reader then resolves the
+        # book from the latest release of the same session. Gen 6 labels that
+        # book FHSC_RAW_SESSION_CACHE and SSI must not call it a fresh read.
+        cached = {"symbol": "SJS", "resolved_from_release_id": "20261221T144319Z-6ce946b9"}
+        own = {"symbol": "SJS"}
+        self.assertEqual(features.order_book_source_label(cached, "FHSC"), "FHSC_RAW_SESSION_CACHE")
+        self.assertEqual(features.order_book_source_label(own, "FHSC"), "FHSC")
+        self.assertIsNone(features.order_book_source_label(cached, None))
+        self.assertIsNone(features.order_book_source_label(None, None))
+
+
 if __name__ == "__main__":
     unittest.main()
