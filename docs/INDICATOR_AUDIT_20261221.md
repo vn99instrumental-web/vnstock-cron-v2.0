@@ -442,3 +442,25 @@ Merge PR #156 lúc 09:57 ICT; Vercel `dpl_3Rwptvr7meFhonQuKswpSHnLPpnv` READY. D
   - Chữ ký ACB đổi vì bản 6.0.0 dùng taxonomy rút gọn khi không tới được vnstocks.com. Bản 6.0.4 không gặp lỗi này.
 - **Gen 6 chạy thử, không publish,** bằng bản mới trên release 11:25: parity với SSI lệch 0 trên 99 mã × 3 profile, cả hai cách so. Unit test: 61/61 qua.
 
+
+### 11.8 Lượt production đầu tiên với vnstock mới, và Zalo chuyển sang feed SSI (22/12 13:25)
+
+- **Gen 6 lượt 13:25** (run 50992422324, release `20261222T062658Z-24475f18`):
+  - Lần đầu dùng cache key mới, cài 6.0.4 / 0.1.5 / 1.3.0 hết 36 giây. 52 unit test qua.
+  - Ứng viên `PASS_DEGRADED`, cảnh báo giống các lượt trước.
+  - Parity với SSI lệch 0 trên 100 mã × 3 profile × 2 cách so.
+  - Sổ cổng có thêm dòng 13:30: ngày 22/12 đã có 3 lượt intraday, đều lệch 0.
+- **API live `/api/dashboard-parity` (14:09):** PASS, cách so production. Danh sách BUY hai engine giống nhau: 30 / 63 / 42.
+- **Độ phủ 17/17:** SSI 97 = Gen 6 97. Ba mã thiếu `depth_wall` vì băng giao dịch quá thưa (dưới 30 lệnh):
+
+  | Mã | Số lệnh tới 13:21 | Lệnh đầu tiên |
+  |---|---|---|
+  | BWE | 22 | 09:15 |
+  | KDC | 12 | 09:18 |
+  | SJS | 1 | 13:15 |
+
+- **`snap_time` không luôn trùng nhãn slot:** slot 10:25 ghi 10:30, slot 13:25 ghi 13:30, slot 11:25 ghi 11:25. Flow Zalo vì vậy nhận diện slot theo giờ thu trong `raw_release_id`. Lượt tự động 13:45 dùng code cũ (so `snap_time` khớp tuyệt đối) nên dừng sau 4 lần kiểm mà không gửi gì. Sau khi sửa, lượt chạy tay 14:07 gửi được slot 13:25: 30 BUY, Zalo trả `ok: true`.
+- **Tự doanh trễ 2 phiên:**
+  - Lượt daily 21/12 (`20261221T163159Z-29439aa2`, lấy lúc 23:31) hỏi FHSC khoảng 06/11–21/12; dòng mới nhất FHSC trả về là 18/12.
+  - Ngày 22/12, cả 100 mã có `proprietary_as_of` = 18/12.
+  - Owner đã chấp nhận trễ 1 phiên, không phải 2. Cần kiểm lại ở lượt daily 22/12.

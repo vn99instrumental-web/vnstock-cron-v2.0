@@ -18,7 +18,7 @@
 | E0.4 | Viết `DECISIONS.md` (ADR khởi tạo) | — | ADR-001..006 (shared-project, outcomes-deferred, source-of-truth, config-driven, promote-security, run_id) | **DONE** | E0.2 |
 | E0.5 | Viết `TASKS.md` (backlog) | — | Backlog E0-E6 có DoD/dep/status | **DONE** | E0.2 |
 | E0.6 | Viết `PROJECT_STATE.md` | project-update | State khớp evidence repo | **DONE** | E0.2 |
-| E0.7 | Commit + push branch `claude/bold-pascal-768taz` | — | Push thành công, working tree clean | **TODO** | E0.2-6 |
+| E0.7 | Commit + push branch `claude/bold-pascal-768taz` | — | Push thành công, working tree clean (mốc 2026-09-12: push `adb5d4f`) | **DONE** | E0.2-6 |
 
 ---
 
@@ -116,6 +116,7 @@
 
 ## Cột mốc cập nhật
 - 2026-09-12: Khởi tạo backlog. E0.1-E0.7 DONE (push `adb5d4f`).
+- 2026-12-22: E9.11 (ADR-024), E9.12 (Zalo trên feed SSI) DONE. Thêm E9.13–E9.15. `sync_data_daily.yml` (E1.9/E6.5) chạy lần cuối 10/11/2026, theo pipeline cũ.
 - 2026-09-12 (grill vòng 2): chốt ADR-007 (auth 1 owner), ADR-008 (sync non-blocking vào workflow cũ), ADR-009 (config surface đầy đủ); sửa decision buckets đúng data. Thêm E1.8. PRD → v2.0 GRILLED.
 
 ## E8 — Dashboard insight & serving layer
@@ -147,3 +148,8 @@ Chi tiết bằng chứng: `docs/INDICATOR_AUDIT_20261221.md`; backlog đầy đ
 | E9.8 | ADR-023: sổ lệnh cho depth daily | — | Daily chỉ dùng sổ chụp ≤ 14:45 (lượt 14:25); chạy lại trên 4 release daily: 3 ngày giữ nguyên, 21/12 đổi từ sổ 15:00–15:33 sang 14:31–14:41 | **DONE** | — |
 | E9.9 | Forward IC tách theo `signal_definition_version`/`depth_tape_quality`/`regime_method` | visual-qa | `scripts/ic_cohorts.py` (methodology chính thức, test khớp `compute_ic_rows`); SSI `ic.json`/dashboard có `ic_cohorts`; trang `/ssi/ic` có bảng theo nhóm, nhóm < 3 ngày ghi "Chưa đủ k/3 ngày" | **DONE** (số tự lấp khi đủ ngày) | E9.6 |
 | E9.10 | Chuyển dashboard mặc định sang SSI; n8n `engine=ssi` | — | Owner duyệt sau E9.7 | **BLOCKED (owner)** | E9.7 |
+| E9.11 | Nâng Gen 6 lên vnstock 6.0.4 / oapi 0.1.5 / quant 1.3.0 (ADR-024) | security-review | Bản cũ và mới đo khớp (128×8 chỉ báo, 97×6 tỷ số, 14×12 trường FHSC); PR #163 merge; lượt 13:25 parity 0, API PASS | **DONE** | — |
+| E9.12 | Zalo nhóm gửi ảnh BUY V4.17 từ feed SSI (n8n `gy5bMCRrABkdbjEc`) | app-test | Bỏ gọi pipeline cũ; nhận diện slot theo giờ thu raw; gửi 22/12 14:07 `ok: true` | **DONE** | — |
+| E9.13 | Bot tra cứu 1 mã qua Zalo (`CGhTm7NrZfXcIAPB`) đọc feed SSI | — | Đang đọc `output/v2f_signals.json` (dữ liệu 10/11) | **NEEDS-APPROVAL** | — |
+| E9.14 | Đổi token đang ghi thẳng trong node n8n, chuyển vào Credentials | security-review | GitHub token ×2, token bot Zalo, token Browserless | **BLOCKED (owner)** | — |
+| E9.15 | Tự doanh trễ 2 phiên (FHSC trả tới 18/12 ở lượt daily 21/12) | — | Kiểm lượt daily 22/12; nếu vẫn trễ 2 phiên, owner chọn lấy lại muộn hơn hay chấp nhận | **TODO** | — |
