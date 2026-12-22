@@ -727,3 +727,36 @@ Phương án chọn (theo đề xuất của Claude, owner giao "đề xuất h�
 - **Biểu đồ ở `/buy`:** `/api/chart` trả 401 cho khách chưa đăng nhập. Đây là thiết kế: production bật bắt buộc đăng nhập.
 - **Promote:** chặn người không phải owner (403) và request từ trang khác (403).
 
+### 15.4 Lượt daily chạy ngay sau ADR-029 (22/12 21:30–22:45 ICT)
+
+Owner: "lượt nào chạy đêm nay thì chạy luôn và kiểm tra, không cần đợi". Lượt daily được chạy ngay trên main `fa8f437f1`, không chờ lượt n8n 23:30. SSI chạy xong lúc 22:05 ICT, release `20261222T143200Z-062ea9c3`.
+
+**Lỗi tìm thấy và đã sửa:**
+
+| Lỗi | Nguyên nhân | Sửa |
+|---|---|---|
+| Gen 6 (run 51090800250) tính đủ 100/100 mã, nhưng dừng ở bước kiểm candidate, chưa publish | Mọi lượt daily đều mang mốc 15:00. Khi một phiên có hai lượt daily, bộ chọn lô của Gen 6 giữ lô ghi trước trong sổ, tức lượt sớm (release `114711Z`, calculation 1.3.0) | PR #173: khi trùng thời điểm quan sát, release thu sau thắng. Danh sách độ bền BUY cũng lấy theo release sau, và mỗi mốc giờ chỉ đếm một lần |
+| `/api/dashboard-parity` báo FAIL (203 lệch tín hiệu, 180 lệch điểm) trong lúc chờ Gen 6 | API chỉ so nhãn "ngày + 15:00", nên đem SSI release mới so với Gen 6 release cũ | PR #174: hai bên khác release thì báo `INPUT_DRIFT`. Đã thấy trên production lúc 22:43 ICT |
+
+Gen 6 chạy lại trên cùng release (run 51095988846), thành công lúc 22:42 ICT.
+
+**Kết quả** (3 version × 100 mã):
+
+| Kiểm | Kết quả |
+|---|---|
+| Nhãn | SSI `ssi-signal-defs-6` / 2.10.0; Gen 6 `gen6-signal-defs-5` / 1.4.0; cả hai khai `growth_core = revenue_profit_yoy_mean_all_sectors_v4` |
+| Doanh thu YoY nhóm tài chính | 32/32 mã ở cả hai engine. Mã chỉ có một đầu vào tăng trưởng: 0 |
+| So với lượt sớm | Đúng 24 mã tài chính đổi điểm, 0 mã khác đổi điểm. Khuyến nghị đổi 3/5/6, khớp từng mã và từng điểm với số đo ở ADR-029 (ví dụ VCB v4.18: 45,39 → 55,43) |
+| Parity của pipeline | PASS: 0 lệch tín hiệu, điểm, khuyến nghị và hiển thị |
+| Parity live (22:45 ICT) | PASS trên định nghĩa production. BUY khớp 41 / 62 / 50 |
+| Cổng bỏ Gen 6 | Phiên 22/12 sạch với 6 lần đo; chuỗi liên tiếp 1/10 |
+| BCTC Gen 6 | 100 không đổi, 0 lỗi, 8,8 phút, không chạm hạn chót; lưu đủ 100 chữ ký kỳ báo cáo |
+| Sổ lệnh daily (ADR-023) | 100/100 lấy từ release lượt 14:25 (`20261222T072720Z`), `same_session_open_book` |
+| Feed SSI | `ssi-raw-features-3.6.0`; `session_fraction` = 1. Độ phủ trường hiển thị 100/100, riêng room ngoại 98/100. Đẳng thức cộng điểm: 0 dòng sai |
+| IC (ADR-028) | `ic.json` của cả hai engine đủ bảng. IC 5 phiên của `score_trade`: SSI v4.18 +0,049 (21 ngày; chạy thử ra +0,059 với 20 ngày, thêm 1 ngày đổi −0,010). Gen 6 v6.4.18 +0,058 (21 ngày) |
+| Lợi suất Gen 6 (ADR-028) | BID 11/11 có `ret_3d` −2,47%, đúng cách tính đóng cửa–đóng cửa (trước khi sửa là −17,32%). 12.082 dòng v6.4.18 lệch quá 1 điểm %: 0 |
+| HT1 / NT2 / PC1 | Vẫn BCTC quý 2/2026 (nguồn chưa có quý 3) |
+| Zalo | Flow nhóm gửi tự động thành công lúc 14:45 ICT (lượt 5455). Hai lượt lỗi 5448 và 5451 xảy ra trước khi flow được sửa lúc 14:07 ICT. Bot tra cứu không có lượt chạy lỗi sau 10:35Z |
+
+Lượt n8n 23:30 vẫn chạy theo lịch. Đó là lượt daily thứ ba của phiên; nhờ PR #173, Gen 6 sẽ phục vụ release mới nhất.
+

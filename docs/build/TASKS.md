@@ -116,6 +116,7 @@
 
 ## Cột mốc cập nhật
 - 2026-09-12: Khởi tạo backlog. E0.1-E0.7 DONE (push `adb5d4f`).
+- 2026-12-22 (22:45 ICT): lượt daily chạy ngay sau ADR-029 (release `20261222T143200Z-062ea9c3`). SSI và Gen 6 cùng `defs-6` / `defs-5`; parity 0 lệch; cổng 1/10. E9.23 DONE (PR #173, #174).
 - 2026-12-22 (tối): E9.20 (ADR-029), E9.21, E9.22 DONE. Đóng E9.15 (trễ 1 phiên, owner đã chấp nhận). E5 và E1.9/E6.5 chuyển SUPERSEDED (scorer cũ và Supabase `v4_*` không còn chạy). E2.6, E3.5, E3.6, E4.8, E6.4, E7.6 DONE qua QA local; sửa trang chi tiết bị 404 và bộ lọc `/history` tràn ngang ở 390 px.
 - 2026-12-22 (tối): E9.19 (ADR-028) DONE: IC forward của SSI và Gen 6 tính lại từ sổ cái của từng engine (theo nhân tố, chỉ báo, ngành, IC biên), hiện trên `/ic` và `/ssi/ic`; Gen 6 đo lợi suất đóng cửa–đóng cửa (bỏ lỗi chia giá đã điều chỉnh cho giá chưa điều chỉnh). E9.14 đóng: owner quyết định không đổi token (22/12).
 - 2026-12-22 (tối): E9.18 (ADR-027) DONE: đo IC trên sổ cái v4.18 cũ và sổ cái SSI, giữ bậc chấm hiện tại, không khôi phục bậc v4 cũ.
@@ -165,3 +166,4 @@ Chi tiết bằng chứng: `docs/INDICATOR_AUDIT_20261221.md`; backlog đầy đ
 | E9.20 | Doanh thu YoY cho nhóm tài chính ở SSI và Gen 6; mốc −10/−25 của SSI theo v4 cũ (ADR-029) | security-review | `ssi-signal-defs-6` / `gen6-signal-defs-5` cùng định nghĩa; release daily 22/12 chấm lại: 24 mã tài chính đổi điểm, đổi 3/5/6 khuyến nghị; Gen 6 chạy thử (run 51063334678): mã thiếu một đầu vào tăng trưởng 32 → 0, parity 0 lệch | **DONE** | — |
 | E9.21 | Trang chi tiết tín hiệu đọc sổ cái của từng engine; `/ssi/history/[id]` | app-test, visual-qa, security-review | Dòng ở `/history` và `/ssi/history` mở được chi tiết (trước đó 404); kết quả forward đúng sổ (ví dụ ret_5d −2,01% ở cả hai engine); mã và ngày được kiểm định dạng trước khi đọc sổ | **DONE** | E3.5 |
 | E9.22 | Vì sao IC nhân tố Cơ bản của Gen 6 cao hơn SSI | — | Mẫu và lợi suất giống nhau; toàn bộ chênh đến từ giá trị nhân tố của 16–27/11 (Gen 6 lúc đó tính Cơ bản khác SSI); từ 21/12 hai bên trùng. Chi tiết: audit §15 | **DONE** | E9.19 |
+| E9.23 | Daily chạy lại trong cùng phiên: Gen 6 phục vụ release mới nhất; API parity báo lệch đầu vào khi hai bên khác release | app-test | PR #173 và #174. Gen 6 chạy lại (run 51095988846): parity 0 lệch; API live PASS; chi tiết ở audit §15.4 | **DONE** | E9.20 |
