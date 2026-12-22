@@ -1,8 +1,36 @@
 # Gen 6 / SSI: việc còn pending
 
-Cập nhật: 2026-12-22. Repo: `vn99instrumental-web/vnstock-cron-v2.0`. Quy tắc đích: [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md). Các mốc cũ phía dưới là lịch sử; trạng thái hiện hành ở ngay dưới.
+Cập nhật: 2026-12-22 14:30 ICT. Repo: `vn99instrumental-web/vnstock-cron-v2.0`. Quy tắc đích: [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md). Các mốc cũ phía dưới là lịch sử; trạng thái hiện hành ở ngay dưới.
 
-## Trạng thái hiện hành 21/12
+## Việc còn pending (22/12 14:30 ICT, đọc từ dữ liệu thật)
+
+Số liệu lấy từ lượt 13:25, release `20261222T062658Z-24475f18`. Lượt này là lượt production đầu tiên Gen 6 chạy bằng vnstock 6.0.4 / vnstock-oapi 0.1.5 / vnstock_quant 1.3.0 (ADR-024).
+
+**Đã xong trong ngày 22/12:** ADR-022 lên production; ADR-023; E9.9 (IC theo nhóm định nghĩa); PR #161 (ô chọn version trên màn 390px); nâng vnstock ADR-024 (PR #163).
+
+**Flow Zalo nhóm đã chuyển sang feed SSI V4.17.**
+- Workflow n8n `gy5bMCRrABkdbjEc` chạy 09:45 / 10:45 / 11:45 / 13:45 / 14:45, thứ 2–6.
+- Mỗi lượt kiểm release raw có được thu trong 30 phút đầu của slot không. Chưa có thì chờ thêm tối đa 3 lần, mỗi lần 5 phút. Không bao giờ gửi lại slot cũ.
+- Lần gửi đầu: 14:07, slot 13:25, 30 mã BUY, Zalo trả `ok: true`.
+
+| Nhóm | Việc | Bằng chứng hiện tại | Ai làm / khi nào |
+|---|---|---|---|
+| **A. Cổng bỏ Gen 6** | E9.7: đủ 10 phiên sạch liên tiếp | 0/10. Ngày 22/12 đã đo 3 lượt intraday (10:25, 11:25, 13:25), cả 3 lệch 0 trên cách so production. Phiên chỉ được tính sau lượt daily 23:30. Nếu không phiên nào lệch, sớm nhất đạt 10/10 ở phiên 05/01/2027 | Tự động; lịch kiểm 23/12 01:30 và 06/01 09:10 |
+| | E9.10: chuyển dashboard mặc định và n8n sang `engine=ssi` | `web/lib/data-source/source.ts` vẫn chỉ trả `vnstock6` | **Owner quyết** sau E9.7 |
+| **B. Dữ liệu nguồn** | Tự doanh trễ **2 phiên**, không phải 1 | Lượt daily 21/12 (23:31) hỏi FHSC tới 21/12, FHSC chỉ trả tới 18/12. Cả 100 mã ngày 22/12 có `proprietary_as_of` = 18/12 | Kiểm lại ở lượt daily 22/12. Nếu vẫn trễ 2 phiên: owner chọn lấy lại muộn hơn, hoặc chấp nhận |
+| | `depth_wall` thiếu ở mã thanh khoản thấp | Lúc 13:25: BWE (22 lệnh), KDC (12), SJS (1), đều dưới ngưỡng 30 lệnh. 17/17 tín hiệu: SSI 97 = Gen 6 97. Đúng quy tắc ADR-017/020 | Không sửa; theo dõi |
+| | BCTC quý 3 của HT1 / NT2 / PC1 | Cache Gen 6 vẫn ở quý 2 (kiểm 21/12 lúc 17:55–18:17Z). FHSC chưa có | Lượt daily tự kiểm mỗi đêm |
+| | Insider | 42 mã chấm được trong cửa sổ 90 ngày, 30 không có giao dịch, 28 rỗng có xác nhận. Không mã nào thiếu tín hiệu | Không còn việc |
+| **C. Vận hành n8n / Zalo** | Đổi token đang ghi thẳng trong node của `gy5bMCRrABkdbjEc` | 2 GitHub token, token bot Zalo, token Browserless (cả ở node legacy) | **Owner** tạo token mới, chuyển vào n8n Credentials |
+| | Bot tra cứu 1 mã `CGhTm7NrZfXcIAPB` trả dữ liệu cũ | Bot đọc `output/v2f_signals.json`, dữ liệu ngày 10/11 lúc 14:12–14:14 | **Owner duyệt** chuyển sang feed SSI |
+| | Lần gửi Zalo tự động đầu tiên (14:45) | Đã đặt lịch kiểm lúc 14:56 | Tự động |
+| **D. Legacy / backlog cũ** | Bản sao Supabase `v4_*` dừng cập nhật | `sync_data_daily.yml` chạy lần cuối 10/11. `/history`, `/history/[id]` và API chart vẫn đọc `v4_*` | **Owner** quyết giữ (đổi nguồn) hay bỏ |
+| | 6 mục kiểm thử UI cũ (E2.6, E3.5, E3.6, E4.8, E6.4, E7.6) | Chưa có bằng chứng đã làm | Đóng hoặc làm cùng quyết định ở dòng trên |
+| | E5: chấm điểm theo `active.json` | Vẫn `NEEDS-APPROVAL` | **Owner** |
+| **E. Kiểm định kỳ** | IC theo nhóm `ssi-signal-defs-3` | Cần ≥ 3 ngày đã có kết quả D+3 | Lịch kiểm 29/12 |
+| | Bản vnstock mới hơn 6.0.4 / 0.1.5 / 1.3.0 | Chạy `vnstock6_upgrade_probe.yml` | Lịch kiểm 06/01 |
+
+## Trạng thái 21–22/12 sáng
 
 - **Audit chỉ báo 21/12:** xem [INDICATOR_AUDIT_20261221.md](INDICATOR_AUDIT_20261221.md).
   - Hai engine đều 0/100 mã đủ 17 tín hiệu: `depth_wall` trống 100/100, `insider` trống 26/100. BCTC Q3 thiếu HT1/NT2/PC1 do FHSC chưa có.
