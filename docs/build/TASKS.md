@@ -116,6 +116,7 @@
 
 ## Cột mốc cập nhật
 - 2026-09-12: Khởi tạo backlog. E0.1-E0.7 DONE (push `adb5d4f`).
+- 2026-12-22 (tối): owner chọn phương án lai cho E9.17; ADR-026 DONE.
 - 2026-12-22 (chiều): E9.16 (ADR-025) DONE; thêm E9.17 chờ owner.
 - 2026-12-22: E9.11 (ADR-024), E9.12 (Zalo trên feed SSI), E9.13 (bot tra cứu trên feed SSI) DONE. Thêm E9.14–E9.15. `sync_data_daily.yml` (E1.9/E6.5) chạy lần cuối 10/11/2026, theo pipeline cũ.
 - 2026-09-12 (grill vòng 2): chốt ADR-007 (auth 1 owner), ADR-008 (sync non-blocking vào workflow cũ), ADR-009 (config surface đầy đủ); sửa decision buckets đúng data. Thêm E1.8. PRD → v2.0 GRILLED.
@@ -155,4 +156,4 @@ Chi tiết bằng chứng: `docs/INDICATOR_AUDIT_20261221.md`; backlog đầy đ
 | E9.14 | Đổi token đang ghi thẳng trong node n8n, chuyển vào Credentials | security-review | `gy5bMCRrABkdbjEc`: GitHub token ×2, token bot Zalo, token Browserless; `CGhTm7NrZfXcIAPB`: token bot Zalo | **BLOCKED (owner)** | — |
 | E9.15 | Tự doanh trễ 2 phiên (FHSC trả tới 18/12 ở lượt daily 21/12) | — | Kiểm lượt daily 22/12; nếu vẫn trễ 2 phiên, owner chọn lấy lại muộn hơn hay chấp nhận | **TODO** | — |
 | E9.16 | Đưa lại vào điểm các phần v4 cũ có dùng; thêm định giá và số tuyệt đối BCTC vào feed SSI (ADR-025) | security-review | SSI và Gen 6 cùng định nghĩa (`ssi-signal-defs-4` / `gen6-signal-defs-3`); lượt 14:25 dựng lại: đổi 10/17/11 khuyến nghị, đẳng thức cộng điểm 300/300; Gen 6 chạy thử cùng release lệch 0; bot Zalo publish bản mới | **DONE** | E9.6 |
-| E9.17 | P/E, P/B trong `fund_core`: công thức cũ / lai / chỉ hiển thị | — | Owner chọn phương án (mô phỏng: 19/15/35, 10/7/5, 0 khuyến nghị đổi) | **BLOCKED (owner)** | E9.16 |
+| E9.17 | P/E, P/B vào `fund_core` theo phương án lai (ADR-026) | security-review | SSI `ssi-signal-defs-5` / Gen 6 `gen6-signal-defs-4` cùng định nghĩa; lượt 14:25: đổi 7/5/7 khuyến nghị; Gen 6 chạy thử cùng release (run 51032502452) parity 0 lệch; dashboard và bot Zalo (bản `ab52001d`) đổi nhãn theo định nghĩa của dòng | **DONE** | E9.16 |

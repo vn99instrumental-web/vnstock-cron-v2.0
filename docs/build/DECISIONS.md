@@ -496,3 +496,59 @@
 - **Rủi ro:**
   - Cờ khối ngoại dùng giá trị ròng gồm cả thỏa thuận, chia cho giá trị khớp lệnh. Mã có giao dịch thỏa thuận lớn dễ đạt ngưỡng 8%, giống cách bản cũ tính.
   - Áp lực mua phụ thuộc băng giao dịch đủ phiên. Băng hỏng thì ra 0, không ra số sai.
+
+## ADR-026 — P/E và P/B vào điểm Cơ bản (`fund_core`) theo phương án lai, cả SSI và Gen 6 (2026-12-22)
+- **Trạng thái:** ACCEPTED. Owner chọn ngày 22/12: "ok phương án theo bạn đề xuất" (phương án lai của câu hỏi mở trong ADR-025). Không chạy shadow, theo chỉ đạo "không shadow đưa vào production".
+- **Định nghĩa** (`fund_core: six_ratio_mean_plus_pe_pb_bands_v4`). Hai engine cùng định nghĩa, mỗi engine tự viết code riêng.
+  - Giữ 6 thành phần tỷ số hiện tại, mỗi phần trong khoảng −1..1: ROE, ROA, biên gộp, biên ròng, thanh toán hiện hành, D/E.
+  - Thêm 2 thành phần lấy bậc điểm của bản v4 cũ (`steps/v2f_step_scoring.py`), chia cho mức tối đa để về −1..1:
+
+    | P/E (4 quý) | Điểm cũ | Thành phần | | P/B | Điểm cũ | Thành phần |
+    |---|---|---|---|---|---|---|
+    | 0 < P/E < 10 | +10 | 1,0 | | 0 < P/B < 1 | +5 | 1,0 |
+    | < 15 | +7 | 0,7 | | ≤ 2 | +3 | 0,6 |
+    | ≤ 25 | +3 | 0,3 | | ≤ 3 | 0 | 0 |
+    | > 25 | −5 | −0,5 | | > 3 | −3 | −0,6 |
+    | Lỗ (P/E < 0) | −5 | −0,5 | | Vốn chủ âm (P/B < 0) | −5 | −1,0 |
+    | Không có hoặc = 0 | — | bỏ qua | | Không có hoặc = 0 | — | bỏ qua |
+
+  - `fund_core` = trung bình các thành phần có số × 8, làm tròn 4 chữ số. Thiếu thành phần nào thì bỏ thành phần đó khỏi trung bình.
+- **Đầu vào P/E, P/B ở mỗi engine:**
+  - SSI: `pe_ttm`, `pb` có sẵn trong feed từ ADR-025 (giá SSI × số cổ phiếu niêm yết, chia LNST công ty mẹ 4 quý hoặc vốn chủ công ty mẹ quý gần nhất).
+  - Gen 6 tự đọc từ cùng release raw, bằng code riêng (`vnstock6_v4_scoring.valuation_inputs`, `vnstock6_raw_adapter.reference_listed_shares`):
+    - LNST công ty mẹ: cộng 4 quý báo cáo gần nhất, không yêu cầu 4 quý liền nhau (cùng quy tắc với SSI, khác `_quarterly_ttm` của Gen 6);
+    - vốn chủ công ty mẹ: quý gần nhất trừ lợi ích cổ đông không kiểm soát cùng quý; ngân hàng dùng vốn chủ tổng;
+    - số cổ phiếu niêm yết: danh sách mã trong release;
+    - giá: giá đóng cửa mới nhất mà Gen 6 dùng chấm điểm.
+  - Gen 6 tính lúc chấm điểm, không ghi vào cache BCTC. Lý do: thêm trường vào cache buộc tính lại cả 100 mã (khoảng 2 giờ) và không chạy thử được trước khi merge.
+  - Khi kỳ BCTC của Gen 6 khác release (`raw_fundamental_check` khác `same_period`), Gen 6 bỏ cả P/E, P/B cùng với phần BCTC còn lại, như quy tắc cũ.
+  - Gen 6 chạy riêng không có release raw (chế độ native) thì không có P/E, P/B: `fund_core` chỉ gồm 6 tỷ số.
+- **Nhãn:** SSI `ssi-signal-defs-5`, tính toán 2.9.0; Gen 6 `gen6-signal-defs-4` (legacy `gen6-legacy-signal-defs-3`), tính toán 1.3.0. IC forward tách theo nhãn này (E9.9).
+- **Đo trên lượt 22/12 14:25** (release `20261222T072720Z-2535f89b`). Cùng dòng chỉ báo, chấm bằng code ADR-025 (đã merge) và code ADR-026:
+
+  | | v4.17 | v4.18 | v4.19 |
+  |---|---|---|---|
+  | Khuyến nghị đổi / 100 | 7 | 5 | 7 |
+  | Chiều đổi | BUY→NEU 3, NEU→BUY 3, NEU→SELL 1 | BUY→SB 3, NEU→BUY 2 | BUY→SB 3, SELL→NEU 2, NEU→BUY 2 |
+  | Mã đổi | BMP, GAS, OCB, TCB, VIB, VPI, VPL | EVF, GEX, SHB, TCB, TPB | CTG, HSG, NAB, PVT, TCB, TCH, VCG |
+  | MUA + MUA MẠNH (cũ → mới) | 29 → 29 | 57 → 59 | 41 → 43 |
+  | MUA MẠNH (cũ → mới) | 0 → 0 | 16 → 19 | 4 → 7 |
+  | BÁN + BÁN MẠNH (cũ → mới) | 5 → 6 | 7 → 7 | 21 → 19 |
+
+  - P/E và P/B có ở 100/100 mã; không mã nào có P/E hay P/B âm ở lượt này.
+  - Bậc P/E: < 10 ở 51 mã, 10–15 ở 20, 15–25 ở 15, > 25 ở 14. Bậc P/B: < 1 ở 36 mã, 1–2 ở 41, 2–3 ở 12, > 3 ở 11.
+  - `fund_core` tăng ở 72 mã, giảm ở 28. Giảm nhiều nhất −1,84 (MCH); tăng nhiều nhất +4,40 (EVF), sau đó OCB, VIB, TPB, BID.
+  - Dịch chuyển `score_trade` trung bình: +1,80 / +1,67 / +2,42 điểm; khoảng −7,4 đến +12,5.
+  - Mô phỏng trước khi code (tính trên code trước ADR-025) ra 10 / 7 / 5. Số đo lại trên code ADR-025 là 7 / 5 / 7.
+  - **Gen 6 trên cùng release** (run 51032502452, chạy thử, không publish):
+    - bước kiểm chạy 85 test với vnstock thật, gồm `tests.test_fund_core_valuation`: OK; bộ kiểm ứng viên `PASS_DEGRADED` (mức thường lệ: tự doanh trễ, turnover ước tính), 300/300 dòng có điểm cơ bản;
+    - SSI dựng lại trong job bằng cùng code nhánh ra v4.19 MUA 43 / BÁN 19, đúng số đo cục bộ ở trên;
+    - parity **PASS, 0 lệch** tín hiệu, điểm, khuyến nghị và giá trị hiển thị (gồm 6 trường định giá): 100 mã × 3 profile × 2 cách so. Bước dựng lại SSI trong job chỉ dùng cho lần đo này và đã gỡ trước khi mở PR (hợp đồng ADR-018).
+- **Rủi ro:**
+  - Ngân hàng tăng điểm nhiều nhất: P/E, P/B thấp, trong khi 6 tỷ số cũ cho ngân hàng điểm âm (D/E cao, ROA thấp). Bản v4 cũ cũng chấm P/E, P/B như vậy.
+  - P/E dùng giá trong phiên: lượt intraday và lượt daily của cùng ngày có thể khác bậc khi giá nằm sát ngưỡng.
+- **Tác động:**
+  - Lịch sử không chấm lại; áp dụng từ lượt merge.
+  - Parity: bộ kiểm so thêm `listed_shares`, `market_cap_bil`, `pe_ttm`, `pb`, `net_profit_ttm`, `equity_parent_latest` khi cả hai engine khai `fund_core` lai.
+  - Dashboard: mục "Định giá & BCTC" ghi "P/E, P/B vào điểm Cơ bản" khi định nghĩa của dòng nói vậy (đọc từ `signal_definitions`, không hardcode).
+  - Bot Zalo (`CGhTm7NrZfXcIAPB`): dòng CƠ BẢN và chú thích phần BCTC đọc `signal_definitions.fund_core` của dòng; chạy thử có ghim dữ liệu (execution 5458) đúng; publish bản `ab52001d`.

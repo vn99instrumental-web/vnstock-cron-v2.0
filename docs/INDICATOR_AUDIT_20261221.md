@@ -523,7 +523,7 @@ Mục này áp dụng cho cả hai engine: Gen 6 dùng cùng 17 tín hiệu, cù
 | Kỹ thuật đã tính, chỉ để hiển thị | RSI 14, MACD (đường chính, đường tín hiệu, histogram), Stochastic %K, OBV, CMF, EMA20, EMA50 | Dashboard, bot Zalo |
 | Thanh khoản | Giá trị giao dịch bình quân (ADTV) phiên và 20 phiên, giá trị khớp trong phiên | Chỉ hiển thị; SSI không dùng làm cổng thanh khoản |
 | Dòng tiền trong phiên | Khối ngoại mua/bán ròng trong phiên (`ff_intra_net`, `ff_intra_ratio`); số lệnh mua chủ động và bán chủ động từ băng giao dịch | **Đã vào điểm (ADR-025)** ở v4.17/v4.18 dưới dạng cờ ±3 và ±4, như bản cũ |
-| Định giá và quy mô | Vốn hóa, P/E, P/B, EPS, giá trị sổ sách/cổ phiếu, room ngoại còn lại, doanh thu và LNST 4 quý, tổng tài sản, vốn chủ | **Đã có trong feed SSI (ADR-025), chỉ hiển thị:** dashboard (mục "Định giá & BCTC") và bot Zalo (`BCTC <mã>`). P/E, P/B chưa vào `fund_core`, chờ owner chọn phương án |
+| Định giá và quy mô | Vốn hóa, P/E, P/B, EPS, giá trị sổ sách/cổ phiếu, room ngoại còn lại, doanh thu và LNST 4 quý, tổng tài sản, vốn chủ | **Đã có trong feed SSI (ADR-025):** dashboard (mục "Định giá & BCTC") và bot Zalo (`BCTC <mã>`). P/E, P/B vào `fund_core` từ ADR-026 (phương án lai), cả SSI và Gen 6; các số còn lại chỉ hiển thị |
 
 ### 12.3 Chưa có vì chưa tính (dữ liệu đã đủ, chỉ thiếu code)
 
@@ -570,6 +570,7 @@ Nguồn đối chiếu:
 | Cờ khối ngoại gom/xả trong phiên ±3 | v4.3, v4.17, v4.18 | Thiếu | Có; khác 0 ở 19 mã |
 | Áp lực mua theo số lệnh khớp ±4 | v4.3, v4.17, v4.18 | Thiếu | Có; khác 0 ở 30 mã |
 | Chốt chặn điểm cộng (SB→BUY, BUY→NEUTRAL) | v4.7 trở đi | Thiếu | Có; kích hoạt 5 mã (v4.17), 8 mã (v4.18) |
+| Bậc P/E, P/B trong `fund_core` (ADR-026, phương án lai) | v4.3 đến v4.19 | Chỉ hiển thị | Có, thêm vào trung bình 6 tỷ số; lượt 14:25 đổi 7/5/7 khuyến nghị (đo riêng, sau ADR-025) |
 
 Tác động trên lượt 14:25, release `20261222T072720Z-2535f89b`:
 
@@ -578,11 +579,11 @@ Tác động trên lượt 14:25, release `20261222T072720Z-2535f89b`:
 | Khuyến nghị đổi | 10 | 17 | 11 |
 | Mã MUA, cũ → mới | 31 → 29 | 60 → 57 | 43 → 41 |
 
-### 13.2 Bản cũ có, hiện tại khác, chưa đổi (chờ owner)
+### 13.2 Bản cũ có, hiện tại khác, chưa đổi
 
 | Phần | Bản cũ | Hiện tại | Ghi chú |
 |---|---|---|---|
-| `fund_core` | Bậc P/E, P/B, ROE, D/E | Trung bình 6 tỷ số: ROE, ROA, biên gộp, biên ròng, thanh toán hiện hành, D/E | Mô phỏng: dùng công thức cũ đổi 19/15/35 khuyến nghị; lai (thêm bậc P/E, P/B vào trung bình) đổi 10/7/5. Hiện chỉ hiển thị P/E, P/B |
+| `fund_core` | Bậc P/E, P/B, ROE, D/E | Trung bình 6 tỷ số (ROE, ROA, biên gộp, biên ròng, thanh toán hiện hành, D/E) cộng bậc P/E, P/B | Owner chọn phương án lai (ADR-026): bậc P/E, P/B đã vào điểm; bậc ROE, D/E cũ không dùng lại |
 | `growth_core` | Bậc theo % tăng trưởng | Hàm liên tục | — |
 | `deep_dd` | Bậc theo mức giảm, có neo cơ bản | Nhị phân | — |
 | Đồng thuận | Đếm siêu nhóm cùng chiều (≥ 2) | Đếm nhân tố (≥ 3) | — |
