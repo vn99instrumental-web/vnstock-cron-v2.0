@@ -1,0 +1,110 @@
+name: VNStock 6 upgrade probe
+
+# Diagnostic only (ADR-024). Before a vnstock / vnstock-oapi / vnstock_quant
+# pin changes, measure the pinned Gen 6 stack and a candidate stack on the
+# same stored inputs and compare them indicator by indicator. The pinned
+# stack is read from gen6_e2e_production.yml, so the pins live in one place.
+# Read-only: nothing is written to storage or committed; the two measurement
+# files are kept as a run artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      raw_release_id:
+        description: Shared SSI raw release whose stored FHSC statements are measured
+        required: true
+      candidate_spec:
+        description: Candidate packages as pip specifiers separated by spaces (empty = newest published)
+        required: false
+        default: ""
+      provider_symbols:
+        description: Symbols also fetched live from FHSC through vnstock (comma list)
+        required: false
+        default: ACB,FPT,HPG,VCB,BVH
+      provider_only:
+        description: Skip the stored-input measurements and only fetch the provider symbols
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vnstock6-upgrade-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      HOME: /home/runner
+      DO_NOT_TRACK: "1"
+      INDEX: https://vnstocks.com/api/packages
+      RAW_RELEASE_ID: ${{ inputs.raw_release_id }}
+      CANDIDATE_SPEC: ${{ inputs.candidate_spec }}
+      PROVIDER_SYMBOLS: ${{ inputs.provider_symbols }}
+      PROVIDER_ONLY: ${{ inputs.provider_only }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate inputs
+        run: |
+          release_pattern='^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$'
+          symbols_pattern='^[A-Z0-9,]*$'
+          spec_pattern='^[A-Za-z0-9_.=<>,~! -]*$'
+          [[ "$RAW_RELEASE_ID" =~ $release_pattern ]]
+          test -f "output/ssi/raw/releases/$RAW_RELEASE_ID/manifest.json"
+          [[ "$PROVIDER_SYMBOLS" =~ $symbols_pattern ]]
+          [[ "$CANDIDATE_SPEC" =~ $spec_pattern ]]
+      - name: List published versions
+        run: |
+          python3 -m pip install -q -U pip
+          for package in vnstock vnstock-oapi vnstock_quant; do
+            python3 -m pip index versions --extra-index-url "$INDEX" "$package" 2>/dev/null | head -2 || true
+          done
+      - name: Build the pinned and candidate stacks
+        run: |
+          pinned=$(grep -o -E '"vnstock(-oapi|_quant)?==[0-9][0-9A-Za-z.]*"' .github/workflows/gen6_e2e_production.yml | tr -d '"' | sort -u | tr '\n' ' ')
+          test "$(wc -w <<< "$pinned")" -eq 3
+          candidate="${CANDIDATE_SPEC:-vnstock vnstock-oapi vnstock_quant}"
+          echo "pinned: $pinned"
+          echo "candidate: $candidate"
+          python3 -m venv ~/.venv_pinned && python3 -m venv ~/.venv_candidate
+          # The specifiers are validated above; word splitting is intended.
+          ~/.venv_pinned/bin/python -m pip install -q --extra-index-url "$INDEX" $pinned
+          ~/.venv_candidate/bin/python -m pip install -q -U --extra-index-url "$INDEX" $candidate
+          for env in pinned candidate; do
+            echo "== $env"
+            ~/.venv_$env/bin/python -m pip freeze | grep -i -E "^(vnstock|vnai|pandas|numpy)" || true
+          done
+      - name: Gen6 unit tests on the candidate stack
+        run: ~/.venv_candidate/bin/python -m unittest tests.test_vnstock6_raw_adapter tests.test_vnstock6_pipeline tests.test_vnstock6_quant -q
+      - name: Measure both stacks on the same inputs
+        env:
+          VNSTOCK_API_KEY: ${{ secrets.VNSTOCK_API_KEY }}
+          VNSTOCK_DEVICE_ID: ${{ secrets.VNSTOCK_DEVICE_ID }}
+          SSI_API_KEY: ${{ secrets.SSI_API_KEY }}
+          SSI_API_SECRET: ${{ secrets.SSI_API_SECRET }}
+          FHSC_API_KEY: ${{ secrets.FINHAY_API_KEY }}
+          FINHAY_API_KEY: ${{ secrets.FINHAY_API_KEY }}
+        run: |
+          extra=()
+          if [ "$PROVIDER_ONLY" = "true" ]; then extra=(--provider-only); fi
+          for env in pinned candidate; do
+            echo "== measure $env"
+            ~/.venv_$env/bin/python scripts/verify_vnstock_account.py
+            ~/.venv_$env/bin/python scripts/diag_vnstock_upgrade.py measure \
+              --raw-release-id "$RAW_RELEASE_ID" --provider-symbols "$PROVIDER_SYMBOLS" \
+              --output "comparison/upgrade-$env.json" "${extra[@]}"
+          done
+      - name: Compare
+        run: ~/.venv_candidate/bin/python scripts/diag_vnstock_upgrade.py compare comparison/upgrade-pinned.json comparison/upgrade-candidate.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vnstock6-upgrade-probe-${{ github.run_id }}
+          path: comparison/
+          retention-days: 14
+          if-no-files-found: ignore

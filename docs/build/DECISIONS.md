@@ -383,3 +383,37 @@
   - Lịch sử không chấm lại. Quy tắc áp dụng từ lượt daily 22/12.
   - Ngày thường không đổi kết quả (3/3 ngày kiểm). Chỉ ngày có lượt chạy lại sau đóng cửa mới đổi.
 - **Rủi ro:** nếu lượt 14:25 trễ quá 14:45 mà không có lượt nào khác trong phiên, lượt daily sẽ không có sổ, và tường bị loại khỏi điểm thay vì dùng sổ sau đóng cửa. Dashboard sẽ hiện lý do `missing_order_book`.
+
+## ADR-024 — Nâng Gen 6 lên vnstock 6.0.4, vnstock-oapi 0.1.5, vnstock_quant 1.3.0 (2026-12-22 13:20 ICT)
+- **Trạng thái:** ACCEPTED. Owner yêu cầu "update vnstock luôn" ngày 22/12, không chờ cổng 10 phiên sạch. Không chạy shadow vì kết quả đo bên dưới không đổi.
+- **Bối cảnh:** Gen 6 đang ghim `vnstock==6.0.0`, `vnstock-oapi==0.1.1`, `vnstock_quant==1.0.0`. Trên kho vnstocks.com (đọc ngày 22/12) bản mới nhất là `vnstock` 6.0.4, `vnstock-oapi` 0.1.5, `vnstock_quant` 1.3.0. Bản 1.0.0 tự in cảnh báo "Đã có bản vnstock_quant mới". Rủi ro chính: bản mới đổi giá trị chỉ báo của Gen 6, làm lệch so với SSI và làm hỏng cổng 10 phiên (ADR-022).
+- **Phương án đã cân nhắc:**
+  - A. Chờ cổng 10 phiên sạch (sớm nhất khoảng 06/01/2027) rồi mới nâng. Giữ cổng sạch tuyệt đối, nhưng chạy bản cũ thêm 2 tuần, trái yêu cầu của owner.
+  - **B. Đo bản cũ và bản mới trên cùng dữ liệu, chỉ nâng nếu kết quả không đổi (chọn).** Nhanh, có bằng chứng. Nếu có lệch thì dừng lại và báo owner.
+  - C. Nâng thẳng, không đo. Nhanh nhất, nhưng không biết chỉ báo có đổi hay không.
+- **Đo trên GitHub Actions** (máy phiên này không tới được vnstocks.com):
+  - Script mới `scripts/diag_vnstock_upgrade.py` dựng hai môi trường riêng: bản ghim cũ và bản mới nhất. Hai môi trường cùng `pandas` 3.1.2 và `numpy` 2.4.6, nên chỉ có các gói vnstock khác nhau. Script tính:
+    - (1) chỉ báo kỹ thuật Gen 6 trên OHLC đã lưu;
+    - (2) 6 tỷ số BCTC bằng `vnstock_quant.fa` trên BCTC FHSC của release `20261222T042653Z-d278f2c9`;
+    - (3) hàm làm mới BCTC hằng ngày, tải BCTC trực tiếp từ FHSC qua vnstock.
+
+  | Phép đo (run) | Phạm vi | Kết quả |
+  |---|---|---|
+  | Chỉ báo kỹ thuật (50980002402) | 128 mã × 8 chỉ báo: EMA20/50/200, RSI14, ATR14, OBV, ADX14, Supertrend | lệch 0, không mã nào phải dùng phép tính dự phòng |
+  | Tỷ số BCTC trên dữ liệu đã lưu (50980002402) | 97 mã × 6 tỷ số; chữ ký BCTC | lệch 0; chữ ký đổi 0/97 |
+  | BCTC tải trực tiếp, lần 1 (50980002402) | 5 mã | VCB lỗi `VNSTOCK_SOURCE_NETWORK` ở bản mới; 4 mã còn lại lệch 0 |
+  | BCTC tải trực tiếp, lần 2, có thử lại (50982978375) | 14 mã × 12 trường (6 tỷ số, điểm cơ bản, tăng trưởng, dòng tiền) | lệch 0. Lỗi mạng ở lần thử đầu xảy ra ở **cả hai bản** (bản cũ: BVH, HPG; bản mới: SSI) và hết sau một lần thử lại, nên lỗi VCB là lỗi mạng tạm thời, không do bản mới |
+  | Unit test Gen 6 trên bản mới | 61 test (raw adapter, pipeline, quant) | đều qua |
+  | Gen 6 chạy thử, không publish (50980005535), release 11:25 | 99 mã × 3 profile | ứng viên `PASS_DEGRADED`, cảnh báo giống production. Parity với SSI: lệch 0 tín hiệu, điểm, khuyến nghị và giá trị hiển thị, trên cả hai cách so |
+
+- **Một điểm khác duy nhất:** chữ ký BCTC tải trực tiếp của ACB đổi (1/14). Nguyên nhân: ở lần tải đầu, bản 6.0.0 không lấy được taxonomy từ vnstocks.com (`VNSTOCK_TAXONOMY_UNAVAILABLE`). Thư viện khi đó dùng taxonomy VAS rút gọn, chỉ có dòng cấp 1. Số dòng ACB vì vậy giảm: bảng cân đối 1.876 thay vì 5.226, lưu chuyển tiền tệ 469 thay vì 3.283, kết quả kinh doanh 1.072 thay vì 1.608. Hiện tượng này xảy ra ở bản 6.0.0 trong cả 2 lần đo, và không xảy ra ở bản 6.0.4. Tỷ số vẫn giống nhau, vì các tỷ số chỉ dùng dòng cấp 1.
+- **Quyết định:**
+  1. Ghim `vnstock==6.0.4`, `vnstock-oapi==0.1.5` và `vnstock_quant==1.3.0` trong mọi workflow Gen 6. Đổi cache key thành `vnstock-gen6-6.0.4-oapi0.1.5-quant1.3.0-…` để môi trường được dựng lại. `debug.yml` giữ bản preview riêng.
+  2. Nhãn phiên bản trong output (`calculation_version`, `version` của `technical_indicators` và `fa`) là nhãn của code Gen 6, không phải bản thư viện. Giữ nguyên, để cache BCTC và bộ kiểm ứng viên không bị coi là dữ liệu mới.
+  3. Thêm workflow `vnstock6_upgrade_probe.yml` (chỉ chạy tay, chỉ đọc) cho các lần nâng sau. Bản ghim được đọc thẳng từ `gen6_e2e_production.yml`, nên chỉ cần sửa ở một chỗ.
+- **Tác động:**
+  - Điểm, tín hiệu và khuyến nghị không đổi trên dữ liệu đo, nên cổng 10 phiên (ADR-022) giữ nguyên quy tắc. Mỗi phiên vẫn được đo như cũ.
+  - Lần chạy đầu với cache key mới mất thêm khoảng 5 phút để cài môi trường.
+  - Lần làm mới BCTC đầu tiên có thể thấy chữ ký đổi ở các mã từng bị lấy bằng taxonomy rút gọn. Khi đó hệ thống tính lại, nhưng giá trị không đổi.
+  - SSI không dùng vnstock, nên không bị ảnh hưởng.
+- **Rủi ro:** lỗi mạng FHSC tạm thời vẫn có ở cả hai bản. Lượt làm mới BCTC giữ giá trị cũ khi lỗi, và `gen6_failed_bctc_retry.yml` chạy lại các mã lỗi.
