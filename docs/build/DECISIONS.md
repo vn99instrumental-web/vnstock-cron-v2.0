@@ -663,3 +663,53 @@
   - parity trên định nghĩa production: 3 version × 100 mã, 0 lệch điểm, 0 lệch khuyến nghị, 0 lệch tín hiệu, 0 lệch giá trị hiển thị (đã gồm hai trường YoY mới).
 - **Giới hạn:** với ngân hàng và công ty chứng khoán, "doanh thu" là tổng thu nhập hoạt động, khác doanh thu bán hàng của doanh nghiệp sản xuất; cách này theo đúng bản v4 cũ. Mã có dưới 5 quý BCTC vẫn chỉ được chấm bằng LNST.
 - **Tác động:** đổi điểm Tăng trưởng của nhóm tài chính và nhãn định nghĩa ở cả hai engine. Dashboard và bot hiển thị doanh thu YoY từ chính dòng dữ liệu, nên không cần sửa giao diện. Theo ADR-022, cổng bỏ Gen 6 vẫn đếm phiên sạch khi hai engine cùng định nghĩa.
+
+## ADR-030 — Biến động riêng thấp chạy thử song song ở SSI; chưa đưa vào điểm thật (2026-12-22)
+
+- **Bối cảnh** (owner: "review các chỉ báo đã có nhưng chưa dùng, chưa có nhưng có thể tính và đề xuất đưa vào scoring phù hợp"; làm theo phương án Claude đề xuất):
+  - Rà toàn bộ trường trong feed SSI (161 trường bằng chứng) và các chỉ báo tính được từ dữ liệu đã thu. Đo IC bằng hai nguồn:
+    - sổ forward SSI: 26 phiên, dòng cuối mỗi ngày, Spearman theo ngày;
+    - backtest 2 năm giá SSI: 496 phiên, 100 mã. Theo nguyên tắc 5, backtest chỉ là giả thuyết.
+  - Bằng chứng chi tiết ở audit §16. Chỉ một ứng viên qua cả ba lớp kiểm: biến động riêng 60 phiên.
+    - Đây là mức dao động mỗi phiên của riêng mã sau khi trừ phần đi theo VNINDEX.
+    - Mã ít biến động riêng tăng tốt hơn mã biến động mạnh: IC5 2 năm −0,067 (t −3,54); đúng chiều ở 3/4 nửa năm đủ dữ liệu (2025H1 bằng 0).
+    - Gần như không trùng với nhóm Hồi phục đang có điểm (tương quan hạng −0,04).
+    - Cộng thử ±4 vào điểm trade làm IC forward tăng ở mọi version:
+      - sổ SSI: v4.18 IC5 từ 0,049 lên 0,062;
+      - sổ v4 cũ tháng 7–11/2026: v4.18 từ −0,113 lên −0,091.
+  - Lý do chưa đưa thẳng vào điểm thật:
+    1. Ứng viên được chọn ra từ khoảng 25 chỉ báo trên cùng một tập mã, nên có rủi ro chọn trúng do may.
+    2. Hiệu ứng chỉ còn một nửa khi so trong cùng ngành (IC5 −0,028, t −1,71).
+    3. Sổ forward SSI mới có 14–21 ngày.
+    4. ADR-029 vừa đổi điểm thật hôm nay; nguyên tắc 4 là mỗi chu kỳ một thay đổi.
+    5. Đổi điểm thật ở riêng SSI sẽ làm parity với Gen 6 lệch và đặt lại cổng bỏ Gen 6 (đang 1/10).
+- **Quyết định:**
+  1. SSI tính `idio_vol_60` cho mọi mã (calculation 2.11.0, `ssi-raw-features-3.7.0`), kèm `beta_60`, `idio_vol_pairs`, `idio_vol_as_of`. Cách tính:
+     - chỉ dùng 60 phiên đã đóng cửa trước ngày tín hiệu, nên mọi lượt trong một phiên ra cùng số;
+     - hồi quy lợi suất mã theo lợi suất VNINDEX; lấy độ lệch chuẩn phần dư, đơn vị %/phiên;
+     - cần ít nhất 40 cặp; bỏ cặp nào giá đổi quá 50% trong một phiên (lỗi đơn vị hoặc sự kiện doanh nghiệp).
+  2. Điểm thử `score_trade_lowvol`:
+     - ≤ 1,5%/phiên được +4; > 2,0% bị −4; ở giữa 0;
+     - cộng vào điểm lõi, nên chốt chặn extras coi đây là điểm lõi;
+     - ghi kèm `decision_lowvol`, `low_vol_points`, `_lowvol_delta` và `shadow_contract` (`production_effect: false`).
+     - Mốc 1,5/2,0 là số tròn gần mốc chia ba của 2 năm (1,42/1,95). IC theo bậc gần như không đổi khi dời mốc (t từ 3,3 đến 4,1 ở 4 cách chia).
+     - ±4 bằng cờ áp lực mua đang có. Mức này làm đổi 8–11/100 khuyến nghị thử ở lượt 22/12.
+  3. `score_trade`, `decision`, tín hiệu, nhân tố, nhãn định nghĩa và parity với Gen 6 giữ nguyên.
+     - Chạy lại release `20261222T143200Z-062ea9c3` bằng code mới: 300/300 dòng giữ nguyên điểm và khuyến nghị.
+     - Gen 6 không cần sửa.
+  4. `ic.json` của SSI có thêm mục `shadow`: IC của điểm thật và điểm thử trên cùng mã cùng ngày, số ngày điểm thử tốt hơn, và IC của chính `idio_vol_60`. Trang `/ssi/ic` hiện mục này; chi tiết từng mã hiện dòng "Chạy thử, chưa tính vào điểm".
+  5. **Điều kiện đưa vào điểm thật** (một chu kỳ riêng, nhãn định nghĩa mới), đọc trên sổ forward SSI kể từ lượt đầu có trường mới. Cả năm điều kiện:
+     - ở v4.17 và v4.18, có ít nhất 30 ngày có kết quả D+5;
+     - IC5 của điểm thử cao hơn điểm thật ít nhất 0,005;
+     - điểm thử tốt hơn ở ít nhất 55% số ngày;
+     - IC5 của `idio_vol_60` âm;
+     - nếu Gen 6 còn chạy, Gen 6 phải có cùng định nghĩa trước khi đưa vào.
+
+     Sớm nhất khoảng đầu tháng 2/2027. Nếu không đạt, bỏ điểm thử và giữ trường làm bằng chứng.
+- **Giới hạn:**
+  - Một nửa hiệu ứng đến từ ngành: mã ít biến động thường là ngân hàng và tiện ích.
+  - Hiệu ứng có thể đảo chiều trong pha thị trường tăng mạnh, khi mã biến động cao dẫn sóng: 2025H1 không có hiệu ứng.
+- **Tác động:**
+  - Không đổi điểm và khuyến nghị đang dùng; không đổi cổng bỏ Gen 6.
+  - Dashboard thêm một bảng ở `/ssi/ic` và một dòng trong chi tiết mã.
+  - Phát hiện kèm theo: nhóm Hồi phục (trọng số 0,50 ở v4.18) gần như không dự báo được, cả forward (IC5 +0,007, 21 ngày) lẫn 2 năm (−0,011, t −0,39). Ghi nhận để xét ở một chu kỳ sau, chưa sửa (E9.26).

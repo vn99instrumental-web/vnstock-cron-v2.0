@@ -117,6 +117,10 @@ function SnapshotFactors({ breakdown }: { breakdown: Record<string, unknown> }) 
   const core = num(breakdown.score_trade_core);
   const signed = (v: number | null) => (v == null ? "—" : `${v > 0 ? "+" : ""}${v.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}`);
   const guard = typeof breakdown.extras_guard === "string" ? breakdown.extras_guard : null;
+  // ADR-030: điểm thử biến động thấp do pipeline Python ghi; web chỉ hiển thị, không tự tính.
+  const shadowScore = num(breakdown.score_trade_lowvol);
+  const idioVol = num(breakdown.idio_vol_60);
+  const shadowDecision = typeof breakdown.decision_lowvol === "string" ? breakdown.decision_lowvol : null;
   return (
     <div className="space-y-2 py-2">
       {core != null ? (
@@ -133,6 +137,18 @@ function SnapshotFactors({ breakdown }: { breakdown: Record<string, unknown> }) 
           {guard ? (
             <p className="mt-1 text-[10px] text-amber-800 dark:text-amber-200">
               Chốt chặn bản cũ: điểm cộng không được tự tạo khuyến nghị mua khi điểm lõi chưa đủ ngưỡng ({guard}).
+            </p>
+          ) : null}
+          {shadowScore != null ? (
+            <p
+              className="mt-1 text-[10px] leading-relaxed text-[var(--color-muted)]"
+              title="Biến động riêng = mức dao động mỗi phiên của riêng mã sau khi trừ phần đi theo VNINDEX, tính trên 60 phiên trước hôm nay. ≤1,5% được +4, >2% bị −4. Đang chạy thử, chưa tính vào điểm và khuyến nghị."
+            >
+              Chạy thử, chưa tính vào điểm (ADR-030): biến động riêng 60 phiên{" "}
+              <b className="tabular text-[var(--color-ink)]">{idioVol == null ? "—" : `${idioVol.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}%/phiên`}</b>
+              {" → "}<b className="tabular text-[var(--color-ink)]">{signed(num(breakdown.low_vol_points))}</b>
+              {" → "}điểm thử <b className="tabular text-[var(--color-ink)]">{signed(shadowScore)}</b>
+              {shadowDecision && shadowDecision !== String(breakdown.decision ?? "") ? <> · khuyến nghị thử <b className="text-[var(--color-ink)]">{shadowDecision}</b></> : null}
             </p>
           ) : null}
         </section>

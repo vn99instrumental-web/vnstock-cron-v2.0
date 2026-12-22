@@ -760,3 +760,98 @@ Gen 6 chạy lại trên cùng release (run 51095988846), thành công lúc 22:4
 
 Lượt n8n 23:30 vẫn chạy theo lịch. Đó là lượt daily thứ ba của phiên; nhờ PR #173, Gen 6 sẽ phục vụ release mới nhất.
 
+
+## 16. Rà soát chỉ báo chưa vào điểm và chỉ báo tính được (ADR-030, 22/12 tối)
+
+Yêu cầu của owner: "review các chỉ báo đã có nhưng chưa dùng, chưa có nhưng có thể tính và đề xuất đưa vào scoring phù hợp".
+
+**Cách đo.** IC (mức độ điểm cao đi kèm lợi suất cao) là tương quan hạng Spearman tính trong từng ngày rồi lấy trung bình.
+
+| Nguồn | Phạm vi | Cách tính |
+|---|---|---|
+| Forward | Sổ SSI v4.18 từ 13/11 đến 22/12 | Mỗi mã mỗi ngày lấy dòng cuối; lợi suất từ chính sổ SSI. Các trường bằng chứng có 14 ngày đã có kết quả D+5 |
+| Backtest 2 năm | Giá ngày SSI, 23/12/2024–22/12/2026, 496 phiên, 100 mã hiện tại | Chỉ là giả thuyết (nguyên tắc 5). Thống kê t tính trên các ngày không chồng lợi suất (cách 5 phiên) |
+
+"Tương quan với điểm" là tương quan hạng trung bình với `score_trade` (forward) hoặc với cụm Hồi phục đang có điểm (backtest). Số âm lớn nghĩa là trùng thông tin với điểm hiện tại.
+
+### 16.1 Đã có trong feed SSI nhưng chưa vào điểm
+
+| Chỉ báo | IC5 forward | IC5 2 năm (t) | Tương quan với điểm | Kết luận |
+|---|---|---|---|---|
+| RSI 14 | −0,047 | +0,013 (0,49) | −0,67 / −0,93 | Trùng Williams %R và dải Bollinger. Không thêm |
+| Stochastic %K | −0,008 | Như Williams %R | −0,65 | Williams %R = %K − 100: cùng một số. Không thêm |
+| MACD histogram / giá | −0,001 | +0,025 (1,38) | −0,36 / −0,60 | Yếu, không đạt t ≥ 2. Không thêm |
+| CMF 20 | −0,006 | −0,001 (0,06) | −0,49 / −0,53 | Không có tín hiệu. Không thêm |
+| Giá / EMA20, giá / EMA50 | −0,022 / −0,037 | +0,016 / +0,010 | −0,69 / −0,93 | Trùng nhóm Hồi phục. Không thêm |
+| OBV (độ dốc 20 phiên) | — | +0,006 (0,59) | −0,68 | Không có tín hiệu. Không thêm |
+| ATR % | −0,051 (t −1,9) | −0,047 (−2,07) | +0,18 / −0,08 | Đúng chiều nhưng yếu hơn biến động riêng (16.2). Dùng biến động riêng thay cho ATR |
+| GTGD TB20 (log) | −0,123 (t −4,9; 2/14 ngày dương) | −0,009 (−0,56) | +0,09 / −0,14 | Mạnh ở forward nhưng 2 năm không có, nên là hiện tượng của tháng 11–12/2026 (mã nhỏ chạy). Không thêm, theo dõi |
+| GTGD phiên / TB20 | +0,001 | — | −0,08 | Không có tín hiệu |
+| Vốn hóa (log) | Chưa đủ: trường có từ 22/12 | +0,016 (0,86) | −0,15 | Không thêm |
+| Vòng quay (GTGD TB20 / vốn hóa) | Chưa đủ | −0,040 (−1,77) | +0,04 | Cùng hướng biến động thấp, yếu hơn |
+| Room ngoại còn lại | Chưa đủ | Không có lịch sử | — | Theo dõi khi sổ có ≥ 30 ngày |
+| E/P, B/P, doanh thu / vốn hóa | Chưa đủ | Không có lịch sử BCTC đủ dài (FHSC trả 5 quý) | — | P/E, P/B đã vào `fund_core` (ADR-026). Chưa kiểm được thêm |
+
+### 16.2 Chưa có nhưng tính được từ dữ liệu đã thu
+
+Backtest 2 năm, D+5. Nửa năm 2024H2 chỉ có 7 phiên nên không tính.
+
+| Chỉ báo | IC5 (t) | 2025H1 | 2025H2 | 2026H1 | 2026H2 | Tương quan cụm Hồi phục |
+|---|---|---|---|---|---|---|
+| **Biến động riêng 60 phiên** (sau khi trừ VNINDEX) | **−0,067 (−3,54)** | +0,003 | −0,073 | −0,104 | −0,084 | −0,04 |
+| Biến động tổng 60 phiên | −0,057 (−2,70) | +0,043 | −0,074 | −0,100 | −0,081 | — |
+| Biến động 20 phiên | −0,045 (−2,22) | +0,038 | −0,051 | −0,086 | −0,072 | −0,16 |
+| Lợi suất ngày cao nhất 20 phiên | −0,041 (−2,12) | +0,037 | −0,050 | −0,075 | −0,068 | −0,33 |
+| Beta 60 phiên | −0,004 (−0,47) | +0,072 | −0,038 | +0,003 | −0,035 | +0,03 |
+| Kém thanh khoản (Amihud 20) | −0,008 (−0,46) | −0,015 | −0,028 | +0,008 | +0,006 | +0,10 |
+| Động lượng 60 / 120 phiên | −0,004 / −0,007 | | | | | −0,59 / −0,49 |
+| Động lượng 12 tháng bỏ tháng gần nhất | −0,014 (−0,98) | −0,057 | +0,009 | −0,065 | +0,053 | −0,15 |
+| Đảo chiều 5 phiên | +0,018 (0,75) | | | | | −0,64 |
+| Thanh khoản 5 / 20 phiên | +0,015 (1,31) | | | | | −0,35 |
+| *Tham chiếu: cụm Hồi phục đang có điểm* | *−0,011 (−0,39)* | −0,028 | +0,006 | +0,030 | −0,050 | — |
+
+Biến động riêng 60 phiên là ứng viên duy nhất qua cả ba lớp kiểm:
+
+1. **Mạnh và ổn định.** t −3,54 là số lớn nhất trong khoảng 25 chỉ báo đã thử, nên vẫn đạt khi tính rủi ro chọn trúng do may. D+10 còn mạnh hơn: −0,093 (t −3,70). Đúng chiều ở 3/4 nửa năm, riêng 2025H1 bằng 0.
+2. **Thêm thông tin mới.** Gần như không trùng nhóm Hồi phục (−0,04).
+3. **Có ích khi cộng vào điểm hiện tại.** Điểm cộng ±4, mốc 1,5% và 2,0%. Bảng dưới là IC5 của điểm trade trước → sau khi cộng:
+
+   | Sổ | v4.17 | v4.18 | v4.19-shadow |
+   |---|---|---|---|
+   | SSI forward | 0,031 → 0,033 | 0,049 → 0,062 | −0,007 → −0,005 |
+   | v4 cũ (7–11/2026, 34–39 ngày) | −0,036 → −0,021 | −0,113 → −0,091 | −0,005 → +0,009 |
+
+   Ở v4.18, IC3 tăng từ 0,031 lên 0,042 và IC10 từ 0,125 lên 0,139.
+
+Hai điểm cần dè chừng:
+- Trong cùng ngành, hiệu ứng chỉ còn khoảng một nửa (IC5 −0,028, t −1,71).
+- Chênh lệch lợi suất 5 phiên giữa nhóm ít biến động nhất và nhóm biến động mạnh nhất là +0,33% (t 1,61; 64% kỳ dương).
+
+### 16.3 Chưa có và chưa tính được
+
+Vẫn như §12.4 và §13.3: tường lệnh kiểu cũ, VNINDEX P/E–P/B theo phân vị. Các chỉ báo BCTC nhiều kỳ (biên lợi nhuận đổi theo quý, độ ổn định lợi nhuận) cần chuỗi dài hơn 5 quý mà FHSC trả về. Hiện là giả thuyết chưa kiểm chứng.
+
+### 16.4 Phương án và lựa chọn
+
+| Phương án | Lợi | Hại |
+|---|---|---|
+| A. Đưa thẳng biến động riêng vào điểm thật, cả hai engine | Có lợi ngay nếu hiệu ứng tiếp tục | Bằng chứng chủ yếu là backtest. Trùng chu kỳ với ADR-029 vừa đổi điểm. Phải sửa Gen 6 cùng lúc, hoặc parity lệch và cổng bỏ Gen 6 về 0 |
+| **B. Chạy thử song song ở SSI, có điều kiện đưa vào (chọn)** | Không đổi điểm và khuyến nghị đang dùng. Dashboard đo IC điểm thật và điểm thử trên cùng mẫu. Không đụng Gen 6 hay cổng | Phải chờ khoảng 30 phiên (đến đầu tháng 2/2027) |
+| C. Chỉ hiển thị | Đơn giản nhất | Không đo được giá trị khi cộng vào điểm |
+
+Chọn B, ghi ở ADR-030:
+- Code: `idiosyncratic_volatility` trong `scripts/ssi_raw_features.py`; `low_vol_points` và điểm thử trong `scripts/ssi_independent_pipeline.py`; `shadow_comparison` trong `scripts/forward_ic_snapshot.py`.
+- Test: `tests/test_low_vol_shadow.py`, 13 test.
+- Chạy lại release `20261222T143200Z-062ea9c3` bằng code mới:
+  - 300/300 dòng giữ nguyên điểm, khuyến nghị, tín hiệu, nhân tố;
+  - trường bằng chứng chỉ lệch ở mức số lẻ máy tính (≤ 1e-13) và nhãn phiên bản feature;
+  - `idio_vol_60` trùng tuyệt đối với cách tính của backtest (lệch tối đa 0).
+- Phân bố lượt 22/12: 48 mã +4, 32 mã 0, 20 mã −4. Khuyến nghị thử khác khuyến nghị thật ở 8 / 10 / 11 mã (v4.17 / v4.18 / v4.19).
+
+### 16.5 Phát hiện kèm theo (chưa sửa)
+
+Cụm Hồi phục (Williams %R, Bollinger, EMA200, sức mạnh tương đối 20 phiên, đáy 52 tuần) nặng nhất trong điểm trade, với trọng số 0,50 ở v4.18 và 0,27 ở v4.17. Nhưng cụm này gần như không dự báo được:
+- IC5 forward của nhân tố Hồi phục +0,007 (21 ngày);
+- cụm chỉ báo gốc qua 2 năm −0,011 (t −0,39).
+
+Điểm trade v4.18 vẫn có IC dương nhờ Cơ bản (+0,049, t 2,9) và Tăng trưởng (+0,070). Việc xét lại trọng số Hồi phục là một thay đổi riêng (E9.26). Làm sau khi ADR-030 có kết luận, theo nguyên tắc mỗi chu kỳ một thay đổi.

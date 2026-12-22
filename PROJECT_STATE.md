@@ -1,6 +1,6 @@
 # Project state - SSI standalone, Gen 6 benchmark
 
-Updated 2026-12-22 21:30 ICT after ADR-029 (revenue YoY for financial firms in both engines; SSI −10/−25 cuts as old v4 and Gen 6), the drill-down fix (`/history/[id]`, `/ssi/history/[id]` read each engine's own ledger) and the legacy backlog close-out (E5, E1.9, E6.5 superseded; E2.6–E7.6 verified by local QA; E9.15 closed at a 1-session lag).
+Updated 2026-12-22 23:45 ICT after ADR-030 (indicator review: low idiosyncratic volatility runs as an SSI shadow score; production scores unchanged), ADR-029 (revenue YoY for financial firms in both engines; SSI −10/−25 cuts as old v4 and Gen 6) and the drill-down fix.
 
 ## Project summary
 
@@ -17,7 +17,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 - **Schedule (ICT, trading days):** tape 09:05 (`ssi_trade_tape.yml`, SSI V3 stream until 14:50, snapshots pushed to main before each intraday run); intraday 09:25/10:25/11:25/13:25/14:25; daily 23:30 (BCTC with a deadline, ADR-021); weekly Sunday 07:15.
 - **Same observation (ADR-018):** `unified_raw_gen6_ssi.yml` runs SSI first, which collects once and persists an immutable raw release R; then a separate Gen 6 run calculates on R with its own code. Native vnstock collection only when no R exists.
-- **Production signal definitions:** SSI `ssi-signal-defs-6` (calculation 2.10.0), Gen 6 on shared raw `gen6-signal-defs-5` (calculation 1.4.0; legacy view `gen6-legacy-signal-defs-4`) from the first run after the ADR-029 merge. Both declare the same named definitions (insider 90 days and tape depth_wall from ADR-022, the restored v4 parts from ADR-025, hybrid `fund_core` from ADR-026, all-sector `growth_core` from ADR-029); parity compares production with production when the names match.
+- **Production signal definitions:** SSI `ssi-signal-defs-6` (calculation 2.11.0 from ADR-030, which adds only shadow fields), Gen 6 on shared raw `gen6-signal-defs-5` (calculation 1.4.0; legacy view `gen6-legacy-signal-defs-4`) from the first run after the ADR-029 merge. Both declare the same named definitions (insider 90 days and tape depth_wall from ADR-022, the restored v4 parts from ADR-025, hybrid `fund_core` from ADR-026, all-sector `growth_core` from ADR-029); parity compares production with production when the names match.
 - **Regime (ADR-019):** live VNINDEX (5-minute intraday) versus previous close, `live_index_op2`; EMA fallback is labelled.
 - **Parity:** `scripts/validate_gen6_ssi_parity.py` (pipeline) and `/api/dashboard-parity` (web) compare production with production and legacy with legacy when both engines declare the same definitions. Parity never gates publication.
 - **Retirement gate (ADR-022):** `scripts/gen6_retirement_gate.py` appends each measurement to `output/history/vnstock6/parity/gen6-ssi-parity.jsonl` and writes `comparison/gen6-retirement-gate.json`. It needs 10 consecutive clean sessions (0 mismatches, production basis, daily run measured). Report only.
@@ -59,6 +59,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 ## In progress
 
+- ADR-030 shadow (E9.24): SSI records `idio_vol_60` (VNINDEX-residual volatility over the 60 sessions before the signal date) and `score_trade_lowvol` (±4 points, bands 1.5%/2.0%) with `production_effect: false`. `/ssi/ic` compares both scores on the same rows. Promotion test after ≥ 30 D+5 days (E9.25, early 02/2027): IC5 gain ≥ 0.005, better on ≥ 55% of days, `idio_vol_60` IC5 negative, v4.17 and v4.18.
 - Retirement gate count: 1/10 (session 22/12 clean: 6 measurements, including the first ADR-029 daily, 0 mismatches). The n8n 23:30 daily still runs as a third daily of the session; it must also be clean.
 
 ## Known issues / technical risks
@@ -82,6 +83,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 ## Next recommended work
 
+0. Follow the ADR-030 shadow table on `/ssi/ic`; at ≥ 30 D+5 days apply the promotion test (E9.25). Next cycle after that: the mean-reversion weight review (E9.26; forward IC5 +0.007, 2-year −0.011).
 1. Watch each session's ledger line until 10/10 (scheduled checks: 22/12 07:56Z Zalo 14:45 send, 08:05Z tape, 18:30Z daily incl. first BCTC refresh on vnstock 6.0.4; 29/12 cohort IC; 06/01 gate + newer vnstock probe).
 2. Check the n8n 23:30 daily of 22/12 (third daily of the session, scheduled check 19:40Z): Gen 6 serves the newest release, parity 0, gate still counting.
 3. Owner action: decide whether to delete the Supabase fallback code paths and stop the stale `v4_*` mirror (since ADR-028 no page needs it while the serving IC files load).
@@ -89,6 +91,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 ## Verification status
 
+- Local (ADR-030 branch): pytest 415 passed, only the 8 known stub failures; source-boundary list 204 tests OK (13 new in `tests.test_low_vol_shadow`); web `tsc`, eslint and `next build` clean; visual check of the `/ssi/ic` shadow table and the drill-down line at 1280 px and 390 px (0 page overflow). Rescoring release `20261222T143200Z-062ea9c3` with the new code: 300/300 rows keep score, decision, signals and factors.
 - PR #163 (ADR-024) CI: source-boundary `verify`, `ssi_without_gen6`, Gen 6 `tests`, Vercel preview: all PASS; merged `238b6f8a7`.
 - PR #156 CI: source-boundary `verify` ×2, `ssi_without_gen6`, Gen 6 `tests` (incl. `test_vnstock6_signal_definitions`, `test_validate_vnstock6_candidate`), Vercel preview: all PASS.
 - Local (ADR-029 branch): pytest 399 passed, only the 8 known stub-environment failures (pass in CI on real vnstock); source-boundary list 188 tests OK; `validate_ssi_standalone` passed; web `tsc`, eslint and `next build` clean.
@@ -96,6 +99,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 ## Recent substantial changes
 
+- 22/12 ADR-030: indicator review (audit §16). Unused feed indicators (RSI, Stochastic, MACD, CMF, EMA gaps, OBV) duplicate the mean-reversion group or carry no signal; liquidity was strong forward but absent over 2 years. Low idiosyncratic volatility is the only candidate with 2-year IC5 −0.067 (t −3.54), low overlap with current scores and a forward gain when added (v4.18 IC5 0.049 → 0.062). It runs as an SSI shadow; Gen 6 and parity unchanged.
 - 22/12 ADR-025: SSI and Gen 6 restore four parts of the old v4 scorer:
   - the foreign trend/acceleration term in `ff_net`;
   - five-band `vol_ratio_h` in HOLD breakout;
