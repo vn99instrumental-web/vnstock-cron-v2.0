@@ -142,7 +142,7 @@ Chi tiết bằng chứng: `docs/INDICATOR_AUDIT_20261221.md`; backlog đầy đ
 | E9.3 | Cùng observation Gen 6 ↔ SSI (ADR-018) | — | Parity cùng release 22/12 09:25: 0 lệch × 3 profile, API PASS | **DONE** | E9.2 |
 | E9.4 | Regime live + BCTC hằng ngày có hạn chót (ADR-019/021) | — | Regime giống nhau 99/99; BCTC không chạm phiên | **DONE** | E9.3 |
 | E9.5 | Gen 6 cùng định nghĩa production + sổ/cổng 10 phiên (ADR-022) | security-review | PR #156 merge, Vercel READY, chạy thử 0 lệch | **DONE** | E9.3 |
-| E9.6 | Xác nhận lượt production đầu tiên theo ADR-022 | app-test | Lượt 10:25 22/12: `gen6-signal-defs-2`, parity production 0, sổ có dòng | **DOING** | E9.5 |
+| E9.6 | Xác nhận lượt production đầu tiên theo ADR-022 | app-test | Lượt 10:25 22/12: `gen6-signal-defs-2` 99/99, 17/17 96 = 96, parity production 0, API PASS, sổ có dòng | **DONE** | E9.5 |
 | E9.7 | Đủ 10 phiên sạch liên tiếp | — | `comparison/gen6-retirement-gate.json` `ready=true` | **TODO** | E9.6 |
 | E9.8 | ADR sổ lệnh sau ATC cho depth daily | — | ADR ghi rõ nguồn/giờ sổ lệnh dùng ở lượt 23:30 | **TODO** | — |
 | E9.9 | Forward IC tách theo `signal_definition_version`/`depth_tape_quality`/`regime_method` | — | IC hiển thị theo từng nhóm, nhãn đủ mẫu | **TODO** | E9.6 |
