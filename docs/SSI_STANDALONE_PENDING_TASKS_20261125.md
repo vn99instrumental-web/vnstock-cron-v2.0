@@ -28,7 +28,7 @@ Số liệu lấy từ lượt 13:25, release `20261222T062658Z-24475f18`. Lư�
 | | 6 mục kiểm thử UI cũ (E2.6, E3.5, E3.6, E4.8, E6.4, E7.6) | Chưa có bằng chứng đã làm | Đóng hoặc làm cùng quyết định ở dòng trên |
 | | E5: chấm điểm theo `active.json` | Vẫn `NEEDS-APPROVAL` | **Owner** |
 | **E. Kiểm định kỳ** | IC theo nhóm định nghĩa `ssi-signal-defs-3` đến `-5` | Cần ≥ 3 ngày đã có kết quả D+3 | Lịch kiểm 29/12 |
-| | IC nhóm Hồi quy giá và `score_trade` v4.18 trên dữ liệu SSI | Sổ cái v4.18 cũ (17/09–10/11): Hồi quy giá khoảng −0,09, `score_trade` −0,076 (sai số chuẩn 0,039, 29 ngày), ADR-027. Chưa đủ để đổi trọng số | Lịch kiểm 29/12; owner quyết nếu dữ liệu SSI cũng âm |
+| | IC nhóm Hồi quy giá và `score_trade` v4.18 đổi dấu theo giai đoạn (ADR-027) | Hồi quy giá: −0,09 ở 09–11/2026, +0,05 ở 11–12/2026 trên SSI. `score_trade` v4.18: −0,076 rồi +0,059. Chưa có cơ sở đổi trọng số | Lịch kiểm 29/12 đo tiếp |
 | | Bản vnstock mới hơn 6.0.4 / 0.1.5 / 1.3.0 | Chạy `vnstock6_upgrade_probe.yml` | Lịch kiểm 06/01 |
 
 ## Trạng thái 21–22/12 sáng

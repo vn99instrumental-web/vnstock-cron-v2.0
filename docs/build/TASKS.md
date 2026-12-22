@@ -116,7 +116,7 @@
 
 ## Cột mốc cập nhật
 - 2026-09-12: Khởi tạo backlog. E0.1-E0.7 DONE (push `adb5d4f`).
-- 2026-12-22 (tối): E9.18 (ADR-027) DONE: đo IC trên sổ cái v4.18 cũ, giữ bậc chấm hiện tại, không khôi phục bậc v4 cũ.
+- 2026-12-22 (tối): E9.18 (ADR-027) DONE: đo IC trên sổ cái v4.18 cũ và sổ cái SSI, giữ bậc chấm hiện tại, không khôi phục bậc v4 cũ.
 - 2026-12-22 (tối): owner chọn phương án lai cho E9.17; ADR-026 DONE.
 - 2026-12-22 (chiều): E9.16 (ADR-025) DONE; thêm E9.17 chờ owner.
 - 2026-12-22: E9.11 (ADR-024), E9.12 (Zalo trên feed SSI), E9.13 (bot tra cứu trên feed SSI) DONE. Thêm E9.14–E9.15. `sync_data_daily.yml` (E1.9/E6.5) chạy lần cuối 10/11/2026, theo pipeline cũ.
@@ -158,4 +158,4 @@ Chi tiết bằng chứng: `docs/INDICATOR_AUDIT_20261221.md`; backlog đầy đ
 | E9.15 | Tự doanh trễ 2 phiên (FHSC trả tới 18/12 ở lượt daily 21/12) | — | Kiểm lượt daily 22/12; nếu vẫn trễ 2 phiên, owner chọn lấy lại muộn hơn hay chấp nhận | **TODO** | — |
 | E9.16 | Đưa lại vào điểm các phần v4 cũ có dùng; thêm định giá và số tuyệt đối BCTC vào feed SSI (ADR-025) | security-review | SSI và Gen 6 cùng định nghĩa (`ssi-signal-defs-4` / `gen6-signal-defs-3`); lượt 14:25 dựng lại: đổi 10/17/11 khuyến nghị, đẳng thức cộng điểm 300/300; Gen 6 chạy thử cùng release lệch 0; bot Zalo publish bản mới | **DONE** | E9.6 |
 | E9.17 | P/E, P/B vào `fund_core` theo phương án lai (ADR-026) | security-review | SSI `ssi-signal-defs-5` / Gen 6 `gen6-signal-defs-4` cùng định nghĩa; lượt 14:25: đổi 7/5/7 khuyến nghị; Gen 6 chạy thử cùng release (run 51032502452) parity 0 lệch; dashboard và bot Zalo (bản `ab52001d`) đổi nhãn theo định nghĩa của dòng | **DONE** | E9.16 |
-| E9.18 | Đối chiếu các bậc chấm v4 cũ còn khác (audit 13.2) và quyết định (ADR-027) | — | Hàm cũ chạy lại khớp 16.800/16.800 điểm production; IC 5 phiên của hai cách ngang nhau (chênh dưới 1 sai số chuẩn), đồng thuận kiểu cũ kém hơn; giữ định nghĩa hiện tại; thêm `scripts/diag_v4_band_ic.py` | **DONE** | E9.17 |
+| E9.18 | Đối chiếu các bậc chấm v4 cũ còn khác (audit 13.2) và quyết định (ADR-027) | — | Hàm cũ chạy lại khớp 16.800/16.800 điểm production; đo IC 5 phiên trên sổ cái cũ (09–11) và sổ cái SSI (11–12): bậc cũ không thắng ở tín hiệu nào, đồng thuận hơn kém ngược chiều; giữ định nghĩa hiện tại; thêm `scripts/diag_v4_band_ic.py` | **DONE** | E9.17 |
