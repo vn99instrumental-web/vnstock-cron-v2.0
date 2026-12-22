@@ -1,6 +1,6 @@
 {
   "source": "SSI",
-  "raw_release_id": "20261221T163159Z-29439aa2",
+  "raw_release_id": "20261222T022709Z-b4043240",
   "symbol": "VNM",
   "ohlc": [
     {
@@ -6042,14 +6042,22 @@
       "low": 52.0,
       "close": 53.7,
       "volume": 3015900.0
+    },
+    {
+      "date": "2026-12-22",
+      "open": 53.7,
+      "high": 53.7,
+      "low": 53.3,
+      "close": 53.3,
+      "volume": 58100.0
     }
   ],
   "history_provenance": {
     "history_policy_version": "ssi-input-policy-1.2.0",
     "history_source": "ssi_raw",
     "history_fallback_used": false,
-    "history_primary_rows": 755,
-    "history_selected_rows": 755,
+    "history_primary_rows": 756,
+    "history_selected_rows": 756,
     "history_bootstrap_id": null
   }
 }
