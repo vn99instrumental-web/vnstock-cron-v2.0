@@ -1,60 +1,90 @@
 name: VNStock 6 SSI and FHSC diagnostic
 
+# TEMPORARY branch-only probe (not for merge): provider-only rerun of the
+# upgrade comparison against the previous pins.
 on:
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: vnstock6-upgrade-probe
+  cancel-in-progress: false
+
 jobs:
-  diagnose:
+  probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     env:
       HOME: /home/runner
       DO_NOT_TRACK: "1"
+      INDEX: https://vnstocks.com/api/packages
+      RAW_RELEASE_ID: 20261222T042653Z-d278f2c9
+      CANDIDATE_SPEC: ""
+      PROVIDER_SYMBOLS: ACB,VCB,BID,CTG,TCB,MBB,BVH,SSI,FPT,HPG,VNM,MWG,GAS,VHM
+      PROVIDER_ONLY: "true"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Restore generation 6 environment
-        id: cache
-        uses: actions/cache@v4
-        with:
-          path: /home/runner/.venv_6x
-          key: vnstock-gen6-6.0.4-oapi0.1.5-${{ runner.os }}-python311
-      - name: Create generation 6 environment
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: python3 -m venv ~/.venv_6x
-      - name: Install pinned generation 6
-        run: ~/.venv_6x/bin/python -m pip install -U --extra-index-url https://vnstocks.com/api/packages "vnstock==6.0.4" "vnstock-oapi==0.1.5"
-      - name: Diagnose account, keys and source routes
+      - name: Validate inputs
+        run: |
+          release_pattern='^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$'
+          symbols_pattern='^[A-Z0-9,]*$'
+          spec_pattern='^[A-Za-z0-9_.=<>,~! -]*$'
+          [[ "$RAW_RELEASE_ID" =~ $release_pattern ]]
+          test -f "output/ssi/raw/releases/$RAW_RELEASE_ID/manifest.json"
+          [[ "$PROVIDER_SYMBOLS" =~ $symbols_pattern ]]
+          [[ "$CANDIDATE_SPEC" =~ $spec_pattern ]]
+      - name: List published versions
+        run: |
+          python3 -m pip install -q -U pip
+          for package in vnstock vnstock-oapi vnstock_quant; do
+            python3 -m pip index versions --extra-index-url "$INDEX" "$package" 2>/dev/null | head -2 || true
+          done
+      - name: Build the pinned and candidate stacks
+        run: |
+          pinned="vnstock==6.0.0 vnstock-oapi==0.1.1 vnstock_quant==1.0.0"
+          test "$(wc -w <<< "$pinned")" -eq 3
+          candidate="${CANDIDATE_SPEC:-vnstock vnstock-oapi vnstock_quant}"
+          echo "pinned: $pinned"
+          echo "candidate: $candidate"
+          python3 -m venv ~/.venv_pinned && python3 -m venv ~/.venv_candidate
+          # The specifiers are validated above; word splitting is intended.
+          ~/.venv_pinned/bin/python -m pip install -q --extra-index-url "$INDEX" $pinned
+          ~/.venv_candidate/bin/python -m pip install -q -U --extra-index-url "$INDEX" $candidate
+          for env in pinned candidate; do
+            echo "== $env"
+            ~/.venv_$env/bin/python -m pip freeze | grep -i -E "^(vnstock|vnai|pandas|numpy)" || true
+          done
+      - name: Gen6 unit tests on the candidate stack
+        run: ~/.venv_candidate/bin/python -m unittest tests.test_vnstock6_raw_adapter tests.test_vnstock6_pipeline tests.test_vnstock6_quant -q
+      - name: Measure both stacks on the same inputs
         env:
           VNSTOCK_API_KEY: ${{ secrets.VNSTOCK_API_KEY }}
           VNSTOCK_DEVICE_ID: ${{ secrets.VNSTOCK_DEVICE_ID }}
           SSI_API_KEY: ${{ secrets.SSI_API_KEY }}
           SSI_API_SECRET: ${{ secrets.SSI_API_SECRET }}
           FHSC_API_KEY: ${{ secrets.FINHAY_API_KEY }}
+          FINHAY_API_KEY: ${{ secrets.FINHAY_API_KEY }}
         run: |
-          test -n "$VNSTOCK_API_KEY"
-          test -n "$SSI_API_KEY"
-          test -n "$SSI_API_SECRET"
-          test -n "$FHSC_API_KEY"
-          ~/.venv_6x/bin/python -c "import os, vnstock; vnstock.login(os.environ['VNSTOCK_API_KEY'])"
-          ~/.venv_6x/bin/vnstock version
-          ~/.venv_6x/bin/vnstock status
-          ~/.venv_6x/bin/vnstock doctor
-          ~/.venv_6x/bin/vnstock onboard
-          ~/.venv_6x/bin/python -c "from vnstock.utils.agents import load_skill; print(load_skill('migration-assistant'))"
-          ~/.venv_6x/bin/python -c "from vnstock.utils.agents import load_skill; print(load_skill('solution-architect'))"
-          ~/.venv_6x/bin/vnstock keys
-          ~/.venv_6x/bin/vnstock keys check ssi
-          ~/.venv_6x/bin/vnstock keys check fhsc
-          ~/.venv_6x/bin/python scripts/diagnose_vnstock6_sources.py --output comparison/source-diagnostic.json
+          extra=()
+          if [ "$PROVIDER_ONLY" = "true" ]; then extra=(--provider-only); fi
+          for env in pinned candidate; do
+            echo "== measure $env"
+            ~/.venv_$env/bin/python scripts/verify_vnstock_account.py
+            ~/.venv_$env/bin/python scripts/diag_vnstock_upgrade.py measure \
+              --raw-release-id "$RAW_RELEASE_ID" --provider-symbols "$PROVIDER_SYMBOLS" \
+              --output "comparison/upgrade-$env.json" "${extra[@]}"
+          done
+      - name: Compare
+        run: ~/.venv_candidate/bin/python scripts/diag_vnstock_upgrade.py compare comparison/upgrade-pinned.json comparison/upgrade-candidate.json
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: vnstock6-source-diagnostic
-          path: comparison/source-diagnostic.json
-          if-no-files-found: error
-          retention-days: 7
+          name: vnstock6-upgrade-probe-${{ github.run_id }}
+          path: comparison/
+          retention-days: 14
+          if-no-files-found: ignore
