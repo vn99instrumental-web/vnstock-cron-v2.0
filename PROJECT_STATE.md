@@ -32,10 +32,13 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 - ADR-022 in production 22/12 10:25 (`20261222T032657Z-c2cd6a8a`): Gen 6 `gen6-signal-defs-2` 99/99; 17/17 coverage Gen 6 96 = SSI 96; production and legacy parity 0; live API PASS on the production basis; BUY lists equal (27/63/40).
 - ADR-024 first production run 22/12 13:25 (`20261222T062658Z-24475f18`, Gen 6 on vnstock 6.0.4 / vnstock-oapi 0.1.5 / vnstock_quant 1.3.0): parity 0 on 100 symbols × 3 profiles × both bases; live API PASS, BUY lists equal (30/63/42); 17/17 coverage SSI 97 = Gen 6 97.
 - Zalo group photo (n8n `gy5bMCRrABkdbjEc`) on the SSI V4.17 feed: first send 22/12 14:07 ICT for the 13:25 slot (30 BUY, Zalo `ok: true`).
+- Zalo one-symbol lookup bot (n8n `CGhTm7NrZfXcIAPB`) on the SSI V4.17 feed since 22/12 14:31 ICT (test execution 5454: HPG reply matches the feed row; reads through the n8n GitHub credential).
+- Live dashboard follows each slot automatically: at 14:47 ICT the SSI 14:25 deployment was live while Gen 6 was still building (`INPUT_DRIFT`, expected); at 14:49 ICT deployment `dpl_3Hd9sNAayNYBu3JdY96Ln9Ts3Ua1` (commit `5215c4883`) put both engines on the 14:25 slot (release `20261222T072720Z-2535f89b`), parity PASS with 0 mismatches, BUY 31/60/43.
+- First automatic Zalo group send 22/12 14:45 ICT (execution 5455): fresh on the first check, slot 14:25, 31 BUY, Zalo `ok: true`.
 
 ## In progress
 
-- Retirement gate count: 0/10. 22/12 is in progress: intraday 10:25, 11:25 and 13:25 measured 0 mismatches on the production basis. The session counts once the 23:30 daily is measured; earliest 10/10 is the 05/01/2027 session if no session breaks (holiday 01/01 excluded, HOSE calendar not yet cross-checked).
+- Retirement gate count: 0/10. 22/12 is in progress: intraday 10:25, 11:25, 13:25 and 14:25 measured 0 mismatches on the production basis (14:25 from the live API). The session counts once the 23:30 daily is measured; earliest 10/10 is the 05/01/2027 session if no session breaks (holiday 01/01 excluded, HOSE calendar not yet cross-checked).
 
 ## Known issues / technical risks
 
@@ -45,8 +48,8 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 - HT1/NT2/PC1 Q3 BCTC not yet published by FHSC.
 - Gen 6 sell-word list includes accented "bán", SSI's does not; no effect on current FHSC labels, parity would flag a change.
 - ADR-023: the daily reuses only an order book observed by 14:45 (normally the 14:25 run's closing-auction book). If no in-session book exists, the wall is left unscored rather than read from a post-close book.
-- Legacy surfaces: `sync_data_daily.yml` (Supabase `v4_*` mirror) last ran 10/11/2026; `/history`, `/history/[id]` and the chart API still read `v4_*`. The n8n lookup bot `CGhTm7NrZfXcIAPB` ("Tra cứu 1 mã qua Zalo") reads `output/v2f_signals.json`, whose data is from 10/11 14:12–14:14.
-- n8n `gy5bMCRrABkdbjEc` still keeps GitHub tokens, the Zalo bot token and the Browserless token in node parameters (legacy nodes included); they should be rotated and moved to n8n credentials.
+- Legacy Supabase mirror: `sync_data_daily.yml` (`v4_*` tables) last ran 10/11/2026. No page shows it: the `v4_*` code paths in `/buy`, `/history`, `/history/[id]` and the chart API run only for source `supabase`, which `parseDashboardDataSource` no longer accepts, so every page reads GitHub serving (Gen 6 by default, SSI under `/ssi`).
+- n8n `gy5bMCRrABkdbjEc` still keeps GitHub tokens, the Zalo bot token and the Browserless token in node parameters (legacy nodes included), and `CGhTm7NrZfXcIAPB` keeps the Zalo bot token in its send URL; they should be rotated and moved to n8n credentials.
 - FHSC statement fetches through vnstock occasionally fail with `VNSTOCK_SOURCE_NETWORK` on the first try (seen on both the old and new vnstock stacks, 22/12); the BCTC refresh keeps the previous values and `gen6_failed_bctc_retry.yml` retries.
 
 ## Important decisions and constraints
@@ -60,7 +63,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 1. Watch each session's ledger line until 10/10 (scheduled checks: 22/12 07:56Z Zalo 14:45 send, 08:05Z tape, 18:30Z daily incl. first BCTC refresh on vnstock 6.0.4; 29/12 cohort IC; 06/01 gate + newer vnstock probe).
 2. Proprietary lag: confirm from the 22/12 daily whether FHSC delivers 21/12 by 23:30; if it stays 2 sessions, decide between a later re-fetch and accepting it.
-3. Owner actions: rotate the n8n tokens; decide whether to move the Zalo lookup bot to the SSI feed; decide whether to retire the legacy Supabase pages.
+3. Owner actions: rotate the n8n tokens; decide whether to delete the unreachable Supabase code paths and stop the stale `v4_*` mirror.
 4. After the gate: owner decides the dashboard default (SSI) and n8n `engine=ssi` (E9.10).
 
 ## Verification status
