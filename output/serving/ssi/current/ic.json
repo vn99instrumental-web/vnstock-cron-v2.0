@@ -1,47 +1,47 @@
 {
   "primary_version": "ssi-v4.19-shadow-independent",
-  "generated_at": "2026-12-22T07:40:15.640005+00:00",
+  "generated_at": "2026-12-22T12:20:06.032862+00:00",
   "versions": {
     "ssi-v4.19-shadow-independent": {
       "ret_3d": {
-        "n": 1400,
-        "pearson": -0.04019
+        "n": 1500,
+        "pearson": -0.034349
       },
       "ret_5d": {
-        "n": 1200,
-        "pearson": -0.040265
+        "n": 1300,
+        "pearson": -0.05009
       },
       "ret_10d": {
-        "n": 700,
-        "pearson": -0.055871
+        "n": 800,
+        "pearson": -0.07657
       }
     },
     "ssi-v4.18-independent": {
       "ret_3d": {
-        "n": 2200,
-        "pearson": 0.071427
+        "n": 2300,
+        "pearson": 0.072093
       },
       "ret_5d": {
-        "n": 2000,
-        "pearson": 0.081759
+        "n": 2100,
+        "pearson": 0.078167
       },
       "ret_10d": {
-        "n": 1500,
-        "pearson": 0.157442
+        "n": 1600,
+        "pearson": 0.153722
       }
     },
     "ssi-v4.17-independent": {
       "ret_3d": {
-        "n": 1400,
-        "pearson": 0.001025
+        "n": 1500,
+        "pearson": 0.017416
       },
       "ret_5d": {
-        "n": 1200,
-        "pearson": 0.023791
+        "n": 1300,
+        "pearson": 0.021063
       },
       "ret_10d": {
-        "n": 700,
-        "pearson": 0.010657
+        "n": 800,
+        "pearson": 0.004045
       }
     }
   },
@@ -75,9 +75,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-22",
           "signal_dates": 18,
-          "ic": 0.003606,
-          "days": 14,
-          "n": 1400,
+          "ic": 0.002403,
+          "days": 15,
+          "n": 1500,
           "status": "ok"
         },
         {
@@ -88,9 +88,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-22",
           "signal_dates": 18,
-          "ic": 0.004328,
-          "days": 12,
-          "n": 1200,
+          "ic": -0.006908,
+          "days": 13,
+          "n": 1300,
           "status": "ok"
         },
         {
@@ -101,9 +101,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-22",
           "signal_dates": 18,
-          "ic": 0.004622,
-          "days": 7,
-          "n": 700,
+          "ic": -0.020403,
+          "days": 8,
+          "n": 800,
           "status": "ok"
         },
         {
@@ -114,9 +114,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-22",
           "signal_dates": 18,
-          "ic": -0.0871,
-          "days": 12,
-          "n": 875,
+          "ic": -0.077185,
+          "days": 13,
+          "n": 949,
           "status": "ok"
         },
         {
@@ -127,9 +127,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-22",
           "signal_dates": 18,
-          "ic": -0.084738,
-          "days": 10,
-          "n": 727,
+          "ic": -0.085558,
+          "days": 11,
+          "n": 801,
           "status": "ok"
         },
         {
@@ -140,9 +140,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-22",
           "signal_dates": 18,
-          "ic": -0.108569,
-          "days": 5,
-          "n": 357,
+          "ic": -0.115037,
+          "days": 6,
+          "n": 431,
           "status": "ok"
         },
         {
@@ -190,8 +190,8 @@
           "factor": "score_trade",
           "horizon": 3,
           "first_signal_date": "2026-12-21",
-          "last_signal_date": "2026-12-22",
-          "signal_dates": 2,
+          "last_signal_date": "2026-12-21",
+          "signal_dates": 1,
           "ic": null,
           "days": 0,
           "n": 0,
@@ -203,8 +203,8 @@
           "factor": "score_trade",
           "horizon": 5,
           "first_signal_date": "2026-12-21",
-          "last_signal_date": "2026-12-22",
-          "signal_dates": 2,
+          "last_signal_date": "2026-12-21",
+          "signal_dates": 1,
           "ic": null,
           "days": 0,
           "n": 0,
@@ -216,8 +216,8 @@
           "factor": "score_trade",
           "horizon": 10,
           "first_signal_date": "2026-12-21",
-          "last_signal_date": "2026-12-22",
-          "signal_dates": 2,
+          "last_signal_date": "2026-12-21",
+          "signal_dates": 1,
           "ic": null,
           "days": 0,
           "n": 0,
@@ -229,8 +229,8 @@
           "factor": "insider",
           "horizon": 3,
           "first_signal_date": "2026-12-21",
-          "last_signal_date": "2026-12-22",
-          "signal_dates": 2,
+          "last_signal_date": "2026-12-21",
+          "signal_dates": 1,
           "ic": null,
           "days": 0,
           "n": 0,
@@ -242,8 +242,8 @@
           "factor": "insider",
           "horizon": 5,
           "first_signal_date": "2026-12-21",
-          "last_signal_date": "2026-12-22",
-          "signal_dates": 2,
+          "last_signal_date": "2026-12-21",
+          "signal_dates": 1,
           "ic": null,
           "days": 0,
           "n": 0,
@@ -255,8 +255,8 @@
           "factor": "insider",
           "horizon": 10,
           "first_signal_date": "2026-12-21",
-          "last_signal_date": "2026-12-22",
-          "signal_dates": 2,
+          "last_signal_date": "2026-12-21",
+          "signal_dates": 1,
           "ic": null,
           "days": 0,
           "n": 0,
@@ -268,8 +268,8 @@
           "factor": "depth_wall",
           "horizon": 3,
           "first_signal_date": "2026-12-21",
-          "last_signal_date": "2026-12-22",
-          "signal_dates": 2,
+          "last_signal_date": "2026-12-21",
+          "signal_dates": 1,
           "ic": null,
           "days": 0,
           "n": 0,
@@ -281,8 +281,8 @@
           "factor": "depth_wall",
           "horizon": 5,
           "first_signal_date": "2026-12-21",
-          "last_signal_date": "2026-12-22",
-          "signal_dates": 2,
+          "last_signal_date": "2026-12-21",
+          "signal_dates": 1,
           "ic": null,
           "days": 0,
           "n": 0,
@@ -294,8 +294,125 @@
           "factor": "depth_wall",
           "horizon": 10,
           "first_signal_date": "2026-12-21",
+          "last_signal_date": "2026-12-21",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-signal-defs-5",
+          "factor": "score_trade",
+          "horizon": 3,
+          "first_signal_date": "2026-12-22",
           "last_signal_date": "2026-12-22",
-          "signal_dates": 2,
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-signal-defs-5",
+          "factor": "score_trade",
+          "horizon": 5,
+          "first_signal_date": "2026-12-22",
+          "last_signal_date": "2026-12-22",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-signal-defs-5",
+          "factor": "score_trade",
+          "horizon": 10,
+          "first_signal_date": "2026-12-22",
+          "last_signal_date": "2026-12-22",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-signal-defs-5",
+          "factor": "insider",
+          "horizon": 3,
+          "first_signal_date": "2026-12-22",
+          "last_signal_date": "2026-12-22",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-signal-defs-5",
+          "factor": "insider",
+          "horizon": 5,
+          "first_signal_date": "2026-12-22",
+          "last_signal_date": "2026-12-22",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-signal-defs-5",
+          "factor": "insider",
+          "horizon": 10,
+          "first_signal_date": "2026-12-22",
+          "last_signal_date": "2026-12-22",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-signal-defs-5",
+          "factor": "depth_wall",
+          "horizon": 3,
+          "first_signal_date": "2026-12-22",
+          "last_signal_date": "2026-12-22",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-signal-defs-5",
+          "factor": "depth_wall",
+          "horizon": 5,
+          "first_signal_date": "2026-12-22",
+          "last_signal_date": "2026-12-22",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-signal-defs-5",
+          "factor": "depth_wall",
+          "horizon": 10,
+          "first_signal_date": "2026-12-22",
+          "last_signal_date": "2026-12-22",
+          "signal_dates": 1,
           "ic": null,
           "days": 0,
           "n": 0,
@@ -309,9 +426,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-18",
           "signal_dates": 16,
-          "ic": 0.003606,
-          "days": 14,
-          "n": 1400,
+          "ic": 0.002403,
+          "days": 15,
+          "n": 1500,
           "status": "ok"
         },
         {
@@ -322,9 +439,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-18",
           "signal_dates": 16,
-          "ic": 0.004328,
-          "days": 12,
-          "n": 1200,
+          "ic": -0.006908,
+          "days": 13,
+          "n": 1300,
           "status": "ok"
         },
         {
@@ -335,9 +452,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-18",
           "signal_dates": 16,
-          "ic": 0.004622,
-          "days": 7,
-          "n": 700,
+          "ic": -0.020403,
+          "days": 8,
+          "n": 800,
           "status": "ok"
         },
         {
@@ -348,9 +465,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-18",
           "signal_dates": 16,
-          "ic": -0.0871,
-          "days": 12,
-          "n": 875,
+          "ic": -0.077185,
+          "days": 13,
+          "n": 949,
           "status": "ok"
         },
         {
@@ -361,9 +478,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-18",
           "signal_dates": 16,
-          "ic": -0.084738,
-          "days": 10,
-          "n": 727,
+          "ic": -0.085558,
+          "days": 11,
+          "n": 801,
           "status": "ok"
         },
         {
@@ -374,9 +491,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-18",
           "signal_dates": 16,
-          "ic": -0.108569,
-          "days": 5,
-          "n": 357,
+          "ic": -0.115037,
+          "days": 6,
+          "n": 431,
           "status": "ok"
         },
         {
@@ -543,9 +660,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-18",
           "signal_dates": 16,
-          "ic": 0.003606,
-          "days": 14,
-          "n": 1400,
+          "ic": 0.002403,
+          "days": 15,
+          "n": 1500,
           "status": "ok"
         },
         {
@@ -556,9 +673,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-18",
           "signal_dates": 16,
-          "ic": 0.004328,
-          "days": 12,
-          "n": 1200,
+          "ic": -0.006908,
+          "days": 13,
+          "n": 1300,
           "status": "ok"
         },
         {
@@ -569,9 +686,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-18",
           "signal_dates": 16,
-          "ic": 0.004622,
-          "days": 7,
-          "n": 700,
+          "ic": -0.020403,
+          "days": 8,
+          "n": 800,
           "status": "ok"
         },
         {
@@ -582,9 +699,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-18",
           "signal_dates": 16,
-          "ic": -0.0871,
-          "days": 12,
-          "n": 875,
+          "ic": -0.077185,
+          "days": 13,
+          "n": 949,
           "status": "ok"
         },
         {
@@ -595,9 +712,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-18",
           "signal_dates": 16,
-          "ic": -0.084738,
-          "days": 10,
-          "n": 727,
+          "ic": -0.085558,
+          "days": 11,
+          "n": 801,
           "status": "ok"
         },
         {
@@ -608,9 +725,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-18",
           "signal_dates": 16,
-          "ic": -0.108569,
-          "days": 5,
-          "n": 357,
+          "ic": -0.115037,
+          "days": 6,
+          "n": 431,
           "status": "ok"
         },
         {
@@ -894,9 +1011,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-21",
           "signal_dates": 17,
-          "ic": 0.003606,
-          "days": 14,
-          "n": 1400,
+          "ic": 0.002403,
+          "days": 15,
+          "n": 1500,
           "status": "ok"
         },
         {
@@ -907,9 +1024,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-21",
           "signal_dates": 17,
-          "ic": 0.004328,
-          "days": 12,
-          "n": 1200,
+          "ic": -0.006908,
+          "days": 13,
+          "n": 1300,
           "status": "ok"
         },
         {
@@ -920,9 +1037,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-21",
           "signal_dates": 17,
-          "ic": 0.004622,
-          "days": 7,
-          "n": 700,
+          "ic": -0.020403,
+          "days": 8,
+          "n": 800,
           "status": "ok"
         },
         {
@@ -933,9 +1050,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-21",
           "signal_dates": 17,
-          "ic": -0.0871,
-          "days": 12,
-          "n": 875,
+          "ic": -0.077185,
+          "days": 13,
+          "n": 949,
           "status": "ok"
         },
         {
@@ -946,9 +1063,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-21",
           "signal_dates": 17,
-          "ic": -0.084738,
-          "days": 10,
-          "n": 727,
+          "ic": -0.085558,
+          "days": 11,
+          "n": 801,
           "status": "ok"
         },
         {
@@ -959,9 +1076,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-21",
           "signal_dates": 17,
-          "ic": -0.108569,
-          "days": 5,
-          "n": 357,
+          "ic": -0.115037,
+          "days": 6,
+          "n": 431,
           "status": "ok"
         },
         {
@@ -1034,9 +1151,9 @@
           "first_signal_date": "2026-11-13",
           "last_signal_date": "2026-12-22",
           "signal_dates": 26,
-          "ic": 0.035977,
-          "days": 22,
-          "n": 2200,
+          "ic": 0.031151,
+          "days": 23,
+          "n": 2300,
           "status": "ok"
         },
         {
@@ -1047,9 +1164,9 @@
           "first_signal_date": "2026-11-13",
           "last_signal_date": "2026-12-22",
           "signal_dates": 26,
-          "ic": 0.05894,
-          "days": 20,
-          "n": 2000,
+          "ic": 0.049054,
+          "days": 21,
+          "n": 2100,
           "status": "ok"
         },
         {
@@ -1060,9 +1177,9 @@
           "first_signal_date": "2026-11-13",
           "last_signal_date": "2026-12-22",
           "signal_dates": 26,
-          "ic": 0.130898,
-          "days": 15,
-          "n": 1500,
+          "ic": 0.125459,
+          "days": 16,
+          "n": 1600,
           "status": "ok"
         },
         {
@@ -1073,9 +1190,9 @@
           "first_signal_date": "2026-11-13",
           "last_signal_date": "2026-12-22",
           "signal_dates": 26,
-          "ic": -0.040441,
-          "days": 18,
-          "n": 1252,
+          "ic": -0.036112,
+          "days": 19,
+          "n": 1326,
           "status": "ok"
         },
         {
@@ -1086,9 +1203,9 @@
           "first_signal_date": "2026-11-13",
           "last_signal_date": "2026-12-22",
           "signal_dates": 26,
-          "ic": -0.04002,
-          "days": 16,
-          "n": 1104,
+          "ic": -0.043181,
+          "days": 17,
+          "n": 1178,
           "status": "ok"
         },
         {
@@ -1099,9 +1216,9 @@
           "first_signal_date": "2026-11-13",
           "last_signal_date": "2026-12-22",
           "signal_dates": 26,
-          "ic": -0.047034,
-          "days": 11,
-          "n": 734,
+          "ic": -0.055396,
+          "days": 12,
+          "n": 808,
           "status": "ok"
         },
         {
@@ -1149,8 +1266,8 @@
           "factor": "score_trade",
           "horizon": 3,
           "first_signal_date": "2026-12-21",
-          "last_signal_date": "2026-12-22",
-          "signal_dates": 2,
+          "last_signal_date": "2026-12-21",
+          "signal_dates": 1,
           "ic": null,
           "days": 0,
           "n": 0,
@@ -1162,8 +1279,8 @@
           "factor": "score_trade",
           "horizon": 5,
           "first_signal_date": "2026-12-21",
-          "last_signal_date": "2026-12-22",
-          "signal_dates": 2,
+          "last_signal_date": "2026-12-21",
+          "signal_dates": 1,
           "ic": null,
           "days": 0,
           "n": 0,
@@ -1175,8 +1292,8 @@
           "factor": "score_trade",
           "horizon": 10,
           "first_signal_date": "2026-12-21",
-          "last_signal_date": "2026-12-22",
-          "signal_dates": 2,
+          "last_signal_date": "2026-12-21",
+          "signal_dates": 1,
           "ic": null,
           "days": 0,
           "n": 0,
@@ -1188,8 +1305,8 @@
           "factor": "insider",
           "horizon": 3,
           "first_signal_date": "2026-12-21",
-          "last_signal_date": "2026-12-22",
-          "signal_dates": 2,
+          "last_signal_date": "2026-12-21",
+          "signal_dates": 1,
           "ic": null,
           "days": 0,
           "n": 0,
@@ -1201,8 +1318,8 @@
           "factor": "insider",
           "horizon": 5,
           "first_signal_date": "2026-12-21",
-          "last_signal_date": "2026-12-22",
-          "signal_dates": 2,
+          "last_signal_date": "2026-12-21",
+          "signal_dates": 1,
           "ic": null,
           "days": 0,
           "n": 0,
@@ -1214,8 +1331,8 @@
           "factor": "insider",
           "horizon": 10,
           "first_signal_date": "2026-12-21",
-          "last_signal_date": "2026-12-22",
-          "signal_dates": 2,
+          "last_signal_date": "2026-12-21",
+          "signal_dates": 1,
           "ic": null,
           "days": 0,
           "n": 0,
@@ -1227,8 +1344,8 @@
           "factor": "depth_wall",
           "horizon": 3,
           "first_signal_date": "2026-12-21",
-          "last_signal_date": "2026-12-22",
-          "signal_dates": 2,
+          "last_signal_date": "2026-12-21",
+          "signal_dates": 1,
           "ic": null,
           "days": 0,
           "n": 0,
@@ -1240,8 +1357,8 @@
           "factor": "depth_wall",
           "horizon": 5,
           "first_signal_date": "2026-12-21",
-          "last_signal_date": "2026-12-22",
-          "signal_dates": 2,
+          "last_signal_date": "2026-12-21",
+          "signal_dates": 1,
           "ic": null,
           "days": 0,
           "n": 0,
@@ -1253,8 +1370,125 @@
           "factor": "depth_wall",
           "horizon": 10,
           "first_signal_date": "2026-12-21",
+          "last_signal_date": "2026-12-21",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-signal-defs-5",
+          "factor": "score_trade",
+          "horizon": 3,
+          "first_signal_date": "2026-12-22",
           "last_signal_date": "2026-12-22",
-          "signal_dates": 2,
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-signal-defs-5",
+          "factor": "score_trade",
+          "horizon": 5,
+          "first_signal_date": "2026-12-22",
+          "last_signal_date": "2026-12-22",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-signal-defs-5",
+          "factor": "score_trade",
+          "horizon": 10,
+          "first_signal_date": "2026-12-22",
+          "last_signal_date": "2026-12-22",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-signal-defs-5",
+          "factor": "insider",
+          "horizon": 3,
+          "first_signal_date": "2026-12-22",
+          "last_signal_date": "2026-12-22",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-signal-defs-5",
+          "factor": "insider",
+          "horizon": 5,
+          "first_signal_date": "2026-12-22",
+          "last_signal_date": "2026-12-22",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-signal-defs-5",
+          "factor": "insider",
+          "horizon": 10,
+          "first_signal_date": "2026-12-22",
+          "last_signal_date": "2026-12-22",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-signal-defs-5",
+          "factor": "depth_wall",
+          "horizon": 3,
+          "first_signal_date": "2026-12-22",
+          "last_signal_date": "2026-12-22",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-signal-defs-5",
+          "factor": "depth_wall",
+          "horizon": 5,
+          "first_signal_date": "2026-12-22",
+          "last_signal_date": "2026-12-22",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-signal-defs-5",
+          "factor": "depth_wall",
+          "horizon": 10,
+          "first_signal_date": "2026-12-22",
+          "last_signal_date": "2026-12-22",
+          "signal_dates": 1,
           "ic": null,
           "days": 0,
           "n": 0,
@@ -1268,9 +1502,9 @@
           "first_signal_date": "2026-11-13",
           "last_signal_date": "2026-12-18",
           "signal_dates": 24,
-          "ic": 0.035977,
-          "days": 22,
-          "n": 2200,
+          "ic": 0.031151,
+          "days": 23,
+          "n": 2300,
           "status": "ok"
         },
         {
@@ -1281,9 +1515,9 @@
           "first_signal_date": "2026-11-13",
           "last_signal_date": "2026-12-18",
           "signal_dates": 24,
-          "ic": 0.05894,
-          "days": 20,
-          "n": 2000,
+          "ic": 0.049054,
+          "days": 21,
+          "n": 2100,
           "status": "ok"
         },
         {
@@ -1294,35 +1528,35 @@
           "first_signal_date": "2026-11-13",
           "last_signal_date": "2026-12-18",
           "signal_dates": 24,
-          "ic": 0.130898,
-          "days": 15,
-          "n": 1500,
-          "status": "ok"
-        },
-        {
-          "dimension": "signal_definition_version",
-          "cohort": "undeclared",
-          "factor": "insider",
-          "horizon": 3,
-          "first_signal_date": "2026-11-13",
-          "last_signal_date": "2026-12-18",
-          "signal_dates": 24,
-          "ic": -0.040441,
-          "days": 18,
-          "n": 1252,
-          "status": "ok"
-        },
-        {
-          "dimension": "signal_definition_version",
-          "cohort": "undeclared",
-          "factor": "insider",
-          "horizon": 5,
-          "first_signal_date": "2026-11-13",
-          "last_signal_date": "2026-12-18",
-          "signal_dates": 24,
-          "ic": -0.04002,
+          "ic": 0.125459,
           "days": 16,
-          "n": 1104,
+          "n": 1600,
+          "status": "ok"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "undeclared",
+          "factor": "insider",
+          "horizon": 3,
+          "first_signal_date": "2026-11-13",
+          "last_signal_date": "2026-12-18",
+          "signal_dates": 24,
+          "ic": -0.036112,
+          "days": 19,
+          "n": 1326,
+          "status": "ok"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "undeclared",
+          "factor": "insider",
+          "horizon": 5,
+          "first_signal_date": "2026-11-13",
+          "last_signal_date": "2026-12-18",
+          "signal_dates": 24,
+          "ic": -0.043181,
+          "days": 17,
+          "n": 1178,
           "status": "ok"
         },
         {
@@ -1333,9 +1567,9 @@
           "first_signal_date": "2026-11-13",
           "last_signal_date": "2026-12-18",
           "signal_dates": 24,
-          "ic": -0.047034,
-          "days": 11,
-          "n": 734,
+          "ic": -0.055396,
+          "days": 12,
+          "n": 808,
           "status": "ok"
         },
         {
@@ -1502,9 +1736,9 @@
           "first_signal_date": "2026-11-13",
           "last_signal_date": "2026-12-18",
           "signal_dates": 24,
-          "ic": 0.035977,
-          "days": 22,
-          "n": 2200,
+          "ic": 0.031151,
+          "days": 23,
+          "n": 2300,
           "status": "ok"
         },
         {
@@ -1515,9 +1749,9 @@
           "first_signal_date": "2026-11-13",
           "last_signal_date": "2026-12-18",
           "signal_dates": 24,
-          "ic": 0.05894,
-          "days": 20,
-          "n": 2000,
+          "ic": 0.049054,
+          "days": 21,
+          "n": 2100,
           "status": "ok"
         },
         {
@@ -1528,9 +1762,9 @@
           "first_signal_date": "2026-11-13",
           "last_signal_date": "2026-12-18",
           "signal_dates": 24,
-          "ic": 0.130898,
-          "days": 15,
-          "n": 1500,
+          "ic": 0.125459,
+          "days": 16,
+          "n": 1600,
           "status": "ok"
         },
         {
@@ -1541,9 +1775,9 @@
           "first_signal_date": "2026-11-13",
           "last_signal_date": "2026-12-18",
           "signal_dates": 24,
-          "ic": -0.040441,
-          "days": 18,
-          "n": 1252,
+          "ic": -0.036112,
+          "days": 19,
+          "n": 1326,
           "status": "ok"
         },
         {
@@ -1554,9 +1788,9 @@
           "first_signal_date": "2026-11-13",
           "last_signal_date": "2026-12-18",
           "signal_dates": 24,
-          "ic": -0.04002,
-          "days": 16,
-          "n": 1104,
+          "ic": -0.043181,
+          "days": 17,
+          "n": 1178,
           "status": "ok"
         },
         {
@@ -1567,9 +1801,9 @@
           "first_signal_date": "2026-11-13",
           "last_signal_date": "2026-12-18",
           "signal_dates": 24,
-          "ic": -0.047034,
-          "days": 11,
-          "n": 734,
+          "ic": -0.055396,
+          "days": 12,
+          "n": 808,
           "status": "ok"
         },
         {
@@ -1853,9 +2087,9 @@
           "first_signal_date": "2026-11-13",
           "last_signal_date": "2026-12-21",
           "signal_dates": 25,
-          "ic": 0.035977,
-          "days": 22,
-          "n": 2200,
+          "ic": 0.031151,
+          "days": 23,
+          "n": 2300,
           "status": "ok"
         },
         {
@@ -1866,9 +2100,9 @@
           "first_signal_date": "2026-11-13",
           "last_signal_date": "2026-12-21",
           "signal_dates": 25,
-          "ic": 0.05894,
-          "days": 20,
-          "n": 2000,
+          "ic": 0.049054,
+          "days": 21,
+          "n": 2100,
           "status": "ok"
         },
         {
@@ -1879,9 +2113,9 @@
           "first_signal_date": "2026-11-13",
           "last_signal_date": "2026-12-21",
           "signal_dates": 25,
-          "ic": 0.130898,
-          "days": 15,
-          "n": 1500,
+          "ic": 0.125459,
+          "days": 16,
+          "n": 1600,
           "status": "ok"
         },
         {
@@ -1892,9 +2126,9 @@
           "first_signal_date": "2026-11-13",
           "last_signal_date": "2026-12-21",
           "signal_dates": 25,
-          "ic": -0.040441,
-          "days": 18,
-          "n": 1252,
+          "ic": -0.036112,
+          "days": 19,
+          "n": 1326,
           "status": "ok"
         },
         {
@@ -1905,9 +2139,9 @@
           "first_signal_date": "2026-11-13",
           "last_signal_date": "2026-12-21",
           "signal_dates": 25,
-          "ic": -0.04002,
-          "days": 16,
-          "n": 1104,
+          "ic": -0.043181,
+          "days": 17,
+          "n": 1178,
           "status": "ok"
         },
         {
@@ -1918,9 +2152,9 @@
           "first_signal_date": "2026-11-13",
           "last_signal_date": "2026-12-21",
           "signal_dates": 25,
-          "ic": -0.047034,
-          "days": 11,
-          "n": 734,
+          "ic": -0.055396,
+          "days": 12,
+          "n": 808,
           "status": "ok"
         },
         {
@@ -1993,9 +2227,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-22",
           "signal_dates": 18,
-          "ic": 0.012038,
-          "days": 14,
-          "n": 1400,
+          "ic": 0.012092,
+          "days": 15,
+          "n": 1500,
           "status": "ok"
         },
         {
@@ -2006,9 +2240,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-22",
           "signal_dates": 18,
-          "ic": 0.039999,
-          "days": 12,
-          "n": 1200,
+          "ic": 0.03144,
+          "days": 13,
+          "n": 1300,
           "status": "ok"
         },
         {
@@ -2019,9 +2253,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-22",
           "signal_dates": 18,
-          "ic": 0.045025,
-          "days": 7,
-          "n": 700,
+          "ic": 0.034044,
+          "days": 8,
+          "n": 800,
           "status": "ok"
         },
         {
@@ -2032,9 +2266,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-22",
           "signal_dates": 18,
-          "ic": -0.0871,
-          "days": 12,
-          "n": 875,
+          "ic": -0.077185,
+          "days": 13,
+          "n": 949,
           "status": "ok"
         },
         {
@@ -2045,9 +2279,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-22",
           "signal_dates": 18,
-          "ic": -0.084738,
-          "days": 10,
-          "n": 727,
+          "ic": -0.085558,
+          "days": 11,
+          "n": 801,
           "status": "ok"
         },
         {
@@ -2058,9 +2292,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-22",
           "signal_dates": 18,
-          "ic": -0.108569,
-          "days": 5,
-          "n": 357,
+          "ic": -0.115037,
+          "days": 6,
+          "n": 431,
           "status": "ok"
         },
         {
@@ -2108,8 +2342,8 @@
           "factor": "score_trade",
           "horizon": 3,
           "first_signal_date": "2026-12-21",
-          "last_signal_date": "2026-12-22",
-          "signal_dates": 2,
+          "last_signal_date": "2026-12-21",
+          "signal_dates": 1,
           "ic": null,
           "days": 0,
           "n": 0,
@@ -2121,8 +2355,8 @@
           "factor": "score_trade",
           "horizon": 5,
           "first_signal_date": "2026-12-21",
-          "last_signal_date": "2026-12-22",
-          "signal_dates": 2,
+          "last_signal_date": "2026-12-21",
+          "signal_dates": 1,
           "ic": null,
           "days": 0,
           "n": 0,
@@ -2134,8 +2368,8 @@
           "factor": "score_trade",
           "horizon": 10,
           "first_signal_date": "2026-12-21",
-          "last_signal_date": "2026-12-22",
-          "signal_dates": 2,
+          "last_signal_date": "2026-12-21",
+          "signal_dates": 1,
           "ic": null,
           "days": 0,
           "n": 0,
@@ -2147,8 +2381,8 @@
           "factor": "insider",
           "horizon": 3,
           "first_signal_date": "2026-12-21",
-          "last_signal_date": "2026-12-22",
-          "signal_dates": 2,
+          "last_signal_date": "2026-12-21",
+          "signal_dates": 1,
           "ic": null,
           "days": 0,
           "n": 0,
@@ -2160,8 +2394,8 @@
           "factor": "insider",
           "horizon": 5,
           "first_signal_date": "2026-12-21",
-          "last_signal_date": "2026-12-22",
-          "signal_dates": 2,
+          "last_signal_date": "2026-12-21",
+          "signal_dates": 1,
           "ic": null,
           "days": 0,
           "n": 0,
@@ -2173,8 +2407,8 @@
           "factor": "insider",
           "horizon": 10,
           "first_signal_date": "2026-12-21",
-          "last_signal_date": "2026-12-22",
-          "signal_dates": 2,
+          "last_signal_date": "2026-12-21",
+          "signal_dates": 1,
           "ic": null,
           "days": 0,
           "n": 0,
@@ -2186,8 +2420,8 @@
           "factor": "depth_wall",
           "horizon": 3,
           "first_signal_date": "2026-12-21",
-          "last_signal_date": "2026-12-22",
-          "signal_dates": 2,
+          "last_signal_date": "2026-12-21",
+          "signal_dates": 1,
           "ic": null,
           "days": 0,
           "n": 0,
@@ -2199,8 +2433,8 @@
           "factor": "depth_wall",
           "horizon": 5,
           "first_signal_date": "2026-12-21",
-          "last_signal_date": "2026-12-22",
-          "signal_dates": 2,
+          "last_signal_date": "2026-12-21",
+          "signal_dates": 1,
           "ic": null,
           "days": 0,
           "n": 0,
@@ -2212,8 +2446,125 @@
           "factor": "depth_wall",
           "horizon": 10,
           "first_signal_date": "2026-12-21",
+          "last_signal_date": "2026-12-21",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-signal-defs-5",
+          "factor": "score_trade",
+          "horizon": 3,
+          "first_signal_date": "2026-12-22",
           "last_signal_date": "2026-12-22",
-          "signal_dates": 2,
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-signal-defs-5",
+          "factor": "score_trade",
+          "horizon": 5,
+          "first_signal_date": "2026-12-22",
+          "last_signal_date": "2026-12-22",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-signal-defs-5",
+          "factor": "score_trade",
+          "horizon": 10,
+          "first_signal_date": "2026-12-22",
+          "last_signal_date": "2026-12-22",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-signal-defs-5",
+          "factor": "insider",
+          "horizon": 3,
+          "first_signal_date": "2026-12-22",
+          "last_signal_date": "2026-12-22",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-signal-defs-5",
+          "factor": "insider",
+          "horizon": 5,
+          "first_signal_date": "2026-12-22",
+          "last_signal_date": "2026-12-22",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-signal-defs-5",
+          "factor": "insider",
+          "horizon": 10,
+          "first_signal_date": "2026-12-22",
+          "last_signal_date": "2026-12-22",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-signal-defs-5",
+          "factor": "depth_wall",
+          "horizon": 3,
+          "first_signal_date": "2026-12-22",
+          "last_signal_date": "2026-12-22",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-signal-defs-5",
+          "factor": "depth_wall",
+          "horizon": 5,
+          "first_signal_date": "2026-12-22",
+          "last_signal_date": "2026-12-22",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-signal-defs-5",
+          "factor": "depth_wall",
+          "horizon": 10,
+          "first_signal_date": "2026-12-22",
+          "last_signal_date": "2026-12-22",
+          "signal_dates": 1,
           "ic": null,
           "days": 0,
           "n": 0,
@@ -2227,9 +2578,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-18",
           "signal_dates": 16,
-          "ic": 0.012038,
-          "days": 14,
-          "n": 1400,
+          "ic": 0.012092,
+          "days": 15,
+          "n": 1500,
           "status": "ok"
         },
         {
@@ -2240,9 +2591,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-18",
           "signal_dates": 16,
-          "ic": 0.039999,
-          "days": 12,
-          "n": 1200,
+          "ic": 0.03144,
+          "days": 13,
+          "n": 1300,
           "status": "ok"
         },
         {
@@ -2253,9 +2604,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-18",
           "signal_dates": 16,
-          "ic": 0.045025,
-          "days": 7,
-          "n": 700,
+          "ic": 0.034044,
+          "days": 8,
+          "n": 800,
           "status": "ok"
         },
         {
@@ -2266,9 +2617,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-18",
           "signal_dates": 16,
-          "ic": -0.0871,
-          "days": 12,
-          "n": 875,
+          "ic": -0.077185,
+          "days": 13,
+          "n": 949,
           "status": "ok"
         },
         {
@@ -2279,9 +2630,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-18",
           "signal_dates": 16,
-          "ic": -0.084738,
-          "days": 10,
-          "n": 727,
+          "ic": -0.085558,
+          "days": 11,
+          "n": 801,
           "status": "ok"
         },
         {
@@ -2292,9 +2643,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-18",
           "signal_dates": 16,
-          "ic": -0.108569,
-          "days": 5,
-          "n": 357,
+          "ic": -0.115037,
+          "days": 6,
+          "n": 431,
           "status": "ok"
         },
         {
@@ -2461,9 +2812,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-18",
           "signal_dates": 16,
-          "ic": 0.012038,
-          "days": 14,
-          "n": 1400,
+          "ic": 0.012092,
+          "days": 15,
+          "n": 1500,
           "status": "ok"
         },
         {
@@ -2474,9 +2825,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-18",
           "signal_dates": 16,
-          "ic": 0.039999,
-          "days": 12,
-          "n": 1200,
+          "ic": 0.03144,
+          "days": 13,
+          "n": 1300,
           "status": "ok"
         },
         {
@@ -2487,9 +2838,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-18",
           "signal_dates": 16,
-          "ic": 0.045025,
-          "days": 7,
-          "n": 700,
+          "ic": 0.034044,
+          "days": 8,
+          "n": 800,
           "status": "ok"
         },
         {
@@ -2500,9 +2851,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-18",
           "signal_dates": 16,
-          "ic": -0.0871,
-          "days": 12,
-          "n": 875,
+          "ic": -0.077185,
+          "days": 13,
+          "n": 949,
           "status": "ok"
         },
         {
@@ -2513,9 +2864,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-18",
           "signal_dates": 16,
-          "ic": -0.084738,
-          "days": 10,
-          "n": 727,
+          "ic": -0.085558,
+          "days": 11,
+          "n": 801,
           "status": "ok"
         },
         {
@@ -2526,9 +2877,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-18",
           "signal_dates": 16,
-          "ic": -0.108569,
-          "days": 5,
-          "n": 357,
+          "ic": -0.115037,
+          "days": 6,
+          "n": 431,
           "status": "ok"
         },
         {
@@ -2812,9 +3163,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-21",
           "signal_dates": 17,
-          "ic": 0.012038,
-          "days": 14,
-          "n": 1400,
+          "ic": 0.012092,
+          "days": 15,
+          "n": 1500,
           "status": "ok"
         },
         {
@@ -2825,9 +3176,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-21",
           "signal_dates": 17,
-          "ic": 0.039999,
-          "days": 12,
-          "n": 1200,
+          "ic": 0.03144,
+          "days": 13,
+          "n": 1300,
           "status": "ok"
         },
         {
@@ -2838,9 +3189,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-21",
           "signal_dates": 17,
-          "ic": 0.045025,
-          "days": 7,
-          "n": 700,
+          "ic": 0.034044,
+          "days": 8,
+          "n": 800,
           "status": "ok"
         },
         {
@@ -2851,9 +3202,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-21",
           "signal_dates": 17,
-          "ic": -0.0871,
-          "days": 12,
-          "n": 875,
+          "ic": -0.077185,
+          "days": 13,
+          "n": 949,
           "status": "ok"
         },
         {
@@ -2864,9 +3215,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-21",
           "signal_dates": 17,
-          "ic": -0.084738,
-          "days": 10,
-          "n": 727,
+          "ic": -0.085558,
+          "days": 11,
+          "n": 801,
           "status": "ok"
         },
         {
@@ -2877,9 +3228,9 @@
           "first_signal_date": "2026-11-27",
           "last_signal_date": "2026-12-21",
           "signal_dates": 17,
-          "ic": -0.108569,
-          "days": 5,
-          "n": 357,
+          "ic": -0.115037,
+          "days": 6,
+          "n": 431,
           "status": "ok"
         },
         {
