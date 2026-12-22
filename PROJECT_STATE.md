@@ -64,6 +64,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 ## Recent substantial changes
 
+- 22/12 PR #161: scoring-version selector shrinks on phones (6 pages no longer scroll sideways at 390px).
 - 22/12 E9.9: SSI forward IC split by definition version, regime method and tape quality (`scripts/ic_cohorts.py`, official Spearman daily-mean, daily-last); table on `/ssi/ic`.
 - 22/12 ADR-023: shared raw reader takes the daily order book only from books observed by 14:45 (affects days with an evening re-run, e.g. 21/12).
 - 22/12 PR #156 (ADR-022): Gen 6 production insider/depth definitions, legacy view, parity by basis, retirement ledger/gate, tape-bundle data-quality check, insider/tape dashboard labels.

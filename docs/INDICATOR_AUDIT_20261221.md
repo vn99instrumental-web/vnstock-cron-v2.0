@@ -430,5 +430,5 @@ Merge PR #156 lúc 09:57 ICT; Vercel `dpl_3Rwptvr7meFhonQuKswpSHnLPpnv` READY. D
 
   - Với định nghĩa cũ, IC của insider là −0,040 / −0,040 / −0,047 và của tường thanh khoản là −0,002 / −0,002 / −0,059.
   - Nhóm định nghĩa mới có số D+3 sớm nhất khi ba phiên 21, 22, 23/12 đều đủ 3 phiên sau đó, tức khoảng 29/12.
-- **Hiển thị:** trang `/ssi/ic` có thêm bảng "IC theo nhóm định nghĩa". Thẻ Pearson gộp cũ giữ nguyên. Kiểm hiển thị ở 1280px và 390px: bảng cuộn ngang trong khung. Trang bị tràn ngang ở 390px do ô chọn version có sẵn ở đầu trang, không do bảng mới.
+- **Hiển thị:** trang `/ssi/ic` có thêm bảng "IC theo nhóm định nghĩa". Thẻ Pearson gộp cũ giữ nguyên. Kiểm hiển thị ở 1280px và 390px: bảng cuộn ngang trong khung. Ở 390px trang từng bị tràn ngang, do ô chọn version có sẵn ở đầu trang chứ không do bảng mới. Lỗi này đã sửa ở PR #161: trước khi sửa, 6 trang dùng ô chọn rộng 505–593px; sau khi sửa còn 390px, còn desktop giữ nguyên.
 
