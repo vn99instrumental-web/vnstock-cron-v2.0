@@ -35,8 +35,10 @@ export function HistoryFilters({
   const inputCls = "mt-1 min-h-[40px] rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-2 text-sm";
   return (
     <form onSubmit={apply} className="mb-4 flex flex-wrap items-end gap-2">
-      <label className="text-xs">Scoring version
-        <select value={version} onChange={(e) => setVersion(e.target.value)} className={`${inputCls} block font-mono font-semibold`}>
+      {/* min-w-0 + max-w-full: on a phone the select shrinks to the screen and
+          clips the long option label instead of widening the page (as #161). */}
+      <label className="min-w-0 max-w-full text-xs">Scoring version
+        <select value={version} onChange={(e) => setVersion(e.target.value)} className={`${inputCls} block w-full max-w-full truncate font-mono font-semibold`}>
           {availableReviewVersions(versions).map((item) => <option key={item} value={item}>{versionLabel(item)}{dates[item] ? ` · ${dates[item]}` : ""}</option>)}
         </select>
       </label>

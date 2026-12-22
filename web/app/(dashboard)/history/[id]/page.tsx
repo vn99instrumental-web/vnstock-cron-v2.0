@@ -27,15 +27,22 @@ const RANKS = [
   "rank_cf_grp", "rank_growth_grp",
 ];
 
+/** Display only: long floats are shown to 4 decimals; the stored value is unchanged. */
+function displayValue(value: unknown): string {
+  return typeof value === "number" && !Number.isInteger(value) ? String(Number(value.toFixed(4))) : String(value);
+}
+
 function KV({ obj, keys }: { obj: Record<string, unknown>; keys: string[] }) {
   const present = keys.filter((k) => obj[k] !== undefined && obj[k] !== null);
   if (!present.length) return <p className="text-xs text-[var(--color-muted)]">—</p>;
   return (
-    <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
       {present.map((k) => (
-        <div key={k} className="flex justify-between border-b border-[var(--color-border)] py-1">
-          <span className="text-xs text-[var(--color-muted)]">{k}</span>
-          <span className="tabular font-medium">{String(obj[k])}</span>
+        // min-w-0 + overflow-wrap:anywhere: a long key or value wraps inside its
+        // column instead of widening the page.
+        <div key={k} className="flex min-w-0 justify-between gap-2 border-b border-[var(--color-border)] py-1">
+          <span className="min-w-0 text-xs text-[var(--color-muted)] [overflow-wrap:anywhere]">{k}</span>
+          <span className="tabular min-w-0 text-right font-medium [overflow-wrap:anywhere]">{displayValue(obj[k])}</span>
         </div>
       ))}
     </div>
@@ -58,6 +65,67 @@ async function findGitHubSignal(predId: string) {
   return null;
 }
 
+// Engine ledgers (ADR-028): an SSI or Gen 6 prediction is read from that
+// engine's own append-only ledger, by the signal date the row link carries.
+const SIGNAL_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const ENGINE_PRED_ID = /^(ssi|v6)_[A-Za-z0-9]+$/;
+
+/** Last ledger line for one pred_id (a later line wins); only matching lines are parsed. */
+async function findLedgerRow(path: string, predId: string): Promise<DetailRow | null> {
+  let text: string;
+  try {
+    text = await fetchGitHubLedgerText(path);
+  } catch {
+    return null;
+  }
+  const needle = `"${predId}"`;
+  let found: DetailRow | null = null;
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.includes(needle)) continue;
+    try {
+      const row = JSON.parse(line) as DetailRow;
+      if (row.pred_id === predId) found = row;
+    } catch {
+      // A damaged line is skipped; the ledger validators report it.
+    }
+  }
+  return found;
+}
+
+function nextMonth(month: string): string {
+  const [year, value] = month.split("-").map(Number);
+  return value === 12 ? `${year + 1}-01` : `${year}-${String(value + 1).padStart(2, "0")}`;
+}
+
+/** SSI rows keep points in `signals` (no s_ prefix), norms in `factors`, inputs in `indicator_evidence`. */
+function flattenSsiRow(row: DetailRow): DetailRow {
+  const signals = Object.fromEntries(Object.entries(row.signals ?? {}).map(([key, value]) => [`s_${key}`, value]));
+  const norms = Object.fromEntries(Object.entries(row.factors ?? {}).map(([key, value]) => [`trade_${key}_norm`, value]));
+  return { ...(row.indicator_evidence ?? {}), ...row, ...signals, ...norms };
+}
+
+async function findEngineSignal(predId: string, date: string): Promise<{ engine: "ssi" | "vnstock6"; row: DetailRow; outcome: DetailRow | null } | null> {
+  if (predId.startsWith("ssi_")) {
+    const row = await findLedgerRow(`output/history/ssi-independent/predictions/${date}.jsonl`, predId);
+    if (!row) return null;
+    const matured = ["ret_1d", "ret_3d", "ret_5d", "ret_10d"].some((key) => row[key] !== null && row[key] !== undefined);
+    return {
+      engine: "ssi",
+      row: flattenSsiRow(row),
+      outcome: matured ? { lens: "trade", eval_date: "nến SSI", ret_1d: row.ret_1d, ret_3d: row.ret_3d, ret_5d: row.ret_5d, ret_10d: row.ret_10d } : null,
+    };
+  }
+  const row = await findLedgerRow(`output/history/vnstock6/predictions/${date}.jsonl`, predId);
+  if (!row) return null;
+  // Gen 6 outcomes are partitioned by evaluation month: the signal's month or the next.
+  const month = date.slice(0, 7);
+  const [first, second] = await Promise.all([
+    findLedgerRow(`output/history/vnstock6/outcomes/${month}.jsonl`, predId),
+    findLedgerRow(`output/history/vnstock6/outcomes/${nextMonth(month)}.jsonl`, predId),
+  ]);
+  return { engine: "vnstock6", row, outcome: second ?? first };
+}
+
 async function findGitHubOutcome(predId: string, version: string, signalDate: string) {
   const directory = version === "v2.3" ? "v2f_outcomes" : "v2f_outcomes_v4";
   try {
@@ -75,14 +143,41 @@ type DetailRow = Record<string, any>;
 
 export default async function SignalDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ date?: string }>;
 }) {
   const { id } = await params;
+  const { date } = await searchParams;
   const source = await getDashboardDataSource();
   const supabase = await createClient();
   let sig: DetailRow | null = null;
-  if (source !== "supabase") {
+  let engineOutcome: DetailRow | null | undefined;
+  let historyRoute = "/history";
+  if (ENGINE_PRED_ID.test(id) && date && SIGNAL_DATE.test(date)) {
+    const found = await findEngineSignal(id, date);
+    if (found && found.engine === "vnstock6") {
+      const manifest = await getVnstock6DashboardManifest();
+      if (!manifest.symbols.includes(String(found.row.symbol).toUpperCase())) notFound();
+    }
+    if (found) {
+      historyRoute = found.engine === "ssi" ? "/ssi/history" : "/history";
+      engineOutcome = found.outcome;
+      sig = {
+        id,
+        symbol: found.row.symbol,
+        signal_date: found.row.signal_date,
+        snap_time: found.row.snap_time,
+        scoring_version: found.row.scoring_version,
+        gate_version: found.row.gate_version,
+        decision: found.row.decision,
+        score_trade: found.row.score_trade ?? found.row.total_score,
+        regime: found.row.regime,
+        breakdown: found.row,
+      };
+    }
+  } else if (source !== "supabase") {
     const predId = id;
     let prediction = await findGitHubSignal(predId);
     if (prediction && source === "vnstock6") {
@@ -113,7 +208,9 @@ export default async function SignalDetailPage({
 
   // Outcome (nếu đã chín): match theo symbol + signal_date + snap_time(text từ breakdown).
   let outcome: DetailRow | null = null;
-  if (source !== "supabase") {
+  if (engineOutcome !== undefined) {
+    outcome = engineOutcome;
+  } else if (source !== "supabase") {
     outcome = await findGitHubOutcome(String(sig.id), String(sig.scoring_version), String(sig.signal_date));
   } else {
     const response = await supabase
@@ -132,7 +229,7 @@ export default async function SignalDetailPage({
 
   return (
     <>
-      <Link href={`/history?version=${encodeURIComponent(sig.scoring_version ?? "v4.18")}`} className="mb-3 inline-block text-xs text-[var(--color-accent)] hover:underline">
+      <Link href={`${historyRoute}?version=${encodeURIComponent(sig.scoring_version ?? "")}`} className="mb-3 inline-block text-xs text-[var(--color-accent)] hover:underline">
         ← Lịch sử
       </Link>
       <PageHeader

@@ -228,7 +228,7 @@ export function ConfigEditor({ initialConfig }: { initialConfig: ScoringConfig }
           disabled={busy}
           className="rounded-md bg-[var(--color-accent)] px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
         >
-          {busy ? "Đang promote…" : "Promote (production)"}
+          {busy ? "Đang lưu…" : "Promote (lưu đề xuất)"}
         </button>
         <button
           onClick={() => promote(true)}
@@ -241,8 +241,9 @@ export function ConfigEditor({ initialConfig }: { initialConfig: ScoringConfig }
         {result ? <span className="text-sm">{result}</span> : null}
       </section>
       <p className="text-xs text-[var(--color-muted)]">
-        Promote ghi <code>active.json</code> vào repo + <code>v4_scoring_configs</code> (server-only).
-        Scorer đọc active.json ở E5 (shadow-first ≥30 phiên trước khi ảnh hưởng production).
+        Promote lưu đề xuất vào <code>active.json</code> trên repo và bảng <code>v4_scoring_configs</code> (chỉ
+        chạy ở server). Hiện không scorer nào đọc hai chỗ này: SSI chấm theo <code>config/ssi_independent.json</code>,
+        Gen 6 theo hồ sơ trong code. Muốn đổi điểm thật phải qua PR, ADR và chạy thử trên release thật.
       </p>
     </div>
   );
