@@ -579,16 +579,25 @@ Tác động trên lượt 14:25, release `20261222T072720Z-2535f89b`:
 | Khuyến nghị đổi | 10 | 17 | 11 |
 | Mã MUA, cũ → mới | 31 → 29 | 60 → 57 | 43 → 41 |
 
-### 13.2 Bản cũ có, hiện tại khác, chưa đổi
+### 13.2 Bản cũ có, hiện tại khác: giữ hiện tại (ADR-027)
 
-| Phần | Bản cũ | Hiện tại | Ghi chú |
+| Phần | Bản cũ | Hiện tại | Quyết định và bằng chứng (IC 5 phiên: cũ so với hiện tại) |
 |---|---|---|---|
-| `fund_core` | Bậc P/E, P/B, ROE, D/E | Trung bình 6 tỷ số (ROE, ROA, biên gộp, biên ròng, thanh toán hiện hành, D/E) cộng bậc P/E, P/B | Owner chọn phương án lai (ADR-026): bậc P/E, P/B đã vào điểm; bậc ROE, D/E cũ không dùng lại |
-| `growth_core` | Bậc theo % tăng trưởng | Hàm liên tục | — |
-| `deep_dd` | Bậc theo mức giảm, có neo cơ bản | Nhị phân | — |
-| Đồng thuận | Đếm siêu nhóm cùng chiều (≥ 2) | Đếm nhân tố (≥ 3) | — |
-| `of_phasefix` | Vào cả TRADE và HOLD | Chỉ TRADE | — |
+| `fund_core` | Bậc P/E, P/B, ROE, D/E | Trung bình 6 tỷ số (ROE, ROA, biên gộp, biên ròng, thanh toán hiện hành, D/E) cộng bậc P/E, P/B | ADR-026 (phương án lai): bậc P/E, P/B đã vào điểm; bậc ROE, D/E cũ không dùng lại |
+| `willr_mr` | 7 bậc ±6 / ±4 / ±2 / 0 | 3 bậc ±6 / 0 | Giữ. −0,158 so với −0,152 |
+| `bb_mr` | 5 bậc ±5 / ±3 / 0 | 3 bậc ±5 / 0 | Giữ. −0,076 so với −0,070 |
+| `overext_ema` | 7 bậc ±3 / ±2 / ±1 / 0 | Liên tục, chặn ±3 | Giữ. −0,006 so với −0,004 |
+| `rs_reversal` | Bậc theo tỷ số lợi suất 20 phiên mã / VNINDEX | Liên tục theo hiệu số | Giữ. −0,093 so với −0,064 |
+| `deep_dd` | 0–4 theo độ sát đáy 52 tuần, có neo cơ bản | Nhị phân 4 / 0 | Giữ. −0,009 so với −0,027 |
+| `dist_52w` | Theo % cách đỉnh 52 tuần | Theo vị trí trong biên 52 tuần | Giữ. +0,000 so với −0,023 |
+| Đồng thuận | Đếm siêu nhóm cùng chiều (≥ 2) | Đếm nhân tố (≥ 3) | Giữ. −0,060 so với +0,018 |
+| `of_phasefix` | Chỉ TRADE | TRADE và HOLD | Giữ. IC ở HOLD 20 phiên +0,032 (sai số chuẩn 0,038). Bản trước của dòng này ghi ngược |
+| `growth_core` | Bậc theo % tăng trưởng doanh thu và LNST | Hàm liên tục | Giữ. Chưa đo được (sổ cái cũ không lưu số thô). SSI không có doanh thu YoY ở 32 mã tài chính, bậc cũ sẽ cắt điểm tối đa nhóm này từ 5 xuống 2 |
 | Định giá VNINDEX (P/E, P/B theo phân vị 5 năm) trong `context` | Có | Không | SSI/FHSC không cung cấp; chỉ ảnh hưởng HOLD 5% |
+
+- IC đo trên sổ cái v4.18 production 17/09–10/11/2026: 26 ngày cho tín hiệu giá, 29 cho đồng thuận, 19 cho HOLD. Không cột nào chênh quá 1 sai số chuẩn, trừ đồng thuận (bản cũ kém hơn). Chạy lại: `python scripts/diag_v4_band_ic.py`.
+- Hàm cũ chạy lại ra đúng điểm production đã lưu ở 16.800/16.800 dòng.
+- Khôi phục tất cả các dòng trên (trừ `fund_core`, `growth_core`, `context`) sẽ đổi 10 / 29 / 3 khuyến nghị (v4.17 / v4.18 / v4.19) ở lượt 22/12 14:25; v4.18 MUA + MUA MẠNH 59 → 47.
 
 ### 13.3 Bản cũ cũng không chấm
 

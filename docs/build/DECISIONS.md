@@ -552,3 +552,46 @@
   - Parity: bộ kiểm so thêm `listed_shares`, `market_cap_bil`, `pe_ttm`, `pb`, `net_profit_ttm`, `equity_parent_latest` khi cả hai engine khai `fund_core` lai.
   - Dashboard: mục "Định giá & BCTC" ghi "P/E, P/B vào điểm Cơ bản" khi định nghĩa của dòng nói vậy (đọc từ `signal_definitions`, không hardcode).
   - Bot Zalo (`CGhTm7NrZfXcIAPB`): dòng CƠ BẢN và chú thích phần BCTC đọc `signal_definitions.fund_core` của dòng; chạy thử có ghim dữ liệu (execution 5458) đúng; publish bản `ab52001d`.
+
+## ADR-027 — Giữ bậc chấm hiện tại cho tín hiệu giá và điểm đồng thuận; không khôi phục bậc v4 cũ (2026-12-22)
+
+- **Bối cảnh:** mục 13.2 của audit liệt kê phần bản v4 cũ chấm khác hiện tại. Đọc lại code cũ (`steps/v2f_step_scoring_v3.py`, bộ hàm v4 dùng chung; `utils/v2f_registry.py`; `steps/v2f_step_scoring_v4.py`) thấy mục này thiếu 5 dòng và ghi ngược 1 dòng:
+  - `willr_mr`: bản cũ 7 bậc (≤ −90 → +6, ≤ −80 → +4, ≤ −60 → +2, ≥ −10 → −6, ≥ −20 → −4, ≥ −40 → −2); hiện tại 3 bậc (≤ −80 → +6, ≥ −20 → −6);
+  - `bb_mr`: bản cũ 5 bậc (< 0,1 → +5, < 0,2 → +3, > 0,9 → −5, > 0,8 → −3); hiện tại 3 bậc (≤ 0,2 → +5, ≥ 0,8 → −5);
+  - `overext_ema`: bản cũ 7 bậc theo % cách EMA200 (±3 / ±2 / ±1 ở ngưỡng 15 / 8 / 3%); hiện tại liên tục (−% ÷ 10 × 3, chặn ±3);
+  - `rs_reversal`: bản cũ theo tỷ số (1 + lợi suất mã) ÷ (1 + lợi suất VNINDEX) 20 phiên, ±4 ngoài 0,7 / 1,3 và ±2 ngoài 0,9 / 1,1; hiện tại liên tục theo hiệu số (−hiệu ÷ 10 × 4);
+  - `dist_52w`: bản cũ theo % cách đỉnh 52 tuần (> −2% → +4, > −8% → +2); hiện tại theo vị trí trong biên 52 tuần (≥ 0,8 → +4, ≥ 0,65 → +2);
+  - `of_phasefix`: registry cũ chỉ chấm ở TRADE; SSI và Gen 6 hiện chấm ở cả TRADE và HOLD. Bản trước của mục 13.2 ghi ngược.
+- **Bằng chứng** (`scripts/diag_v4_band_ic.py`, chỉ đọc, chạy lại được):
+  - Sổ cái v4.18 production 17/09–10/11/2026: 3.900 mã-ngày, lấy 1 quan sát mỗi mã mỗi ngày (snapshot cuối ngày).
+  - Hai bên chạy đúng code thật, không chép tay công thức: bản cũ là `FN_TABLE` của `steps/v2f_step_scoring_v3.py`; bản hiện tại là `independent_signals` của SSI, đọc giá trị chỉ báo thô lưu trong sổ cái. Hàm cũ chạy lại ra đúng điểm production đã lưu ở 16.800/16.800 dòng.
+  - IC là trung bình theo ngày của tương quan hạng giữa tín hiệu và lợi suất các phiên sau; bỏ ngày có dưới 30 mã.
+
+  | Tín hiệu | IC 5 phiên, bậc cũ | IC 5 phiên, hiện tại | Sai số chuẩn | Số ngày | Đọc |
+  |---|---|---|---|---|---|
+  | `willr_mr` | −0,158 | −0,152 | 0,033–0,038 | 26 | Ngang |
+  | `bb_mr` | −0,076 | −0,070 | 0,036–0,038 | 26 | Ngang |
+  | `overext_ema` | −0,006 | −0,004 | 0,061–0,064 | 26 | Ngang |
+  | `rs_reversal` | −0,093 | −0,064 | 0,033–0,042 | 26 | Hiện tại nhỉnh hơn, dưới 1 sai số chuẩn |
+  | `deep_dd` (bản cũ có neo cơ bản) | −0,009 | −0,027 | 0,053–0,057 | 26 | Ngang |
+  | `dist_52w` | +0,000 | −0,023 | 0,027–0,033 | 26 | Bản cũ nhỉnh hơn, dưới 1 sai số chuẩn |
+  | Nhóm Hồi quy giá (5 tín hiệu trên) | −0,097 | −0,090 | 0,047–0,048 | 26 | Ngang |
+  | Điểm đồng thuận ±5 | −0,060 (siêu nhóm ≥ 2) | +0,018 (nhân tố ≥ 3) | 0,021–0,032 | 29 | Hiện tại tốt hơn |
+  | `of_phasefix` ở HOLD, 20 phiên | — | +0,032 | 0,038 | 19 | Không phân biệt được với 0 |
+
+  - Ở 3 và 10 phiên, hai cách cũng ngang nhau hoặc hơn kém theo hai chiều (10 phiên: `rs_reversal` hiện tại +0,012 so với cũ −0,051; `dist_52w` hiện tại −0,054 so với cũ −0,013).
+- **Tác động nếu khôi phục** (mô phỏng trên lượt 22/12 14:25, release `20261222T072720Z-2535f89b`: 6 tín hiệu giá theo bậc cũ, đồng thuận kiểu cũ, bỏ `of_phasefix` khỏi HOLD):
+
+  | | v4.17 | v4.18 | v4.19 |
+  |---|---|---|---|
+  | Khuyến nghị đổi / 100 | 10 | 29 | 3 |
+  | MUA + MUA MẠNH (cũ → mới) | 29 → 24 | 59 → 47 | 43 → 42 |
+  | MUA MẠNH (cũ → mới) | 0 → 0 | 19 → 7 | 7 → 5 |
+  | Dịch chuyển `score_trade` trung bình | −3,5 | −5,0 | −0,9 |
+
+- **Quyết định:** giữ định nghĩa hiện tại; SSI và Gen 6 đang dùng chung các định nghĩa này. Khôi phục sẽ đổi gần 1/3 khuyến nghị v4.18 mà không cải thiện IC đo được, và đồng thuận kiểu cũ còn kém hơn.
+- **Tăng trưởng (`growth_core`):** chưa đo được vì sổ cái cũ không lưu số tăng trưởng thô. Thêm một lý do chưa áp bậc cũ: SSI không có doanh thu YoY cho 32 mã tài chính (ngân hàng 18, chứng khoán 12, bảo hiểm nhân thọ 1, tài chính cá nhân 1), trong khi bản cũ có (lấy tổng thu nhập hoạt động hoặc thu nhập lãi thuần). Áp bậc cũ khi thiếu doanh thu sẽ cắt điểm tăng trưởng tối đa của nhóm này từ 5 xuống 2. Giữ hàm liên tục (trung bình các phần có số).
+- **Định giá VNINDEX trong `context`:** vẫn không làm được (SSI/FHSC không cung cấp); chỉ ảnh hưởng HOLD 5%.
+- **Quan sát cần theo dõi (không đổi gì):** trong cùng mẫu, nhóm Hồi quy giá có IC 5 phiên âm ở cả hai cách (khoảng −0,09) và `score_trade` v4.18 có IC −0,076 (sai số chuẩn 0,039, 29 ngày). Trọng số v4.18 (Hồi quy giá 50%) được chọn trên dữ liệu trước đó (IC +0,14 / +0,16 ở 3–5 phiên). Đây là backtest trên một giai đoạn VNINDEX đi xuống, chưa đủ để đổi trọng số. Lịch kiểm IC theo nhãn định nghĩa (E9.9, 29/12) đo lại trên dữ liệu SSI.
+- **Giới hạn:** 26–29 ngày, 09–11/2026, một chế độ thị trường. Kết luận "ngang" chỉ đúng cho mẫu này.
+- **Tác động:** không đổi điểm, nhãn định nghĩa, code chấm, dashboard hay bot. Thêm `scripts/diag_v4_band_ic.py`; sửa mục 13.2 của `docs/INDICATOR_AUDIT_20261221.md`.
