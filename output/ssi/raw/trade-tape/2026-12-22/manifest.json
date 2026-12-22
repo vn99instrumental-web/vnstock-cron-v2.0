@@ -1,0 +1,82 @@
+{
+  "contract": {
+    "fhsc_dependency": false,
+    "gen6_dependency": false,
+    "scoring_input": true,
+    "shadow": false,
+    "vnstock_dependency": false
+  },
+  "files": {
+    "marks.jsonl.gz": {
+      "bytes": 177339,
+      "sha256": "3dbcb256a4db86c82126abbb5b7828cb11e8acb51ea7899db26d1286604fe239"
+    },
+    "session-trade-counts.jsonl": {
+      "bytes": 73485,
+      "sha256": "471ff0920eae27b9dbb9ed3cb62973322ab411889b701f0226d3020bc20274ca"
+    },
+    "state.json": {
+      "bytes": 46684,
+      "sha256": "e5a160fa313f06100a79155fdc8125a3f2fbba8e3dabb50f5750be707da59fe2"
+    },
+    "ticks/090712-50950552725.jsonl.gz": {
+      "bytes": 2547088,
+      "sha256": "3632c82d3b6f56e2a7791f6c9a0e4598f73b43c449ba74fd02d5f481c080bf18"
+    }
+  },
+  "final": true,
+  "namespace": "ssi-trade-tape",
+  "schema_version": 1,
+  "source": "SSI_V3_STREAM_TRADE",
+  "stream_url": "wss://stream.ssi.com.vn/ws/v3",
+  "summary": {
+    "health": {
+      "connections": 1,
+      "foreign_symbol_frames": 0,
+      "frames": 262120,
+      "heartbeat_acks": 666,
+      "reconnects": 0,
+      "runs": 1,
+      "subscribe_acks_ok": 1,
+      "subscribe_refusals": 0,
+      "trade_frames": 261453
+    },
+    "observed_at": "2026-12-22T14:50:01+07:00",
+    "quality": {
+      "average_active_trade_size": {
+        "p10": 468.8,
+        "p50": 1122.6,
+        "p90": 2789.8
+      },
+      "duplicates": 0,
+      "gap_events": 0,
+      "inconsistent": 0,
+      "missed_volume": 0,
+      "no_cumulative_ticks": 0,
+      "out_of_order": 0,
+      "sample_average_active_trade_size": {
+        "FPT": 769.4,
+        "HPG": 1756.1,
+        "MBB": 1640.0,
+        "SSI": 1751.2,
+        "VCB": 837.2
+      },
+      "side_share": {
+        "buy": 0.409,
+        "sell": 0.591,
+        "unclassified": 0.0
+      },
+      "total_buy_trade": 106970,
+      "total_sell_trade": 154431,
+      "unclassified_trade": 52
+    },
+    "symbols": 100,
+    "symbols_complete": 100,
+    "symbols_joined_late": 0,
+    "symbols_traded": 100,
+    "symbols_with_gaps": 0,
+    "symbols_with_ticks": 100,
+    "ticks": 261453,
+    "trading_date": "2026-12-22"
+  }
+}
