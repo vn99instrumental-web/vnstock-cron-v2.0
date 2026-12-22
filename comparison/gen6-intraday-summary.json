@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "candidate_status": "PASS_DEGRADED",
-  "generated_at": "2026-12-22T02:44:01.479863+00:00",
+  "generated_at": "2026-12-22T03:43:07.019693+00:00",
   "run": {
-    "id": "50956186398",
-    "url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/50956186398"
+    "id": "50965115870",
+    "url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/50965115870"
   },
   "sources": {
     "reference": "SSI",
@@ -39,13 +39,13 @@
     "s_ff_net": 297,
     "s_of_phasefix": 297,
     "s_prop_5d": 297,
-    "s_insider": 210,
-    "s_depth_wall": 0,
+    "s_insider": 297,
+    "s_depth_wall": 288,
     "s_cf_core": 297
   },
   "data_quality": {
     "schema_version": 1,
-    "generated_at": "2026-12-22T02:44:01.479196+00:00",
+    "generated_at": "2026-12-22T03:43:07.019394+00:00",
     "status": "WARN",
     "rows": 297,
     "total_serving_rows": 297,
@@ -63,7 +63,7 @@
       "atr_14": 297,
       "obv": 297,
       "position_52w": 297,
-      "s_depth_wall": 0,
+      "s_depth_wall": 288,
       "depth_average_trade_size": 0,
       "order_book_bid_price": 297,
       "order_book_bid_volume": 297,
@@ -78,17 +78,17 @@
     "low_coverage": {},
     "warnings": {
       "stale_proprietary_symbols": 99,
-      "missing_insider_as_of_symbols": 0,
+      "missing_insider_as_of_symbols": 28,
       "estimated_turnover_symbols": 99,
       "single_input_growth_symbols": 32,
-      "missing_same_session_depth_symbols": 99,
+      "missing_same_session_depth_symbols": 3,
       "missing_cash_flow_overlay_symbols": 0,
       "missing_order_book_symbols": 0
     },
     "optional_source_coverage": {
       "ff_intra_net": 297,
       "ff_intra_ratio": 297,
-      "s_depth_wall": 0,
+      "s_depth_wall": 288,
       "depth_average_trade_size": 0,
       "order_book_bid_price": 297,
       "order_book_bid_volume": 297,
@@ -96,7 +96,7 @@
       "order_book_ask_volume": 297
     },
     "optional_indicator_coverage": {
-      "s_depth_wall": 0,
+      "s_depth_wall": 288,
       "s_cf_core": 297
     },
     "optional_metadata_coverage": {
@@ -109,7 +109,7 @@
       "ff_intra_net": "same_session_foreign_net_vnd",
       "temporal_alignment": "latest_snapshot_only_and_source_date_equals_signal_date",
       "optional_source_fields": "missing_is_null_and_excluded_from_scoring",
-      "depth": "score_requires_atomic_same_session_book_and_average_trade_size",
+      "depth": "score_requires_atomic_same_session_book_and_average_trade_size_from_session_stats_or_trade_tape",
       "fundamental_periods": "growth_period_required; cash_flow_period_and_source_required_only_when_scored"
     }
   },
