@@ -130,3 +130,20 @@
 | E8.6 | Deploy production | deployments-cicd | Commit main, Git push và Vercel READY | **DONE** | E8.5 |
 
 Mốc 2026-10-14: migration production đã refresh 5.936 dòng diagnostics, 136 dòng IC history và 6 version coverage.
+
+## E9 — SSI standalone, Gen 6 benchmark và cổng bỏ Gen 6
+
+Chi tiết bằng chứng: `docs/INDICATOR_AUDIT_20261221.md`; backlog đầy đủ: `docs/SSI_STANDALONE_PENDING_TASKS_20261125.md`.
+
+| ID | Task | Skill | Definition of Done | Status | Dep |
+|---|---|---|---|---|---|
+| E9.1 | Insider đọc đủ trang, rỗng có xác nhận (ADR-015) | — | FHSC phân trang; `verified_empty` = 0 | **DONE** | — |
+| E9.2 | Trade tape SSI V3 + depth_wall từ tape (ADR-016/017/020) | — | Tape trọn phiên 22/12: 98/100 đủ, 0 đứt; SSI chấm 72/99 lúc 09:25 | **DONE** | E9.1 |
+| E9.3 | Cùng observation Gen 6 ↔ SSI (ADR-018) | — | Parity cùng release 22/12 09:25: 0 lệch × 3 profile, API PASS | **DONE** | E9.2 |
+| E9.4 | Regime live + BCTC hằng ngày có hạn chót (ADR-019/021) | — | Regime giống nhau 99/99; BCTC không chạm phiên | **DONE** | E9.3 |
+| E9.5 | Gen 6 cùng định nghĩa production + sổ/cổng 10 phiên (ADR-022) | security-review | PR #156 merge, Vercel READY, chạy thử 0 lệch | **DONE** | E9.3 |
+| E9.6 | Xác nhận lượt production đầu tiên theo ADR-022 | app-test | Lượt 10:25 22/12: `gen6-signal-defs-2`, parity production 0, sổ có dòng | **DOING** | E9.5 |
+| E9.7 | Đủ 10 phiên sạch liên tiếp | — | `comparison/gen6-retirement-gate.json` `ready=true` | **TODO** | E9.6 |
+| E9.8 | ADR sổ lệnh sau ATC cho depth daily | — | ADR ghi rõ nguồn/giờ sổ lệnh dùng ở lượt 23:30 | **TODO** | — |
+| E9.9 | Forward IC tách theo `signal_definition_version`/`depth_tape_quality`/`regime_method` | — | IC hiển thị theo từng nhóm, nhãn đủ mẫu | **TODO** | E9.6 |
+| E9.10 | Chuyển dashboard mặc định sang SSI; n8n `engine=ssi` | — | Owner duyệt sau E9.7 | **BLOCKED (owner)** | E9.7 |
