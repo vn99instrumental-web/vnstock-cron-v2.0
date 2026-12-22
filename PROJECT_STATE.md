@@ -1,6 +1,6 @@
 # Project state - SSI standalone, Gen 6 benchmark
 
-Updated 2026-12-22 after PR #156 (ADR-022). Older snapshots (01–16 Dec) are in git history of this file; per-day evidence lives in `docs/INDICATOR_AUDIT_20261221.md`, decisions in `docs/build/DECISIONS.md`, backlog in `docs/SSI_STANDALONE_PENDING_TASKS_20261125.md`. Canonical architecture contract: `docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md`.
+Updated 2026-12-22 after the vnstock upgrade (ADR-024). Older snapshots (01–16 Dec) are in git history of this file; per-day evidence lives in `docs/INDICATOR_AUDIT_20261221.md`, decisions in `docs/build/DECISIONS.md`, backlog in `docs/SSI_STANDALONE_PENDING_TASKS_20261125.md`. Canonical architecture contract: `docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md`.
 
 ## Project summary
 
@@ -8,7 +8,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 ## Current stack
 
-- Python pipeline on GitHub Actions (Python 3.11). Gen 6 env: `vnstock==6.0.0`, `vnstock-oapi==0.1.1`, `vnstock_quant==1.0.0` (1.3.0 is available, not adopted).
+- Python pipeline on GitHub Actions (Python 3.11). Gen 6 env: `vnstock==6.0.4`, `vnstock-oapi==0.1.5`, `vnstock_quant==1.3.0` (ADR-024, 22/12; measured identical to the 6.0.0/0.1.1/1.0.0 stack before the switch). Upgrade check: `vnstock6_upgrade_probe.yml`.
 - n8n workflow `RPjyobbCgj9dcOLM` owns the schedule (export: `n8n/shared-raw-ssi-fhsc-schedule.json`).
 - Web: Next.js App Router in `web/`, Vercel project `trading-web` (production alias `trading-snapshot-dl.vercel.app`). `web/vercel.json` builds only when a commit changes `web/` or `output/serving`.
 - Supabase mirror (`scripts/sync_supabase.py`); GitHub JSONL ledgers are the source of truth.
@@ -41,12 +41,12 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 - HT1/NT2/PC1 Q3 BCTC not yet published by FHSC.
 - Gen 6 sell-word list includes accented "bán", SSI's does not; no effect on current FHSC labels, parity would flag a change.
 - ADR-023: the daily reuses only an order book observed by 14:45 (normally the 14:25 run's closing-auction book). If no in-session book exists, the wall is left unscored rather than read from a post-close book.
-- `vnstock_quant` 1.3.0 upgrade not evaluated; it could change Gen 6 indicator values.
+- FHSC statement fetches through vnstock occasionally fail with `VNSTOCK_SOURCE_NETWORK` on the first try (seen on both the old and new vnstock stacks, 22/12); the BCTC refresh keeps the previous values and `gen6_failed_bctc_retry.yml` retries.
 
 ## Important decisions and constraints
 
 - Read CLAUDE.md golden rules. Official numbers come from Python only; no hardcoded weights, gates or versions in `web/`.
-- Owner decisions 21–22/12: ADR-017 (no shadow for insider v2 / tape depth), ADR-018 (same observation, separate runs), ADR-020 (partial tape), ADR-021 (BCTC deadline in the daily cycle), ADR-022 (Gen 6 same definitions + 10-session gate), ADR-023 (daily order book observed before the 14:45 close).
+- Owner decisions 21–22/12: ADR-017 (no shadow for insider v2 / tape depth), ADR-018 (same observation, separate runs), ADR-020 (partial tape), ADR-021 (BCTC deadline in the daily cycle), ADR-022 (Gen 6 same definitions + 10-session gate), ADR-023 (daily order book observed before the 14:45 close), ADR-024 (vnstock upgrade without waiting for the gate, measured identical first).
 - Owner standing instruction 22/12: finish work end-to-end: merge own PRs once CI is green, deploy Vercel, verify live, then list pending tasks.
 - Never rewrite published predictions; a same-release Gen 6 rerun replaces rows by prediction id, so do not rerun a release only to pick up a code change.
 
@@ -64,6 +64,8 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 ## Recent substantial changes
 
+- 22/12 ADR-024: Gen 6 on vnstock 6.0.4 / vnstock-oapi 0.1.5 / vnstock_quant 1.3.0. Old and new stacks measured identical on 128×8 indicators, 97×6 stored-statement ratios and 14×12 live FHSC fields; dry run parity with SSI 0. New probe `vnstock6_upgrade_probe.yml`.
+- 22/12 n8n `gy5bMCRrABkdbjEc` (Zalo group photo) re-activated on the SSI V4.17 feed (`output/serving/ssi/current/today/ssi-v4.17-independent.json`): 09:45/10:45/11:45/13:45/14:45 ICT weekdays, waits up to 3×5 min for the slot to publish, never resends an old slot. The legacy v2f dispatch is no longer called.
 - 22/12 PR #161: scoring-version selector shrinks on phones (6 pages no longer scroll sideways at 390px).
 - 22/12 E9.9: SSI forward IC split by definition version, regime method and tape quality (`scripts/ic_cohorts.py`, official Spearman daily-mean, daily-last); table on `/ssi/ic`.
 - 22/12 ADR-023: shared raw reader takes the daily order book only from books observed by 14:45 (affects days with an evening re-run, e.g. 21/12).

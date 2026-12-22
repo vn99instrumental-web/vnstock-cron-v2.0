@@ -432,3 +432,13 @@ Merge PR #156 lúc 09:57 ICT; Vercel `dpl_3Rwptvr7meFhonQuKswpSHnLPpnv` READY. D
   - Nhóm định nghĩa mới có số D+3 sớm nhất khi ba phiên 21, 22, 23/12 đều đủ 3 phiên sau đó, tức khoảng 29/12.
 - **Hiển thị:** trang `/ssi/ic` có thêm bảng "IC theo nhóm định nghĩa". Thẻ Pearson gộp cũ giữ nguyên. Kiểm hiển thị ở 1280px và 390px: bảng cuộn ngang trong khung. Ở 390px trang từng bị tràn ngang, do ô chọn version có sẵn ở đầu trang chứ không do bảng mới. Lỗi này đã sửa ở PR #161: trước khi sửa, 6 trang dùng ô chọn rộng 505–593px; sau khi sửa còn 390px, còn desktop giữ nguyên.
 
+### 11.7 Nâng vnstock cho Gen 6 (ADR-024, 22/12 trưa)
+
+- Bản cũ 6.0.0 / 0.1.1 / 1.0.0 và bản mới 6.0.4 / 0.1.5 / 1.3.0 được đo trên cùng dữ liệu. Hai bản chạy cùng `pandas` 3.1.2 và `numpy` 2.4.6.
+- **Chỉ báo kỹ thuật:** 128 mã × 8 chỉ báo lệch 0. Không mã nào phải dùng phép tính dự phòng.
+- **Tỷ số BCTC trên dữ liệu đã lưu** (release `20261222T042653Z-d278f2c9`): 97 mã × 6 tỷ số lệch 0. Chữ ký BCTC đổi 0/97.
+- **BCTC tải trực tiếp từ FHSC:** 14 mã × 12 trường lệch 0 sau một lần thử lại.
+  - Lỗi `VNSTOCK_SOURCE_NETWORK` ở lần thử đầu xảy ra ở cả hai bản.
+  - Chữ ký ACB đổi vì bản 6.0.0 dùng taxonomy rút gọn khi không tới được vnstocks.com. Bản 6.0.4 không gặp lỗi này.
+- **Gen 6 chạy thử, không publish,** bằng bản mới trên release 11:25: parity với SSI lệch 0 trên 99 mã × 3 profile, cả hai cách so. Unit test: 61/61 qua.
+
