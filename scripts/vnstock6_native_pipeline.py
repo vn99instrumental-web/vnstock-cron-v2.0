@@ -32,9 +32,9 @@ from vnstock6_raw_adapter import (
 )
 from vnstock6_json_safe import dumps_json
 from vnstock6_v4_scoring import (
-    PROFILES, SIGNAL_CONTRACT_VERSION, classify_regime, depth_wall_metrics, factor_values, indicator_snapshot,
-    live_index_regime, score_profile, signal_values, trade_extra_points,
-    valuation_inputs, valuation_metrics,
+    PROFILES, SIGNAL_CONTRACT_VERSION, classify_regime, depth_wall_metrics, factor_values, growth_value,
+    indicator_snapshot, live_index_regime, score_profile, signal_values, statement_revenue_growth,
+    trade_extra_points, valuation_inputs, valuation_metrics,
 )
 from vnstock6_signal_definitions import LEGACY_CONTRACT, ORDER_FLOW_TAPE_FIELDS, apply_production_definitions
 
@@ -1132,7 +1132,7 @@ def score_v4_profiles(
             "technical_engine": quant.get("engine"),
             "technical_version": quant.get("version"),
             "technical_fallback_indicators": list(quant.get("fallback_indicators") or []),
-            "calculation_engine": "vnstock_quant+gen6_v4_profiles", "calculation_version": "1.3.0",
+            "calculation_engine": "vnstock_quant+gen6_v4_profiles", "calculation_version": "1.4.0",
             "signal_contract_version": SIGNAL_CONTRACT_VERSION,
             "signal_definition_version": definitions["definition_version"],
             "signal_definitions": dict(definitions["definitions"]),
@@ -1364,6 +1364,11 @@ def run_native(
                 balance_frame, income_frame, market_date.isoformat(), raw_industries.get(symbol),
             ))
             factors["listed_shares"] = raw_listed_shares.get(symbol)
+            if is_financial_industry(raw_industries.get(symbol)):
+                # ADR-029: revenue YoY for financial firms from the same FHSC
+                # statements; growth is then the mean of revenue and profit.
+                factors["growth_revenue_yoy"] = statement_revenue_growth(income_frame, market_date.isoformat())
+                factors["growth"] = growth_value(factors["growth_revenue_yoy"], factors.get("growth_profit_yoy"))
 
         for market_source in market_sources:
             try:

@@ -1,6 +1,6 @@
 # Project state - SSI standalone, Gen 6 benchmark
 
-Updated 2026-12-22 19:30 ICT after ADR-028 (forward IC computed by each engine from its own ledger and shown on `/ic` and `/ssi/ic`; Gen 6 outcomes now close-to-close on one bar series; E9.14 closed, owner keeps the n8n tokens), on top of ADR-027 (old v4 band shapes measured on the old and the SSI ledger: no forward-IC gain, current definitions kept; no scoring change), on top of ADR-026 (P/E and P/B bands join `fund_core` in both engines, owner's hybrid choice) and ADR-025 (old v4 parts restored; valuation and absolute BCTC figures in the SSI feed). Current pending list: `docs/SSI_STANDALONE_PENDING_TASKS_20261125.md` (top section). Older snapshots (01–16 Dec) are in git history of this file; per-day evidence lives in `docs/INDICATOR_AUDIT_20261221.md`, decisions in `docs/build/DECISIONS.md`, backlog in `docs/SSI_STANDALONE_PENDING_TASKS_20261125.md`. Canonical architecture contract: `docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md`.
+Updated 2026-12-22 21:30 ICT after ADR-029 (revenue YoY for financial firms in both engines; SSI −10/−25 cuts as old v4 and Gen 6), the drill-down fix (`/history/[id]`, `/ssi/history/[id]` read each engine's own ledger) and the legacy backlog close-out (E5, E1.9, E6.5 superseded; E2.6–E7.6 verified by local QA; E9.15 closed at a 1-session lag).
 
 ## Project summary
 
@@ -17,7 +17,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 - **Schedule (ICT, trading days):** tape 09:05 (`ssi_trade_tape.yml`, SSI V3 stream until 14:50, snapshots pushed to main before each intraday run); intraday 09:25/10:25/11:25/13:25/14:25; daily 23:30 (BCTC with a deadline, ADR-021); weekly Sunday 07:15.
 - **Same observation (ADR-018):** `unified_raw_gen6_ssi.yml` runs SSI first, which collects once and persists an immutable raw release R; then a separate Gen 6 run calculates on R with its own code. Native vnstock collection only when no R exists.
-- **Production signal definitions:** SSI `ssi-signal-defs-3`, Gen 6 on shared raw `gen6-signal-defs-2` (ADR-022, from the first run after 22/12 09:25). Both use insider = FHSC disclosures in a 90-day window, confirmed-empty = 0 (ADR-015/017), and depth_wall = same-session trade-tape average size, partial tape accepted when every missing share is accounted for, coverage ≥ 50% and ≥ 30 active trades (ADR-017/020). Both engines keep the previous definitions as a legacy view.
+- **Production signal definitions:** SSI `ssi-signal-defs-6` (calculation 2.10.0), Gen 6 on shared raw `gen6-signal-defs-5` (calculation 1.4.0; legacy view `gen6-legacy-signal-defs-4`) from the first run after the ADR-029 merge. Both declare the same named definitions (insider 90 days and tape depth_wall from ADR-022, the restored v4 parts from ADR-025, hybrid `fund_core` from ADR-026, all-sector `growth_core` from ADR-029); parity compares production with production when the names match.
 - **Regime (ADR-019):** live VNINDEX (5-minute intraday) versus previous close, `live_index_op2`; EMA fallback is labelled.
 - **Parity:** `scripts/validate_gen6_ssi_parity.py` (pipeline) and `/api/dashboard-parity` (web) compare production with production and legacy with legacy when both engines declare the same definitions. Parity never gates publication.
 - **Retirement gate (ADR-022):** `scripts/gen6_retirement_gate.py` appends each measurement to `output/history/vnstock6/parity/gen6-ssi-parity.jsonl` and writes `comparison/gen6-retirement-gate.json`. It needs 10 consecutive clean sessions (0 mismatches, production basis, daily run measured). Report only.
@@ -46,6 +46,11 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
   - Gen 6 dry run 51032502452: 85 checks on real vnstock OK (incl. `test_fund_core_valuation`), candidate `PASS_DEGRADED`, same-code parity PASS with 0 signal, score, decision and display mismatches (valuation inputs included) on 100 symbols × 3 profiles × both bases;
   - dashboard and Zalo bot (published `ab52001d`, pinned test 5458) say P/E and P/B count only when the row's `signal_definitions.fund_core` names the bands.
 - ADR-028 (no scoring change): `scripts/forward_ic_snapshot.py` (stdlib) computes the official forward IC (daily-last row per symbol, Spearman per day with ≥5 symbols, mean over ≥3 matured days) by factor, signal, industry and the marginal regression, matching the official evaluator exactly on the same input. SSI writes it into `output/serving/ssi/current/ic.json` from SSI rows only; Gen 6 into `output/serving/vnstock6/current/ic.json` from its own ledger. `/ic` no longer reads the Supabase `v4_ic_metrics` mirror (frozen since 10/11); `/ssi/ic` shows the same tables. Gen 6 `evaluate()` now divides by the signal-day close of the same bar series (it used the unadjusted snapshot price, which gave false returns for 7 symbols with corporate actions, 86 of 2,600 v6.4.18 rows). Dry run to 22/12: `score_trade` 5-session IC v4.18 SSI +0.059 (20 days), Gen 6 +0.058 (21 days).
+- ADR-029 on the daily release `20261222T114711Z-6086b1c3`:
+  - SSI rescored with the new code against the published rows: 24 financial symbols change score, 3/5/6 decisions change (v4.17/v4.18/v4.19-shadow); the 8 other financial symbols keep their score;
+  - Gen 6 dry run 51063334678 (`publish=false`, SSI rebuilt by the same code in a temporary step, removed before the PR): 95 checks OK, candidate `PASS_DEGRADED` as in production, `single_input_growth_symbols` 32 → 0, production-basis parity 0 signal, score, decision and display mismatches on 100 symbols × 3 profiles (display now includes both YoY inputs).
+- Web QA on a local production build with the repo data (Playwright, 1280 and 390 px): 12 pages × 2 widths return 200 with no JS errors. Fixed: every history row linked to a 404 (the drill-down only searched the old v2f ledgers); `/history` scrolled 69 px sideways at 390 px; the drill-down scrolled 13–40 px. `/config` anonymous → `/login`; Promote 403 for a non-owner and for another origin.
+- Fundamental IC gap (audit §15.2): Gen 6 +0.089 vs SSI +0.053 (5 sessions, 2,500 common symbol-days) with identical returns; the whole gap comes from the factor values of 16–27/11 (rank correlation 0.75–0.84 then); from 21/12 the two factors are identical. No change.
 - ADR-027 (no scoring change): the remaining old v4 differences (Williams %R, Bollinger, EMA200 stretch, RS 20d, 52-week distance and drawdown bands, growth bands, supergroup confluence, `of_phasefix` in HOLD) were measured with `scripts/diag_v4_band_ic.py` on two samples, the old v4.18 ledger (17/09–10/11/2026; old functions reproduce 16,800/16,800 stored scores) and the SSI ledger (13/11–22/12/2026):
   - the old bands beat the current ones on no signal in either sample; confluence goes one way in each sample (old ledger −0.060 vs +0.018, SSI +0.081 vs +0.043);
   - restoring them would change 10/29/3 decisions on the 22/12 14:25 run (v4.18 BUY + STRONG BUY 59 → 47), so the current definitions stay;
@@ -53,14 +58,14 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 ## In progress
 
-- Retirement gate count: 0/10. 22/12 is in progress: intraday 10:25, 11:25, 13:25 and 14:25 measured 0 mismatches on the production basis (14:25 from the live API). The session counts once the 23:30 daily is measured; earliest 10/10 is the 05/01/2027 session if no session breaks (holiday 01/01 excluded, HOSE calendar not yet cross-checked).
+- Retirement gate count: 1/10 (session 22/12 clean on the early daily: 5 measurements, 0 mismatches). The 23:30 daily of 22/12 runs the ADR-029 code in both engines; a mismatch there would reset the count.
 
 ## Known issues / technical risks
 
 - Illiquid symbols stay `tape_thin` (< 30 active trades): at 13:25 BWE 22, KDC 12, SJS 1 active trades by 13:21, so `depth_wall` is missing for these 3 in both engines (17/17 coverage 97/100). SJS was absent from the 09:25 serving and present from 13:25.
-- Proprietary flow lags 2 sessions, not the 1 session the owner accepted: the 21/12 daily (23:31 ICT) asked FHSC up to 21/12 and the newest row returned was 18/12; all 100 symbols carry `proprietary_as_of` 2026-12-18 on 22/12.
+- Proprietary flow lags 1 session (accepted by the owner): the 22/12 daily carries `proprietary_as_of` 21/12 on 100/100 symbols. The earlier "2 sessions" note miscounted (21/12 Monday received 18/12 Friday, also 1 session). E9.15 closed.
 - `snap_time` is not always the slot label (10:25 slot → 10:30, 13:25 → 13:30, 11:25 → 11:25). Consumers identify a slot by the observation time in `raw_release_id`.
-- HT1/NT2/PC1 Q3 BCTC not yet published by FHSC.
+- HT1/NT2/PC1 Q3 BCTC not yet published by FHSC (HT1's newest quarterly FHSC row is Q2/2026); the daily re-checks every evening.
 - Gen 6 sell-word list includes accented "bán", SSI's does not; no effect on current FHSC labels, parity would flag a change.
 - ADR-023: the daily reuses only an order book observed by 14:45 (normally the 14:25 run's closing-auction book). If no in-session book exists, the wall is left unscored rather than read from a post-close book.
 - Legacy Supabase mirror: `sync_data_daily.yml` (`v4_*` tables) last ran 10/11/2026. No page shows it: the `v4_*` code paths in `/buy`, `/history`, `/history/[id]` and the chart API run only for source `supabase`, which `parseDashboardDataSource` no longer accepts, so every page reads GitHub serving (Gen 6 by default, SSI under `/ssi`).
@@ -77,7 +82,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 ## Next recommended work
 
 1. Watch each session's ledger line until 10/10 (scheduled checks: 22/12 07:56Z Zalo 14:45 send, 08:05Z tape, 18:30Z daily incl. first BCTC refresh on vnstock 6.0.4; 29/12 cohort IC; 06/01 gate + newer vnstock probe).
-2. Proprietary lag: confirm from the 22/12 daily whether FHSC delivers 21/12 by 23:30; if it stays 2 sessions, decide between a later re-fetch and accepting it.
+2. Check the first ADR-029 production run (22/12 23:30 daily): both engines on `ssi-signal-defs-6` / `gen6-signal-defs-5`, revenue YoY present for the financial symbols, parity 0, gate still counting.
 3. Owner action: decide whether to delete the Supabase fallback code paths and stop the stale `v4_*` mirror (since ADR-028 no page needs it while the serving IC files load).
 4. After the gate: owner decides the dashboard default (SSI) and n8n `engine=ssi` (E9.10).
 
@@ -85,7 +90,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 - PR #163 (ADR-024) CI: source-boundary `verify`, `ssi_without_gen6`, Gen 6 `tests`, Vercel preview: all PASS; merged `238b6f8a7`.
 - PR #156 CI: source-boundary `verify` ×2, `ssi_without_gen6`, Gen 6 `tests` (incl. `test_vnstock6_signal_definitions`, `test_validate_vnstock6_candidate`), Vercel preview: all PASS.
-- Local: 308 Gen 6/SSI/serving/parity tests; only 8 known stub-environment errors (pass in CI).
+- Local (ADR-029 branch): pytest 399 passed, only the 8 known stub-environment failures (pass in CI on real vnstock); source-boundary list 188 tests OK; `validate_ssi_standalone` passed; web `tsc`, eslint and `next build` clean.
 - Vercel production `dpl_3Rwptvr7meFhonQuKswpSHnLPpnv` READY for merge `0caf5c801`; `/api/dashboard-parity` PASS at 09:59 ICT on 09:25 data.
 
 ## Recent substantial changes

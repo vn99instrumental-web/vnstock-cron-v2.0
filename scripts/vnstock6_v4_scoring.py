@@ -407,6 +407,31 @@ def valuation_inputs(
     return {"net_profit_ttm": profit, "equity_parent_latest": equity}
 
 
+# ADR-029: the old v4 growth also counted revenue for financial firms (total
+# operating income for banks and brokers, insurance revenue). vnstock's long
+# statements carry no comparable line for them, so on a provider-raw release
+# Gen6 reads the revenue line from the release's FHSC income statement itself.
+REVENUE_LINES = ("IS_NET_REVENUE", "IS_OPERATING_INCOME", "IS_TOTAL_OPERATING_INCOME", "IS_NET_INTEREST_INCOME")
+
+
+def statement_revenue_growth(income: pd.DataFrame | None, signal_date: str) -> float | None:
+    """Latest reported quarter against the same quarter a year earlier (five quarters needed)."""
+    quarters = _lines_by_quarter(income, REVENUE_LINES, signal_date)
+    if len(quarters) < 5:
+        return None
+    (year, quarter), current = quarters[-1]
+    prior = dict(quarters).get((year - 1, quarter))
+    if prior in (None, 0):
+        return None
+    return current / abs(prior) - (1 if prior > 0 else -1)
+
+
+def growth_value(revenue_yoy: Any, profit_yoy: Any) -> float | None:
+    """Mean of the clipped YoY parts on -1..1 (x5 gives s_growth_core)."""
+    present = [number for number in (finite(revenue_yoy), finite(profit_yoy)) if number is not None]
+    return sum(_clip(number / .25) for number in present) / len(present) if present else None
+
+
 def valuation_metrics(
     price_kvnd: Any, listed_shares: Any, net_profit_ttm: Any, equity_parent_latest: Any,
 ) -> dict[str, float | None]:

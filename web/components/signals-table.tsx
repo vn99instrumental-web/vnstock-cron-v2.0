@@ -2,6 +2,14 @@ import Link from "next/link";
 import { DecisionBadge } from "@/components/ui";
 import { fmtNum, fmtPct, signClass, snapHM } from "@/lib/format";
 
+/** Drill-down link; the signal date lets the page read the engine's own ledger partition. */
+function detailHref(row: SignalRow): string {
+  const predId = String(row.breakdown?.pred_id ?? row.id);
+  const base = predId.startsWith("ssi_") ? "/ssi/history" : "/history";
+  const id = encodeURIComponent(predId);
+  return row.signal_date ? `${base}/${id}?date=${encodeURIComponent(String(row.signal_date))}` : `${base}/${id}`;
+}
+
 export interface SignalRow {
   id: number | string;
   symbol: string;
@@ -33,7 +41,7 @@ export function SignalsTable({
           const isHistoryBootstrap = b.display_source === "ssi_history_bootstrap";
           return (
             <li key={r.id}>
-              <Link href={`/history/${encodeURIComponent(String(b.pred_id ?? r.id))}`} className="card flex items-center gap-2 px-3 py-2.5 active:bg-black/[0.03] dark:active:bg-white/[0.03]">
+              <Link href={detailHref(r)} className="card flex items-center gap-2 px-3 py-2.5 active:bg-black/[0.03] dark:active:bg-white/[0.03]">
                 <span className="w-14 shrink-0 font-semibold" title={r.companyName ?? undefined}>{r.symbol}</span>
                 <DecisionBadge decision={r.decision} />
                 <span className="tabular ml-auto shrink-0 text-right font-semibold">{fmtNum(r.score_trade)}</span>
@@ -89,7 +97,7 @@ export function SignalsTable({
                   ) : null}
                   <td className="px-2 py-1.5 text-right">
                     <Link
-                      href={`/history/${encodeURIComponent(String(b.pred_id ?? r.id))}`}
+                      href={detailHref(r)}
                       className="inline-flex min-h-[36px] items-center rounded-md px-2.5 py-1.5 text-xs font-medium text-[var(--color-accent)] active:bg-[var(--color-accent)]/10 hover:underline"
                     >
                       chi tiết →

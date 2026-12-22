@@ -203,12 +203,10 @@ def canonical_fundamental_features(balance: list[dict[str, Any]], income: list[d
     periods = [period_key(value(row, "report_period", "period")) for row in balance + income + cash]
     periods = [period for period in periods if period]
     latest_period = f"{max(periods)[0]}-Q{max(periods)[1]}" if periods else None
+    # ADR-029: the old v4 growth also counted revenue for financial firms
+    # (total operating income for banks and brokers, insurance revenue). FHSC
+    # reports it in the same wide row, so growth uses it for every sector.
     revenue_growth, profit_growth = _growth(income, "revenue"), _growth(income, "net_profit_total")
-    # Gen6's vnstock long-form financial statements do not expose a comparable
-    # IS_NET_REVENUE/IS_OPERATING_INCOME growth series for financial sectors.
-    # Keep FHSC raw revenue intact; exclude this derived growth input from SSI scoring.
-    if _financial(industry):
-        revenue_growth = None
     growth_inputs = [number for number in (revenue_growth, profit_growth) if number is not None]
     # ADR-025 (display only): absolute statement figures behind the ratios,
     # and the latest parent-company equity used for P/B. Banks report no

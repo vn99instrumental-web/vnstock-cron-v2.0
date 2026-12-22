@@ -81,7 +81,7 @@ INDICATOR_EVIDENCE_FIELDS = (
 # trade-tape buy-pressure flag (+-4) behind the old extras guard.
 # ADR-026 (owner choice 2026-12-22, hybrid): fund_core adds the old v4 P/E
 # and P/B bands (steps/v2f_step_scoring.py) to the mean of its six ratios.
-SIGNAL_DEFINITION_VERSION = "ssi-signal-defs-5"
+SIGNAL_DEFINITION_VERSION = "ssi-signal-defs-6"
 SIGNAL_DEFINITIONS = {
     "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
     "depth_wall": "ssi_v3_trade_tape_same_session_accounted_min50pct",
@@ -90,6 +90,8 @@ SIGNAL_DEFINITIONS = {
     "trade_extras": "ff_intra_flag_3_tape_buy_pressure_4_extras_guard_v4",
     # ADR-026 (E9.17): old v4 P/E and P/B bands join the six-ratio mean.
     "fund_core": "six_ratio_mean_plus_pe_pb_bands_v4",
+    # ADR-029: revenue YoY counts for financial firms too (old v4 growth).
+    "growth_core": "revenue_profit_yoy_mean_all_sectors_v4",
 }
 LEGACY_VARIANTS = {"insider": "insider", "depth": "depth_wall"}
 REGIMES = ("UPTREND", "SIDEWAYS", "RECOVERY", "DOWNTREND", "DEEP_DOWN", "UNKNOWN")
@@ -393,13 +395,15 @@ def factor_values(signals: dict[str, float | None], horizon: str, *, include_ext
         "context": strict(("mkt_context",), 2),
     }
 def _decision(score: float, thresholds: dict[str, Any]) -> str:
+    # ADR-029: each cut belongs to the band above it, as in the old v4 scorer
+    # (score >= cut) and Gen 6: -10 is NEUTRAL, -25 is SELL.
     if score >= thresholds["strong_buy"]:
         return "STRONG BUY"
     if score >= thresholds["buy"]:
         return "BUY"
-    if score <= thresholds["strong_sell"]:
+    if score < thresholds["strong_sell"]:
         return "STRONG SELL"
-    if score <= thresholds["sell"]:
+    if score < thresholds["sell"]:
         return "SELL"
     return "NEUTRAL"
 
@@ -594,7 +598,7 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
         "reference_profile": profile["reference_profile"], "profile_extras": include_extras,
         "pipeline_generation": "SSI_INDEPENDENT_2", "market_source": "SSI",
         "fundamental_source": "FHSC", "data_origin": "ssi_raw_independent_calculation",
-        "calculation_engine": "ssi_independent_python", "calculation_version": "2.9.0",
+        "calculation_engine": "ssi_independent_python", "calculation_version": "2.10.0",
         "signal_contract_version": SIGNAL_CONTRACT_VERSION,
         "signal_definition_version": SIGNAL_DEFINITION_VERSION,
         "signal_definitions": dict(SIGNAL_DEFINITIONS),

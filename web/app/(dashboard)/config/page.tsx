@@ -49,7 +49,7 @@ export default async function ConfigPage() {
     <>
       <PageHeader
         title="Cấu hình chấm điểm"
-        desc="Đề xuất weights / gates / thresholds → mô phỏng → promote. One-change-per-cycle · shadow-first."
+        desc="Đề xuất weights / gates / thresholds → mô phỏng (ước lượng) → lưu đề xuất. Điểm SSI và Gen 6 không đọc trang này."
       />
       <VisibilityToggle initial={requireLogin} />
       <ConfigEditor initialConfig={initial} />

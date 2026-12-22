@@ -592,7 +592,7 @@ IC 5 phiên, bậc cũ / hiện tại, trên hai giai đoạn: sổ cái v4.18 c
 | `rs_reversal` | Bậc theo tỷ số lợi suất 20 phiên mã / VNINDEX | Liên tục theo hiệu số | Giữ; −0,093 / −0,064; +0,062 / +0,059 |
 | `deep_dd` | 0–4 theo độ sát đáy 52 tuần, có neo cơ bản | Nhị phân 4 / 0 | Giữ; −0,009 / −0,027; +0,024 / +0,060 |
 | `dist_52w` | Theo % cách đỉnh 52 tuần | Theo vị trí trong biên 52 tuần | Giữ; +0,000 / −0,023; +0,049 / +0,067 |
-| `growth_core` | Bậc theo % tăng trưởng doanh thu và LNST | Hàm liên tục | Giữ; không đo được; +0,011 / +0,017. SSI không có doanh thu YoY ở 32 mã tài chính, bậc cũ sẽ cắt điểm tối đa nhóm này từ 5 xuống 2 |
+| `growth_core` | Bậc theo % tăng trưởng doanh thu và LNST | Hàm liên tục | Giữ; không đo được; +0,011 / +0,017. Doanh thu YoY của 32 mã tài chính đã được đưa lại ở ADR-029 (mục 15.1) |
 | Đồng thuận | Đếm siêu nhóm cùng chiều (≥ 2) | Đếm nhân tố (≥ 3) | Giữ; −0,060 / +0,018; +0,081 / +0,043 (hơn kém ngược chiều) |
 | `of_phasefix` | Chỉ TRADE | TRADE và HOLD | Giữ; IC ở HOLD 20 phiên +0,032 (sai số chuẩn 0,038, 19 ngày). Bản trước của dòng này ghi ngược |
 | Định giá VNINDEX (P/E, P/B theo phân vị 5 năm) trong `context` | Có | Không | SSI/FHSC không cung cấp; chỉ ảnh hưởng HOLD 5% |
@@ -640,5 +640,90 @@ RSI, MACD, Stochastic, OBV, CMF, MFI, EMA cắt nhau, ADTV, room ngoại, vốn 
 | Tăng trưởng | +0,060 / +0,083 / +0,097 | +0,050 / +0,065 / +0,124 |
 
 - Hai engine gần như bằng nhau ở điểm tổng 5 phiên.
-- Gen 6 cao hơn rõ ở nhân tố cơ bản. Chưa kiểm vì sao (giả thuyết chưa kiểm chứng: khác nguồn BCTC giữa SSI/FHSC và vnstock).
+- Gen 6 cao hơn rõ ở nhân tố cơ bản. Đã kiểm ở mục 15.2: chênh đến từ giá trị nhân tố của 16–27/11, không phải từ mẫu hay lợi suất.
 - Sai số chuẩn khoảng 0,03–0,04, nên các chênh dưới 0,05 chưa đủ để kết luận.
+
+## 15. Hướng tối ưu cho các việc còn mở (22/12 tối)
+
+Phương án chọn (theo đề xuất của Claude, owner giao "đề xuất hướng tối ưu nhất cho toàn bộ và triển khai"):
+
+| Nhóm | Việc | Cách xử lý |
+|---|---|---|
+| A. Đóng có bằng chứng | E9.15 tự doanh | Trễ 1 phiên, owner đã chấp nhận: đóng |
+| | HT1, NT2, PC1 thiếu BCTC Q3/2026 | Do nguồn: raw FHSC của HT1 mới tới Q2/2026. Lượt daily tự kiểm lại mỗi tối |
+| B. Sửa điểm | Doanh thu YoY nhóm tài chính; mốc −10/−25 của SSI | ADR-029 (mục 15.1) |
+| C. Backlog cũ | E5 (scorer cũ đọc `active.json`), E1.9/E6.5 (sync Supabase) | Không còn áp dụng: pipeline cũ không chạy (mục 15.3) |
+| | E2.6, E3.5, E3.6, E4.8, E6.4, E7.6 | QA local; sửa 3 lỗi tìm thấy (mục 15.3) |
+| D. Phân tích | IC Cơ bản của Gen 6 cao hơn SSI | Mục 15.2 |
+
+### 15.1 Doanh thu YoY nhóm tài chính và mốc −10/−25 (ADR-029)
+
+- **Trước:** SSI bỏ doanh thu YoY của 32 mã tài chính (ngân hàng 18, chứng khoán 12, bảo hiểm nhân thọ 1, tài chính cá nhân 1), nên điểm Tăng trưởng của các mã này chỉ dựa vào LNST. Gen 6 cũng vậy, vì đường vnstock không có dòng này.
+- **Sau:**
+  - Hai engine dùng tổng thu nhập hoạt động (ngân hàng, chứng khoán) hoặc doanh thu bảo hiểm làm doanh thu, như bản v4 cũ.
+  - Gen 6 tự đọc dòng này từ BCTC FHSC của chính release.
+  - Mã thiếu một đầu vào tăng trưởng: 32 → 0.
+- **Tác động trên release daily 22/12:**
+  - 24 mã tài chính đổi điểm;
+  - số khuyến nghị đổi: 3 (v4.17), 5 (v4.18), 6 (v4.19-shadow);
+  - danh sách mã ở ADR-029.
+- **Mốc:** đúng −10 nay là NEUTRAL, đúng −25 là SELL, ở cả SSI, Gen 6 và v4 cũ. Lịch sử SSI chưa có dòng nào rơi đúng hai mốc này.
+- **Gen 6 chạy thử cùng release** (run 51063334678): parity 0 lệch ở cả 3 version.
+
+### 15.2 Vì sao IC nhân tố Cơ bản của Gen 6 cao hơn SSI
+
+Đo trên v4.18, mỗi mã lấy dòng cuối ngày, IC 5 phiên (Spearman theo ngày, rồi lấy trung bình). Dữ liệu tới lượt daily sớm 22/12.
+
+| Cách đo | SSI | Gen 6 |
+|---|---|---|
+| A. Mẫu và lợi suất của từng engine | +0,049 (21 ngày) | +0,093 (21 ngày) |
+| B. Chỉ 2.500 cặp mã–ngày có ở cả hai | +0,053 (20) | +0,089 (20) |
+| C. Như B, cùng lợi suất của SSI | +0,053 | +0,089 |
+| D. Như B, cùng lợi suất của Gen 6 | +0,053 | +0,089 |
+
+- **Không phải do mẫu hay lợi suất:**
+  - lợi suất hai bên trùng nhau: 2.000 cặp, trung vị chênh 0, không cặp nào chênh quá 0,5 điểm %;
+  - đổi mẫu hay đổi lợi suất không làm đổi kết quả.
+- **Chênh nằm ở giá trị nhân tố.** Tương quan hạng giữa nhân tố Cơ bản của hai engine trong cùng ngày:
+
+  | Giai đoạn | Tương quan hạng | Tỷ lệ giá trị trùng |
+  |---|---|---|
+  | 13/11 | 0,991 | 0% |
+  | 16–27/11 | 0,75–0,84 | 0% |
+  | 30/11–03/12 | 0,73–0,90 | 58–85% |
+  | 04/12 | 1,000 | 100% |
+  | 08–11/12 | 0,79–0,87 | 7–8% |
+  | 14–18/12 | 0,92 | 90–92% |
+  | 21/12 | 0,997 | 99% |
+  | 22/12 | 1,000 | 100% |
+
+- **Toàn bộ khoảng chênh đến từ 8 ngày 16–27/11:**
+  - IC trung bình của Gen 6 là +0,155, của SSI là +0,057;
+  - phần chênh của 8 ngày này, chia cho 20 ngày, là +0,039, lớn hơn cả khoảng chênh tổng +0,036;
+  - các ngày còn lại nghiêng nhẹ về SSI.
+- **Kết luận:**
+  - Chênh IC là chuyện của giai đoạn trước, khi hai engine tính Cơ bản khác nhau.
+  - Từ 21/12 hai bên trùng (parity 0), nên chênh này không lặp lại với dữ liệu mới.
+  - 8 ngày có cửa sổ 5 phiên chồng lên nhau, chỉ tương đương khoảng 2 quan sát độc lập. Chưa đủ để nói cách tính của Gen 6 lúc đó tốt hơn. Không đổi gì.
+- **Chưa truy được trường nào lệch ở 16–27/11:** dòng sổ cái của cả hai engine giai đoạn này không lưu các tỷ số đầu vào. Giả thuyết chưa kiểm chứng: Gen 6 lúc đó dùng bộ tỷ số của vnstock_quant, còn SSI tự tính từ FHSC.
+
+### 15.3 Backlog cũ và web
+
+- **Pipeline cũ đã dừng:**
+  - `cron_daily`, `v2f_cron_intraday` và `cron_weekly` chỉ còn chạy tay. Lần chạy cuối là 11/11/2026, lỗi.
+  - Supabase `v4_signals` có 54.660 dòng, tới 10/11; `v4_outcomes` tới 27/10; `v4_ic_metrics` có 144 dòng, tới 10/11.
+  - `v4_scoring_configs` có 0 dòng, tức Promote chưa từng được dùng.
+  - Các bảng này giữ làm lưu trữ, không xóa.
+  - E5, E1.9, E6.5 chuyển sang SUPERSEDED.
+- **Trang `/config`:** chữ trên trang nay nói đúng: Promote chỉ lưu đề xuất; điểm SSI và Gen 6 không đọc trang này.
+- **QA local** (bản build production, dữ liệu repo thật, Playwright 1280 px và 390 px): 12 trang × 2 khổ đều trả 200, không lỗi JS. Ba lỗi tìm thấy, đã sửa:
+
+  | Lỗi | Nguyên nhân | Sửa |
+  |---|---|---|
+  | Bấm một dòng ở `/history` hay `/ssi/history` ra trang 404 | Trang chi tiết chỉ tìm trong sổ v2f cũ, dựa vào ngày đọc từ mã dự báo; mã `v6_…` và `ssi_…` không chứa ngày | Link mang theo ngày tín hiệu; trang đọc sổ của đúng engine. Kết quả forward lấy theo tháng đánh giá với Gen 6, lấy từ chính dòng với SSI. Dòng SSI mở ở `/ssi/history/[id]` |
+  | `/history` tràn ngang 69 px ở 390 px | Ô chọn version của bộ lọc giữ độ rộng nhãn dài nhất | Cho ô co lại, như PR #161 đã làm cho ô chọn chung |
+  | Trang chi tiết tràn ngang 13–40 px ở 390 px | Tên trường dài và số dài nằm chung một cột | 1 cột trên điện thoại; số dài hiển thị tối đa 4 chữ số thập phân |
+
+- **Biểu đồ ở `/buy`:** `/api/chart` trả 401 cho khách chưa đăng nhập. Đây là thiết kế: production bật bắt buộc đăng nhập.
+- **Promote:** chặn người không phải owner (403) và request từ trang khác (403).
+
