@@ -336,6 +336,8 @@ Owner chọn "a và b" sau báo cáo độ đầy đủ và mức đồng bộ n
 | Gen 6 sau sửa | đủ 17/17: **85 mã** (trước 0). Insider: window_scored 43, no_deals 29, verified_empty 28. Tape: partial_scored 85, incomplete 15 |
 | Khuyến nghị Gen 6 đổi | v4.17: 7 mã (DSE, SBT, VSC, KDH, VCI, MWG, VGC) · v4.18: 6 (SBT, SAB, BWE, VSC, PLX, VCI) · v4.19: 3 (VIX, LPB, REE). Đúng các mã đang lệch với SSI |
 | Unit test | 14 test định nghĩa (có so chéo với hàm SSI trên cùng đầu vào), 8 test cổng, 5 test parity mới, 2 test pipeline, 1 test adapter |
+| Chạy thử trên GitHub lần 1 (#50944764867) | dừng ở cổng chất lượng dashboard: 510 lỗi (85 mã × 3 profile × 2) do cổng chưa nhận bằng chứng tape. Đã sửa; trên 300 dòng 21/12 còn 0 lỗi |
+| Chạy thử trên GitHub lần 2 (#50945960649), `vnstock_quant` thật | tín hiệu / điểm / khuyến nghị lệch **0** trên 2 cách so × 3 profile; drift PASS. Lệch hiển thị 100 mỗi profile = nhãn nguồn sổ lệnh (SSI đang công bố bản trước PR #154). 6 lệch VSC/SAB của bản dựng lại cục bộ không xuất hiện |
 
 ### 11.4 Sổ đếm hiện tại
 
