@@ -21,6 +21,7 @@ Cập nhật: 2026-12-22. Repo: `vn99instrumental-web/vnstock-cron-v2.0`. Quy t�
   - Parity so bản chạy thật với bản chạy thật và legacy với legacy.
   - Sổ `output/history/vnstock6/parity/gen6-ssi-parity.jsonl` và `comparison/gen6-retirement-gate.json`: chuỗi hiện tại 0/10.
   - PR #156 đã merge 22/12 09:57. Lượt production đầu tiên (10:25): Gen 6 và SSI cùng đủ 17/17 ở 96 mã; parity bản chạy thật 0 lệch; API production PASS (audit 11.5). Phiên 22/12 chờ lượt daily để được tính.
+- **Sổ lệnh lượt daily (ADR-023, owner duyệt 22/12):** daily chỉ dùng sổ chụp trước 14:45 (thường là sổ của lượt 14:25), bỏ qua lượt chạy lại buổi tối. Trên 4 release daily: 3 ngày giữ nguyên; 21/12 đổi từ sổ 15:00–15:33 (sau đóng cửa) sang 14:31–14:41.
   - Còn mở:
     - đủ 10 phiên sạch;
     - owner quyết chuyển dashboard mặc định sang SSI (`web/lib/data-source/source.ts` hiện chỉ trả `vnstock6`);

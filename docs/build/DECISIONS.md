@@ -353,3 +353,33 @@
 - **Rủi ro:**
   - Từ khoá phân loại bán: Gen 6 có thêm chữ "bán" có dấu, SSI thì không. Dữ liệu FHSC hiện chỉ dùng `TRADE_BUY`/`TRADE_SELL`/`TRANSFER_*`/`GIFT_*`, nên hôm nay không có khác biệt. Nếu FHSC đổi nhãn, parity sẽ báo lệch; khi đó sửa SSI theo hướng thêm từ khoá.
   - Gen 6 chỉ dùng sổ lệnh "cùng phiên" (kiểm ngày của dòng và ngày lấy). SSI dùng sổ lệnh đã được bộ đọc raw giới hạn cùng phiên. Trên dữ liệu 21/12 hai cách cho cùng kết quả; nếu có ca biên, parity sẽ báo.
+
+## ADR-023 — Lượt daily dùng sổ lệnh chụp trước giờ đóng cửa (lượt 14:25), bỏ qua lượt chạy lại buổi tối (2026-12-22)
+- **Trạng thái:** ACCEPTED. Owner chọn "thực hiện all task bạn đề xuất" ngày 22/12, trong đó có phương án B ("cố định sổ của lượt 14:25"). Không chạy shadow, giống ADR-017/022.
+- **Bối cảnh:** release daily không tự lấy sổ lệnh. Bộ đọc raw dùng chung (`ssi_raw_store.read_endpoint_with_fallback`, cả SSI và Gen 6 đều gọi) lấy sổ của release mới nhất trong cùng phiên. Vì vậy giờ của sổ phụ thuộc vào lịch chạy:
+  - **Ngày thường** (16, 17, 18/12): sổ của lượt 14:25, chụp lúc 14:31–14:41, trong giờ khớp lệnh đóng cửa ATC.
+  - **Ngày có lượt chạy lại buổi tối** (21/12, release `20261221T144319Z-6ce946b9`, thu lúc 21:43): sổ chụp lúc 15:00–15:33, sau khi đóng cửa. Sổ này chỉ còn các lệnh không khớp, không còn hiệu lực. Đây là rủi ro đã ghi ở ADR-020.
+- **Phương án đã cân nhắc:**
+  - A. Giữ nguyên. Không tốn công, nhưng không tái lập được: cùng một ngày sẽ ra kết quả khác nhau tùy có chạy lại hay không.
+  - **B. Chỉ dùng sổ chụp trước 14:45 (chọn).** Tái lập được, không gọi thêm API. Ngày thường cho đúng kết quả như hiện tại. Đổi lại, sổ lấy trong giờ ATC chứ không phải giờ khớp lệnh liên tục.
+  - C. Lượt daily tự lấy sổ sau đóng cửa. Cùng thời điểm với tape cuối phiên, nhưng sổ sau ATC đã hết hiệu lực, và phải gọi FHSC thêm 100 lần.
+- **Quyết định:**
+  1. Khi một release không có sổ lệnh của mã (lượt daily, hoặc lượt intraday bị thiếu mã), bộ đọc chỉ nhận sổ của release cùng phiên nếu thời điểm chụp ≤ 14:45 ICT của ngày phiên. Thời điểm chụp là `updated_at` của dòng sổ; dòng không có `updated_at` thì dùng thời điểm lấy (`fetched_at`). Sổ chụp sau 14:45 bị bỏ qua và bộ đọc tìm tiếp release cũ hơn. Không có sổ nào hợp lệ thì mã không có sổ, và tường không được chấm (`missing_order_book`). Không dùng sổ sau đóng cửa thay thế.
+  2. Nhãn `resolution_policy` của sổ dùng lại đổi từ `same_session_ssi_cache` thành `same_session_open_book`. Nhãn hiển thị `FHSC_RAW_SESSION_CACHE` giữ nguyên.
+  3. Sổ của chính release (lượt intraday tự lấy) không bị ảnh hưởng.
+  4. Lượt weekly (Chủ nhật) vẫn tự lấy sổ của nó, nên không thuộc phạm vi ADR này.
+- **Kiểm chứng (chạy lại bộ đọc trên release thật, cũ so với mới):**
+
+  | Release daily | Bộ đọc cũ | Bộ đọc mới |
+  |---|---|---|
+  | 16/12 `20261216T163154Z-4e8e55cc` | lượt 14:25, sổ 14:32–14:40 | giống bộ đọc cũ |
+  | 17/12 `20261217T163204Z-9199f473` | lượt 14:25, sổ 14:32–14:41 | giống bộ đọc cũ |
+  | 18/12 `20261218T163206Z-c0cf85fb` | lượt 14:25, sổ 14:35–14:41 | giống bộ đọc cũ |
+  | 21/12 `20261221T163159Z-29439aa2` | **chạy lại 21:43, sổ 15:00–15:33** | **lượt 14:25 (`20261221T072708Z-4aa48cfd`), sổ 14:31–14:41** |
+
+  Test mới trong `tests/test_ssi_raw_store.py` (3 ca) không qua trên bộ đọc cũ và qua trên bộ đọc mới.
+- **Tác động:**
+  - SSI và Gen 6 đọc cùng một hàm, nên parity không đổi.
+  - Lịch sử không chấm lại. Quy tắc áp dụng từ lượt daily 22/12.
+  - Ngày thường không đổi kết quả (3/3 ngày kiểm). Chỉ ngày có lượt chạy lại sau đóng cửa mới đổi.
+- **Rủi ro:** nếu lượt 14:25 trễ quá 14:45 mà không có lượt nào khác trong phiên, lượt daily sẽ không có sổ, và tường bị loại khỏi điểm thay vì dùng sổ sau đóng cửa. Dashboard sẽ hiện lý do `missing_order_book`.

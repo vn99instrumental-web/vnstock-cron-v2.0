@@ -127,6 +127,81 @@ class SsiRawStoreTests(unittest.TestCase):
             self.assertEqual(resolved[0]["resolved_from_release_id"], confirmed["release_id"])
             self.assertEqual(resolved[0]["rows"], [])
 
+    def test_daily_reuses_the_last_book_observed_before_the_close(self):
+        """ADR-023, 21/12: an evening re-run read the post-close book (15:32);
+        the daily must keep the 14:25 run's closing-auction book (14:38)."""
+        class BookTransport(FakeTransport):
+            def __init__(self, updated_at):
+                self.updated_at = updated_at
+
+            def fetch(self, endpoint, source, symbol, parameters):
+                if endpoint == "order_book":
+                    return [{
+                        "symbol": "FPT", "updated_at": self.updated_at,
+                        "bids": [{"price": 10, "volume": 5000}], "asks": [{"price": 11, "volume": 300}],
+                    }]
+                return super().fetch(endpoint, source, symbol, parameters)
+
+        day = date(2026, 11, 25)
+        with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:
+            root = Path(temp)
+            last_slot = collector.collect_release(
+                config(), BookTransport("2026-11-25T14:38:12+07:00"), root, cadence="intraday",
+                signal_date=day, created_at=datetime(2026, 11, 25, 7, 27, tzinfo=timezone.utc),
+            )
+            collector.collect_release(
+                config(), BookTransport("2026-11-25T15:32:40+07:00"), root, cadence="intraday",
+                signal_date=day, created_at=datetime(2026, 11, 25, 14, 43, tzinfo=timezone.utc),
+            )
+            daily = collector.collect_release(
+                config(), FakeTransport(), root, cadence="daily",
+                signal_date=day, created_at=datetime(2026, 11, 25, 16, 31, tzinfo=timezone.utc),
+            )
+            self.assertFalse((root / "releases" / daily["release_id"] / store.ENDPOINTS["order_book"][1]).exists())
+            resolved, source_id = store.read_endpoint_with_fallback(root / "releases" / daily["release_id"], "order_book")
+            self.assertEqual(source_id, last_slot["release_id"])
+            self.assertEqual(resolved[0]["resolved_from_release_id"], last_slot["release_id"])
+            self.assertEqual(resolved[0]["resolution_policy"], "same_session_open_book")
+            self.assertEqual(resolved[0]["rows"][-1]["updated_at"], "2026-11-25T14:38:12+07:00")
+
+    def test_daily_has_no_book_when_only_post_close_books_exist(self):
+        class LateBook(FakeTransport):
+            def fetch(self, endpoint, source, symbol, parameters):
+                if endpoint == "order_book":
+                    return [{"symbol": "FPT", "updated_at": "2026-11-25T15:00:01+07:00", "bids": [], "asks": []}]
+                return super().fetch(endpoint, source, symbol, parameters)
+
+        day = date(2026, 11, 25)
+        with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:
+            root = Path(temp)
+            collector.collect_release(
+                config(), LateBook(), root, cadence="intraday",
+                signal_date=day, created_at=datetime(2026, 11, 25, 14, 43, tzinfo=timezone.utc),
+            )
+            daily = collector.collect_release(
+                config(), FakeTransport(), root, cadence="daily",
+                signal_date=day, created_at=datetime(2026, 11, 25, 16, 31, tzinfo=timezone.utc),
+            )
+            resolved, source_id = store.read_endpoint_with_fallback(root / "releases" / daily["release_id"], "order_book")
+            self.assertIsNone(source_id)
+            self.assertEqual(resolved, [])
+
+    def test_order_book_observation_time_and_session_close(self):
+        def book(updated_at=None, fetched_at=None):
+            return {"rows": [{"updated_at": updated_at}] if updated_at else [{}], "fetched_at": fetched_at}
+
+        self.assertTrue(store.order_book_observed_in_session(book("2026-12-21T14:45:00+07:00"), "2026-12-21"))
+        self.assertFalse(store.order_book_observed_in_session(book("2026-12-21T14:45:01+07:00"), "2026-12-21"))
+        # UTC and naive (read as ICT) timestamps are compared in ICT.
+        self.assertTrue(store.order_book_observed_in_session(book("2026-12-21T07:40:00Z"), "2026-12-21"))
+        self.assertFalse(store.order_book_observed_in_session(book("2026-12-21T08:00:00+00:00"), "2026-12-21"))
+        self.assertTrue(store.order_book_observed_in_session(book("2026-12-21T14:31:00"), "2026-12-21"))
+        # No row time: the fetch time decides; no time at all is not in session.
+        self.assertTrue(store.order_book_observed_in_session(book(fetched_at="2026-12-21T07:27:08+00:00"), "2026-12-21"))
+        self.assertFalse(store.order_book_observed_in_session(book(fetched_at="2026-12-21T14:43:19+00:00"), "2026-12-21"))
+        self.assertFalse(store.order_book_observed_in_session(book(), "2026-12-21"))
+        self.assertFalse(store.order_book_observed_in_session(None, "2026-12-21"))
+
 
 if __name__ == "__main__":
     unittest.main()
