@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
+from scripts.forward_ic_snapshot import build_snapshot as forward_ic_snapshot
 from scripts.ic_cohorts import cohort_ic
 from scripts.ssi_raw_store import RAW_ROOT, RELEASE_RE, load_current_manifest
 from scripts.ssi_raw_features import (
@@ -931,9 +932,17 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
                 "history_provenance": chart_history.get(symbol, {}).get("provenance", {}),
             },
         )
+    # ADR-028: official daily-mean Spearman IC by factor, signal and industry,
+    # plus the marginal reference estimate, from SSI's own rows and returns.
+    ic_snapshot = forward_ic_snapshot(
+        scored, versions=versions, primary_version=config["version"], generated_at=generated,
+        release_id=raw_release_id, source="ssi", horizons=(3, 5, 10),
+        industry_of=lambda row: (row.get("indicator_evidence") or {}).get("industry"),
+    )
     _write_json(
         SSI_SERVING / "ic.json",
         {
+            **ic_snapshot,
             "primary_version": config["version"],
             "generated_at": generated,
             "versions": {version: payload["ic"] for version, payload in version_payloads.items()},

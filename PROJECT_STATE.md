@@ -1,6 +1,6 @@
 # Project state - SSI standalone, Gen 6 benchmark
 
-Updated 2026-12-22 18:30 ICT after ADR-027 (old v4 band shapes measured on the old and the SSI ledger: no forward-IC gain, current definitions kept; no scoring change), on top of ADR-026 (P/E and P/B bands join `fund_core` in both engines, owner's hybrid choice) and ADR-025 (old v4 parts restored; valuation and absolute BCTC figures in the SSI feed). Current pending list: `docs/SSI_STANDALONE_PENDING_TASKS_20261125.md` (top section). Older snapshots (01–16 Dec) are in git history of this file; per-day evidence lives in `docs/INDICATOR_AUDIT_20261221.md`, decisions in `docs/build/DECISIONS.md`, backlog in `docs/SSI_STANDALONE_PENDING_TASKS_20261125.md`. Canonical architecture contract: `docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md`.
+Updated 2026-12-22 19:30 ICT after ADR-028 (forward IC computed by each engine from its own ledger and shown on `/ic` and `/ssi/ic`; Gen 6 outcomes now close-to-close on one bar series; E9.14 closed, owner keeps the n8n tokens), on top of ADR-027 (old v4 band shapes measured on the old and the SSI ledger: no forward-IC gain, current definitions kept; no scoring change), on top of ADR-026 (P/E and P/B bands join `fund_core` in both engines, owner's hybrid choice) and ADR-025 (old v4 parts restored; valuation and absolute BCTC figures in the SSI feed). Current pending list: `docs/SSI_STANDALONE_PENDING_TASKS_20261125.md` (top section). Older snapshots (01–16 Dec) are in git history of this file; per-day evidence lives in `docs/INDICATOR_AUDIT_20261221.md`, decisions in `docs/build/DECISIONS.md`, backlog in `docs/SSI_STANDALONE_PENDING_TASKS_20261125.md`. Canonical architecture contract: `docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md`.
 
 ## Project summary
 
@@ -45,6 +45,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
   - the same feature rows scored with the ADR-025 code and the ADR-026 code: 7/5/7 decisions change (v4.17/v4.18/v4.19); `fund_core` rises for 72 symbols and falls for 28; P/E and P/B cover 100/100;
   - Gen 6 dry run 51032502452: 85 checks on real vnstock OK (incl. `test_fund_core_valuation`), candidate `PASS_DEGRADED`, same-code parity PASS with 0 signal, score, decision and display mismatches (valuation inputs included) on 100 symbols × 3 profiles × both bases;
   - dashboard and Zalo bot (published `ab52001d`, pinned test 5458) say P/E and P/B count only when the row's `signal_definitions.fund_core` names the bands.
+- ADR-028 (no scoring change): `scripts/forward_ic_snapshot.py` (stdlib) computes the official forward IC (daily-last row per symbol, Spearman per day with ≥5 symbols, mean over ≥3 matured days) by factor, signal, industry and the marginal regression, matching the official evaluator exactly on the same input. SSI writes it into `output/serving/ssi/current/ic.json` from SSI rows only; Gen 6 into `output/serving/vnstock6/current/ic.json` from its own ledger. `/ic` no longer reads the Supabase `v4_ic_metrics` mirror (frozen since 10/11); `/ssi/ic` shows the same tables. Gen 6 `evaluate()` now divides by the signal-day close of the same bar series (it used the unadjusted snapshot price, which gave false returns for 7 symbols with corporate actions, 86 of 2,600 v6.4.18 rows). Dry run to 22/12: `score_trade` 5-session IC v4.18 SSI +0.059 (20 days), Gen 6 +0.058 (21 days).
 - ADR-027 (no scoring change): the remaining old v4 differences (Williams %R, Bollinger, EMA200 stretch, RS 20d, 52-week distance and drawdown bands, growth bands, supergroup confluence, `of_phasefix` in HOLD) were measured with `scripts/diag_v4_band_ic.py` on two samples, the old v4.18 ledger (17/09–10/11/2026; old functions reproduce 16,800/16,800 stored scores) and the SSI ledger (13/11–22/12/2026):
   - the old bands beat the current ones on no signal in either sample; confluence goes one way in each sample (old ledger −0.060 vs +0.018, SSI +0.081 vs +0.043);
   - restoring them would change 10/29/3 decisions on the 22/12 14:25 run (v4.18 BUY + STRONG BUY 59 → 47), so the current definitions stay;
@@ -63,7 +64,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 - Gen 6 sell-word list includes accented "bán", SSI's does not; no effect on current FHSC labels, parity would flag a change.
 - ADR-023: the daily reuses only an order book observed by 14:45 (normally the 14:25 run's closing-auction book). If no in-session book exists, the wall is left unscored rather than read from a post-close book.
 - Legacy Supabase mirror: `sync_data_daily.yml` (`v4_*` tables) last ran 10/11/2026. No page shows it: the `v4_*` code paths in `/buy`, `/history`, `/history/[id]` and the chart API run only for source `supabase`, which `parseDashboardDataSource` no longer accepts, so every page reads GitHub serving (Gen 6 by default, SSI under `/ssi`).
-- n8n `gy5bMCRrABkdbjEc` still keeps GitHub tokens, the Zalo bot token and the Browserless token in node parameters (legacy nodes included), and `CGhTm7NrZfXcIAPB` keeps the Zalo bot token in its send URL; they should be rotated and moved to n8n credentials.
+- n8n `gy5bMCRrABkdbjEc` keeps GitHub tokens, the Zalo bot token and the Browserless token in node parameters (legacy nodes included), and `CGhTm7NrZfXcIAPB` keeps the Zalo bot token in its send URL. Owner decision 22/12: no rotation (E9.14 closed); accepted risk.
 - FHSC statement fetches through vnstock occasionally fail with `VNSTOCK_SOURCE_NETWORK` on the first try (seen on both the old and new vnstock stacks, 22/12); the BCTC refresh keeps the previous values and `gen6_failed_bctc_retry.yml` retries.
 
 ## Important decisions and constraints
@@ -77,7 +78,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 1. Watch each session's ledger line until 10/10 (scheduled checks: 22/12 07:56Z Zalo 14:45 send, 08:05Z tape, 18:30Z daily incl. first BCTC refresh on vnstock 6.0.4; 29/12 cohort IC; 06/01 gate + newer vnstock probe).
 2. Proprietary lag: confirm from the 22/12 daily whether FHSC delivers 21/12 by 23:30; if it stays 2 sessions, decide between a later re-fetch and accepting it.
-3. Owner actions: rotate the n8n tokens; decide whether to delete the unreachable Supabase code paths and stop the stale `v4_*` mirror.
+3. Owner action: decide whether to delete the Supabase fallback code paths and stop the stale `v4_*` mirror (since ADR-028 no page needs it while the serving IC files load).
 4. After the gate: owner decides the dashboard default (SSI) and n8n `engine=ssi` (E9.10).
 
 ## Verification status

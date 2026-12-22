@@ -116,6 +116,7 @@
 
 ## Cột mốc cập nhật
 - 2026-09-12: Khởi tạo backlog. E0.1-E0.7 DONE (push `adb5d4f`).
+- 2026-12-22 (tối): E9.19 (ADR-028) DONE: IC forward của SSI và Gen 6 tính lại từ sổ cái của từng engine (theo nhân tố, chỉ báo, ngành, IC biên), hiện trên `/ic` và `/ssi/ic`; Gen 6 đo lợi suất đóng cửa–đóng cửa (bỏ lỗi chia giá đã điều chỉnh cho giá chưa điều chỉnh). E9.14 đóng: owner quyết định không đổi token (22/12).
 - 2026-12-22 (tối): E9.18 (ADR-027) DONE: đo IC trên sổ cái v4.18 cũ và sổ cái SSI, giữ bậc chấm hiện tại, không khôi phục bậc v4 cũ.
 - 2026-12-22 (tối): owner chọn phương án lai cho E9.17; ADR-026 DONE.
 - 2026-12-22 (chiều): E9.16 (ADR-025) DONE; thêm E9.17 chờ owner.
@@ -154,8 +155,9 @@ Chi tiết bằng chứng: `docs/INDICATOR_AUDIT_20261221.md`; backlog đầy đ
 | E9.11 | Nâng Gen 6 lên vnstock 6.0.4 / oapi 0.1.5 / quant 1.3.0 (ADR-024) | security-review | Bản cũ và mới đo khớp (128×8 chỉ báo, 97×6 tỷ số, 14×12 trường FHSC); PR #163 merge; lượt 13:25 parity 0, API PASS | **DONE** | — |
 | E9.12 | Zalo nhóm gửi ảnh BUY V4.17 từ feed SSI (n8n `gy5bMCRrABkdbjEc`) | app-test | Bỏ gọi pipeline cũ; nhận diện slot theo giờ thu raw; gửi 22/12 14:07 `ok: true` | **DONE** | — |
 | E9.13 | Bot tra cứu 1 mã qua Zalo (`CGhTm7NrZfXcIAPB`) đọc feed SSI | app-test | Đọc `ssi-v4.17-independent.json` qua credential GitHub; chạy thử 5454 khớp feed; publish 22/12 14:31 | **DONE** | — |
-| E9.14 | Đổi token đang ghi thẳng trong node n8n, chuyển vào Credentials | security-review | `gy5bMCRrABkdbjEc`: GitHub token ×2, token bot Zalo, token Browserless; `CGhTm7NrZfXcIAPB`: token bot Zalo | **BLOCKED (owner)** | — |
+| E9.14 | Đổi token đang ghi thẳng trong node n8n, chuyển vào Credentials | security-review | `gy5bMCRrABkdbjEc`: GitHub token ×2, token bot Zalo, token Browserless; `CGhTm7NrZfXcIAPB`: token bot Zalo. Owner quyết định 22/12: không đổi token, giữ nguyên cấu hình hiện tại | **CLOSED (owner: không đổi)** | — |
 | E9.15 | Tự doanh trễ 2 phiên (FHSC trả tới 18/12 ở lượt daily 21/12) | — | Kiểm lượt daily 22/12; nếu vẫn trễ 2 phiên, owner chọn lấy lại muộn hơn hay chấp nhận | **TODO** | — |
 | E9.16 | Đưa lại vào điểm các phần v4 cũ có dùng; thêm định giá và số tuyệt đối BCTC vào feed SSI (ADR-025) | security-review | SSI và Gen 6 cùng định nghĩa (`ssi-signal-defs-4` / `gen6-signal-defs-3`); lượt 14:25 dựng lại: đổi 10/17/11 khuyến nghị, đẳng thức cộng điểm 300/300; Gen 6 chạy thử cùng release lệch 0; bot Zalo publish bản mới | **DONE** | E9.6 |
 | E9.17 | P/E, P/B vào `fund_core` theo phương án lai (ADR-026) | security-review | SSI `ssi-signal-defs-5` / Gen 6 `gen6-signal-defs-4` cùng định nghĩa; lượt 14:25: đổi 7/5/7 khuyến nghị; Gen 6 chạy thử cùng release (run 51032502452) parity 0 lệch; dashboard và bot Zalo (bản `ab52001d`) đổi nhãn theo định nghĩa của dòng | **DONE** | E9.16 |
 | E9.18 | Đối chiếu các bậc chấm v4 cũ còn khác (audit 13.2) và quyết định (ADR-027) | — | Hàm cũ chạy lại khớp 16.800/16.800 điểm production; đo IC 5 phiên trên sổ cái cũ (09–11) và sổ cái SSI (11–12): bậc cũ không thắng ở tín hiệu nào, đồng thuận hơn kém ngược chiều; giữ định nghĩa hiện tại; thêm `scripts/diag_v4_band_ic.py` | **DONE** | E9.17 |
+| E9.19 | IC forward theo engine: SSI và Gen 6 tự tính từ sổ cái của mình; sửa gốc lợi suất Gen 6 (ADR-028) | app-test, visual-qa | `scripts/forward_ic_snapshot.py` khớp tuyệt đối evaluator chính thức (nhân tố, ngành, IC biên); `ic.json` của SSI và Gen 6 có đủ 4 bảng; `/ic` đọc file IC Gen 6 (không còn đọc Supabase dừng từ 10/11), `/ssi/ic` có cùng các bảng; Gen 6 `evaluate()` lấy giá đóng cửa ngày tín hiệu trên cùng chuỗi nến | **DONE** | E9.9 |

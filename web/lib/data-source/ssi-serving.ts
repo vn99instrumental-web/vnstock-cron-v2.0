@@ -11,6 +11,7 @@ import {
   type GitHubMetadata,
   type GitHubTodaySnapshot,
 } from "@/lib/data-source/github-serving";
+import type { ICDashboardSnapshot } from "@/lib/data-source/ic";
 import {
   getSsiIndependentDashboard,
   SSI_PRIMARY_SCORING_VERSION,
@@ -23,7 +24,21 @@ import {
 export const SSI_SCORING_VERSION = SSI_PRIMARY_SCORING_VERSION;
 export const SSI_SCORING_VERSIONS = SSI_VERSION_LIST;
 const SSI_HISTORY_BOOTSTRAP_ROOT = "output/serving/ssi/history-bootstrap";
+const SSI_IC_PATH = "output/serving/ssi/current/ic.json";
 const SSI_HISTORY_BOOTSTRAP_ID = /^serving-history-[0-9]{8}-[0-9a-f]{8}$/;
+
+/** Same schema check as the Gen 6 IC loader, kept local so the SSI runtime imports no Gen 6 code. */
+function isIcSnapshot(value: unknown): value is ICDashboardSnapshot {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<ICDashboardSnapshot>;
+  return candidate.schema_version === 1
+    && Array.isArray(candidate.metrics)
+    && Array.isArray(candidate.indicators)
+    && Array.isArray(candidate.marginal)
+    && Array.isArray(candidate.industry)
+    && !!candidate.industry_errors
+    && typeof candidate.industry_errors === "object";
+}
 
 function assertSsiVersion(version: string): asserts version is SsiScoringVersion {
   if (!SSI_SCORING_VERSIONS.includes(version as SsiScoringVersion)) {
@@ -452,5 +467,14 @@ export const ssiServing = {
     signals.sort((left, right) => (String(left.signal_date) + "|" + String(left.snap_time ?? ""))
       .localeCompare(String(right.signal_date) + "|" + String(right.snap_time ?? "")));
     return { ohlc, signals };
+  },
+  /** ADR-028: SSI forward IC computed by the SSI Python pipeline from SSI rows only. */
+  async ic(): Promise<ICDashboardSnapshot | null> {
+    try {
+      const value: unknown = JSON.parse(await fetchGitHubLedgerText(SSI_IC_PATH));
+      return isIcSnapshot(value) ? { ...value, source: "ssi" } : null;
+    } catch {
+      return null;
+    }
   },
 };

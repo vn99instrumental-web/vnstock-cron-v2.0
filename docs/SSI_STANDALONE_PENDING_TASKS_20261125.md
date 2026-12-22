@@ -6,7 +6,7 @@ Cập nhật: 2026-12-22 14:30 ICT. Repo: `vn99instrumental-web/vnstock-cron-v2.
 
 Số liệu lấy từ lượt 13:25, release `20261222T062658Z-24475f18`. Lượt này là lượt production đầu tiên Gen 6 chạy bằng vnstock 6.0.4 / vnstock-oapi 0.1.5 / vnstock_quant 1.3.0 (ADR-024).
 
-**Đã xong trong ngày 22/12:** ADR-022 lên production; ADR-023; E9.9 (IC theo nhóm định nghĩa); PR #161 (ô chọn version trên màn 390px); nâng vnstock ADR-024 (PR #163); ADR-025 (PR #168, phần v4 cũ vào điểm); ADR-026 (PR #169, P/E và P/B vào `fund_core`); ADR-027 (giữ bậc chấm hiện tại, không khôi phục bậc v4 cũ, không đổi điểm). ADR-025 và ADR-026 áp dụng từ lượt daily 22/12 23:30.
+**Đã xong trong ngày 22/12:** ADR-022 lên production; ADR-023; E9.9 (IC theo nhóm định nghĩa); PR #161 (ô chọn version trên màn 390px); nâng vnstock ADR-024 (PR #163); ADR-025 (PR #168, phần v4 cũ vào điểm); ADR-026 (PR #169, P/E và P/B vào `fund_core`); ADR-027 (giữ bậc chấm hiện tại, không khôi phục bậc v4 cũ, không đổi điểm). ADR-028 (IC forward của SSI và Gen 6 tự tính từ sổ cái của từng engine, hiện trên `/ic` và `/ssi/ic`; sửa lỗi lợi suất Gen 6 quanh sự kiện quyền). E9.14 đóng: owner quyết định không đổi token. ADR-025 và ADR-026 áp dụng từ lượt daily 22/12 23:30.
 
 **Flow Zalo nhóm đã chuyển sang feed SSI V4.17.**
 - Workflow n8n `gy5bMCRrABkdbjEc` chạy 09:45 / 10:45 / 11:45 / 13:45 / 14:45, thứ 2–6.
@@ -21,10 +21,10 @@ Số liệu lấy từ lượt 13:25, release `20261222T062658Z-24475f18`. Lư�
 | | `depth_wall` thiếu ở mã thanh khoản thấp | Lúc 13:25: BWE (22 lệnh), KDC (12), SJS (1), đều dưới ngưỡng 30 lệnh. 17/17 tín hiệu: SSI 97 = Gen 6 97. Đúng quy tắc ADR-017/020 | Không sửa; theo dõi |
 | | BCTC quý 3 của HT1 / NT2 / PC1 | Cache Gen 6 vẫn ở quý 2 (kiểm 21/12 lúc 17:55–18:17Z). FHSC chưa có | Lượt daily tự kiểm mỗi đêm |
 | | Insider | 42 mã chấm được trong cửa sổ 90 ngày, 30 không có giao dịch, 28 rỗng có xác nhận. Không mã nào thiếu tín hiệu | Không còn việc |
-| **C. Vận hành n8n / Zalo** | Đổi token đang ghi thẳng trong node n8n | `gy5bMCRrABkdbjEc`: 2 GitHub token, token bot Zalo, token Browserless (cả ở node legacy). `CGhTm7NrZfXcIAPB`: token bot Zalo trong URL node gửi | **Owner** tạo token mới, chuyển vào n8n Credentials |
+| **C. Vận hành n8n / Zalo** | Đổi token đang ghi thẳng trong node n8n | `gy5bMCRrABkdbjEc`: 2 GitHub token, token bot Zalo, token Browserless (cả ở node legacy). `CGhTm7NrZfXcIAPB`: token bot Zalo trong URL node gửi | **Đóng 22/12:** owner quyết định không đổi token |
 | | ~~Bot tra cứu 1 mã `CGhTm7NrZfXcIAPB` trả dữ liệu cũ~~ **Xong 22/12 14:31** | Bot đọc feed SSI V4.17 qua credential GitHub. Lượt chạy thử 5454: nội dung trả về cho HPG khớp feed. Lệnh "BCTC <mã>" trả các chỉ tiêu do SSI tính; chưa có số tuyệt đối doanh thu/LNST | — |
 | | ~~Lần gửi Zalo tự động đầu tiên (14:45)~~ **Xong** | Lượt 5455: dữ liệu đạt ngay lần kiểm đầu, slot 14:25, 31 BUY, Zalo `ok: true` | — |
-| **D. Legacy / backlog cũ** | Bản sao Supabase `v4_*` dừng cập nhật | `sync_data_daily.yml` chạy lần cuối 10/11. Không trang nào hiển thị dữ liệu này: nhánh đọc `v4_*` chỉ chạy khi nguồn là `supabase`, mà bộ chọn nguồn không còn cho chọn. Dashboard 14:49 hiển thị lượt 14:25 của cả hai engine (parity PASS, lệch 0) | **Owner** quyết xóa code thừa và dừng bản sao, hay giữ |
+| **D. Legacy / backlog cũ** | Bản sao Supabase `v4_*` dừng cập nhật | `sync_data_daily.yml` chạy lần cuối 10/11. Trước ADR-028, trang `/ic` của Gen 6 vẫn đọc `v4_ic_metrics` (dừng 10/11); nay đọc file IC do Gen 6 ghi, `v4_*` chỉ còn là đường dự phòng. Dashboard 14:49 hiển thị lượt 14:25 của cả hai engine (parity PASS, lệch 0) | **Owner** quyết xóa code thừa và dừng bản sao, hay giữ |
 | | 6 mục kiểm thử UI cũ (E2.6, E3.5, E3.6, E4.8, E6.4, E7.6) | Chưa có bằng chứng đã làm | Đóng hoặc làm cùng quyết định ở dòng trên |
 | | E5: chấm điểm theo `active.json` | Vẫn `NEEDS-APPROVAL` | **Owner** |
 | **E. Kiểm định kỳ** | IC theo nhóm định nghĩa `ssi-signal-defs-3` đến `-5` | Cần ≥ 3 ngày đã có kết quả D+3 | Lịch kiểm 29/12 |

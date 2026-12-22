@@ -4,10 +4,13 @@ import { MissingDataNotice, MissingDataValue } from "@/components/missing-data";
 import { ScoringVersionSelect } from "@/components/scoring-version-select";
 import { SignalsTable, type SignalRow } from "@/components/signals-table";
 import { SsiIcCohorts } from "@/components/ssi-ic-cohorts";
+import { IcSnapshotView } from "@/components/ic-snapshot-view";
+import type { MargRow } from "@/components/factor-ic-table";
 import { InsightStrip, PageHeader } from "@/components/ui";
 import { getCompanyName } from "@/lib/company-names";
 import { SSI_SCORING_VERSION, ssiServing } from "@/lib/data-source/ssi-serving";
 import { getSsiIndependentDashboard } from "@/lib/ssi-independent";
+import { REVIEW_VERSIONS } from "@/lib/scoring-versions";
 
 export type SsiAlignedTab = "buy" | "analysis" | "history" | "ic";
 
@@ -138,10 +141,23 @@ export async function SsiAlignedDashboard({
   }
 
   const horizons = [3, 5, 10] as const;
+  // ADR-028: official daily-mean Spearman IC by factor, signal and industry from
+  // the SSI pipeline's own ic.json; the web only displays it.
+  const icSnapshot = await ssiServing.ic();
+  const icRows = (icSnapshot?.metrics ?? []).map((row) => ({ ...row, sample_kind: "forward" as const }));
+  const icVersions: string[] = REVIEW_VERSIONS.filter((version) => icRows.some((row) => row.config_version === version));
+  const icMarginal = (icSnapshot?.marginal ?? []) as (MargRow & { version: string })[];
+  const icIndustry = icSnapshot?.industry ?? [];
+  const icMissing = [
+    ...(icRows.length === 0 ? ["Spearman IC theo factor"] : []),
+    ...(!icMarginal.some((row) => row.univar_ic != null) ? ["IC theo chỉ báo"] : []),
+    ...(icIndustry.length === 0 ? ["IC theo ngành"] : []),
+    ...(!icMarginal.some((row) => row.coef != null && row.indicator !== "_model_r2") ? ["Marginal IC"] : []),
+  ];
   return (
     <>
       <PageHeader title="Chất lượng (IC)" desc="SSI độc lập · outcome forward theo horizon" actions={<VersionAction tab={tab} currentVersion={currentVersion} versions={versions} dates={versionDates} />} />
-      <MissingDataNotice items={["Spearman IC theo factor", "IC theo chỉ báo", "IC theo ngành", "Marginal IC"]} />
+      <MissingDataNotice items={icMissing} />
       <SourceNotice />
       <InsightStrip
         className="sm:grid-cols-4"
@@ -167,6 +183,19 @@ export async function SsiAlignedDashboard({
         })}
       </section>
       <SsiIcCohorts report={dashboard.ic_cohorts} />
+      {icRows.length ? (
+        <section className="mt-4">
+          <IcSnapshotView
+            rows={icRows}
+            marginalRows={icMarginal}
+            industryResults={icVersions.map((version) => ({ version, data: icIndustry.filter((row) => row.version === version), error: icSnapshot?.industry_errors[version] ?? null }))}
+            coverageRows={icSnapshot?.coverage ?? []}
+            officialVersions={icVersions}
+            curVer={icVersions.includes(currentVersion) ? currentVersion : (icVersions[0] ?? currentVersion)}
+            showHeader={false}
+          />
+        </section>
+      ) : null}
     </>
   );
 }

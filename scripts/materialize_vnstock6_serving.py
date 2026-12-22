@@ -4,18 +4,34 @@ import argparse, hashlib, json, shutil
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from forward_ic_snapshot import FACTORS, INDICATORS, build_snapshot, outcome_returns
 ROOT=Path(__file__).resolve().parent.parent
 CONFIG=json.loads((ROOT/"config/vnstock6.json").read_text(encoding="utf-8"))
 VERSIONS=list(CONFIG.get("scoring_versions") or [CONFIG["scoring_version"]])
 PRIMARY=str(CONFIG["scoring_version"] )
 SOURCE=ROOT/"output/serving/current"
 TARGET=ROOT/"output/serving/vnstock6/current"
+PREDICTION_ROOT=ROOT/"output/history/vnstock6/predictions"
+OUTCOME_ROOT=ROOT/"output/history/vnstock6/outcomes"
+FUNDAMENTALS=ROOT/"output/vnstock6/fundamental-factors.json"
+IC_KEYS=("pred_id","symbol","signal_date","snap_time","scoring_version","score_trade","shadow_forward_eligible",*(f"trade_{factor}_norm" for factor in FACTORS[1:]),*INDICATORS)
+OUTCOME_KEYS=("pred_id","ret_1d","ret_3d","ret_5d","ret_10d")
 def read(path: Path, default: Any=None) -> Any:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else default
 def write(path: Path, value: Any) -> None:
     path.parent.mkdir(parents=True,exist_ok=True); path.write_text(json.dumps(value,ensure_ascii=False,separators=(",",":"))+"\n",encoding="utf-8")
-def only_version(rows: list[dict[str,Any]]) -> list[dict[str,Any]]:
-    return [row for row in rows if row.get("scoring_version",row.get("config_version")) in VERSIONS]
+def ledger(root: Path, keys: tuple[str, ...]):
+    """Stream this engine's own ledger, keeping only the IC columns (the prediction ledger is large)."""
+    for path in sorted(root.glob("*.jsonl")):
+        with path.open(encoding="utf-8") as handle:
+            for line in handle:
+                if line.strip():
+                    row=json.loads(line)
+                    if row.get("scoring_version") in VERSIONS: yield {key:row.get(key) for key in keys}
+def gen6_ic(release_id: Any, generated: str) -> dict[str,Any]:
+    """ADR-028: Gen 6 forward IC from Gen 6's own predictions, outcomes and reference industries."""
+    industries={str(symbol):(value or {}).get("industry") for symbol,value in ((read(FUNDAMENTALS,{}) or {}).get("symbols") or {}).items()}
+    return build_snapshot(ledger(PREDICTION_ROOT,IC_KEYS),versions=VERSIONS,primary_version=PRIMARY,generated_at=generated,release_id=release_id,source="vnstock6",returns=outcome_returns(ledger(OUTCOME_ROOT,OUTCOME_KEYS)),industry_of=lambda row:industries.get(str(row.get("symbol"))))
 def main() -> None:
     parser=argparse.ArgumentParser(); parser.add_argument("--run-id",required=True); parser.add_argument("--run-url",required=True); args=parser.parse_args()
     required=[SOURCE/section/f"{version}.json" for section in ("today","buy","history","analysis") for version in VERSIONS]
@@ -37,10 +53,7 @@ def main() -> None:
     metadata["generation"]=6
     metadata["sources"]={"reference":"SSI","market_primary":"SSI","market_fallback":None,"fundamental":"FHSC","fundamental_fallback":"Gen6 audited historical finance cache (fill-missing only)"}
     write(TARGET/"metadata.json",metadata)
-    ic=read(SOURCE/"ic.json",{"schema_version":1,"metrics":[],"indicators":[],"factor_versions":[],"marginal":[],"industry":[],"industry_errors":{}})
-    for key in ("metrics","indicators","factor_versions","marginal","industry"):
-        ic[key]=only_version(ic.get(key,[]))
-    ic["source"]="vnstock6"; write(TARGET/"ic.json",ic)
+    write(TARGET/"ic.json",gen6_ic(metadata.get("release_id"),datetime.now(timezone.utc).isoformat()))
     datasets=[]
     for path in sorted(TARGET.rglob("*.json")):
         if path.name=="manifest.json": continue

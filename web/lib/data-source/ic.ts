@@ -11,6 +11,8 @@ export interface ICMetricRow {
   ic: number | null;
   n: number | null;
   computed_at: string | null;
+  /** Matured signal days behind the daily mean (ADR-028 snapshots). */
+  days?: number;
 }
 
 export interface ICIndicatorRow {
@@ -18,6 +20,9 @@ export interface ICIndicatorRow {
   horizon: number;
   ic: number | null;
   n: number;
+  version?: string;
+  factor?: string;
+  days?: number;
 }
 
 export interface ICFactorVersionRow {
@@ -60,6 +65,23 @@ export interface ICDashboardSnapshot {
   industry: ICIndustryRow[];
   industry_errors: Record<string, string | null>;
   fallback_reason?: string;
+  /** ADR-028: the engine's primary scoring version, read from pipeline output. */
+  primary_version?: string;
+  scoring_versions?: string[];
+  coverage?: ICCoverageSummary[];
+  method?: string;
+}
+
+export interface ICCoverageSummary {
+  scoring_version: string;
+  signal_date_min: string | null;
+  signal_date_max: string | null;
+  signal_days: number;
+  signal_rows: number;
+  outcome_date_min: string | null;
+  outcome_date_max: string | null;
+  outcome_rows: number;
+  latest_update: string | null;
 }
 
 

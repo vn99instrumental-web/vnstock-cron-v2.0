@@ -598,3 +598,37 @@
 - **Quan sát (không đổi gì):** IC đổi dấu theo giai đoạn. Nhóm Hồi quy giá: −0,09 ở 09–11/2026, +0,05 ở 11–12/2026. `score_trade` v4.18: −0,076 (sai số chuẩn 0,039, 29 ngày) rồi +0,059 (0,044, 20 ngày). Chưa có cơ sở đổi trọng số; lịch kiểm IC theo nhãn định nghĩa (E9.9, 29/12) đo tiếp trên dữ liệu SSI.
 - **Giới hạn:** mỗi giai đoạn 13–29 ngày; sai số chuẩn lớn so với chênh lệch. Kết luận "ngang" chỉ đúng cho hai mẫu này.
 - **Tác động:** không đổi điểm, nhãn định nghĩa, code chấm, dashboard hay bot. Thêm `scripts/diag_v4_band_ic.py`; sửa mục 13.2 của `docs/INDICATOR_AUDIT_20261221.md`.
+
+## ADR-028 — IC forward của SSI và Gen 6 tính lại từ sổ cái của từng engine; Gen 6 đo lợi suất đóng cửa–đóng cửa (2026-12-22)
+
+- **Bối cảnh** (owner yêu cầu "update IC" ngày 22/12; kiểm trên dữ liệu thật):
+  - Trang `/ic` (Gen 6, nguồn mặc định) đọc Supabase `v4_ic_metrics`. Bảng này dừng ở 10/11/2026 và chỉ có 6 version cũ (v2.3, v4.1, v4.8, v4.17, v4.18, v4.19-shadow); không có v6.4.x. Mục D của danh sách pending ghi "không trang nào hiển thị `v4_*`" là sai với trang này.
+  - `output/serving/vnstock6/current/ic.json` rỗng: bước serving Gen 6 chép IC của serving v4 cũ (10/11) rồi lọc theo version v6, nên còn 0 dòng.
+  - Trang `/ssi/ic` chỉ có Pearson gộp của điểm tổng và IC theo nhóm định nghĩa (E9.9); 4 mục báo "chưa có": IC theo factor, theo chỉ báo, theo ngành, IC biên.
+  - **Lỗi lợi suất Gen 6:** `evaluate()` chia giá đóng cửa trong `output/ohlc` (đã điều chỉnh lại sau sự kiện quyền) cho giá snapshot lúc phát tín hiệu (chưa điều chỉnh). Trên 2.600 dòng cuối ngày của v6.4.18, 86 dòng (3,3%) có giá gốc lệch hơn 3% so với giá đóng cửa cùng ngày trong chuỗi nến, tập trung ở 7 mã có sự kiện quyền: SJS +56,6%, VPX +45,0%, BID +18,0%, SIP +10,0%, MSB +8,0%, VHC +6,5%, VNM +3,7%. Sổ outcome có 4.301 giá trị lợi suất ghi khác nhau giữa hai lần đánh giá cùng một dự báo; 1.955 lệch hơn 1 điểm %. Ví dụ BID (dự báo `v6.1-availability`, tín hiệu 11/11, giá 32,45; giá đóng cửa cùng ngày trên chuỗi nến hiện tại 27,51): lợi suất 3 phiên −2,47% ở lần đánh giá 27/11, −17,32% ở lần 21/12. SSI không bị lỗi này vì `attach_outcomes` lấy gốc là giá đóng cửa ngày tín hiệu trong cùng release.
+- **Quyết định:**
+  1. Thêm `scripts/forward_ic_snapshot.py` (chỉ thư viện chuẩn). Giữ nguyên phương pháp của evaluator chính thức: mỗi mã lấy dòng cuối ngày; Spearman trong từng ngày (≥ 5 mã); trung bình theo ngày, chỉ công bố khi có ≥ 3 ngày đã có kết quả. Tính cho điểm tổng và 6 nhóm nhân tố, 17 chỉ báo, từng ngành; IC biên (hồi quy đa biến đã khử trung bình theo ngày) chuyển từ `analyze_marginal_ic.py` sang thư viện chuẩn để SSI không cần numpy. Module không mở file; mỗi engine tự đưa sổ cái của mình vào.
+  2. SSI: `ssi_independent_pipeline.build` ghi thêm các bảng này vào `output/serving/ssi/current/ic.json` (giữ `versions`, `cohorts`), horizon 3/5/10, từ chính các dòng SSI. Module mới nằm trong ranh giới SSI (`validate_ssi_standalone`).
+  3. Gen 6: `materialize_vnstock6_serving.py` tính từ `output/history/vnstock6/{predictions,outcomes}` và ngành trong `output/vnstock6/fundamental-factors.json` (dữ liệu tham chiếu của Gen 6). Bỏ việc chép IC v4 cũ.
+  4. Gen 6 `evaluate()`: gốc lợi suất là giá đóng cửa ngày tín hiệu trên cùng chuỗi nến, như SSI. Cả 42.334 dự báo Gen 6 đều có nến ngày tín hiệu, nên không mất dòng nào. Lượt Gen 6 kế tiếp ghi lại giá trị đúng vào file outcome tháng hiện hành (ghi đè theo `pred_id`). File 2026-11 giữ bản cũ; bộ đọc lấy dòng sau cùng, tức bản đúng.
+  5. Web: `/ic` (Gen 6) đọc file IC của Gen 6; version chính lấy từ `primary_version` do pipeline ghi, không hardcode. Supabase `v4_*` chỉ còn là đường dự phòng, có ghi chú khi phải dùng. `/ssi/ic` hiện cùng các bảng. Hai trang dùng chung `web/components/ic-snapshot-view.tsx`; web không tính IC.
+- **Kiểm chứng tương đương** (sổ cái Gen 6 v6.4.18, cùng đầu vào):
+  - IC theo nhân tố: khớp tuyệt đối với `export_ic_to_supabase.compute_ic_rows` (chênh 0, cùng n);
+  - IC theo ngành: 144 dòng, khớp tuyệt đối với `export_ic_industry_to_supabase.compute_rows`;
+  - IC biên: hệ số, t-stat và R² khớp bản numpy;
+  - IC đơn biến trong bảng biên chênh tối đa 0,202. Lý do: bản numpy xếp hạng các giá trị bằng nhau theo thứ tự ngẫu nhiên, còn bản mới dùng hạng trung bình như `_spearman` chính thức. Tín hiệu chấm theo bậc nên có rất nhiều giá trị bằng nhau.
+- **Số liệu chạy thử** (dữ liệu tới 22/12, trước lượt daily tối 22/12; IC 5 phiên, số ngày trong ngoặc):
+
+  | | SSI v4.18 | Gen 6 v6.4.18 (lợi suất cũ → đã sửa) |
+  |---|---|---|
+  | Điểm tổng, 3 phiên | +0,036 (22) | +0,038 → +0,040 (23) |
+  | Điểm tổng, 5 phiên | +0,059 (20) | +0,060 → +0,058 (21) |
+  | Điểm tổng, 10 phiên | +0,131 (15) | +0,151 → +0,157 (16) |
+  | Cơ bản, 5 phiên | +0,044 (20) | +0,075 → +0,092 (21) |
+  | Tăng trưởng, 5 phiên | +0,083 (17) | +0,047 → +0,065 (21) |
+  | Hồi quy giá, 5 phiên | +0,012 (20) | +0,023 → +0,017 (21) |
+
+  - Sửa lợi suất làm IC 3 phiên của điểm tổng v6.4.19-shadow tăng từ +0,030 lên +0,050, của v6.4.17 từ +0,031 lên +0,046.
+  - SSI và Gen 6 v4.18 cho IC điểm tổng 5 phiên gần như bằng nhau (+0,059 và +0,058).
+- **Giới hạn:** mỗi version mới có 15–23 ngày có kết quả; sai số chuẩn khoảng 0,03–0,04 (ADR-027). IC theo ngành có nhiều ô dưới 30 quan sát; trang ghi rõ chỉ để tham khảo. Đây là đo forward, không phải backtest. Không đổi trọng số hay ngưỡng.
+- **Tác động:** không đổi điểm, quyết định hay nhãn định nghĩa. Sổ outcome Gen 6 được ghi lại cho các dự báo bị ảnh hưởng, nên trang Mua/Phân tích của Gen 6 (expectancy, kết quả) cũng dùng lợi suất đúng. Từ lượt daily 22/12 23:30, SSI và Gen 6 ghi IC mới ở mỗi lượt.
