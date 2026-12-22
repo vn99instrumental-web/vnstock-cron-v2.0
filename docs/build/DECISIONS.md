@@ -292,3 +292,22 @@
 - **Rủi ro:**
   - Cỡ lệnh lấy từ một phần phiên có thể lệch so với cả phiên (cỡ lệnh ATO/buổi sáng khác buổi chiều). Ngưỡng 50% giới hạn mức lệch. Theo dõi forward IC tách theo `depth_tape_quality`.
   - Run daily vẫn đo tường trên sổ lệnh sau ATC (15:00:01). Chưa đổi; cần ADR riêng.
+
+## ADR-021 — BCTC giữ trong lượt daily sau nửa đêm, có hạn chót để không chạm phiên giao dịch (2026-12-22 08:00 ICT)
+- **Trạng thái:** ACCEPTED. Owner nêu "BCTC nên run sớm đầu ngày để ko ảnh hưởng đến các intraday run khác", rồi chốt phương án "A kèm C" sau khi xem số liệu.
+- **Bằng chứng (đo 21–22/12):**
+  - Intraday 09:25–14:25 **không tải BCTC**: release intraday (vd. `20261221T144319Z-6ce946b9`, `20261221T072708Z-4aa48cfd`) không có thư mục `fundamental/`; bước BCTC của Gen 6 chỉ chạy cho cadence daily/weekly.
+  - Lượt daily 23:30: SSI thu toàn bộ (gồm BCTC) 23:31–00:03 ICT (31,7 phút, run 50846645387). Gen 6 tính BCTC 00:07–02:02 ICT (115 phút, run 50853627172). Cách lượt tape 09:05 hơn 7 giờ.
+  - Weekly Chủ nhật 07:15: Gen 6 tính lại toàn bộ 104 phút (run 50758222686); không có phiên.
+  - Mỗi engine có một hàng đợi chung mọi cadence (`ssi-e2e-production`, `gen6-e2e-production`), nên BCTC chỉ ảnh hưởng intraday nếu lượt daily kéo quá 09:25.
+  - Job Gen 6 có giới hạn 240 phút. Trước ADR này, BCTC kéo dài thì cả job bị huỷ và lượt đó không công bố điểm.
+- **Phương án đã cân nhắc:**
+  - A. Giữ BCTC ở lượt daily (chạy sau nửa đêm). SSI và Gen 6 đọc BCTC cùng lúc nên không lệch kỳ (ADR-018). Sau PR #154 lượt kiểm hằng ngày chỉ tải lại mã có báo cáo mới.
+  - B. Tách BCTC sang lượt riêng khoảng 06:00. Bắt được báo cáo công bố trong đêm, nhưng gần lượt 09:05 hơn, phải tách khỏi lượt daily của SSI và thêm trigger n8n; nếu chỉ dời Gen 6 thì lượt 23:30 có kỳ mới ở SSI mà Gen 6 chưa có, nên Gen 6 tạm bỏ BCTC mã đó và lệch parity. Không chọn.
+  - C. Chốt chặn cho A: hạn chót trong bước BCTC.
+- **Quyết định (A kèm C):**
+  1. Lịch n8n giữ nguyên (daily 23:30, weekly Chủ nhật 07:15).
+  2. `refresh_fundamental_cache(max_minutes=…)` / CLI `--max-minutes`: hết hạn thì không bắt đầu mã mới; mã chưa tới lượt giữ BCTC cũ với trạng thái `deferred_deadline`, lượt daily sau sẽ bắt lại (chữ ký cũ ≠ chữ ký mới). Mã đang chạy được làm xong, nên vượt tối đa vài phút.
+  3. Workflow Gen 6: daily `--check-updates --max-minutes 200`; weekly full `--max-minutes 190` (sau bước thử 3 mã); bước cắt cứng `timeout-minutes: 210`, trong giới hạn 240 phút của job. Lượt daily vì vậy kết thúc muộn nhất khoảng 04:05 ICT và vẫn tính điểm, công bố.
+  4. `fundamental-status.json` ghi `max_minutes`, `elapsed_minutes`, `deadline_reached`, `counts.deferred_deadline`; bước raw giữ các trường này trong `native_refresh`.
+- **Rủi ro:** lượt nào chạm hạn thì các mã có kỳ BCTC mới nhưng bị hoãn sẽ tạm thiếu BCTC ở Gen 6 (đúng như khi lệch kỳ, `gen6_native_bctc_period_mismatch`) tới lượt daily sau. SSI không bị ảnh hưởng vì SSI tự tính BCTC từ raw.

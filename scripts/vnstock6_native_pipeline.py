@@ -337,13 +337,21 @@ def stale_fundamental_symbols(
 def refresh_fundamental_cache(
     config: dict[str, Any], limit: int | None = None, stale_only: bool = False,
     check_updates: bool = False, failed_only: bool = False,
-    failed_from_run_id: str | None = None,
+    failed_from_run_id: str | None = None, max_minutes: float | None = None,
 ) -> dict[str, Any]:
     """Refresh FHSC statements or check the universe for changed reports.
 
     Daily maintenance reads statements after market close, but recalculates only
     changed content. Weekly refresh deliberately recalculates the full universe.
+
+    ``max_minutes`` is a soft deadline (owner decision 22/12/2026, option C):
+    once it passes, no new symbol starts; the rest keep their previous BCTC as
+    ``deferred_deadline`` and the next daily check picks them up. The run then
+    still scores and publishes, so BCTC never runs into the trading session
+    and never makes the job hit its own timeout.
     """
+    started = time.monotonic()
+    deadline = started + max_minutes * 60 if max_minutes else None
     source_config = config["sources"]
     reference_source = source_config["reference"]
     fundamental_source = source_config["fundamental"]
@@ -387,6 +395,12 @@ def refresh_fundamental_cache(
         selected = universe if limit is None else universe[:limit]
 
     def fetch_one(symbol: str) -> tuple[str, dict[str, Any], dict[str, Any] | None]:
+        if deadline is not None and time.monotonic() >= deadline:
+            return symbol, {
+                "status": "deferred_deadline", "phase": "deadline",
+                "probe_request_count": 0,
+                "material_changed": False, "metadata_changed": False,
+            }, factor_cache.get(symbol)
         if failed_only:
             # The FHSC source is shared across workflows. Retry a small set
             # serially with room for its per-source rate window to recover.
@@ -535,6 +549,7 @@ def refresh_fundamental_cache(
         "metadata_changed": sum(bool(item.get("metadata_changed")) for item in results.values()),
         "skipped_fresh": len(config["universe"]) - len(configured) if stale_only else 0,
         "skipped_not_failed": len(config["universe"]) - len(configured) if failed_only else 0,
+        "deferred_deadline": sum(item["status"] == "deferred_deadline" for item in results.values()),
     }
     status = {
         "schema_version": 1, "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -558,6 +573,9 @@ def refresh_fundamental_cache(
             int(item.get("probe_request_count", 0)) for item in results.values()
         ),
         "max_workers": workers,
+        "max_minutes": max_minutes,
+        "elapsed_minutes": round((time.monotonic() - started) / 60, 1),
+        "deadline_reached": bool(counts["deferred_deadline"]),
         "counts": counts, "symbols": results,
     }
     status_path = FUNDAMENTAL_STATUS_PATH
@@ -566,7 +584,8 @@ def refresh_fundamental_cache(
     print(
         f"VNStock6 fundamentals: {counts['updated']} updated, {counts['unchanged']} unchanged, "
         f"{counts['failed']} failed, {counts['failed_preserved']} preserved, "
-        f"{counts['material_changed']} materially changed"
+        f"{counts['material_changed']} materially changed, "
+        f"{counts['deferred_deadline']} deferred by the {max_minutes or 'no'}-minute deadline"
     )
     failures: dict[str, int] = {}
     for value in results.values():
@@ -641,7 +660,8 @@ def raw_scoring_factors(cached: dict[str, Any]) -> dict[str, Any]:
 
 NATIVE_REFRESH_SUMMARY_FIELDS = (
     "generated_at", "update_detection", "check_updates", "symbols_requested",
-    "probe_request_count", "signatures_recorded", "counts",
+    "probe_request_count", "signatures_recorded", "max_minutes", "elapsed_minutes",
+    "deadline_reached", "counts",
 )
 
 
@@ -1472,6 +1492,10 @@ def main() -> None:
     parser.add_argument("--check-updates", action="store_true")
     parser.add_argument("--failed-only", action="store_true")
     parser.add_argument("--failed-from-run-id")
+    parser.add_argument(
+        "--max-minutes", type=float,
+        help="Soft deadline for a BCTC refresh: no new symbol starts after it",
+    )
     args = parser.parse_args()
     config = load_config()
     if args.command == "run":
@@ -1487,7 +1511,7 @@ def main() -> None:
         else:
             refresh_fundamental_cache(
                 config, args.fundamental_limit, args.stale_only, args.check_updates,
-                args.failed_only, args.failed_from_run_id,
+                args.failed_only, args.failed_from_run_id, args.max_minutes,
             )
     else:
         evaluate(config)
