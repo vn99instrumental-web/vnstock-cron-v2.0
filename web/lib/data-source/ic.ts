@@ -70,6 +70,41 @@ export interface ICDashboardSnapshot {
   scoring_versions?: string[];
   coverage?: ICCoverageSummary[];
   method?: string;
+  /** ADR-030: production score vs a shadow score on the same rows (SSI only). */
+  shadow?: ICShadowReport;
+}
+
+export interface ICShadowRow {
+  version: string;
+  horizon: number;
+  baseline_ic: number | null;
+  candidate_ic: number | null;
+  delta: number | null;
+  days: number;
+  days_better: number;
+  n: number;
+  first_signal_date: string | null;
+  inputs: Record<string, number | null>;
+}
+
+export interface ICShadowReport {
+  adr: string;
+  definition: string;
+  baseline: string;
+  candidate: string;
+  low_max_pct: number;
+  high_min_pct: number;
+  points: number;
+  min_days: number;
+  promotion: {
+    min_days: number;
+    horizon: number;
+    versions: string[];
+    min_delta: number;
+    min_days_better_share: number;
+    input_ic_below: number;
+  };
+  rows: ICShadowRow[];
 }
 
 export interface ICCoverageSummary {

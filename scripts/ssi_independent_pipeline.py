@@ -14,12 +14,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
-from scripts.forward_ic_snapshot import build_snapshot as forward_ic_snapshot
+from scripts.forward_ic_snapshot import MIN_DAYS as IC_MIN_DAYS, build_snapshot as forward_ic_snapshot, shadow_comparison
 from scripts.ic_cohorts import cohort_ic
 from scripts.ssi_raw_store import RAW_ROOT, RELEASE_RE, load_current_manifest
 from scripts.ssi_raw_features import (
-    FORMULA_VERSION, INSIDER_WINDOW_FIELDS, LIVE_INDEX_FIELDS, LIVE_REGIME_FALLBACK_METHOD, ORDER_FLOW_TAPE_FIELDS,
-    TAPE_DEPTH_FIELDS,
+    FORMULA_VERSION, IDIO_VOL_FIELDS, INSIDER_WINDOW_FIELDS, LIVE_INDEX_FIELDS, LIVE_REGIME_FALLBACK_METHOD,
+    ORDER_FLOW_TAPE_FIELDS, TAPE_DEPTH_FIELDS,
     _is_financial, build_feature_rows, load_release_ohlc,
 )
 
@@ -67,7 +67,7 @@ INDICATOR_EVIDENCE_FIELDS = (
     "listed_shares", "market_cap_bil", "eps_ttm", "pe_ttm", "pb", "book_value_per_share",
     "revenue_ttm", "net_profit_ttm", "net_profit_total_ttm", "total_assets_latest", "equity_latest",
     "equity_parent_latest",
-) + TAPE_DEPTH_FIELDS + ORDER_FLOW_TAPE_FIELDS + INSIDER_WINDOW_FIELDS + LIVE_INDEX_FIELDS
+) + TAPE_DEPTH_FIELDS + ORDER_FLOW_TAPE_FIELDS + INSIDER_WINDOW_FIELDS + LIVE_INDEX_FIELDS + IDIO_VOL_FIELDS
 # ADR-017 (owner decision 2026-12-21, no shadow): production ``insider`` uses a
 # 90-day window with a provider-confirmed empty answer as neutral, and
 # production ``depth_wall`` uses the same-session SSI trade tape. The previous
@@ -94,6 +94,24 @@ SIGNAL_DEFINITIONS = {
     "growth_core": "revenue_profit_yoy_mean_all_sectors_v4",
 }
 LEGACY_VARIANTS = {"insider": "insider", "depth": "depth_wall"}
+# ADR-030 (shadow, no production effect): low idiosyncratic volatility. A
+# stock whose own volatility over the 60 sessions before the signal date
+# (after the VNINDEX move, ``idio_vol_60``) is at most 1.5% per session gets
+# +4 TRADE points, above 2.0% gets -4, in between 0. ``score_trade_lowvol``
+# adds them to the core score (so the extras guard sees them); production
+# ``score_trade``, ``decision`` and the Gen 6 parity basis do not change.
+# Promotion follows the forward test written in ADR-030.
+LOW_VOL_SHADOW = {
+    "adr": "ADR-030", "production_effect": False,
+    "definition": "idio_vol_60_prior_sessions_le_1_5_plus4_gt_2_0_minus4_v1",
+    "low_max_pct": 1.5, "high_min_pct": 2.0, "points": 4,
+}
+# ADR-030 promotion test, read on SSI's own forward rows (golden rule 5).
+LOW_VOL_PROMOTION = {
+    "min_days": 30, "horizon": 5,
+    "versions": ["ssi-v4.17-independent", "ssi-v4.18-independent"],
+    "min_delta": .005, "min_days_better_share": .55, "input_ic_below": 0.0,
+}
 REGIMES = ("UPTREND", "SIDEWAYS", "RECOVERY", "DOWNTREND", "DEEP_DOWN", "UNKNOWN")
 GATES = {
     "mean_reversion": (1, 1, 1, 1, 1, 1),
@@ -371,6 +389,19 @@ def independent_signals(row: dict[str, Any], regime: str) -> dict[str, float | N
     }
 
 
+def low_vol_points(row: dict[str, Any]) -> int | None:
+    """ADR-030 shadow band on ``idio_vol_60`` (percent per session); None without the input."""
+    value = finite(row.get("idio_vol_60"))
+    if value is None:
+        return None
+    points = int(LOW_VOL_SHADOW["points"])
+    if value <= LOW_VOL_SHADOW["low_max_pct"]:
+        return points
+    if value > LOW_VOL_SHADOW["high_min_pct"]:
+        return -points
+    return 0
+
+
 def factor_values(signals: dict[str, float | None], horizon: str, *, include_extras: bool = True) -> dict[str, float | None]:
     def strict(keys: Iterable[str], cap: float) -> float | None:
         values = [signals.get(key) for key in keys]
@@ -559,6 +590,14 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
     thresholds = config["decision_thresholds"]
     extras = trade_extras(row)
     final = finalize_trade(trade, extras, thresholds, enabled=include_extras)
+    # ADR-030 shadow: the same TRADE score with the low-volatility points in
+    # the core score. Never feeds score_trade, decision or Gen 6 parity.
+    low_vol = low_vol_points(row)
+    shadow_raw = trade["raw_score"] + (low_vol or 0)
+    shadow_final = finalize_trade(
+        {**trade, "raw_score": shadow_raw, "core_score": round(clip(shadow_raw, -100, 100), 2)},
+        extras, thresholds, enabled=include_extras,
+    )
     old_signals = legacy_signals(row)
     legacy: dict[str, Any] = {}
     for name, overrides in (*((name, {key: old_signals[key]}) for name, key in LEGACY_VARIANTS.items()), ("all", old_signals)):
@@ -598,7 +637,7 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
         "reference_profile": profile["reference_profile"], "profile_extras": include_extras,
         "pipeline_generation": "SSI_INDEPENDENT_2", "market_source": "SSI",
         "fundamental_source": "FHSC", "data_origin": "ssi_raw_independent_calculation",
-        "calculation_engine": "ssi_independent_python", "calculation_version": "2.10.0",
+        "calculation_engine": "ssi_independent_python", "calculation_version": "2.11.0",
         "signal_contract_version": SIGNAL_CONTRACT_VERSION,
         "signal_definition_version": SIGNAL_DEFINITION_VERSION,
         "signal_definitions": dict(SIGNAL_DEFINITIONS),
@@ -625,6 +664,10 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
         "factor_contributions": trade["contributions"], "hold_factor_contributions": hold["contributions"],
         "n_supergroups_aligned": trade["n_aligned"], "confluence_bonus": trade["confluence_bonus"],
         "legacy_signals": old_signals, **legacy,
+        "low_vol_points": low_vol, "score_trade_lowvol": shadow_final["score"],
+        "decision_lowvol": shadow_final["decision"],
+        "_lowvol_delta": round(shadow_final["score"] - final["score"], 2),
+        "shadow_contract": {**LOW_VOL_SHADOW, "purpose": "forward_test_before_promotion"},
         "legacy_contract": {"adr": "ADR-017", "production_effect": False, "purpose": "gen6_comparison",
                             "variants": dict(LEGACY_VARIANTS)},
         "source_provenance": {
@@ -943,10 +986,20 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
         release_id=raw_release_id, source="ssi", horizons=(3, 5, 10),
         industry_of=lambda row: (row.get("indicator_evidence") or {}).get("industry"),
     )
+    # ADR-030: production score vs the low-volatility shadow on the same rows.
+    shadow_rows = shadow_comparison(
+        scored, versions=versions, baseline="score_trade", candidate="score_trade_lowvol",
+        inputs={"idio_vol_60": lambda row: finite((row.get("indicator_evidence") or {}).get("idio_vol_60"))},
+        horizons=(3, 5, 10),
+    )
     _write_json(
         SSI_SERVING / "ic.json",
         {
             **ic_snapshot,
+            "shadow": {
+                **LOW_VOL_SHADOW, "baseline": "score_trade", "candidate": "score_trade_lowvol",
+                "min_days": IC_MIN_DAYS, "promotion": dict(LOW_VOL_PROMOTION), "rows": shadow_rows,
+            },
             "primary_version": config["version"],
             "generated_at": generated,
             "versions": {version: payload["ic"] for version, payload in version_payloads.items()},

@@ -21,7 +21,7 @@ from scripts.ssi_normalization import (
 )
 
 
-FORMULA_VERSION = "ssi-raw-features-3.6.0"
+FORMULA_VERSION = "ssi-raw-features-3.7.0"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -1167,6 +1167,61 @@ def prior_index_context(rows: list[dict[str, Any]], signal_date: str) -> tuple[d
     }, return20
 
 
+# ADR-030 (shadow, no production effect): the stock's own daily volatility
+# after removing the VNINDEX move, over the last 60 completed sessions.
+IDIO_VOL_WINDOW = 60
+IDIO_VOL_MIN_PAIRS = 40
+# A one-session move above 50% is a unit or corporate-action artifact (the
+# widest VN price limit is 15%), not volatility: such a pair is left out.
+IDIO_VOL_MAX_ABS_RETURN = .5
+IDIO_VOL_FIELDS = ("idio_vol_60", "beta_60", "idio_vol_pairs", "idio_vol_as_of")
+
+
+def idiosyncratic_volatility(
+    rows: list[dict[str, Any]], index_rows: list[dict[str, Any]], signal_date: str,
+    *, window: int = IDIO_VOL_WINDOW, min_pairs: int = IDIO_VOL_MIN_PAIRS,
+) -> dict[str, Any]:
+    """Residual volatility of daily stock returns against VNINDEX returns.
+
+    ``rows`` and ``index_rows`` are normalized daily bars. Only sessions
+    completed before ``signal_date`` count, so every intraday run and the
+    daily run of one session see the same value. Over the last ``window``
+    returns on dates both series have, the stock return is regressed on the
+    index return (OLS); ``idio_vol_60`` is the population standard deviation
+    of the residuals in percent per session and ``beta_60`` the slope. With
+    fewer than ``min_pairs`` returns both are None.
+    """
+    def closes(series: list[dict[str, Any]]) -> dict[str, float]:
+        result: dict[str, float] = {}
+        for row in series:
+            day, close = str(row.get("date") or "")[:10], finite(row.get("close"))
+            if day and day < signal_date and close is not None and close > 0:
+                result[day] = close
+        return result
+    stock, index = closes(rows), closes(index_rows)
+    dates = sorted(day for day in stock if day in index)[-(window + 1):]
+    pairs: list[tuple[float, float]] = []
+    for previous, current in zip(dates, dates[1:]):
+        stock_return = stock[current] / stock[previous] - 1
+        if abs(stock_return) <= IDIO_VOL_MAX_ABS_RETURN:
+            pairs.append((stock_return, index[current] / index[previous] - 1))
+    result: dict[str, Any] = {
+        "idio_vol_60": None, "beta_60": None, "idio_vol_pairs": len(pairs),
+        "idio_vol_as_of": dates[-1] if dates else None,
+    }
+    if len(pairs) < min_pairs:
+        return result
+    stock_mean = sum(pair[0] for pair in pairs) / len(pairs)
+    index_mean = sum(pair[1] for pair in pairs) / len(pairs)
+    index_var = sum((pair[1] - index_mean) ** 2 for pair in pairs)
+    beta = sum((pair[1] - index_mean) * (pair[0] - stock_mean) for pair in pairs) / index_var if index_var else 0.0
+    residual_var = sum(
+        (pair[0] - stock_mean - beta * (pair[1] - index_mean)) ** 2 for pair in pairs
+    ) / len(pairs)
+    result["idio_vol_60"] = round(math.sqrt(residual_var) * 100, 6)
+    result["beta_60"] = round(beta, 6)
+    return result
+
 LIVE_REGIME_METHOD = "live_index_op2"
 LIVE_REGIME_FALLBACK_METHOD = "prior_close_ema_fallback"
 LIVE_REGIME_SIDEWAYS_C20 = 2.0
@@ -1342,6 +1397,7 @@ def build_feature_rows(
         technical = technical_features(ohlcv, index_return20, signal_date)
         if not technical or technical.get("ohlcv_as_of") != signal_date:
             continue
+        technical.update(idiosyncratic_volatility(ohlcv, index_history, signal_date))
         if chart_history is not None:
             chart_history[symbol] = {
                 "ohlc": ohlcv,

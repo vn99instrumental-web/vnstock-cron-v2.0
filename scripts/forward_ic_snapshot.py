@@ -283,6 +283,77 @@ def marginal_ic(rows: list[dict[str, Any]], version: str, returns: Returns,
     return result
 
 
+def shadow_comparison(
+    predictions: Iterable[dict[str, Any]],
+    *,
+    versions: Iterable[str],
+    baseline: str,
+    candidate: str,
+    inputs: dict[str, Callable[[dict[str, Any]], float | None]] | None = None,
+    returns: Returns = row_returns,
+    horizons: Iterable[int] = HORIZONS,
+) -> list[dict[str, Any]]:
+    """Production score vs a shadow score on exactly the same rows (ADR-030).
+
+    Only rows that carry both ``baseline`` and ``candidate`` count, and they are
+    kept before ``daily_last`` so a session whose latest run carries the shadow
+    is measured on that run. Both ICs then share one sample. Per version and
+    horizon: the daily-mean Spearman IC of each score (official rule: at least
+    5 symbols a day, at least 3 days), their difference, how many days the
+    candidate ranked better, and the daily-mean IC of each raw input in
+    ``inputs`` on the same rows. Read-only: nothing is recomputed.
+    """
+    inputs = inputs or {}
+    versions = list(versions)
+    by_version: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in predictions:
+        version = str(row.get("scoring_version") or "")
+        if version in versions and _f(row.get(baseline)) is not None and _f(row.get(candidate)) is not None:
+            by_version[version].append(row)
+    result = []
+    for version in versions:
+        rows = daily_last(by_version.get(version, []))
+        dates = sorted({str(row.get("signal_date")) for row in rows})
+        for horizon in horizons:
+            base_days: dict[str, tuple[list[float], list[float]]] = defaultdict(lambda: ([], []))
+            cand_days: dict[str, tuple[list[float], list[float]]] = defaultdict(lambda: ([], []))
+            input_days: dict[str, dict[str, tuple[list[float], list[float]]]] = {
+                name: defaultdict(lambda: ([], [])) for name in inputs
+            }
+            matured = 0
+            for row in rows:
+                realised = _f(returns(row, horizon))
+                if realised is None:
+                    continue
+                day = str(row.get("signal_date"))
+                matured += 1
+                for days, value in ((base_days, row.get(baseline)), (cand_days, row.get(candidate))):
+                    days[day][0].append(float(value))
+                    days[day][1].append(realised)
+                for name, getter in inputs.items():
+                    value = getter(row)
+                    if value is not None:
+                        input_days[name][day][0].append(value)
+                        input_days[name][day][1].append(realised)
+            paired = []
+            for day in sorted(base_days):
+                base_ic, cand_ic = _spearman(*base_days[day]), _spearman(*cand_days[day])
+                if base_ic is not None and cand_ic is not None:
+                    paired.append((base_ic, cand_ic))
+            enough = len(paired) >= MIN_DAYS
+            base_mean = round(sum(pair[0] for pair in paired) / len(paired), 6) if enough else None
+            cand_mean = round(sum(pair[1] for pair in paired) / len(paired), 6) if enough else None
+            result.append({
+                "version": version, "horizon": horizon,
+                "baseline_ic": base_mean, "candidate_ic": cand_mean,
+                "delta": round(cand_mean - base_mean, 6) if enough else None,
+                "days": len(paired), "days_better": sum(pair[1] > pair[0] for pair in paired),
+                "n": matured, "first_signal_date": dates[0] if dates else None,
+                "inputs": {name: _daily_mean(input_days[name])[0] for name in inputs},
+            })
+    return result
+
+
 def coverage(rows: list[dict[str, Any]], version: str, returns: Returns) -> dict[str, Any]:
     signal_dates = sorted({str(row.get("signal_date")) for row in rows if row.get("signal_date")})
     matured = [row for row in rows if _f(returns(row, 3)) is not None]

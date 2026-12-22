@@ -4,6 +4,7 @@ import { MissingDataNotice, MissingDataValue } from "@/components/missing-data";
 import { ScoringVersionSelect } from "@/components/scoring-version-select";
 import { SignalsTable, type SignalRow } from "@/components/signals-table";
 import { SsiIcCohorts } from "@/components/ssi-ic-cohorts";
+import { SsiShadowIc } from "@/components/ssi-shadow-ic";
 import { IcSnapshotView } from "@/components/ic-snapshot-view";
 import type { MargRow } from "@/components/factor-ic-table";
 import { InsightStrip, PageHeader } from "@/components/ui";
@@ -183,6 +184,7 @@ export async function SsiAlignedDashboard({
         })}
       </section>
       <SsiIcCohorts report={dashboard.ic_cohorts} />
+      <SsiShadowIc report={icSnapshot?.shadow} />
       {icRows.length ? (
         <section className="mt-4">
           <IcSnapshotView
