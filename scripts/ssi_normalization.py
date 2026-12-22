@@ -210,7 +210,20 @@ def canonical_fundamental_features(balance: list[dict[str, Any]], income: list[d
     if _financial(industry):
         revenue_growth = None
     growth_inputs = [number for number in (revenue_growth, profit_growth) if number is not None]
+    # ADR-025 (display only): absolute statement figures behind the ratios,
+    # and the latest parent-company equity used for P/B. Banks report no
+    # minority interest line, so their latest equity is used as is.
+    equity_series = _line_series(balance, ALIASES["equity"])
+    equity_latest = equity_series[-1][1] if equity_series else None
+    if equity_series and not _bank(industry):
+        minority = dict(_line_series(balance, ALIASES["minority_interest"]))
+        equity_parent_latest = equity_series[-1][1] - minority.get(equity_series[-1][0], 0)
+    else:
+        equity_parent_latest = equity_latest
     return {
+        "revenue_ttm": revenue, "net_profit_ttm": profit, "net_profit_total_ttm": total_profit,
+        "total_assets_latest": _latest(balance, "total_assets"), "equity_latest": equity_latest,
+        "equity_parent_latest": equity_parent_latest,
         "ratio_roe": _ratio(profit, equity), "ratio_roa": _ratio(profit, assets),
         "ratio_gross_margin": None if _insurance_or_personal_finance(industry) else _ratio(gross, revenue),
         "ratio_net_margin": None if _bank(industry) or _insurance_or_personal_finance(industry) else _ratio(total_profit, revenue),

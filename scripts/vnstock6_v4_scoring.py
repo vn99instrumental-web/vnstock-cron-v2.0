@@ -342,7 +342,10 @@ def signal_values(ind: dict[str, Any], fundamental: dict[str, Any], regime: str,
         "s_deep_dd": None if pos52 is None else (4 if pos52 < .2 else 0),
         "s_dist_52w": None if pos52 is None else (4 if pos52 >= .8 else 2 if pos52 >= .65 else 0),
         "s_trend_st": None if ind.get("supertrend") is None or ind.get("adx") is None or ind.get("entry") is None else ((4 if ind["adx"] >= 25 else 1 if ind["adx"] < 18 else 2) * (1 if ind["entry"] > ind["supertrend"] else -1)),
-        "s_vol_ratio_h": None if vol_ratio is None else (3 if vol_ratio >= 1.5 else -3 if vol_ratio < .5 else 0),
+        # ADR-025: the old v4 sc_vol_ratio bands.
+        "s_vol_ratio_h": None if vol_ratio is None else (
+            3 if vol_ratio > 2.0 else 1 if vol_ratio > 1.5 else -3 if vol_ratio < .5 else -1 if vol_ratio < .7 else 0
+        ),
         "s_ff_net": finite(market.get("s_ff_net")),
         "s_of_phasefix": order_flow_phase_score(finite(ind.get("of_vol_spike_pct")), snap_time),
         "s_prop_5d": finite(market.get("s_prop_5d")),
@@ -370,7 +373,66 @@ def factor_values(signals: dict[str, float | None], include_extras: bool = True,
         return _clip(sum(float(value) for value in present.values())/sum(spans[key] for key in present))
     flow_spans={"s_ff_net":6,"s_of_phasefix":4,"s_prop_5d":3,"s_insider":2}
     if include_extras and horizon=="trade": flow_spans["s_depth_wall"]=3
-    return {"mean_reversion":normalized(("s_willr_mr","s_bb_mr","s_overext_ema","s_rs_reversal","s_deep_dd"),22),"breakout":normalized(("s_dist_52w","s_trend_st"),8) if include_extras else normalized(("s_dist_52w",),4),"flow":available_normalized(flow_spans),"fundamental":available_normalized({"s_fund_core":8,"s_cf_core":3}) if include_extras else normalized(("s_fund_core",),8),"growth":normalized(("s_growth_core",),5),"context":normalized(("s_mkt_context",),2)}
+    # ADR-025: in the old registry vol_ratio_h (span 3) scores in HOLD breakout only.
+    breakout_keys = ("s_dist_52w", "s_trend_st") if include_extras else ("s_dist_52w",)
+    if horizon == "hold":
+        breakout_keys += ("s_vol_ratio_h",)
+    breakout_cap = {"s_dist_52w": 4, "s_trend_st": 4, "s_vol_ratio_h": 3}
+    breakout = normalized(breakout_keys, sum(breakout_cap[key] for key in breakout_keys))
+    return {"mean_reversion":normalized(("s_willr_mr","s_bb_mr","s_overext_ema","s_rs_reversal","s_deep_dd"),22),"breakout":breakout,"flow":available_normalized(flow_spans),"fundamental":available_normalized({"s_fund_core":8,"s_cf_core":3}) if include_extras else normalized(("s_fund_core",),8),"growth":normalized(("s_growth_core",),5),"context":normalized(("s_mkt_context",),2)}
+
+# ADR-025: the old v4 TRADE extras (steps/v2f_step_scoring_v4.py v4.3-v4.18,
+# utils/ff_intraday.py, utils/of_buy_pressure.py) on Gen 6 inputs.
+_CONTINUOUS_SESSIONS = ((555, 690), (780, 870))  # 09:15-11:30, 13:00-14:30
+
+
+def session_fraction(snap_time: str | None) -> float | None:
+    try:
+        hours, minutes = str(snap_time).split(":")[:2]
+        minute = int(hours) * 60 + int(minutes)
+    except (ValueError, AttributeError):
+        return None
+    total = sum(end - start for start, end in _CONTINUOUS_SESSIONS)
+    elapsed = sum(max(0, min(minute, end) - start) for start, end in _CONTINUOUS_SESSIONS)
+    return round(elapsed / total, 4)
+
+
+def ff_intra_flag_points(net: float | None, ratio: float | None, snap_time: str | None) -> int:
+    """+3/-3 when foreign investors net bought/sold at least 10 bn VND and 8%
+    of the session turnover, once 35% of the session has elapsed."""
+    fraction = session_fraction(snap_time)
+    if net is None or ratio is None or fraction is None or fraction < .35:
+        return 0
+    if abs(net) < 10e9 or abs(ratio) < .08 or (net > 0) != (ratio > 0):
+        return 0
+    return 3 if net > 0 else -3
+
+
+def buy_pressure_points(tape: dict[str, Any] | None, vol_ratio: float | None) -> tuple[int, float | None]:
+    """+4/-4 from the buy share of same-session active trades (count based)."""
+    tape = tape or {}
+    if tape.get("of_tape_usable") is not True:
+        return 0, None
+    buys, sells = finite(tape.get("of_tape_buy_trades")), finite(tape.get("of_tape_sell_trades"))
+    if buys is None or sells is None or buys + sells <= 0:
+        return 0, None
+    share = buys / (buys + sells)
+    total = finite(tape.get("of_tape_total_trades"))
+    if total is None or total < 50 or vol_ratio is None or vol_ratio < 1.0:
+        return 0, share
+    return (4 if share >= .55 else -4 if share <= .45 else 0), share
+
+
+def trade_extra_points(
+    ff_intra_net: float | None, ff_intra_ratio: float | None, snap_time: str | None,
+    tape: dict[str, Any] | None, vol_ratio: float | None,
+) -> dict[str, Any]:
+    pressure, share = buy_pressure_points(tape, vol_ratio)
+    return {
+        "ff_intra_flag_pts": ff_intra_flag_points(ff_intra_net, ff_intra_ratio, snap_time),
+        "of_bp_pts": pressure, "of_buy_ratio": share, "session_fraction": session_fraction(snap_time),
+    }
+
 
 def _decision(score: float) -> str:
     if score >= 50: return "STRONG BUY"
@@ -380,13 +442,16 @@ def _decision(score: float) -> str:
     return "STRONG SELL"
 
 
-def score_profile(version: str, factors: dict[str, float | None], regime: str, hold_factors: dict[str, float | None] | None = None) -> dict[str, Any]:
+def score_profile(
+    version: str, factors: dict[str, float | None], regime: str,
+    hold_factors: dict[str, float | None] | None = None, extras: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     profile = PROFILES[version]
     hold_factors = hold_factors or factors
     gate_index = REGIMES.index(regime if regime in REGIMES else "UNKNOWN")
     gates = {name: GATES[name][gate_index] for name in factors}
 
-    def calculate(values: dict[str, float | None], weights: dict[str, float], extras: bool) -> tuple[float, dict[str, float], float, int]:
+    def calculate(values: dict[str, float | None], weights: dict[str, float], extras: bool) -> tuple[float, dict[str, float], float, int, int]:
         included = {name: value for name, value in values.items() if value is not None and weights[name] > 0 and gates[name] > 0}
         available = sum(weights[name] * gates[name] for name in included)
         if available <= 0:
@@ -395,24 +460,39 @@ def score_profile(version: str, factors: dict[str, float | None], regime: str, h
         raw = sum(contributions.values())
         aligned = sum(1 for value in included.values() if abs(float(value)) >= .3 and (raw == 0 or math.copysign(1, float(value)) == math.copysign(1, raw)))
         bonus = (5 if raw > 0 else -5) if extras and aligned >= 3 else 0
-        return round(_clip(raw + bonus, -100, 100), 2), contributions, available, aligned
+        return raw, contributions, available, aligned, bonus
 
-    trade, contributions, available, aligned = calculate(factors, profile["weights"], profile["extras"])
-    hold, hold_contributions, hold_available, _ = calculate(hold_factors, HOLD_WEIGHTS, False)
+    raw, contributions, available, aligned, bonus = calculate(factors, profile["weights"], profile["extras"])
+    hold_raw, hold_contributions, hold_available, _, _ = calculate(hold_factors, HOLD_WEIGHTS, False)
+    hold = round(_clip(hold_raw, -100, 100), 2)
+    # ADR-025: TRADE extras and the old guard — extras (confluence included)
+    # may upgrade a decision the core score earned, never create a BUY.
+    extras = extras or {}
+    points = int(extras.get("ff_intra_flag_pts") or 0) + int(extras.get("of_bp_pts") or 0) if profile["extras"] else 0
+    core = round(_clip(raw, -100, 100), 2)
+    trade = round(_clip(raw + bonus + points, -100, 100), 2)
+    decision = _decision(trade)
+    guard = None
+    if profile["extras"]:
+        if decision == "STRONG BUY" and core < 50:
+            decision, guard = "BUY", "SB→BUY"
+        if decision == "BUY" and core < 25:
+            decision, guard = "NEUTRAL", "BUY→NEUTRAL"
     status = {
         name: {"included": value is not None, "value": value, "configured_weight": profile["weights"][name],
                "gate": gates[name], "reason": None if value is not None else "source_unavailable"}
         for name, value in factors.items()
     }
     return {
-        "score_trade": trade, "total_score": trade, "score_hold": hold, "decision": _decision(trade),
+        "score_trade": trade, "total_score": trade, "score_hold": hold, "decision": decision,
+        "score_trade_core": core, "trade_extras_points": points, "extras_guard": guard,
         "confidence": "HIGH" if available >= .7 and aligned >= 3 else "MEDIUM" if available >= .5 else "LOW",
         "regime": regime, "gates": gates, "factor_status": status,
         "included_factors": [name for name, value in factors.items() if value is not None],
         "excluded_factors": [name for name, value in factors.items() if value is None],
         "available_weight": round(available, 6), "configured_weight": round(sum(profile["weights"].values()), 6),
         "hold_available_weight": round(hold_available, 6), "missing_data_policy": "exclude_and_renormalize",
-        "n_supergroups_aligned": aligned, "confluence_bonus": (5 if trade > 0 else -5) if profile["extras"] and aligned >= 3 else 0,
+        "n_supergroups_aligned": aligned, "confluence_bonus": bonus,
         **{f"trade_{name}_norm": value for name, value in factors.items()},
         **{f"hold_{name}_norm": value for name, value in hold_factors.items()},
         "factor_contributions": contributions, "hold_factor_contributions": hold_contributions,

@@ -33,9 +33,9 @@ from vnstock6_raw_adapter import (
 from vnstock6_json_safe import dumps_json
 from vnstock6_v4_scoring import (
     PROFILES, SIGNAL_CONTRACT_VERSION, classify_regime, depth_wall_metrics, factor_values, indicator_snapshot,
-    live_index_regime, score_profile, signal_values,
+    live_index_regime, score_profile, signal_values, trade_extra_points,
 )
-from vnstock6_signal_definitions import LEGACY_CONTRACT, apply_production_definitions
+from vnstock6_signal_definitions import LEGACY_CONTRACT, ORDER_FLOW_TAPE_FIELDS, apply_production_definitions
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT / "config" / "vnstock6.json"
@@ -1000,11 +1000,20 @@ def score_v4_profiles(
     definitions = apply_production_definitions(signals, market, finite(indicators.get("entry")))
     signals = definitions["signals"]
     legacy_signals = definitions["legacy_signals"]
+    # ADR-025: the old v4 TRADE extras, on this session's foreign value and tape.
+    trade_tape = market.get("trade_tape") or {}
+    extras = trade_extra_points(
+        foreign_net_1d, foreign_ratio, snap_time, trade_tape, finite(indicators.get("vol_ma_ratio")),
+    )
+    order_flow_tape = {key: trade_tape.get(key) for key in ORDER_FLOW_TAPE_FIELDS}
+    order_flow_tape["of_tape_usable"] = trade_tape.get("of_tape_usable") is True
     output: list[dict[str, Any]] = []
     for version in versions:
         factors = factor_values(signals, PROFILES[version]["extras"], "trade")
         hold_factors = factor_values(signals, PROFILES[version]["extras"], "hold")
-        scored = score_profile(version, factors, regime_info["regime"], hold_factors)
+        scored = score_profile(version, factors, regime_info["regime"], hold_factors, extras)
+        # Points shown are the points applied: profiles without extras (v4.19) get 0.
+        applied_extras = dict(extras) if PROFILES[version]["extras"] else {**extras, "ff_intra_flag_pts": 0, "of_bp_pts": 0}
         legacy_fields: dict[str, Any] = {}
         if definitions["windowed"]:
             legacy_view = {
@@ -1012,7 +1021,7 @@ def score_v4_profiles(
             }
             legacy_scored = score_profile(
                 version, factor_values(legacy_view, PROFILES[version]["extras"], "trade"),
-                regime_info["regime"], factor_values(legacy_view, PROFILES[version]["extras"], "hold"),
+                regime_info["regime"], factor_values(legacy_view, PROFILES[version]["extras"], "hold"), extras,
             )
             legacy_fields = {
                 "legacy_signals": dict(legacy_signals),
@@ -1048,6 +1057,10 @@ def score_v4_profiles(
             **indicators, **levels, **signals, **scored,
             **{key: value for key, value in depth_metrics.items() if key != "score"},
             "ff_intra_net": foreign_net_1d, "ff_intra_ratio": foreign_ratio,
+            **applied_extras, **order_flow_tape,
+            "foreign_trend_20d": finite(market_raw.get("foreign_trend_20d")),
+            "foreign_accel_5v20": finite(market_raw.get("foreign_accel_5v20")),
+            "foreign_momentum_rows": finite(market_raw.get("foreign_momentum_rows")),
             "foreign_net_1d": foreign_net_1d,
             "foreign_net_5d": finite(market_raw.get("foreign_net_5d")),
             "foreign_net_20d": finite(market_raw.get("foreign_net_20d")),
@@ -1109,7 +1122,7 @@ def score_v4_profiles(
             "technical_engine": quant.get("engine"),
             "technical_version": quant.get("version"),
             "technical_fallback_indicators": list(quant.get("fallback_indicators") or []),
-            "calculation_engine": "vnstock_quant+gen6_v4_profiles", "calculation_version": "1.1.0",
+            "calculation_engine": "vnstock_quant+gen6_v4_profiles", "calculation_version": "1.2.0",
             "signal_contract_version": SIGNAL_CONTRACT_VERSION,
             "signal_definition_version": definitions["definition_version"],
             "signal_definitions": dict(definitions["definitions"]),

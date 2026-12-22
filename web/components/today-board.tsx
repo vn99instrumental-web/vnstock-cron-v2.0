@@ -99,8 +99,41 @@ function SnapshotFactors({ breakdown }: { breakdown: Record<string, unknown> }) 
     ["ratio_gross_margin", "Gross margin"], ["ratio_net_margin", "Net margin"],
     ["ratio_current", "Current ratio"], ["ratio_debt_equity", "D/E"],
   ];
+  // ADR-025: hiển thị (không chấm điểm) định giá & BCTC tuyệt đối của feed SSI.
+  const bn = (v: number) => `${(v / 1_000_000_000).toLocaleString("vi-VN", { maximumFractionDigits: 0 })} tỷ`;
+  const fixed = (digits: number, suffix = "") => (v: number) => `${v.toLocaleString("vi-VN", { maximumFractionDigits: digits })}${suffix}`;
+  const valuation: Array<[string, string, (v: number) => string]> = [
+    ["market_cap_bil", "Vốn hóa", fixed(0, " tỷ")], ["pe_ttm", "P/E (4 quý)", fixed(2)],
+    ["pb", "P/B", fixed(2)], ["eps_ttm", "EPS (4 quý)", fixed(0, " đ")],
+    ["foreign_room_remaining_pct", "Room ngoại còn", fixed(1, "%")],
+    ["revenue_ttm", "Doanh thu 4 quý", bn], ["net_profit_ttm", "LNST cty mẹ 4 quý", bn],
+    ["total_assets_latest", "Tổng tài sản", bn], ["equity_parent_latest", "Vốn chủ cty mẹ", bn],
+  ];
+  const showValuation = isSsiIndependent && valuation.some(([key]) => num(breakdown[key]) != null);
+  const roomAsOf = typeof breakdown.foreign_room_as_of === "string" ? breakdown.foreign_room_as_of : null;
+  const core = num(breakdown.score_trade_core);
+  const signed = (v: number | null) => (v == null ? "—" : `${v > 0 ? "+" : ""}${v.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}`);
+  const guard = typeof breakdown.extras_guard === "string" ? breakdown.extras_guard : null;
   return (
     <div className="space-y-2 py-2">
+      {core != null ? (
+        <section className="rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] p-2 text-[11px]" aria-label="Điểm cộng ngoài nhóm">
+          <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--color-muted)]">Cấu thành điểm trade</p>
+          <p className="tabular leading-relaxed">
+            Điểm lõi (6 nhóm) <b>{signed(core)}</b>
+            {" · "}Đồng thuận <b>{signed(num(breakdown.confluence_bonus))}</b>
+            {" · "}Cờ khối ngoại gom/xả trong phiên <b>{signed(num(breakdown.ff_intra_flag_pts))}</b>
+            {" · "}Áp lực mua theo số lệnh khớp <b>{signed(num(breakdown.of_bp_pts))}</b>
+            {num(breakdown.of_buy_ratio) != null ? <span className="text-[var(--color-muted)]"> (lệnh mua chủ động {(num(breakdown.of_buy_ratio)! * 100).toFixed(1)}%)</span> : null}
+            {" → "}Điểm trade <b>{signed(num(breakdown.total_score))}</b>
+          </p>
+          {guard ? (
+            <p className="mt-1 text-[10px] text-amber-800 dark:text-amber-200">
+              Chốt chặn bản cũ: điểm cộng không được tự tạo khuyến nghị mua khi điểm lõi chưa đủ ngưỡng ({guard}).
+            </p>
+          ) : null}
+        </section>
+      ) : null}
       <div className="grid gap-1.5 lg:grid-cols-2">
         {groups.map((g) => (
           <div key={g.key} className="rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] p-2">
@@ -149,6 +182,19 @@ function SnapshotFactors({ breakdown }: { breakdown: Record<string, unknown> }) 
           })}
         </dl>
       </section>
+      {showValuation ? (
+        <section className="rounded-md border border-[var(--color-border)] bg-black/[0.015] p-2 dark:bg-white/[0.02]" aria-label="Định giá và BCTC">
+          <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--color-muted)]">
+            Định giá &amp; BCTC · chỉ để tham khảo, không vào điểm{roomAsOf ? ` · room ngoại ngày ${roomAsOf}` : ""}
+          </p>
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-3 lg:grid-cols-5">
+            {valuation.map(([key, label, format]) => {
+              const value = num(breakdown[key]);
+              return <div key={key} className="flex min-w-0 items-baseline justify-between gap-2 border-b border-[var(--color-border)]/50 py-1 text-[10px]"><dt className="truncate text-[var(--color-muted)]">{label}</dt><dd className="shrink-0 font-mono tabular font-semibold">{value == null ? <MissingDataValue label="Thiếu" title={`${label}: chưa có dữ liệu`} /> : format(value)}</dd></div>;
+            })}
+          </dl>
+        </section>
+      ) : null}
     </div>
   );
 }

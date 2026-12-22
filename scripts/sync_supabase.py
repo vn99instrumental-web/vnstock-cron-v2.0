@@ -105,6 +105,8 @@ SIGNAL_BREAKDOWN_KEYS = frozenset({
     "depth_tape_status", "depth_tape_quality", "depth_tape_observed_at",
     "depth_tape_first_tick_at", "depth_tape_snapshot_kind",
     "depth_tape_snapshot_label", "depth_tape_snapshot_sha256",
+    # ADR-025: chốt chặn extras và cờ dùng được của băng giao dịch (số tự đi qua).
+    "extras_guard", "of_tape_usable",
     # Factor chi tiết
     "s_willr_mr", "s_bb_mr", "s_overext_ema", "s_rs_reversal", "s_deep_dd",
     "s_dist_52w", "s_vol_ratio_h", "s_ff_net", "s_of_phasefix", "s_prop_5d",

@@ -98,7 +98,7 @@ class Gen6SsiSignalParityTests(unittest.TestCase):
         self.assertEqual(ssi_values, normalized_gen6)
         self.assertEqual(ssi_values, {
             "willr_mr": 6.0, "bb_mr": 5.0, "overext_ema": 1.5, "rs_reversal": 1.2,
-            "deep_dd": 4.0, "dist_52w": 0.0, "trend_st": 4.0, "vol_ratio_h": 3.0,
+            "deep_dd": 4.0, "dist_52w": 0.0, "trend_st": 4.0, "vol_ratio_h": 1.0,
             "ff_net": 4.0, "of_phasefix": 2.0, "prop_5d": 3.0, "insider": 2.0,
             "depth_wall": 2.0, "fund_core": 6.7556, "cf_core": 3,
             "growth_core": 4.5, "mkt_context": 2.0,

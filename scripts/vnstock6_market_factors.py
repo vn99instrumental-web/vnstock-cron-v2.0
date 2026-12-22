@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
+import numpy as np
 import pandas as pd
 from vnstock import Market
 
@@ -142,11 +143,34 @@ def foreign_score(rows: list[dict[str, Any]]) -> tuple[float | None, dict[str, A
     if abs(intensity) >= 0.10:
         aligned = net20 is not None and (net20 > 0) == (net5 > 0)
         raw = (10 if abs(intensity) >= 0.30 and aligned else 5) * (1 if net5 > 0 else -1)
+    momentum = foreign_momentum(latest)
+    trend, accel = momentum["foreign_trend_20d"], momentum["foreign_accel_5v20"]
+    if trend is not None and accel is not None and trend * accel > 0:
+        raw += 5 if trend > 0 else -5
     return round(max(-15, min(15, raw)) / 15 * 6), {
         "foreign_net_1d": _net_value(rows[-1]),
         "foreign_as_of": str(_value(rows[-1], "time", "date", "trading_date") or "")[:10] or None,
         "foreign_net_5d": net5, "foreign_net_20d": net20, "foreign_intensity": intensity,
+        **momentum,
     }
+
+
+def foreign_momentum(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """The old v4 snapshot's ff_trend and ff_acceleration (ADR-025).
+
+    ``ff_trend`` is the least-squares slope of the daily foreign net value and
+    ``ff_acceleration`` the 5-session mean less the window mean, both in VND
+    billion rounded to 2 decimals, as ``steps/v2f_step_snapshot.py`` did;
+    the window is the same 20 sessions as ``foreign_net_20d``.
+    """
+    net = [value for value in (_net_value(row) for row in rows) if value is not None]
+    if len(net) < 5:
+        return {"foreign_trend_20d": None, "foreign_accel_5v20": None, "foreign_momentum_rows": len(net)}
+    series = np.asarray(net, dtype=float)
+    slope = float(np.polyfit(np.arange(len(series)), series, 1)[0])
+    mean = float(series.mean())
+    accel = round((float(series[-5:].mean()) - mean) / 1e9, 2) if mean != 0 else 0.0
+    return {"foreign_trend_20d": round(slope / 1e9, 2), "foreign_accel_5v20": accel, "foreign_momentum_rows": len(net)}
 
 
 def proprietary_score(rows: list[dict[str, Any]]) -> tuple[float | None, dict[str, Any]]:
