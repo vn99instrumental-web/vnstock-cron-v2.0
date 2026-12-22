@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
+from scripts.ic_cohorts import cohort_ic
 from scripts.ssi_raw_store import RAW_ROOT, RELEASE_RE, load_current_manifest
 from scripts.ssi_raw_features import (
     FORMULA_VERSION, INSIDER_WINDOW_FIELDS, LIVE_INDEX_FIELDS, LIVE_REGIME_FALLBACK_METHOD, TAPE_DEPTH_FIELDS,
@@ -681,6 +682,9 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
             "latest": latest,
             "history": compact_history,
             "ic": ic,
+            # E9.9: official Spearman IC split by definition version, regime
+            # method and tape quality; cohorts under 3 matured days show no IC.
+            "ic_cohorts": cohort_ic(version_rows),
             "expectancy": buy_expectancy(version_rows),
             "robustness": buy_robustness(version_rows, latest_date),
             "industry_ic": industry_ic(version_rows, latest),
@@ -761,6 +765,7 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
             "primary_version": config["version"],
             "generated_at": generated,
             "versions": {version: payload["ic"] for version, payload in version_payloads.items()},
+            "cohorts": {version: payload["ic_cohorts"] for version, payload in version_payloads.items()},
         },
     )
     _write_json(WEB_DATA, dashboard)

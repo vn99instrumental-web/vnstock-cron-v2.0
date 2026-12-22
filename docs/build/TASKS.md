@@ -145,5 +145,5 @@ Chi tiết bằng chứng: `docs/INDICATOR_AUDIT_20261221.md`; backlog đầy đ
 | E9.6 | Xác nhận lượt production đầu tiên theo ADR-022 | app-test | Lượt 10:25 22/12: `gen6-signal-defs-2` 99/99, 17/17 96 = 96, parity production 0, API PASS, sổ có dòng | **DONE** | E9.5 |
 | E9.7 | Đủ 10 phiên sạch liên tiếp | — | `comparison/gen6-retirement-gate.json` `ready=true` | **TODO** | E9.6 |
 | E9.8 | ADR-023: sổ lệnh cho depth daily | — | Daily chỉ dùng sổ chụp ≤ 14:45 (lượt 14:25); chạy lại trên 4 release daily: 3 ngày giữ nguyên, 21/12 đổi từ sổ 15:00–15:33 sang 14:31–14:41 | **DONE** | — |
-| E9.9 | Forward IC tách theo `signal_definition_version`/`depth_tape_quality`/`regime_method` | — | IC hiển thị theo từng nhóm, nhãn đủ mẫu | **TODO** | E9.6 |
+| E9.9 | Forward IC tách theo `signal_definition_version`/`depth_tape_quality`/`regime_method` | visual-qa | `scripts/ic_cohorts.py` (methodology chính thức, test khớp `compute_ic_rows`); SSI `ic.json`/dashboard có `ic_cohorts`; trang `/ssi/ic` có bảng theo nhóm, nhóm < 3 ngày ghi "Chưa đủ k/3 ngày" | **DONE** (số tự lấp khi đủ ngày) | E9.6 |
 | E9.10 | Chuyển dashboard mặc định sang SSI; n8n `engine=ssi` | — | Owner duyệt sau E9.7 | **BLOCKED (owner)** | E9.7 |
