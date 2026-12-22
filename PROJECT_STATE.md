@@ -51,6 +51,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
   - Gen 6 dry run 51063334678 (`publish=false`, SSI rebuilt by the same code in a temporary step, removed before the PR): 95 checks OK, candidate `PASS_DEGRADED` as in production, `single_input_growth_symbols` 32 → 0, production-basis parity 0 signal, score, decision and display mismatches on 100 symbols × 3 profiles (display now includes both YoY inputs).
 - Web QA on a local production build with the repo data (Playwright, 1280 and 390 px): 12 pages × 2 widths return 200 with no JS errors. Fixed: every history row linked to a 404 (the drill-down only searched the old v2f ledgers); `/history` scrolled 69 px sideways at 390 px; the drill-down scrolled 13–40 px. `/config` anonymous → `/login`; Promote 403 for a non-owner and for another origin.
 - Fundamental IC gap (audit §15.2): Gen 6 +0.089 vs SSI +0.053 (5 sessions, 2,500 common symbol-days) with identical returns; the whole gap comes from the factor values of 16–27/11 (rank correlation 0.75–0.84 then); from 21/12 the two factors are identical. No change.
+- First production daily with ADR-029, run right after the merge (22/12 22:05–22:42 ICT, release `20261222T143200Z-062ea9c3`): SSI `ssi-signal-defs-6` / Gen 6 `gen6-signal-defs-5`; 32/32 financial symbols carry revenue YoY in both engines; exactly the 24 financial score changes and 3/5/6 decision changes measured in ADR-029; pipeline parity 0 on 3 profiles; live `/api/dashboard-parity` PASS on the production basis (BUY 41/62/50); gate session 22/12 clean with 6 measurements. Found and fixed on the way: Gen 6 kept the earlier 15:00 daily batch when a session had two (PR #173), and the parity API compared different releases sharing the 15:00 label (PR #174). Details: audit §15.4.
 - ADR-027 (no scoring change): the remaining old v4 differences (Williams %R, Bollinger, EMA200 stretch, RS 20d, 52-week distance and drawdown bands, growth bands, supergroup confluence, `of_phasefix` in HOLD) were measured with `scripts/diag_v4_band_ic.py` on two samples, the old v4.18 ledger (17/09–10/11/2026; old functions reproduce 16,800/16,800 stored scores) and the SSI ledger (13/11–22/12/2026):
   - the old bands beat the current ones on no signal in either sample; confluence goes one way in each sample (old ledger −0.060 vs +0.018, SSI +0.081 vs +0.043);
   - restoring them would change 10/29/3 decisions on the 22/12 14:25 run (v4.18 BUY + STRONG BUY 59 → 47), so the current definitions stay;
@@ -58,7 +59,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 ## In progress
 
-- Retirement gate count: 1/10 (session 22/12 clean on the early daily: 5 measurements, 0 mismatches). The 23:30 daily of 22/12 runs the ADR-029 code in both engines; a mismatch there would reset the count.
+- Retirement gate count: 1/10 (session 22/12 clean: 6 measurements, including the first ADR-029 daily, 0 mismatches). The n8n 23:30 daily still runs as a third daily of the session; it must also be clean.
 
 ## Known issues / technical risks
 
@@ -82,7 +83,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 ## Next recommended work
 
 1. Watch each session's ledger line until 10/10 (scheduled checks: 22/12 07:56Z Zalo 14:45 send, 08:05Z tape, 18:30Z daily incl. first BCTC refresh on vnstock 6.0.4; 29/12 cohort IC; 06/01 gate + newer vnstock probe).
-2. Check the first ADR-029 production run (22/12 23:30 daily): both engines on `ssi-signal-defs-6` / `gen6-signal-defs-5`, revenue YoY present for the financial symbols, parity 0, gate still counting.
+2. Check the n8n 23:30 daily of 22/12 (third daily of the session, scheduled check 19:40Z): Gen 6 serves the newest release, parity 0, gate still counting.
 3. Owner action: decide whether to delete the Supabase fallback code paths and stop the stale `v4_*` mirror (since ADR-028 no page needs it while the serving IC files load).
 4. After the gate: owner decides the dashboard default (SSI) and n8n `engine=ssi` (E9.10).
 
