@@ -210,6 +210,12 @@ function tapeExclusionReason(b: Record<string, unknown>): string | undefined {
   const active = num(b.depth_tape_active_trades), minActive = num(b.depth_tape_min_active_trades);
   switch (status) {
     case "tape_incomplete":
+      // No tick at all before the snapshot (e.g. SIP 22/12 09:21, first trade
+      // in the 09:20 bar): there is no coverage to report, say so directly.
+      if (firstTick == null && coverage == null && (active ?? 0) === 0) {
+        const snapshot = clockOf(b.depth_tape_observed_at);
+        return `thiếu cỡ lệnh trung bình: băng giao dịch chưa ghi lệnh khớp nào của mã${snapshot ? ` tới lúc chụp ${snapshot}` : ""}`;
+      }
       return `thiếu cỡ lệnh trung bình: băng giao dịch chỉ ghi ${percent(coverage)} khối lượng phiên`
         + `${firstTick ? ` (bắt đầu ${firstTick})` : ""}${minCoverage != null ? `, cần ≥ ${percent(minCoverage)}` : ""}`;
     case "tape_thin":
@@ -405,6 +411,21 @@ function rawAnnot(key: string, b: Record<string, unknown>): string | undefined {
       return parts.length ? parts.join(" · ") : sourceStatusReason(key, b);
     }
     case "s_insider": {
+      // ADR-017/022: the score counts deals inside a fixed window. Explain that
+      // window, not the all-history counts kept for the legacy comparison.
+      const windowStatus = textValue(b.insider_90d_status);
+      const days = g("insider_window_days") ?? 90;
+      const lastDeal = textValue(b.insider_as_of);
+      switch (windowStatus) {
+        case "window_scored":
+          return `${days} ngày: B${g("insider_90d_buy_count") ?? 0}/S${g("insider_90d_sell_count") ?? 0}`;
+        case "no_deals_in_window":
+          return `Không có giao dịch nội bộ trong ${days} ngày${lastDeal ? ` (gần nhất ${lastDeal})` : ""}`;
+        case "verified_empty":
+          return "Nguồn xác nhận không có công bố giao dịch nội bộ";
+        case "missing":
+          return sourceStatusReason(key, b) ?? "Chưa có dữ liệu nguồn";
+      }
       const buy = g("insider_buy_count"), sell = g("insider_sell_count");
       return buy != null || sell != null ? `B${buy ?? 0}/S${sell ?? 0}` : sourceStatusReason(key, b);
     }

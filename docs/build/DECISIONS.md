@@ -311,3 +311,45 @@
   3. Workflow Gen 6: daily `--check-updates --max-minutes 200`; weekly full `--max-minutes 190` (sau bước thử 3 mã); bước cắt cứng `timeout-minutes: 210`, trong giới hạn 240 phút của job. Lượt daily vì vậy kết thúc muộn nhất khoảng 04:05 ICT và vẫn tính điểm, công bố.
   4. `fundamental-status.json` ghi `max_minutes`, `elapsed_minutes`, `deadline_reached`, `counts.deferred_deadline`; bước raw giữ các trường này trong `native_refresh`.
 - **Rủi ro:** lượt nào chạm hạn thì các mã có kỳ BCTC mới nhưng bị hoãn sẽ tạm thiếu BCTC ở Gen 6 (đúng như khi lệch kỳ, `gen6_native_bctc_period_mismatch`) tới lượt daily sau. SSI không bị ảnh hưởng vì SSI tự tính BCTC từ raw.
+
+## ADR-022 — Gen 6 tự tính insider/depth_wall theo định nghĩa production; cổng 10 phiên 0 lệch trước khi bỏ Gen 6 (2026-12-22)
+- **Trạng thái:** ACCEPTED. Owner chọn "a và b" sau khi xem báo cáo độ đầy đủ và mức đồng bộ ngày 22/12. Giống ADR-017, không có shadow: mục đích là để hai engine so được với nhau trên bản chạy thật.
+- **Bằng chứng (release daily `20261221T163159Z-29439aa2`, trước khi sửa):**
+  - Tính theo cùng định nghĩa (bản legacy của SSI so với Gen 6), cả 17 tín hiệu, điểm và khuyến nghị khớp 100% trên cả 3 profile.
+  - Trên bản chạy thật chỉ 15/17 tín hiệu khớp: insider khớp 20/100 mã, depth_wall khớp 15/100. Khuyến nghị khớp 93 (v4.17), 94 (v4.18) và 97 (v4.19) mã; điểm lệch trung vị 1,06, lớn nhất 8,19.
+  - Nguồn lệch insider:
+    - 27 mã có giao dịch trong cửa sổ 90 ngày, nhưng Gen 6 đếm cả lịch sử nên ra số khác.
+    - 24 mã chỉ có giao dịch cũ: SSI chấm 0, Gen 6 vẫn đếm.
+    - 28 mã đã xác nhận rỗng: SSI chấm 0, Gen 6 bỏ trống.
+  - Nguồn lệch depth_wall: Gen 6 có 0/100 mã vì mẫu số cũ không có số liệu cùng ngày (ADR-020), trong khi SSI chấm được 85 mã nhờ tape.
+- **Phương án đã cân nhắc:**
+  - A. Lấy kết quả so cùng định nghĩa làm cổng, đếm 10 phiên 0 lệch. Không tốn công, nhưng hai định nghĩa mới không có bản thứ hai kiểm chéo.
+  - B. Gen 6 tự tính hai định nghĩa mới. Có kiểm chéo độc lập và bản chạy thật cũng so được, nhưng tốn công cho phần code sẽ bỏ.
+  - C. Tắt Gen 6 ngay. Gọn nhất, nhưng chưa có phiên nào 0 lệch và forward chưa đủ 30 phiên.
+- **Quyết định (A và B):**
+  1. **Gen 6 tự tính (B).** `scripts/vnstock6_signal_definitions.py` là code riêng, không import SSI. Gen 6 đọc cùng envelope raw `insider_deal` và `trade_tape` mà SSI đọc. Chỉ khi một dòng thị trường lấy từ raw release, Gen 6 mới:
+     - chấm `s_insider` theo cửa sổ 90 ngày (xác nhận rỗng hoặc không có giao dịch trong cửa sổ = 0, lỗi hoặc không rõ = trống);
+     - chấm `s_depth_wall` theo tape (đủ phiên, hoặc thiếu nhưng phần thiếu được đếm chính xác và phủ ≥ 50%, ≥ 30 lệnh). Tape không chấm được thì dùng tường cũ.
+     Dòng Gen 6 ghi `signal_definition_version = gen6-signal-defs-2` và `signal_definitions` dùng đúng tên định nghĩa của SSI (hợp đồng dữ liệu, không phải import code). Dòng Gen 6 tự thu (native) vẫn khai báo định nghĩa cũ `gen6-signal-defs-1`.
+  2. **View legacy của Gen 6:** `legacy_signals`, `score_trade_legacy`, `score_hold_legacy`, `decision_legacy`, `confidence_legacy`, `n_supergroups_aligned_legacy`, `legacy_contract` (ADR-022). Cùng bộ trường như SSI.
+  3. **Parity** (`validate_gen6_ssi_parity.py`, `/api/dashboard-parity`):
+     - Hai engine khai báo cùng định nghĩa: so bản chạy thật với bản chạy thật, đồng thời so legacy với legacy. So thêm bằng chứng `insider_90d_*` và `depth_tape_*`.
+     - Khai báo khác nhau (dữ liệu cũ): so như ADR-018.
+     - Báo cáo có `basis_mismatch_counts` tách theo từng cách so.
+  4. **Cổng bỏ Gen 6 (A):** `scripts/gen6_retirement_gate.py` ghi mỗi lần đo một dòng append-only vào `output/history/vnstock6/parity/gen6-ssi-parity.jsonl`, rồi tóm tắt ra `comparison/gen6-retirement-gate.json`.
+     - Một phiên được tính "sạch" khi mọi lần đo trong phiên có 0 lệch (tín hiệu, điểm, khuyến nghị, hiển thị), có so theo bản chạy thật, và lượt daily đã đo.
+     - Phiên đang mở (chưa tới daily) không được tính và không cắt chuỗi.
+     - Cần 10 phiên liên tiếp.
+     - Cổng **chỉ báo cáo**: việc chuyển dashboard mặc định sang SSI và tắt Gen 6 vẫn do owner quyết.
+  5. Sổ được ghi ngược 2 lần đo ngày 21/12 (intraday 14:45 và daily). Cả hai đều lệch và so theo cách cũ, nên chuỗi bắt đầu từ 0.
+- **Kiểm chứng trước merge:**
+  - **Chạy lại Gen 6 cục bộ trên release daily 21/12** (300 dòng): 17/17 tín hiệu, điểm trade và hold, khuyến nghị, độ tin cậy và số nhóm cùng chiều đều khớp SSI production 100%. 16 trường bằng chứng `insider_90d_*`/`depth_tape_*` khớp 100%. View legacy tính lại ra đúng các con số Gen 6 đã công bố.
+  - **Release intraday 21/12** (`20261221T144319Z-6ce946b9`): 3.000/3.000 phép so tín hiệu và bằng chứng khớp.
+  - **Parity đầu-cuối** (file dashboard Gen 6 dựng lại so với SSI 3.5.1 build cục bộ): tín hiệu, điểm và khuyến nghị lệch 0 trên cả 2 cách so × 3 profile. Còn 6 lệch hiển thị: giá vào/cắt lỗ/chốt lời của VSC (v4.17) và SAB (v4.18). Hai mã này chuyển sang BUY theo định nghĩa mới, nhưng sổ Gen 6 cũ không lưu mức giá cho mã không phải BUY. Đây là giới hạn của cách dựng lại; khi chạy thật, pipeline tự tính các mức giá này cho mọi mã BUY.
+  - **Chạy thử Gen 6 trên GitHub** (`publish=false`, release daily 21/12, `vnstock_quant` thật):
+    - Lần 1 ([#50944764867](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/50944764867)) dừng ở cổng chất lượng dashboard: 510 lỗi = 85 mã × 3 profile × 2. Cổng chỉ nhận bộ bằng chứng depth kiểu cũ, trong khi 85 mã giờ chấm từ tape. Đã sửa `validate_vnstock6_candidate.py`: tường chấm từ tape phải có bộ bằng chứng riêng của tape (cỡ lệnh TB > 0, lệnh khớp đầu tiên cùng phiên, có thời điểm thu, điểm tường của tape = `s_depth_wall`). Trên 300 dòng 21/12: còn 0 lỗi.
+    - Lần 2 ([#50945960649](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/50945960649)) thành công. Parity: tín hiệu, điểm, khuyến nghị lệch 0 trên cả 2 cách so (production và legacy) × 3 profile; theo dõi drift PASS. Lệch hiển thị 100 mỗi profile (1 trường mỗi mã): nhãn nguồn sổ lệnh `FHSC_RAW_SESSION_CACHE` (Gen 6) so với `FHSC` (bản SSI công bố trước PR #154). Lượt SSI kế tiếp sẽ dùng nhãn mới.
+- **Tác động lên Gen 6 production (release 21/12):** khuyến nghị Gen 6 đổi đúng bằng số mã đang lệch với SSI: 7 mã (v4.17), 6 (v4.18), 3 (v4.19). `SCORING_VERSION` giữ nguyên như ADR-017. Forward IC của Gen 6 tách được theo `signal_definition_version`.
+- **Rủi ro:**
+  - Từ khoá phân loại bán: Gen 6 có thêm chữ "bán" có dấu, SSI thì không. Dữ liệu FHSC hiện chỉ dùng `TRADE_BUY`/`TRADE_SELL`/`TRANSFER_*`/`GIFT_*`, nên hôm nay không có khác biệt. Nếu FHSC đổi nhãn, parity sẽ báo lệch; khi đó sửa SSI theo hướng thêm từ khoá.
+  - Gen 6 chỉ dùng sổ lệnh "cùng phiên" (kiểm ngày của dòng và ngày lấy). SSI dùng sổ lệnh đã được bộ đọc raw giới hạn cùng phiên. Trên dữ liệu 21/12 hai cách cho cùng kết quả; nếu có ca biên, parity sẽ báo.

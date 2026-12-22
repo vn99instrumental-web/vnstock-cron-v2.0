@@ -138,6 +138,69 @@ class ValidateGen6SsiParityTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "SIGNAL_VALUE_MISMATCH:v6.4.17:ssi-v4.17-independent:FPT:insider"):
             self._validate(release_id, gen6, ssi)
 
+    def _same_definition_rows(self, release_id: str):
+        """Gen 6 and SSI both declare the ADR-022 production definitions."""
+        definitions = {"insider": "window_90d", "depth_wall": "trade_tape"}
+        gen6, ssi = self.payloads(release_id)
+        breakdown = gen6["signals"][0]["breakdown"]
+        breakdown.update({
+            "s_insider": 0.0, "score_trade": 4.0, "score_hold": 3.0,
+            "signal_definitions": dict(definitions),
+            "legacy_contract": {"adr": "ADR-022", "production_effect": False},
+            "legacy_signals": {"insider": None, "depth_wall": None},
+            "score_trade_legacy": 10.0, "score_hold_legacy": 8.0, "decision_legacy": "NEUTRAL",
+            "insider_90d_status": "verified_empty", "insider_90d_buy_count": 0,
+        })
+        gen6["signals"][0].update({"score_trade": 4.0, "decision": "SELL"})
+        row = ssi["signals"][0]
+        row["signals"]["insider"] = 0.0
+        row.update({
+            "score_trade": 4.0, "score_hold": 3.0, "decision": "SELL",
+            "signal_definitions": dict(definitions),
+            "legacy_contract": {"adr": "ADR-017", "production_effect": False},
+            "legacy_signals": {"insider": None, "depth_wall": None},
+            "score_trade_legacy": 10.0, "score_hold_legacy": 8.0, "decision_legacy": "NEUTRAL",
+            "indicator_evidence": {"insider_90d_status": "verified_empty", "insider_90d_buy_count": 0},
+        })
+        return gen6, ssi
+
+    def test_same_declared_definitions_compare_production_and_legacy_views(self):
+        release_id = "20261129T001625Z-5435e39f"
+        gen6, ssi = self._same_definition_rows(release_id)
+        report = self._validate(release_id, gen6, ssi)
+        self.assertEqual(report["status"], "PASS")
+        detail = report["versions"]["v6.4.18"]
+        self.assertEqual(detail["ssi_comparison_basis"], ["legacy_definitions", "production"])
+        self.assertEqual(detail["basis_mismatch_counts"]["production"], {"signal": 0, "score": 0, "decision": 0})
+
+    def test_same_definitions_report_production_drift(self):
+        release_id = "20261129T001625Z-5435e39f"
+        gen6, ssi = self._same_definition_rows(release_id)
+        gen6["signals"][0]["breakdown"]["s_insider"] = 1.0
+        with self.assertRaisesRegex(RuntimeError, "SIGNAL_VALUE_MISMATCH:v6.4.17:ssi-v4.17-independent:FPT:insider"):
+            self._validate(release_id, gen6, ssi)
+
+    def test_same_definitions_report_legacy_view_drift(self):
+        release_id = "20261129T001625Z-5435e39f"
+        gen6, ssi = self._same_definition_rows(release_id)
+        gen6["signals"][0]["breakdown"]["decision_legacy"] = "BUY"
+        with self.assertRaisesRegex(RuntimeError, "DECISION_MISMATCH:legacy_definitions:v6.4.17"):
+            self._validate(release_id, gen6, ssi)
+
+    def test_same_definitions_compare_window_and_tape_evidence(self):
+        release_id = "20261129T001625Z-5435e39f"
+        gen6, ssi = self._same_definition_rows(release_id)
+        gen6["signals"][0]["breakdown"]["insider_90d_status"] = "no_deals_in_window"
+        with self.assertRaisesRegex(RuntimeError, "DISPLAY_VALUE_MISMATCH:v6.4.17:ssi-v4.17-independent:FPT:insider_90d_status"):
+            self._validate(release_id, gen6, ssi)
+
+    def test_different_declared_definitions_keep_the_legacy_basis(self):
+        release_id = "20261129T001625Z-5435e39f"
+        gen6, ssi = self._same_definition_rows(release_id)
+        gen6["signals"][0]["breakdown"]["signal_definitions"] = {"insider": "all_history", "depth_wall": "stats"}
+        views = validator.comparison_views(gen6["signals"][0], gen6["signals"][0]["breakdown"], ssi["signals"][0])
+        self.assertEqual([basis for basis, _, _ in views], ["ssi_legacy_definitions"])
+
     def test_rejects_display_metric_drift_even_when_score_matches(self):
         release_id = "20261129T001625Z-5435e39f"
         gen6, ssi = self.payloads(release_id)

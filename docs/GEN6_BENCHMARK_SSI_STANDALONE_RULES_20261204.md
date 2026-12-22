@@ -1,6 +1,6 @@
 # Canonical rules - Gen 6 benchmark, SSI standalone
 
-Updated: 2026-12-21 (ADR-018 same-observation runs). Earlier text: 2026-12-05. The only repository in scope is vn99instrumental-web/vnstock-cron-v2.0.
+Updated: 2026-12-22 (ADR-022 same definitions and retirement gate). Earlier: 2026-12-21 (ADR-018), 2026-12-05. The only repository in scope is vn99instrumental-web/vnstock-cron-v2.0.
 
 This document is the highest-priority project contract for the Gen 6 and SSI architecture. When an older document or generated artifact conflicts with it, this document wins.
 
@@ -14,7 +14,8 @@ This document is the highest-priority project contract for the Gen 6 and SSI arc
 6. Current calculations stay separate. SSI uses Gen 6 indicator definitions, normalization, interpolation rules where applicable, and expected outputs only as a specification and offline test benchmark. SSI implements the formulas itself and must not import or read Gen 6 runtime modules, features, signals, factors, scores, decisions, ledger, or current serving rows.
 7. Missing SSI data remains explicit and yellow-highlighted until independently supplied. It never causes Gen 6 data to be removed.
 8. SSI calculation retries reuse the stored SSI `raw_release_id`. **(ADR-018)** A Gen 6 retry on the same `raw_release_id` is a true calculation-only replay. A native Gen 6 rerun collects again and is labelled as a new observation.
-9. A production parity claim requires live data, schema, format, units, signals, scores, and decisions to match without reducing Gen 6 coverage. Since ADR-017 SSI production uses newer insider/depth_wall definitions, so parity compares Gen 6 with SSI's published legacy view (`legacy_signals`, `score_trade_legacy`, `score_hold_legacy`, `decision_legacy`, `confidence_legacy`, `n_supergroups_aligned_legacy`).
+9. A production parity claim requires live data, schema, format, units, signals, scores, and decisions to match without reducing Gen 6 coverage. **(ADR-022)** Gen 6 calculates insider (90-day window, confirmed-empty neutral) and depth_wall (same-session trade tape) with its own code (`vnstock6_signal_definitions.py`, no SSI import) and declares them in `signal_definitions`. When both engines declare the same definitions, parity compares production with production **and** each engine's legacy view (`legacy_signals`, `score_trade_legacy`, `score_hold_legacy`, `decision_legacy`, `confidence_legacy`, `n_supergroups_aligned_legacy`) with the other's. A row that declares different definitions is compared with SSI's legacy view, as under ADR-017/018.
+10. **(ADR-022)** Gen 6 retirement gate: 10 consecutive trading sessions in which every same-release parity measurement has 0 mismatches (signals, scores, decisions, display) on the production basis and the end-of-day run was measured. Every measurement is one append-only line in `output/history/vnstock6/parity/gen6-ssi-parity.jsonl`; `comparison/gen6-retirement-gate.json` reports the count. The gate only reports: switching the dashboard default to SSI and stopping Gen 6 remain owner decisions.
 
 ## 2. Historical migration is one-time only
 
@@ -64,7 +65,8 @@ Copy once means exactly once. Updating cash flow does not reread Gen 6. Future u
          -> job gen6 (after ssi, always): separate Gen 6 run on raw R
                      -> Gen 6 vnstock_quant indicators/score -> Gen 6 serving
                      (no R this cycle -> native vnstock collection, labelled native)
-      -> read-only same-release parity (Gen 6 vs SSI legacy view), never a gate
+      -> read-only same-release parity (production vs production + legacy vs legacy, ADR-022), never a publication gate
+      -> append to the parity ledger; refresh the retirement-gate count
       -> independent dashboard revalidation
 
 Operational rules:

@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -49,6 +49,84 @@ def dashboard_value(row: dict[str, object], key: str) -> object:
         return value
     breakdown = row.get("breakdown")
     return breakdown.get(key) if isinstance(breakdown, dict) else None
+
+TAPE_SCORED_STATUSES = frozenset({"tape_scored", "tape_partial_scored"})
+LEGACY_DEPTH_SCORED_STATUSES = frozenset({"live_scored", "same_session_cache"})
+VN_TZ = timezone(timedelta(hours=7))
+
+
+def local_session_date(value: object) -> str:
+    """Calendar date of a timestamp in Vietnam time; naive text keeps its date."""
+    text = str(value or "").strip()
+    if not text:
+        return ""
+    try:
+        stamp = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return text[:10]
+    if stamp.tzinfo is None:
+        return stamp.date().isoformat()
+    return stamp.astimezone(VN_TZ).date().isoformat()
+
+
+def depth_bundle_errors(row: dict[str, object]) -> list[dict[str, object]]:
+    """A scored depth wall needs one atomic same-session bundle behind it.
+
+    ADR-022: on a shared raw run Gen 6 scores the wall from the same-session
+    trade tape, so that tape is the bundle: positive average trade size, first
+    tick in the signal session, a capture time, and the tape wall equal to the
+    published score. Otherwise the legacy order-book bundle applies.
+    """
+    depth_score = finite(dashboard_value(row, "s_depth_wall"))
+    if depth_score is None:
+        return []
+    symbol, version = row.get("symbol"), row.get("scoring_version")
+    signal_date = str(row.get("signal_date") or "")
+    tape_status = str(dashboard_value(row, "depth_tape_status") or "")
+    if tape_status in TAPE_SCORED_STATUSES:
+        tape_average = finite(dashboard_value(row, "depth_tape_average_trade_size"))
+        tape_wall = finite(dashboard_value(row, "depth_tape_wall_score"))
+        first_tick = dashboard_value(row, "depth_tape_first_tick_at")
+        observed_at = str(dashboard_value(row, "depth_tape_observed_at") or "")
+        if (
+            tape_average is None or tape_average <= 0
+            or local_session_date(first_tick) != signal_date
+            or not observed_at
+            or tape_wall != depth_score
+        ):
+            return [{
+                "symbol": symbol, "version": version, "field": "depth_tape_atomic_bundle",
+                "value": {
+                    "status": tape_status, "average_trade_size": tape_average,
+                    "first_tick_at": first_tick, "observed_at": observed_at,
+                    "tape_wall_score": tape_wall, "s_depth_wall": depth_score,
+                },
+                "required": signal_date,
+            }]
+        return []
+    errors: list[dict[str, object]] = []
+    depth_date = str(dashboard_value(row, "depth_signal_date") or "")
+    depth_average = finite(dashboard_value(row, "depth_average_trade_size"))
+    depth_status = str(dashboard_value(row, "depth_status") or "")
+    depth_captured_at = str(dashboard_value(row, "depth_captured_at") or "")
+    if depth_date != signal_date:
+        errors.append({
+            "symbol": symbol, "version": version,
+            "field": "depth_signal_date", "value": depth_date, "required": signal_date,
+        })
+    if (
+        depth_average is None or depth_average <= 0
+        or depth_status not in LEGACY_DEPTH_SCORED_STATUSES or not depth_captured_at
+    ):
+        errors.append({
+            "symbol": symbol, "version": version,
+            "field": "depth_atomic_bundle", "value": {
+                "average_trade_size": depth_average, "status": depth_status,
+                "captured_at": depth_captured_at,
+            },
+        })
+    return errors
+
 
 def cash_flow_bundle_error(row: dict[str, object]) -> dict[str, object] | None:
     """Require provenance only when a cash-flow score is actually available."""
@@ -272,25 +350,7 @@ def main() -> None:
                 "symbol": row.get("symbol"), "version": row.get("scoring_version"),
                 "field": "turnover_as_of", "value": turnover_as_of, "required": signal_date,
             })
-        depth_date = str(dashboard_value(row, "depth_signal_date") or "")
-        depth_score = finite(dashboard_value(row, "s_depth_wall"))
-        depth_average = finite(dashboard_value(row, "depth_average_trade_size"))
-        depth_status = str(dashboard_value(row, "depth_status") or "")
-        depth_captured_at = str(dashboard_value(row, "depth_captured_at") or "")
-        if depth_score is not None:
-            if depth_date != signal_date:
-                invalid_values.append({
-                    "symbol": row.get("symbol"), "version": row.get("scoring_version"),
-                    "field": "depth_signal_date", "value": depth_date, "required": signal_date,
-                })
-            if depth_average is None or depth_average <= 0 or depth_status not in {"live_scored", "same_session_cache"} or not depth_captured_at:
-                invalid_values.append({
-                    "symbol": row.get("symbol"), "version": row.get("scoring_version"),
-                    "field": "depth_atomic_bundle", "value": {
-                        "average_trade_size": depth_average, "status": depth_status,
-                        "captured_at": depth_captured_at,
-                    },
-                })
+        invalid_values.extend(depth_bundle_errors(row))
     stale_proprietary = {
         str(row.get("symbol")) for row in rows
         if finite(dashboard_value(row, "s_prop_5d")) is not None
@@ -358,7 +418,7 @@ def main() -> None:
             "ff_intra_net": "same_session_foreign_net_vnd",
             "temporal_alignment": "latest_snapshot_only_and_source_date_equals_signal_date",
             "optional_source_fields": "missing_is_null_and_excluded_from_scoring",
-            "depth": "score_requires_atomic_same_session_book_and_average_trade_size",
+            "depth": "score_requires_atomic_same_session_book_and_average_trade_size_from_session_stats_or_trade_tape",
             "fundamental_periods": "growth_period_required; cash_flow_period_and_source_required_only_when_scored",
         },
     }

@@ -9,6 +9,7 @@ from validate_vnstock6_candidate import (
     OPTIONAL_SOURCE_COVERAGE,
     REQUIRED_QUALITY_COVERAGE,
     cash_flow_bundle_error,
+    depth_bundle_errors,
     fundamental_refresh_summary,
     github_command_escape,
     source_lag_days,
@@ -43,6 +44,46 @@ class FundamentalRefreshSummaryTest(unittest.TestCase):
         self.assertIsNone(cash_flow_bundle_error({
             "s_cf_core": 2, "cash_flow_period": "2026-Q3", "cash_flow_source": "FHSC",
         }))
+
+    def test_tape_scored_depth_uses_the_tape_bundle(self):
+        # ADR-022: real 21/12 EIB row; the legacy session-stats bundle is
+        # missing (missing_trade_size) but the same-session tape scored it.
+        row = {
+            "symbol": "EIB", "scoring_version": "v6.4.18", "signal_date": "2026-12-21",
+            "breakdown": {
+                "s_depth_wall": -1.0, "depth_status": "missing_trade_size",
+                "depth_tape_status": "tape_partial_scored", "depth_tape_wall_score": -1.0,
+                "depth_tape_average_trade_size": 2620.36,
+                "depth_tape_first_tick_at": "2026-12-21T13:00:05+07:00",
+                "depth_tape_observed_at": "2026-12-21T14:50:01+07:00",
+            },
+        }
+        self.assertEqual(depth_bundle_errors(row), [])
+        other_session = {**row, "breakdown": {**row["breakdown"], "depth_tape_first_tick_at": "2026-12-18T09:15:00+07:00"}}
+        self.assertEqual([e["field"] for e in depth_bundle_errors(other_session)], ["depth_tape_atomic_bundle"])
+        utc_same_session = {**row, "breakdown": {**row["breakdown"], "depth_tape_first_tick_at": "2026-12-21T06:00:05Z"}}
+        self.assertEqual(depth_bundle_errors(utc_same_session), [])
+        wall_mismatch = {**row, "breakdown": {**row["breakdown"], "depth_tape_wall_score": 2.0}}
+        self.assertEqual([e["field"] for e in depth_bundle_errors(wall_mismatch)], ["depth_tape_atomic_bundle"])
+        no_average = {**row, "breakdown": {**row["breakdown"], "depth_tape_average_trade_size": None}}
+        self.assertEqual([e["field"] for e in depth_bundle_errors(no_average)], ["depth_tape_atomic_bundle"])
+
+    def test_legacy_scored_depth_still_requires_the_session_bundle(self):
+        row = {
+            "symbol": "FPT", "scoring_version": "v6.4.18", "signal_date": "2026-12-21",
+            "s_depth_wall": 1.0, "depth_status": "missing_trade_size",
+            "depth_tape_status": "tape_incomplete",
+        }
+        self.assertEqual(
+            [e["field"] for e in depth_bundle_errors(row)],
+            ["depth_signal_date", "depth_atomic_bundle"],
+        )
+        complete = {
+            **row, "depth_signal_date": "2026-12-21", "depth_average_trade_size": 900.0,
+            "depth_status": "live_scored", "depth_captured_at": "2026-12-21T07:25:00Z",
+        }
+        self.assertEqual(depth_bundle_errors(complete), [])
+        self.assertEqual(depth_bundle_errors({"s_depth_wall": None}), [])
 
     def test_github_command_escape_keeps_annotation_on_one_line(self):
         self.assertEqual(github_command_escape("bad%\nvalue\r"), "bad%25%0Avalue%0D")

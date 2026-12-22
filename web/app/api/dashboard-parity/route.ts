@@ -32,6 +32,16 @@ const DISPLAY_METRICS = [
   "depth_bid_multiple", "depth_ask_multiple", "depth_status",
 ] as const;
 
+// ADR-022: evidence behind the production insider/depth_wall definitions,
+// compared only when both engines declare those definitions.
+const WINDOWED_DISPLAY_METRICS = [
+  "insider_90d_buy_count", "insider_90d_sell_count", "insider_90d_net_shares", "insider_90d_status",
+  "depth_tape_status", "depth_tape_quality", "depth_tape_wall_score", "depth_tape_average_trade_size",
+  "depth_tape_bid_price", "depth_tape_bid_volume", "depth_tape_ask_price", "depth_tape_ask_volume",
+  "depth_tape_bid_multiple", "depth_tape_ask_multiple", "depth_tape_active_trades",
+  "depth_tape_volume_coverage", "depth_tape_observed_at", "depth_tape_snapshot_sha256",
+] as const;
+
 const DISPLAY_FIELDS = [
   "signal_date", "snap_time", "price", "previous_close",
   "ff_intra_net", "ff_intra_ratio", "ff_score",
@@ -102,9 +112,10 @@ export async function GET() {
       const symbols = [...gen6.values.keys()].filter((symbol) => ssi.values.has(symbol)).sort();
       const buySymbols = [...gen6Buy.values.keys()].filter((symbol) => ssiBuy.values.has(symbol)).sort();
       // SSI's buy list follows its production decision. Under Gen 6's
-      // definitions the comparable SSI buy set is the legacy decision set.
+      // definitions the comparable SSI buy set is the decision set of the view
+      // that matches Gen 6's declared definitions.
       const ssiEquivalentBuy = [...ssi.values.entries()]
-        .filter(([, row]) => isBuyDecision(ssiGen6View(row).decision))
+        .filter(([symbol, row]) => isBuyDecision(ssiGen6View(row, gen6.values.get(symbol)).decision))
         .map(([symbol]) => symbol)
         .sort();
       const bases = new Set<string>();
@@ -146,7 +157,7 @@ export async function GET() {
 
         if (!inputComparable) continue;
 
-        const view = ssiGen6View(ssiRow);
+        const view = ssiGen6View(ssiRow, gen6Row);
         bases.add(view.basis);
         for (const signal of SIGNALS) {
           if (!sameValue(gen6Breakdown[`s_${signal}`], view.signal(signal))) {
@@ -172,6 +183,11 @@ export async function GET() {
         for (const field of DISPLAY_METRICS) {
           if (!sameValue(gen6Breakdown[field], ssiBreakdown[field])) displayMismatches += 1;
         }
+        if (view.basis === "production") {
+          for (const field of WINDOWED_DISPLAY_METRICS) {
+            if (!sameValue(gen6Breakdown[field], ssiBreakdown[field])) displayMismatches += 1;
+          }
+        }
       }
 
       for (const symbol of inputComparable ? buySymbols : []) {
@@ -179,7 +195,7 @@ export async function GET() {
         const ssiRow = ssiBuy.values.get(symbol)!;
         const gen6Breakdown = record(gen6Row.breakdown);
         const ssiBreakdown = record(ssiRow.breakdown);
-        const view = ssiGen6View(ssiRow);
+        const view = ssiGen6View(ssiRow, gen6Row);
         for (const signal of SIGNALS) {
           if (!sameValue(gen6Breakdown[`s_${signal}`], view.signal(signal))) {
             buySignalMismatches += 1;

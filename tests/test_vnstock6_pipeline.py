@@ -108,6 +108,65 @@ class PipelineCadenceTest(unittest.TestCase):
         self.assertEqual(result["growth_effective_yoy"], 0.15)
         self.assertEqual(result["growth_period"], "2026-Q3")
         self.assertEqual(result["cash_flow_period"], "2026-Q3")
+
+    def test_raw_market_scores_production_definitions_and_keeps_legacy_view(self):
+        # ADR-022: insider (90-day window) and depth_wall (trade tape) are
+        # production; the previous Gen 6 definitions stay as a legacy view.
+        from vnstock6_signal_definitions import SIGNAL_DEFINITIONS, insider_window, tape_session
+
+        rows, index_rows = [], []
+        for offset in range(260):
+            current = (date(2026, 1, 1) + timedelta(days=offset)).isoformat()
+            rows.append({
+                "date": current, "open": 100, "high": 101, "low": 99,
+                "close": 100 + offset * .01, "volume": 1_000 + offset, "market_source": "SSI",
+            })
+            index_rows.append({
+                "date": current, "open": 1_700, "high": 1_710, "low": 1_690,
+                "close": 1_700 + offset * .1, "volume": 1_000_000,
+            })
+        signal_date = rows[-1]["date"]
+        deals = [{"side": "TRADE_BUY", "execution": {"date": "2026-01-05", "shares": 10}}] * 3
+        market = {
+            "raw": {"insider_buy_count": 3, "insider_sell_count": 0},
+            "s_insider": 2.0, "insider_deal_status": "available",
+            "insider_window": insider_window({"status": "success", "rows": deals}, signal_date),
+            "trade_tape": tape_session({"status": "success", "rows": []}, signal_date),
+        }
+        fundamentals = {"fundamental": 0.5, "growth": 0.2, "cash_flow": None, "ratios": {}}
+        quant = {"ema20": 101, "ema50": 100, "ema200": 99, "rsi14": 50, "adx": 20, "supertrend": 100}
+        with patch.object(pipeline, "technical_indicators", return_value=quant):
+            result = pipeline.score_v4_profiles(
+                "FPT", rows, ["v6.4.18"], "15:00", fundamentals, index_rows, market
+            )[0]
+        self.assertEqual(result["signal_definitions"], SIGNAL_DEFINITIONS)
+        self.assertEqual(result["s_insider"], 0.0)  # deals are older than 90 days
+        self.assertEqual(result["insider_90d_status"], "no_deals_in_window")
+        self.assertEqual(result["depth_tape_status"], "tape_missing")
+        self.assertEqual(result["legacy_signals"], {"insider": 2.0, "depth_wall": None})
+        self.assertEqual(result["legacy_contract"]["adr"], "ADR-022")
+        self.assertIn(result["decision_legacy"], {"STRONG BUY", "BUY", "NEUTRAL", "SELL", "STRONG SELL"})
+        self.assertGreaterEqual(result["score_trade_legacy"], result["score_trade"])
+
+    def test_market_without_raw_inputs_declares_legacy_definitions(self):
+        from vnstock6_signal_definitions import LEGACY_SIGNAL_DEFINITIONS
+
+        rows, index_rows = [], []
+        for offset in range(260):
+            current = (date(2026, 1, 1) + timedelta(days=offset)).isoformat()
+            rows.append({"date": current, "open": 100, "high": 101, "low": 99,
+                         "close": 100 + offset * .01, "volume": 1_000, "market_source": "SSI"})
+            index_rows.append({"date": current, "open": 1_700, "high": 1_710, "low": 1_690,
+                               "close": 1_700 + offset * .1, "volume": 1_000_000})
+        quant = {"ema20": 101, "ema50": 100, "ema200": 99, "rsi14": 50, "adx": 20, "supertrend": 100}
+        with patch.object(pipeline, "technical_indicators", return_value=quant):
+            result = pipeline.score_v4_profiles(
+                "FPT", rows, ["v6.4.18"], "15:00", {"fundamental": 0.5, "ratios": {}}, index_rows,
+                {"raw": {}, "s_insider": 1.0},
+            )[0]
+        self.assertEqual(result["signal_definitions"], LEGACY_SIGNAL_DEFINITIONS)
+        self.assertEqual(result["s_insider"], 1.0)
+        self.assertNotIn("legacy_contract", result)
     def test_intraday_ohlcv_retries_two_transient_empty_responses(self):
         empty = pd.DataFrame(columns=["time", "open", "high", "low", "close", "volume"])
         available = pd.DataFrame({

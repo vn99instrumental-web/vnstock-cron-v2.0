@@ -297,3 +297,94 @@ Unified run 50846591913: SSI 50846645387 thành công, Gen 6 50853627172 thành 
 - **n8n:** đã kiểm, trigger "Trade tape ICT weekdays" lúc 09:05 thứ 2–6 đang active, giờ ICT, dispatch `ssi_trade_tape.yml` dừng 14:50, 345 phút, persist. Hôm nay runner khởi động 9 giây sau dispatch. Không cần sửa.
 - **Xử lý (ADR-020):** dùng băng giao dịch thiếu một phần khi phần thiếu được đếm chính xác và phần ghi được phủ ≥ 50% khối lượng phiên. Cỡ lệnh trung bình chỉ lấy từ phần ghi được. Dashboard nêu đúng lý do khi bị loại. Mô phỏng trên release 21/12: 85/100 mã được chấm; quyết định đổi 2 mã (v4.18) và 3 mã (v4.17).
 - **Đo sau merge:** lượt 22/12 phải có tick đầu ≤ 09:15 và phần lớn mã là `tape_scored` (đủ phiên). Nếu nhiều mã là `tape_partial_scored`, đọc `depth_tape_missed_volume` để tìm các lần đứt kết nối.
+
+#### 10.2.1 Đo phiên đầu có tape chạy trọn phiên (22/12, lượt 09:25)
+
+**Tape** (n8n dispatch 09:05:01, runner chạy từ 09:05:11, run 50950552725; snapshot `0922`, chụp 09:21:25):
+
+| Chỉ số | Kết quả |
+|---|---|
+| Mã đủ phiên (`symbols_complete`) | **98/100**. SIP và SJS chưa có lệnh khớp nào tới lúc chụp |
+| Lệnh khớp đầu tiên | 96 mã lúc 09:15 (ATO), 1 mã 09:18, 1 mã 09:20 |
+| `pre_join_volume` > 0 / `missed_volume` > 0 / `gap_events` | 0 / 0 / 0. Không có lần đứt kết nối nào |
+| Trùng / sai thứ tự / không khớp | 0 / 0 / 0. Có 5 mã có lệnh không phân loại được mua/bán |
+| Số lệnh chủ động mỗi mã | trung vị 63; 28 mã < 30 (gồm SIP, SJS) vì mới có khoảng 6 phút khớp lệnh |
+
+**Release 09:25** (`20261222T022709Z-b4043240`, job SSI 09:25:27–09:40:20, Gen 6 09:40:57–09:44:11):
+- `market/trade-tape.jsonl`: 100/100 envelope, nhãn `0922`. `market/vnindex-ohlcv-intraday.jsonl`: success.
+- Serving SSI: 99 mã. SJS chưa có nến phiên nên không vào bản tính, cả Gen 6 cũng vậy.
+- Phiên bản: features `ssi-raw-features-3.5.1`, calc 2.7.0, `ssi-signal-defs-3`.
+
+| Trạng thái tape (SSI, cả 3 profile) | Số mã |
+|---|---|
+| `tape_scored` (đủ phiên) | **72** |
+| `tape_partial_scored` | 0 |
+| `tape_thin` (< 30 lệnh chủ động; ít nhất 1, nhiều nhất 28) | 26 |
+| `tape_incomplete` (SIP: 0 tick tới 09:21; nến 09:20 khớp 100 cp) | 1 |
+| `signals.depth_wall` có giá trị / đủ 17/17 tín hiệu | 72 / 72 |
+
+**Regime:** `live_index_op2`, nguồn `intraday_5m`. Gen 6 và SSI giống nhau trên 99/99 mã ở mọi trường (`market_regime` SIDEWAYS, `vnindex_close` 1.618,66 điểm, `vnindex_live_close` 1.622,08, thay đổi trong ngày +0,21%, EMA20/50/200).
+
+**Parity cùng release** (Gen 6 trên main vẫn dùng định nghĩa cũ, nên so với view legacy của SSI):
+
+| Cách đo | v4.17 | v4.18 | v4.19 |
+|---|---|---|---|
+| Pipeline: lệch tín hiệu / điểm / khuyến nghị / hiển thị | 0/0/0/0 | 0/0/0/0 | 0/0/0/0 |
+| `/api/dashboard-parity` production (`input_comparable` true, quan sát 09:35 cả hai) | PASS, 0 | PASS, 0 | PASS, 0 |
+
+- 300 lệch nhãn sổ lệnh của ngày 21/12 đã hết, vì SSI 3.5.1 (PR #154) ghi nhãn cache đúng như Gen 6.
+- Vercel production `dpl_CggTtZpzwM2mLnCvLJxHmAQtDJeQ` READY tại commit `769ea1fbc`.
+
+**Bản chạy thật vẫn còn lệch theo định nghĩa:** insider 79 mã, depth_wall 72 mã, khuyến nghị khác 12 / 5 / 8 mã. ADR-022 (PR #156) xoá phần lệch này.
+
+**Nhãn dashboard "Tường thanh khoản"** (chạy code `interpret.ts` với dữ liệu SSI):
+- 72 mã được chấm ghi "Cỡ lệnh TB … cp (băng giao dịch đủ phiên)".
+- 26 mã `tape_thin` ghi "băng giao dịch có N lệnh khớp chủ động, cần ≥ 30".
+- SIP từng ghi "chỉ ghi — khối lượng phiên". Đã sửa thành "chưa ghi lệnh khớp nào của mã tới lúc chụp 09:21" (PR #156).
+- Không còn câu "thiếu cỡ lệnh trung bình" chung chung.
+
+## 11. Đợt 5 — Gen 6 cùng định nghĩa với SSI, và cổng bỏ Gen 6 (ADR-022, 22/12)
+
+Owner chọn "a và b" sau báo cáo độ đầy đủ và mức đồng bộ ngày 22/12.
+
+### 11.1 Trước khi sửa (release daily `20261221T163159Z-29439aa2`)
+
+| Cách so | Tín hiệu | Khuyến nghị | Điểm |
+|---|---|---|---|
+| Cùng định nghĩa (Gen 6 so với legacy của SSI) | 17/17 khớp 100% | 100/100 | khớp 100% |
+| Bản chạy thật | 15/17 (insider 20/100, depth_wall 15/100) | 93 / 94 / 97 (v4.17 / v4.18 / v4.19) | lệch trung vị 1,06, tối đa 8,19 |
+
+- Đủ 17/17 tín hiệu: SSI 85 mã, Gen 6 0 mã (Gen 6 thiếu insider ở 29 mã, depth_wall ở 100 mã).
+
+### 11.2 Đã làm
+
+- **B: Gen 6 tự tính.**
+  - `scripts/vnstock6_signal_definitions.py` là code riêng, không import SSI.
+  - Insider: cửa sổ 90 ngày; xác nhận rỗng hoặc không có giao dịch trong cửa sổ = 0.
+  - depth_wall: lấy từ tape theo ADR-020.
+  - Gen 6 giữ định nghĩa cũ làm view legacy, đủ bộ trường như SSI.
+- **Parity:** khi hai engine khai báo cùng `signal_definitions`, so bản chạy thật với bản chạy thật và so legacy với legacy, kèm bằng chứng `insider_90d_*` và `depth_tape_*`. Áp dụng cho cả validator Python lẫn `/api/dashboard-parity`.
+- **A: Cổng bỏ Gen 6.**
+  - Mỗi lần đo ghi một dòng append-only vào `output/history/vnstock6/parity/gen6-ssi-parity.jsonl`.
+  - `comparison/gen6-retirement-gate.json` đếm số phiên liên tiếp 0 lệch; cần 10.
+  - Cổng chỉ báo cáo, không tự chuyển dashboard hay tắt Gen 6.
+
+### 11.3 Kiểm chứng cục bộ trên dữ liệu thật
+
+| Kiểm | Kết quả |
+|---|---|
+| Gen 6 tính lại 300 dòng daily 21/12 so với SSI production | 17/17 tín hiệu, điểm trade và hold, khuyến nghị, độ tin cậy, số nhóm cùng chiều: **100%** |
+| 16 trường bằng chứng `insider_90d_*` / `depth_tape_*` | **100%** |
+| View legacy tính lại so với số Gen 6 đã công bố | **100%** (không đổi gì ở phần cũ) |
+| Release intraday `20261221T144319Z-6ce946b9` (tín hiệu và bằng chứng) | 3.000/3.000 khớp |
+| Parity đầu-cuối (dashboard Gen 6 dựng lại, SSI 3.5.1) | lệch tín hiệu / điểm / khuyến nghị = 0 trên 2 cách so × 3 profile. Còn 6 lệch hiển thị: giá vào/cắt lỗ/chốt lời của VSC và SAB, hai mã mới thành BUY. Đây là giới hạn của cách dựng lại; pipeline thật tự tính các mức giá này |
+| Gen 6 sau sửa | đủ 17/17: **85 mã** (trước 0). Insider: window_scored 43, no_deals 29, verified_empty 28. Tape: partial_scored 85, incomplete 15 |
+| Khuyến nghị Gen 6 đổi | v4.17: 7 mã (DSE, SBT, VSC, KDH, VCI, MWG, VGC) · v4.18: 6 (SBT, SAB, BWE, VSC, PLX, VCI) · v4.19: 3 (VIX, LPB, REE). Đúng các mã đang lệch với SSI |
+| Unit test | 14 test định nghĩa (có so chéo với hàm SSI trên cùng đầu vào), 8 test cổng, 5 test parity mới, 2 test pipeline, 1 test adapter |
+| Chạy thử trên GitHub lần 1 (#50944764867) | dừng ở cổng chất lượng dashboard: 510 lỗi (85 mã × 3 profile × 2) do cổng chưa nhận bằng chứng tape. Đã sửa; trên 300 dòng 21/12 còn 0 lỗi |
+| Chạy thử trên GitHub lần 2 (#50945960649), `vnstock_quant` thật | tín hiệu / điểm / khuyến nghị lệch **0** trên 2 cách so × 3 profile; drift PASS. Lệch hiển thị 100 mỗi profile = nhãn nguồn sổ lệnh (SSI đang công bố bản trước PR #154). 6 lệch VSC/SAB của bản dựng lại cục bộ không xuất hiện |
+
+### 11.4 Sổ đếm hiện tại
+
+- Đã ghi ngược 2 lần đo ngày 21/12 (intraday 14:45, daily). Cả hai đều lệch (intraday: 3 tín hiệu, 4 điểm, 309 hiển thị; daily: 300 hiển thị do nhãn sổ lệnh, đã sửa ở PR #154) và đều so theo cách cũ.
+- **Chuỗi: 0/10.** Phiên đầu tiên có thể được tính là phiên đầu tiên sau khi bản này lên production và lượt daily được đo.
