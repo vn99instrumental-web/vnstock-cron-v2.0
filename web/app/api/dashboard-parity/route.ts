@@ -87,6 +87,12 @@ function observations(rows: Map<string, Record<string, unknown>>): string[] {
   }))].sort();
 }
 
+function sharedReleases(rows: Map<string, Record<string, unknown>>): string[] {
+  return [...new Set([...rows.values()]
+    .map((row) => String(record(row.breakdown).raw_release_id ?? ""))
+    .filter(Boolean))].sort();
+}
+
 export async function GET() {
   const failures: string[] = [];
   const profiles: Record<string, unknown> = {};
@@ -107,8 +113,18 @@ export async function GET() {
       const ssiBuy = rowsBySymbol(ssiBuySnapshot.signals);
       const gen6Observations = observations(gen6.values);
       const ssiObservations = observations(ssi.values);
+      // Every daily run is labelled 15:00, so a daily re-run on a later SSI
+      // raw release has the same label as the earlier one. When both sides
+      // name shared releases, they must name the same one; until Gen 6 has
+      // published on SSI's newest release the pair is input drift, not a
+      // calculation mismatch.
+      const gen6Shared = sharedReleases(gen6.values);
+      const ssiShared = sharedReleases(ssi.values);
+      const sameRelease = gen6Shared.length === 0 || ssiShared.length === 0
+        || (gen6Shared.length === 1 && ssiShared.length === 1 && gen6Shared[0] === ssiShared[0]);
       const inputComparable = gen6Observations.length === 1 && ssiObservations.length === 1
-        && gen6Observations[0] !== "<missing>" && gen6Observations[0] === ssiObservations[0];
+        && gen6Observations[0] !== "<missing>" && gen6Observations[0] === ssiObservations[0]
+        && sameRelease;
       const symbols = [...gen6.values.keys()].filter((symbol) => ssi.values.has(symbol)).sort();
       const buySymbols = [...gen6Buy.values.keys()].filter((symbol) => ssiBuy.values.has(symbol)).sort();
       // SSI's buy list follows its production decision. Under Gen 6's
