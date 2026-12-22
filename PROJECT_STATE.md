@@ -40,22 +40,21 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 - Early intraday runs: many symbols are `tape_thin` (< 30 active trades by 09:21); illiquid SJS/SIP may have no trade yet (SJS absent from 22/12 09:25 serving in both engines).
 - HT1/NT2/PC1 Q3 BCTC not yet published by FHSC.
 - Gen 6 sell-word list includes accented "bán", SSI's does not; no effect on current FHSC labels, parity would flag a change.
-- Daily depth uses the post-ATC order book; no ADR records this yet.
+- ADR-023: the daily reuses only an order book observed by 14:45 (normally the 14:25 run's closing-auction book). If no in-session book exists, the wall is left unscored rather than read from a post-close book.
 - `vnstock_quant` 1.3.0 upgrade not evaluated; it could change Gen 6 indicator values.
 
 ## Important decisions and constraints
 
 - Read CLAUDE.md golden rules. Official numbers come from Python only; no hardcoded weights, gates or versions in `web/`.
-- Owner decisions 21–22/12: ADR-017 (no shadow for insider v2 / tape depth), ADR-018 (same observation, separate runs), ADR-020 (partial tape), ADR-021 (BCTC deadline in the daily cycle), ADR-022 (Gen 6 same definitions + 10-session gate).
+- Owner decisions 21–22/12: ADR-017 (no shadow for insider v2 / tape depth), ADR-018 (same observation, separate runs), ADR-020 (partial tape), ADR-021 (BCTC deadline in the daily cycle), ADR-022 (Gen 6 same definitions + 10-session gate), ADR-023 (daily order book observed before the 14:45 close).
 - Owner standing instruction 22/12: finish work end-to-end: merge own PRs once CI is green, deploy Vercel, verify live, then list pending tasks.
 - Never rewrite published predictions; a same-release Gen 6 rerun replaces rows by prediction id, so do not rerun a release only to pick up a code change.
 
 ## Next recommended work
 
 1. Watch each session's ledger line until 10/10 (scheduled checks: 22/12 08:05Z tape, 18:30Z daily).
-2. ADR for post-ATC order book in daily depth.
-3. Forward IC split by `signal_definition_version`, `depth_tape_quality`, `regime_method`.
-4. After the gate: owner decides the dashboard default (SSI) and n8n `engine=ssi`.
+2. Forward IC split by `signal_definition_version`, `depth_tape_quality`, `regime_method`.
+3. After the gate: owner decides the dashboard default (SSI) and n8n `engine=ssi`.
 
 ## Verification status
 
@@ -65,6 +64,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 ## Recent substantial changes
 
+- 22/12 ADR-023: shared raw reader takes the daily order book only from books observed by 14:45 (affects days with an evening re-run, e.g. 21/12).
 - 22/12 PR #156 (ADR-022): Gen 6 production insider/depth definitions, legacy view, parity by basis, retirement ledger/gate, tape-bundle data-quality check, insider/tape dashboard labels.
 - 22/12 PR #155 (ADR-021): BCTC deadline in the daily cycle.
 - 21/12 PR #154: reused order book labelled as cache (fixed 300 display mismatches); BCTC signatures kept after full refresh.

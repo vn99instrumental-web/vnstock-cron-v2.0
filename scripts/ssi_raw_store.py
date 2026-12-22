@@ -303,6 +303,37 @@ def _verified_empty(value: dict[str, Any] | None) -> bool:
     )
 
 
+# ADR-023: a release without its own order book (the daily) reuses the book of
+# an earlier release of the same session, and only a book observed while the
+# session was open (continuous trading or the closing auction). The last
+# scheduled intraday run (14:25) reads its book during the closing auction; an
+# evening re-run reads the post-close book, which holds only orders that did
+# not match, so it is skipped. The choice no longer depends on re-runs.
+SESSION_CLOSE_ICT = (14, 45)
+
+
+def order_book_observed_at(value: dict[str, Any] | None) -> datetime | None:
+    """When the provider last updated the book: the row's ``updated_at``, else the fetch time."""
+    if not isinstance(value, dict):
+        return None
+    rows = value.get("rows") or []
+    last = rows[-1] if rows and isinstance(rows[-1], dict) else {}
+    text = str(last.get("updated_at") or value.get("fetched_at") or "")
+    try:
+        parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return (parsed if parsed.tzinfo else parsed.replace(tzinfo=ICT)).astimezone(ICT)
+
+
+def order_book_observed_in_session(value: dict[str, Any] | None, session_date: str) -> bool:
+    observed = order_book_observed_at(value)
+    if observed is None:
+        return False
+    day = date.fromisoformat(session_date)
+    return observed <= datetime(day.year, day.month, day.day, *SESSION_CLOSE_ICT, tzinfo=ICT)
+
+
 def read_endpoint_with_fallback(release_dir: Path, endpoint: str) -> tuple[list[dict[str, Any]], str | None]:
     if endpoint not in ENDPOINTS:
         raise ValueError(f"SSI_RAW_ENDPOINT_UNKNOWN:{endpoint}")
@@ -332,9 +363,13 @@ def read_endpoint_with_fallback(release_dir: Path, endpoint: str) -> tuple[list[
             # rows are outside the provider window, not missing data.
             if not _usable(values.get(symbol)) and not _verified_empty(values.get(symbol)):
                 continue
+            if endpoint == "order_book" and not order_book_observed_in_session(
+                values.get(symbol), current_session["market_signal_date"],
+            ):
+                continue
             resolved = dict(values[symbol])
             resolved["resolved_from_release_id"] = candidate.name
-            resolved["resolution_policy"] = "same_session_ssi_cache" if endpoint == "order_book" else "latest_usable_ssi_cache"
+            resolved["resolution_policy"] = "same_session_open_book" if endpoint == "order_book" else "latest_usable_ssi_cache"
             by_symbol[symbol] = resolved
             missing.remove(symbol)
             resolved_source_id = resolved_source_id or candidate.name

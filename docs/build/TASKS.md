@@ -144,6 +144,6 @@ Chi tiết bằng chứng: `docs/INDICATOR_AUDIT_20261221.md`; backlog đầy đ
 | E9.5 | Gen 6 cùng định nghĩa production + sổ/cổng 10 phiên (ADR-022) | security-review | PR #156 merge, Vercel READY, chạy thử 0 lệch | **DONE** | E9.3 |
 | E9.6 | Xác nhận lượt production đầu tiên theo ADR-022 | app-test | Lượt 10:25 22/12: `gen6-signal-defs-2` 99/99, 17/17 96 = 96, parity production 0, API PASS, sổ có dòng | **DONE** | E9.5 |
 | E9.7 | Đủ 10 phiên sạch liên tiếp | — | `comparison/gen6-retirement-gate.json` `ready=true` | **TODO** | E9.6 |
-| E9.8 | ADR sổ lệnh sau ATC cho depth daily | — | ADR ghi rõ nguồn/giờ sổ lệnh dùng ở lượt 23:30 | **TODO** | — |
+| E9.8 | ADR-023: sổ lệnh cho depth daily | — | Daily chỉ dùng sổ chụp ≤ 14:45 (lượt 14:25); chạy lại trên 4 release daily: 3 ngày giữ nguyên, 21/12 đổi từ sổ 15:00–15:33 sang 14:31–14:41 | **DONE** | — |
 | E9.9 | Forward IC tách theo `signal_definition_version`/`depth_tape_quality`/`regime_method` | — | IC hiển thị theo từng nhóm, nhãn đủ mẫu | **TODO** | E9.6 |
 | E9.10 | Chuyển dashboard mặc định sang SSI; n8n `engine=ssi` | — | Owner duyệt sau E9.7 | **BLOCKED (owner)** | E9.7 |

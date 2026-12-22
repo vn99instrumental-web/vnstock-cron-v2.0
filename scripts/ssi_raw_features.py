@@ -816,7 +816,8 @@ def order_book_source_label(envelope: dict[str, Any] | None, observed_source: st
     """Name an order book reused from an earlier release of the same session.
 
     A daily release has no order-book file; the reader then takes the book
-    from the latest release of the same session (``resolved_from_release_id``).
+    from the latest release of the same session whose book was observed
+    before the 14:45 close (ADR-023, ``resolved_from_release_id``).
     That book is a cache, not a fresh read, and Gen 6 labels it so. Same label
     here keeps the source auditable and the two lanes' display equal.
     """
