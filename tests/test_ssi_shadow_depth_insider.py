@@ -16,7 +16,7 @@ from scripts.ssi_independent_pipeline import (
     legacy_signals, score_row,
 )
 from scripts.ssi_raw_features import (
-    INSIDER_WINDOW_FIELDS, TAPE_DEPTH_FIELDS, _is_financial, insider_window_features,
+    INSIDER_WINDOW_FIELDS, ORDER_FLOW_TAPE_FIELDS, TAPE_DEPTH_FIELDS, _is_financial, insider_window_features,
     tape_depth_features, tape_row_accounted, tape_row_complete,
 )
 from scripts.ssi_trade_tape import ICT, TapeBook
@@ -115,7 +115,13 @@ class TapeDepthTests(unittest.TestCase):
         self.assertEqual(result["depth_tape_bid_multiple"], 250)
         self.assertEqual(result["depth_tape_wall_score"], 3.0)
         self.assertEqual(result["depth_tape_snapshot_label"], "1022")
-        self.assertEqual(set(result), set(TAPE_DEPTH_FIELDS))
+        self.assertEqual(set(result), set(TAPE_DEPTH_FIELDS) | set(ORDER_FLOW_TAPE_FIELDS))
+        # ADR-025: the same tape row carries the buy-pressure counts.
+        self.assertEqual(
+            {key: result[key] for key in ORDER_FLOW_TAPE_FIELDS},
+            {"of_tape_buy_trades": 40, "of_tape_sell_trades": 20, "of_tape_unclassified_trades": 1,
+             "of_tape_total_trades": 61, "of_tape_usable": True},
+        )
 
     def test_any_late_join_gap_or_mismatch_blocks_scoring(self):
         for overrides in ({"pre_join_volume": 500}, {"missed_volume": 10}, {"inconsistent": 1},
@@ -238,7 +244,7 @@ class ProductionDefinitionTests(unittest.TestCase):
         self.assertEqual(scored["_legacy_delta"], round(scored["score_trade_legacy"] - scored["score_trade"], 2))
         self.assertIn("score_trade_legacy_insider", scored)
         self.assertIn("score_trade_legacy_depth", scored)
-        self.assertEqual(scored["signal_definition_version"], "ssi-signal-defs-3")
+        self.assertEqual(scored["signal_definition_version"], "ssi-signal-defs-4")
         self.assertFalse(scored["legacy_contract"]["production_effect"])
         self.assertTrue(set(TAPE_DEPTH_FIELDS) | set(INSIDER_WINDOW_FIELDS) <= set(INDICATOR_EVIDENCE_FIELDS))
 

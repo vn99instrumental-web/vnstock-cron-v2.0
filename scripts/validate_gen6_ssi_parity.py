@@ -47,6 +47,23 @@ WINDOWED_DISPLAY_METRICS = {
     "depth_tape_volume_coverage", "depth_tape_observed_at", "depth_tape_snapshot_sha256",
 }
 
+# ADR-025: the restored old-v4 parts. Scoring fields sit at the top level of
+# both rows; their inputs sit in SSI's indicator_evidence. Compared only when
+# both engines declare the restored definitions.
+V4_RESTORED_SCORE_FIELDS = (
+    "score_trade_core", "trade_extras_points", "ff_intra_flag_pts", "of_bp_pts",
+    "of_buy_ratio", "session_fraction", "extras_guard",
+)
+V4_RESTORED_EVIDENCE_FIELDS = (
+    "foreign_trend_20d", "foreign_accel_5v20", "foreign_momentum_rows",
+    "of_tape_buy_trades", "of_tape_sell_trades", "of_tape_unclassified_trades",
+    "of_tape_total_trades", "of_tape_usable",
+)
+
+
+def declares_restored_v4(breakdown: dict[str, Any], ssi: dict[str, Any]) -> bool:
+    return all("trade_extras" in (row.get("signal_definitions") or {}) for row in (breakdown, ssi))
+
 
 def read(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
@@ -306,6 +323,13 @@ def validate(
                 display_pairs.extend(
                     (field, breakdown.get(field), evidence.get(field))
                     for field in sorted(WINDOWED_DISPLAY_METRICS)
+                )
+            if declares_restored_v4(breakdown, ssi):
+                display_pairs.extend(
+                    (field, breakdown.get(field), ssi.get(field)) for field in V4_RESTORED_SCORE_FIELDS
+                )
+                display_pairs.extend(
+                    (field, breakdown.get(field), evidence.get(field)) for field in V4_RESTORED_EVIDENCE_FIELDS
                 )
             for field, gen6_value, ssi_value in display_pairs:
                 if not same_value(gen6_value, ssi_value, tolerance=1e-6):

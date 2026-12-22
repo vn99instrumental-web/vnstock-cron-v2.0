@@ -17,7 +17,8 @@ from typing import Any, Iterable
 from scripts.ic_cohorts import cohort_ic
 from scripts.ssi_raw_store import RAW_ROOT, RELEASE_RE, load_current_manifest
 from scripts.ssi_raw_features import (
-    FORMULA_VERSION, INSIDER_WINDOW_FIELDS, LIVE_INDEX_FIELDS, LIVE_REGIME_FALLBACK_METHOD, TAPE_DEPTH_FIELDS,
+    FORMULA_VERSION, INSIDER_WINDOW_FIELDS, LIVE_INDEX_FIELDS, LIVE_REGIME_FALLBACK_METHOD, ORDER_FLOW_TAPE_FIELDS,
+    TAPE_DEPTH_FIELDS,
     _is_financial, build_feature_rows, load_release_ohlc,
 )
 
@@ -59,16 +60,31 @@ INDICATOR_EVIDENCE_FIELDS = (
     "cash_flow_fallback_reason", "fundamental_period", "fundamental_formula_version",
     "vnindex_close", "vnindex_ema20", "vnindex_ema50", "vnindex_ema200", "vnindex_as_of",
     "technical_formula_version", "flow_formula_version",
-) + TAPE_DEPTH_FIELDS + INSIDER_WINDOW_FIELDS + LIVE_INDEX_FIELDS
+    # ADR-025: old v4 ff_score momentum inputs, foreign room and valuation.
+    "foreign_trend_20d", "foreign_accel_5v20", "foreign_momentum_rows",
+    "foreign_room_remaining_shares", "foreign_room_total_shares", "foreign_room_remaining_pct", "foreign_room_as_of",
+    "listed_shares", "market_cap_bil", "eps_ttm", "pe_ttm", "pb", "book_value_per_share",
+    "revenue_ttm", "net_profit_ttm", "net_profit_total_ttm", "total_assets_latest", "equity_latest",
+    "equity_parent_latest",
+) + TAPE_DEPTH_FIELDS + ORDER_FLOW_TAPE_FIELDS + INSIDER_WINDOW_FIELDS + LIVE_INDEX_FIELDS
 # ADR-017 (owner decision 2026-12-21, no shadow): production ``insider`` uses a
 # 90-day window with a provider-confirmed empty answer as neutral, and
 # production ``depth_wall`` uses the same-session SSI trade tape. The previous
 # (Gen 6-equivalent) definitions stay as counterfactual "legacy" scores so SSI
 # can still be compared with Gen 6 signal for signal.
-SIGNAL_DEFINITION_VERSION = "ssi-signal-defs-3"
+# ADR-025 (owner decision 2026-12-22, no shadow): the parts of the old v4
+# scorer (steps/v2f_step_scoring_v4.py, v4.3-v4.18) that used indicators SSI
+# computed but did not score: ff_net carries the foreign trend/acceleration
+# term, vol_ratio_h uses the old five bands and joins the HOLD breakout
+# factor, and profiles with extras add the intraday foreign flag (+-3) and the
+# trade-tape buy-pressure flag (+-4) behind the old extras guard.
+SIGNAL_DEFINITION_VERSION = "ssi-signal-defs-4"
 SIGNAL_DEFINITIONS = {
     "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
     "depth_wall": "ssi_v3_trade_tape_same_session_accounted_min50pct",
+    "ff_net": "foreign_5d20d_stance_plus_trend_accel_20d_v4",
+    "vol_ratio_h": "vol_ma_ratio_five_bands_hold_breakout_v4",
+    "trade_extras": "ff_intra_flag_3_tape_buy_pressure_4_extras_guard_v4",
 }
 LEGACY_VARIANTS = {"insider": "insider", "depth": "depth_wall"}
 REGIMES = ("UPTREND", "SIDEWAYS", "RECOVERY", "DOWNTREND", "DEEP_DOWN", "UNKNOWN")
@@ -165,7 +181,21 @@ def _foreign_signal(row: dict[str, Any]) -> float | None:
     if abs(intensity) >= .10:
         aligned = net20 is not None and (net20 > 0) == (net5 > 0)
         raw = (10 if abs(intensity) >= .30 and aligned else 5) * (1 if net5 > 0 else -1)
+    raw += foreign_momentum_points(row)
     return float(round(max(-15, min(15, raw)) / 15 * 6))
+
+
+def foreign_momentum_points(row: dict[str, Any]) -> int:
+    """Old v4 ff_score momentum: +5 when trend and acceleration are both up, -5 both down."""
+    trend = finite(row.get("foreign_trend_20d"))
+    accel = finite(row.get("foreign_accel_5v20"))
+    if trend is None or accel is None:
+        return 0
+    if trend > 0 and accel > 0:
+        return 5
+    if trend < 0 and accel < 0:
+        return -5
+    return 0
 
 def _proprietary_signal(row: dict[str, Any]) -> float | None:
     net5 = finite(row.get("proprietary_net_5d"))
@@ -295,7 +325,9 @@ def independent_signals(row: dict[str, Any], regime: str) -> dict[str, float | N
         "deep_dd": None if pos52 is None else 4.0 if pos52 < .2 else 0.0,
         "dist_52w": None if pos52 is None else 4.0 if pos52 >= .8 else 2.0 if pos52 >= .65 else 0.0,
         "trend_st": None if adx is None or supertrend is None or price is None else float((4 if adx >= 25 else 1 if adx < 18 else 2) * (1 if price > supertrend else -1)),
-        "vol_ratio_h": None if vol_ratio is None else 3.0 if vol_ratio >= 1.5 else -3.0 if vol_ratio < .5 else 0.0,
+        "vol_ratio_h": None if vol_ratio is None else (
+            3.0 if vol_ratio > 2.0 else 1.0 if vol_ratio > 1.5 else -3.0 if vol_ratio < .5 else -1.0 if vol_ratio < .7 else 0.0
+        ),
         "ff_net": _foreign_signal(row),
         "of_phasefix": phase,
         "prop_5d": _proprietary_signal(row),
@@ -320,7 +352,12 @@ def factor_values(signals: dict[str, float | None], horizon: str, *, include_ext
         flow["depth_wall"] = 3
     return {
         "mean_reversion": strict(("willr_mr", "bb_mr", "overext_ema", "rs_reversal", "deep_dd"), 22),
-        "breakout": strict(("dist_52w", "trend_st"), 8) if include_extras else strict(("dist_52w",), 4),
+        # ADR-025: the old registry scores vol_ratio_h (span 3) in HOLD breakout only.
+        "breakout": (
+            strict(("dist_52w", "trend_st", "vol_ratio_h"), 11) if horizon == "hold" and include_extras
+            else strict(("dist_52w", "vol_ratio_h"), 7) if horizon == "hold"
+            else strict(("dist_52w", "trend_st"), 8) if include_extras else strict(("dist_52w",), 4)
+        ),
         "flow": available(flow),
         "fundamental": available({"fund_core": 8, "cf_core": 3}) if include_extras else strict(("fund_core",), 8),
         "growth": strict(("growth_core",), 5),
@@ -351,12 +388,109 @@ def score_factors(factors: dict[str, float | None], regime: str, weights: dict[s
     confluence = (5 if raw > 0 else -5) if bonus and aligned >= 3 else 0
     return {
         "score": round(clip(raw + confluence, -100, 100), 2),
+        "core_score": round(clip(raw, -100, 100), 2), "raw_score": raw,
         "available_weight": round(available_weight, 6),
         "n_aligned": aligned,
         "confluence_bonus": confluence,
         "contributions": contributions,
         "gates": gates,
     }
+
+
+# ADR-025: the old v4 TRADE extras (steps/v2f_step_scoring_v4.py v4.3-v4.18,
+# utils/ff_intraday.py, utils/of_buy_pressure.py), on SSI inputs.
+SESSION_OPEN, SESSION_LUNCH_START, SESSION_LUNCH_END, SESSION_CLOSE = 555, 690, 780, 870
+FF_INTRA_FRACTION_GATE = .35
+FF_INTRA_FLAG_RATIO = .08
+FF_INTRA_FLAG_NET_VND = 10_000_000_000
+FF_INTRA_FLAG_POINTS = 3
+BUY_PRESSURE_BUY_RATIO = .55
+BUY_PRESSURE_SELL_RATIO = .45
+BUY_PRESSURE_VOLUME_GATE = 1.0
+BUY_PRESSURE_MIN_TRADES = 50
+BUY_PRESSURE_POINTS = 4
+
+
+def session_fraction(snap_time: Any) -> float | None:
+    """Share of the continuous session elapsed at ``snap_time`` (old utils/ff_intraday)."""
+    try:
+        hours, minutes = str(snap_time).split(":")[:2]
+        minute = int(hours) * 60 + int(minutes)
+    except (ValueError, AttributeError):
+        return None
+    morning = SESSION_LUNCH_START - SESSION_OPEN
+    total = morning + SESSION_CLOSE - SESSION_LUNCH_END
+    if minute <= SESSION_OPEN:
+        return 0.0
+    if minute >= SESSION_CLOSE:
+        return 1.0
+    if minute <= SESSION_LUNCH_START:
+        elapsed = minute - SESSION_OPEN
+    elif minute <= SESSION_LUNCH_END:
+        elapsed = morning
+    else:
+        elapsed = morning + minute - SESSION_LUNCH_END
+    return round(elapsed / total, 4)
+
+
+def ff_intra_flag_points(row: dict[str, Any]) -> int:
+    """Foreign investors buying/selling hard today: same side, |net/turnover| >= 8%, |net| >= 10 bn VND."""
+    net = finite(row.get("ff_intra_net"))
+    ratio = finite(row.get("ff_intra_ratio"))
+    fraction = session_fraction(row.get("snap_time"))
+    if net is None or ratio is None or fraction is None or fraction < FF_INTRA_FRACTION_GATE:
+        return 0
+    if net > 0 and ratio >= FF_INTRA_FLAG_RATIO and net >= FF_INTRA_FLAG_NET_VND:
+        return FF_INTRA_FLAG_POINTS
+    if net < 0 and ratio <= -FF_INTRA_FLAG_RATIO and abs(net) >= FF_INTRA_FLAG_NET_VND:
+        return -FF_INTRA_FLAG_POINTS
+    return 0
+
+
+def buy_pressure(row: dict[str, Any]) -> tuple[int, float | None]:
+    """Buy ratio by trade count on the same-session tape, gated by volume and trade count."""
+    if row.get("of_tape_usable") is not True:
+        return 0, None
+    buys = finite(row.get("of_tape_buy_trades"))
+    sells = finite(row.get("of_tape_sell_trades"))
+    total = finite(row.get("of_tape_total_trades"))
+    volume_ratio = finite(row.get("vol_ma_ratio"))
+    if buys is None or sells is None or buys + sells <= 0:
+        return 0, None
+    ratio = buys / (buys + sells)
+    if total is None or total < BUY_PRESSURE_MIN_TRADES or volume_ratio is None or volume_ratio < BUY_PRESSURE_VOLUME_GATE:
+        return 0, ratio
+    if ratio >= BUY_PRESSURE_BUY_RATIO:
+        return BUY_PRESSURE_POINTS, ratio
+    if ratio <= BUY_PRESSURE_SELL_RATIO:
+        return -BUY_PRESSURE_POINTS, ratio
+    return 0, ratio
+
+
+def trade_extras(row: dict[str, Any]) -> dict[str, Any]:
+    pressure, ratio = buy_pressure(row)
+    return {
+        "ff_intra_flag_pts": ff_intra_flag_points(row), "of_bp_pts": pressure,
+        "of_buy_ratio": ratio, "session_fraction": session_fraction(row.get("snap_time")),
+    }
+
+
+def finalize_trade(
+    trade: dict[str, Any], extras: dict[str, Any], thresholds: dict[str, Any], *, enabled: bool,
+) -> dict[str, Any]:
+    """TRADE score with the old extras, and the old guard: extras may upgrade
+    a decision the core score earned, never create a BUY (old v4.7 rule)."""
+    points = (extras["ff_intra_flag_pts"] + extras["of_bp_pts"]) if enabled else 0
+    core = trade["core_score"]
+    score = round(clip(trade["raw_score"] + trade["confluence_bonus"] + points, -100, 100), 2)
+    decision = _decision(score, thresholds)
+    guard = None
+    if enabled:
+        if decision == "STRONG BUY" and core < thresholds["strong_buy"]:
+            decision, guard = "BUY", "SB→BUY"
+        if decision == "BUY" and core < thresholds["buy"]:
+            decision, guard = "NEUTRAL", "BUY→NEUTRAL"
+    return {"score": score, "decision": decision, "extras_points": points, "extras_guard": guard}
 
 
 def _confidence(trade: dict[str, Any]) -> str:
@@ -389,6 +523,9 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
     hold_factors = factor_values(signals, "hold", include_extras=include_extras)
     trade = score_factors(trade_factors, regime, trade_weights, bonus=include_extras)
     hold = score_factors(hold_factors, regime, hold_weights, bonus=False)
+    thresholds = config["decision_thresholds"]
+    extras = trade_extras(row)
+    final = finalize_trade(trade, extras, thresholds, enabled=include_extras)
     old_signals = legacy_signals(row)
     legacy: dict[str, Any] = {}
     for name, overrides in (*((name, {key: old_signals[key]}) for name, key in LEGACY_VARIANTS.items()), ("all", old_signals)):
@@ -397,9 +534,10 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
             regime, trade_weights, bonus=include_extras,
         )
         suffix = "" if name == "all" else f"_{name}"
-        legacy[f"score_trade_legacy{suffix}"] = variant["score"]
-        legacy[f"decision_legacy{suffix}"] = _decision(variant["score"], config["decision_thresholds"])
-        legacy[f"_legacy{suffix}_delta"] = round(variant["score"] - trade["score"], 2)
+        variant_final = finalize_trade(variant, extras, thresholds, enabled=include_extras)
+        legacy[f"score_trade_legacy{suffix}"] = variant_final["score"]
+        legacy[f"decision_legacy{suffix}"] = variant_final["decision"]
+        legacy[f"_legacy{suffix}_delta"] = round(variant_final["score"] - final["score"], 2)
     # ADR-018: the full Gen6-equivalent view also needs the hold score and the
     # display fields that depend on insider/depth, so a same-observation
     # comparison with Gen 6 uses one definition set end to end.
@@ -427,7 +565,7 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
         "reference_profile": profile["reference_profile"], "profile_extras": include_extras,
         "pipeline_generation": "SSI_INDEPENDENT_2", "market_source": "SSI",
         "fundamental_source": "FHSC", "data_origin": "ssi_raw_independent_calculation",
-        "calculation_engine": "ssi_independent_python", "calculation_version": "2.7.0",
+        "calculation_engine": "ssi_independent_python", "calculation_version": "2.8.0",
         "signal_contract_version": SIGNAL_CONTRACT_VERSION,
         "signal_definition_version": SIGNAL_DEFINITION_VERSION,
         "signal_definitions": dict(SIGNAL_DEFINITIONS),
@@ -436,8 +574,14 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
         "raw_input_release_ids": row.get("raw_input_release_ids") or {},
         "price": finite(row.get("price")), "previous_close": finite(row.get("previous_close")),
         "regime": regime, "market_regime": regime, "regime_method": regime_method(row),
-        "score_trade": trade["score"], "total_score": trade["score"], "score_hold": hold["score"],
-        "decision": _decision(trade["score"], config["decision_thresholds"]),
+        "score_trade": final["score"], "total_score": final["score"], "score_hold": hold["score"],
+        "decision": final["decision"],
+        # Points shown are the points applied: profiles without extras (v4.19) get 0.
+        "score_trade_core": trade["core_score"], "trade_extras_points": final["extras_points"],
+        "ff_intra_flag_pts": extras["ff_intra_flag_pts"] if include_extras else 0,
+        "of_bp_pts": extras["of_bp_pts"] if include_extras else 0,
+        "of_buy_ratio": extras["of_buy_ratio"], "session_fraction": extras["session_fraction"],
+        "extras_guard": final["extras_guard"],
         "confidence": _confidence(trade),
         "available_weight": trade["available_weight"], "configured_weight": round(sum(trade_weights.values()), 6),
         "missing_data_policy": config["missing_data_policy"],

@@ -21,7 +21,7 @@ from scripts.ssi_normalization import (
 )
 
 
-FORMULA_VERSION = "ssi-raw-features-3.5.1"
+FORMULA_VERSION = "ssi-raw-features-3.6.0"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -639,6 +639,94 @@ def _nested_total_value(row: dict[str, Any], side: str) -> float | None:
     return finite(payload.get("value"))
 
 
+FOREIGN_MOMENTUM_ROWS = 20
+FOREIGN_MOMENTUM_MIN_ROWS = 5
+
+
+def foreign_momentum(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Inputs of the old v4 ``ff_score`` momentum term (ADR-025).
+
+    The old snapshot (``steps/v2f_step_snapshot.py``) took the daily foreign
+    net series, fitted a least-squares slope over it (``ff_trend``) and took
+    the 5-session average minus the whole-window average (``ff_acceleration``),
+    both in VND billion rounded to 2 decimals. The window here is the same
+    20 sessions as ``foreign_net_20d``. Fewer than 5 sessions: no momentum.
+    """
+    values = [
+        value for row in sorted(rows, key=_date_text)[-FOREIGN_MOMENTUM_ROWS:]
+        if (value := _net_value(row)) is not None
+    ]
+    count = len(values)
+    if count < FOREIGN_MOMENTUM_MIN_ROWS:
+        return {"foreign_trend_20d": None, "foreign_accel_5v20": None, "foreign_momentum_rows": count}
+    mean_x = (count - 1) / 2
+    mean_y = sum(values) / count
+    sxx = sum((index - mean_x) ** 2 for index in range(count))
+    sxy = sum((index - mean_x) * (value - mean_y) for index, value in enumerate(values))
+    slope = sxy / sxx
+    accel = round((sum(values[-5:]) / 5 - mean_y) / 1_000_000_000, 2) if mean_y != 0 else 0.0
+    return {
+        "foreign_trend_20d": round(slope / 1_000_000_000, 2),
+        "foreign_accel_5v20": accel,
+        "foreign_momentum_rows": count,
+    }
+
+
+def foreign_room_features(session: list[dict[str, Any]], signal_date: str | None) -> dict[str, Any]:
+    """Foreign ownership room (display only).
+
+    SSI session statistics are end-of-day rows, so an intraday release has no
+    row for the running session: the latest session up to ``signal_date``
+    that carries both room figures is shown, with its date.
+    """
+    for row in sorted(session, key=_date_text, reverse=True):
+        if signal_date and _date_text(row) > signal_date:
+            continue
+        remaining = finite(_value(row, "remain_foreign_room"))
+        total = finite(_value(row, "total_foreign_room"))
+        if remaining is not None and total is not None and total > 0 and 0 <= remaining <= total:
+            return {
+                "foreign_room_remaining_shares": remaining, "foreign_room_total_shares": total,
+                "foreign_room_remaining_pct": remaining / total * 100, "foreign_room_as_of": _date_text(row),
+            }
+    return dict.fromkeys((
+        "foreign_room_remaining_shares", "foreign_room_total_shares",
+        "foreign_room_remaining_pct", "foreign_room_as_of",
+    ))
+
+
+def valuation_features(
+    price_kvnd: Any, listed_shares: Any, fundamentals: dict[str, Any],
+) -> dict[str, Any]:
+    """Market cap, EPS, P/E and P/B from SSI price, listed shares and FHSC TTM.
+
+    Display only (ADR-025). P/E uses parent-company profit over the last four
+    quarters and keeps its sign, so a loss shows as a negative P/E. P/B uses
+    the latest parent-company equity.
+    """
+    price = finite(price_kvnd)
+    shares = finite(listed_shares)
+    profit = finite(fundamentals.get("net_profit_ttm"))
+    equity = finite(fundamentals.get("equity_parent_latest"))
+    result: dict[str, Any] = {
+        "listed_shares": shares if shares and shares > 0 else None,
+        "market_cap_bil": None, "eps_ttm": None, "pe_ttm": None, "pb": None, "book_value_per_share": None,
+    }
+    if not shares or shares <= 0:
+        return result
+    if profit is not None:
+        result["eps_ttm"] = profit / shares
+    if equity is not None:
+        result["book_value_per_share"] = equity / shares
+    if price is None or price <= 0:
+        return result
+    market_cap = price * 1000 * shares
+    result["market_cap_bil"] = market_cap / 1_000_000_000
+    result["pe_ttm"] = market_cap / profit if profit not in (None, 0) else None
+    result["pb"] = market_cap / equity if equity not in (None, 0) else None
+    return result
+
+
 def _sum_field(rows: list[dict[str, Any]], count: int, *names: str) -> float | None:
     side = "buy" if any("buy" in name for name in names) else "sell" if any("sell" in name for name in names) else None
     values = []
@@ -776,6 +864,7 @@ def flow_features(
     )
     insider_as_of = _date_text(sorted(insider, key=_date_text)[-1]) if insider else None
     return {
+        **foreign_momentum(foreign), **foreign_room_features(session, signal_date),
         "foreign_net_5d": _sum_net(foreign, 5), "foreign_net_20d": _sum_net(foreign, 20),
         "foreign_buy_5d": _sum_field(foreign, 5, "foreign_buy_value", "buy_val", "buy_value", "total_foreign_buy_value", "fr_buy_value_total"),
         "foreign_sell_5d": _sum_field(foreign, 5, "foreign_sell_value", "sell_val", "sell_value", "total_foreign_sell_value", "fr_sell_value_total"),
@@ -844,6 +933,13 @@ TAPE_DEPTH_FIELDS = (
     "depth_tape_quality", "depth_tape_pre_join_volume", "depth_tape_missed_volume",
     "depth_tape_first_tick_at", "depth_tape_min_coverage",
 )
+# ADR-025: active buy/sell trade counts of the same-session tape, the input of
+# the old v4 order-flow buy-pressure flag. ``of_tape_usable`` holds only when
+# the tape row is complete or its gap is exactly accounted (the depth rule).
+ORDER_FLOW_TAPE_FIELDS = (
+    "of_tape_buy_trades", "of_tape_sell_trades", "of_tape_unclassified_trades",
+    "of_tape_total_trades", "of_tape_usable",
+)
 INSIDER_WINDOW_FIELDS = (
     "insider_90d_buy_count", "insider_90d_sell_count", "insider_90d_net_shares",
     "insider_90d_status", "insider_window_days", "insider_source_release_id",
@@ -900,7 +996,8 @@ def tape_depth_features(
     the session volume; the average trade size then uses the captured trades
     only. Both need enough active trades for a stable average.
     """
-    result: dict[str, Any] = dict.fromkeys(TAPE_DEPTH_FIELDS)
+    result: dict[str, Any] = dict.fromkeys(TAPE_DEPTH_FIELDS + ORDER_FLOW_TAPE_FIELDS)
+    result["of_tape_usable"] = False
     result["depth_tape_min_active_trades"] = min_active_trades
     result["depth_tape_min_coverage"] = min_coverage
     envelope = envelope or {}
@@ -915,7 +1012,15 @@ def tape_depth_features(
     if row is None:
         result["depth_tape_status"] = "tape_other_session" if rows else "tape_missing"
         return result
-    active = int((finite(row.get("total_buy_trade")) or 0) + (finite(row.get("total_sell_trade")) or 0))
+    buy_trades = int(finite(row.get("total_buy_trade")) or 0)
+    sell_trades = int(finite(row.get("total_sell_trade")) or 0)
+    unclassified_trades = int(finite(row.get("unclassified_trade")) or 0)
+    active = buy_trades + sell_trades
+    result.update({
+        "of_tape_buy_trades": buy_trades, "of_tape_sell_trades": sell_trades,
+        "of_tape_unclassified_trades": unclassified_trades,
+        "of_tape_total_trades": active + unclassified_trades,
+    })
     reference = finite(row.get("reference_cumulative_volume"))
     captured = finite(row.get("captured_volume"))
     coverage = captured / reference if captured is not None and reference else None
@@ -934,6 +1039,7 @@ def tape_depth_features(
     else:
         result["depth_tape_status"] = "tape_incomplete"
         return result
+    result["of_tape_usable"] = True
     if active < min_active_trades:
         result["depth_tape_status"] = "tape_thin"
         return result
@@ -1032,6 +1138,13 @@ def _by_symbol_with_fallback(release_dir: Path, endpoint: str) -> dict[str, dict
 def _rows(mapping: dict[str, dict[str, Any]], symbol: str) -> list[dict[str, Any]]:
     envelope = mapping.get(symbol) or {}
     return list(envelope.get("rows") or []) if envelope.get("status") == "success" else []
+
+
+def listed_shares_from_reference(rows: list[dict[str, Any]]) -> dict[str, float | None]:
+    return {
+        str(_value(row, "symbol", "ticker", "code") or "").upper(): finite(_value(row, "listed_share", "listed_shares"))
+        for row in rows
+    }
 
 
 def industry_map_from_reference(rows: list[dict[str, Any]]) -> dict[str, str | None]:
@@ -1202,6 +1315,7 @@ def build_feature_rows(
     reference_values = read_dataset(release_dir, ENDPOINTS["reference"][1])
     reference_rows = list(reference_values[0].get("rows") or []) if reference_values else []
     industry_map = industry_map_from_reference(reference_rows)
+    listed_shares = listed_shares_from_reference(reference_rows)
     accumulated_ohlcv, accumulated_index = load_ssi_market_history_through(release_dir)
     bootstrap_by_symbol, bootstrap_index, bootstrap_manifest = load_history_bootstrap(release_dir.parents[1])
     bctc_seed_by_symbol, bctc_seed_manifest = load_bctc_history_seed(release_dir.parents[1])
@@ -1298,6 +1412,7 @@ def build_feature_rows(
         flow["ff_intra_ratio"] = foreign_intraday_ratio(
             flow.get("ff_intra_net"), technical.get("session_turnover_bil"),
         )
+        valuation = valuation_features(technical.get("price"), listed_shares.get(symbol), fundamentals)
         rows.append({
             "symbol": symbol, "signal_date": signal_date,
             "snap_time": market_session["market_snap_time"],
@@ -1315,7 +1430,7 @@ def build_feature_rows(
             **history_metadata,
             "index_history_source": index_history_metadata["history_source"],
             "feature_engine": "ssi", "feature_version": FORMULA_VERSION,
-            **market_context, **technical, **fundamentals, **flow,
+            **market_context, **technical, **fundamentals, **flow, **valuation,
         })
     resolved_manifest = {
         **manifest,

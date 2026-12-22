@@ -28,17 +28,27 @@ try:
 except ModuleNotFoundError:  # package import used by unit tests
     from scripts.vnstock6_v4_scoring import depth_wall_metrics
 
-SIGNAL_DEFINITION_VERSION = "gen6-signal-defs-2"
+# ADR-025 (owner decision 2026-12-22, no shadow): parts of the old v4 scorer
+# that Gen 6 computed inputs for but did not score. They apply to every Gen 6
+# row, whichever insider/depth_wall definitions the row carries.
+V4_RESTORED_DEFINITIONS = {
+    "ff_net": "foreign_5d20d_stance_plus_trend_accel_20d_v4",
+    "vol_ratio_h": "vol_ma_ratio_five_bands_hold_breakout_v4",
+    "trade_extras": "ff_intra_flag_3_tape_buy_pressure_4_extras_guard_v4",
+}
+SIGNAL_DEFINITION_VERSION = "gen6-signal-defs-3"
 # Definition names are a cross-engine contract: equal names mean both engines
 # claim the same definition, and the parity check then compares production.
 SIGNAL_DEFINITIONS = {
     "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
     "depth_wall": "ssi_v3_trade_tape_same_session_accounted_min50pct",
+    **V4_RESTORED_DEFINITIONS,
 }
-LEGACY_SIGNAL_DEFINITION_VERSION = "gen6-signal-defs-1"
+LEGACY_SIGNAL_DEFINITION_VERSION = "gen6-legacy-signal-defs-2"
 LEGACY_SIGNAL_DEFINITIONS = {
     "insider": "fhsc_all_disclosures_net_count",
     "depth_wall": "session_stats_average_trade_size",
+    **V4_RESTORED_DEFINITIONS,
 }
 LEGACY_CONTRACT = {
     "adr": "ADR-022", "production_effect": False, "purpose": "ssi_comparison",
@@ -63,6 +73,13 @@ TAPE_DEPTH_FIELDS = (
     "depth_tape_snapshot_label", "depth_tape_snapshot_sha256", "depth_tape_min_active_trades",
     "depth_tape_quality", "depth_tape_pre_join_volume", "depth_tape_missed_volume",
     "depth_tape_first_tick_at", "depth_tape_min_coverage",
+)
+# ADR-025: buy/sell trade counts of the same-session tape, the input of the
+# old v4 buy-pressure flag; usable only when the tape row is complete or its
+# gap is exactly accounted for (the same rule as the depth denominator).
+ORDER_FLOW_TAPE_FIELDS = (
+    "of_tape_buy_trades", "of_tape_sell_trades", "of_tape_unclassified_trades",
+    "of_tape_total_trades", "of_tape_usable",
 )
 _BUY_WORDS = ("mua", "buy", "purchase", "acqui")
 _SELL_WORDS = ("b\u00e1n", "ban", "sell", "dispos")
@@ -208,8 +225,9 @@ def tape_session(
     """Same-session trade-tape evidence; ``status`` is ``tape_ready`` when usable."""
     envelope = envelope or {}
     selection = envelope.get("tape_selection") if isinstance(envelope.get("tape_selection"), dict) else {}
-    result: dict[str, Any] = dict.fromkeys(TAPE_DEPTH_FIELDS)
+    result: dict[str, Any] = dict.fromkeys(TAPE_DEPTH_FIELDS + ORDER_FLOW_TAPE_FIELDS)
     result.update({
+        "of_tape_usable": False,
         "depth_tape_min_active_trades": min_active_trades, "depth_tape_min_coverage": min_coverage,
         "depth_tape_snapshot_kind": selection.get("kind"), "depth_tape_snapshot_label": selection.get("label"),
         "depth_tape_snapshot_sha256": selection.get("sha256"),
@@ -224,6 +242,11 @@ def tape_session(
     buy_volume = _finite(row.get("total_buy_trade_volume")) or 0
     sell_volume = _finite(row.get("total_sell_trade_volume")) or 0
     active = int(buy_trades + sell_trades)
+    unclassified = int(_finite(row.get("unclassified_trade")) or 0)
+    result.update({
+        "of_tape_buy_trades": int(buy_trades), "of_tape_sell_trades": int(sell_trades),
+        "of_tape_unclassified_trades": unclassified, "of_tape_total_trades": active + unclassified,
+    })
     reference = _finite(row.get("reference_cumulative_volume"))
     captured = _finite(row.get("captured_volume"))
     result.update({
@@ -247,6 +270,7 @@ def tape_session(
         result["depth_tape_status"] = "tape_incomplete"
         result["depth_tape_average_trade_size"] = None
         return result
+    result["of_tape_usable"] = True
     if active < min_active_trades:
         result["depth_tape_status"] = "tape_thin"
         result["depth_tape_average_trade_size"] = None
