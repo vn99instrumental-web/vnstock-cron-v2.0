@@ -1,6 +1,6 @@
 # Project state - SSI standalone, Gen 6 benchmark
 
-Updated 2026-12-22 14:30 ICT after the vnstock upgrade (ADR-024) and the Zalo flow switch to the SSI feed. Current pending list: `docs/SSI_STANDALONE_PENDING_TASKS_20261125.md` (top section). Older snapshots (01–16 Dec) are in git history of this file; per-day evidence lives in `docs/INDICATOR_AUDIT_20261221.md`, decisions in `docs/build/DECISIONS.md`, backlog in `docs/SSI_STANDALONE_PENDING_TASKS_20261125.md`. Canonical architecture contract: `docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md`.
+Updated 2026-12-22 17:30 ICT after ADR-025 (old v4 parts restored in both engines; valuation and absolute BCTC figures in the SSI feed). Current pending list: `docs/SSI_STANDALONE_PENDING_TASKS_20261125.md` (top section). Older snapshots (01–16 Dec) are in git history of this file; per-day evidence lives in `docs/INDICATOR_AUDIT_20261221.md`, decisions in `docs/build/DECISIONS.md`, backlog in `docs/SSI_STANDALONE_PENDING_TASKS_20261125.md`. Canonical architecture contract: `docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md`.
 
 ## Project summary
 
@@ -35,6 +35,12 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 - Zalo one-symbol lookup bot (n8n `CGhTm7NrZfXcIAPB`) on the SSI V4.17 feed since 22/12 14:31 ICT (test execution 5454: HPG reply matches the feed row; reads through the n8n GitHub credential).
 - Live dashboard follows each slot automatically: at 14:47 ICT the SSI 14:25 deployment was live while Gen 6 was still building (`INPUT_DRIFT`, expected); at 14:49 ICT deployment `dpl_3Hd9sNAayNYBu3JdY96Ln9Ts3Ua1` (commit `5215c4883`) put both engines on the 14:25 slot (release `20261222T072720Z-2535f89b`), parity PASS with 0 mismatches, BUY 31/60/43.
 - First automatic Zalo group send 22/12 14:45 ICT (execution 5455): fresh on the first check, slot 14:25, 31 BUY, Zalo `ok: true`.
+- ADR-025 on release 14:25 (`20261222T072720Z-2535f89b`), rebuilt with the branch code:
+  - SSI changes 10/17/11 decisions (v4.17/v4.18/v4.19); the score-sum identity holds on 300/300 rows;
+  - new display fields cover 100/100 (foreign room 98/100: SSI returns it blank for GVR and HT1);
+  - Gen 6 dry run on the same release passes its check step (ADR-025 tests on real vnstock) and its candidate validation;
+  - same-code parity (run 51026723492, SSI rebuilt in the job once): PASS, 0 signal, score, decision and display mismatches on 100 symbols × 3 profiles × both bases.
+- Zalo lookup bot (`CGhTm7NrZfXcIAPB`) shows the extras lines, the guard and the valuation block (pinned test execution 5457; published version `a5ae9eda`). The bot still works on the old feed.
 
 ## In progress
 
@@ -55,7 +61,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 ## Important decisions and constraints
 
 - Read CLAUDE.md golden rules. Official numbers come from Python only; no hardcoded weights, gates or versions in `web/`.
-- Owner decisions 21–22/12: ADR-017 (no shadow for insider v2 / tape depth), ADR-018 (same observation, separate runs), ADR-020 (partial tape), ADR-021 (BCTC deadline in the daily cycle), ADR-022 (Gen 6 same definitions + 10-session gate), ADR-023 (daily order book observed before the 14:45 close), ADR-024 (vnstock upgrade without waiting for the gate, measured identical first).
+- Owner decisions 21–22/12: ADR-017 (no shadow for insider v2 / tape depth), ADR-018 (same observation, separate runs), ADR-020 (partial tape), ADR-021 (BCTC deadline in the daily cycle), ADR-022 (Gen 6 same definitions + 10-session gate), ADR-023 (daily order book observed before the 14:45 close), ADR-024 (vnstock upgrade without waiting for the gate, measured identical first), ADR-025 (old v4 parts restored without shadow; P/E and P/B display only until the owner chooses a fund_core option, E9.17).
 - Owner standing instruction 22/12: finish work end-to-end: merge own PRs once CI is green, deploy Vercel, verify live, then list pending tasks.
 - Never rewrite published predictions; a same-release Gen 6 rerun replaces rows by prediction id, so do not rerun a release only to pick up a code change.
 
@@ -63,7 +69,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 1. Watch each session's ledger line until 10/10 (scheduled checks: 22/12 07:56Z Zalo 14:45 send, 08:05Z tape, 18:30Z daily incl. first BCTC refresh on vnstock 6.0.4; 29/12 cohort IC; 06/01 gate + newer vnstock probe).
 2. Proprietary lag: confirm from the 22/12 daily whether FHSC delivers 21/12 by 23:30; if it stays 2 sessions, decide between a later re-fetch and accepting it.
-3. Owner actions: rotate the n8n tokens; decide whether to delete the unreachable Supabase code paths and stop the stale `v4_*` mirror.
+3. Owner actions: choose the P/E–P/B option for `fund_core` (E9.17); rotate the n8n tokens; decide whether to delete the unreachable Supabase code paths and stop the stale `v4_*` mirror.
 4. After the gate: owner decides the dashboard default (SSI) and n8n `engine=ssi` (E9.10).
 
 ## Verification status
@@ -75,6 +81,13 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 ## Recent substantial changes
 
+- 22/12 ADR-025: SSI and Gen 6 restore four parts of the old v4 scorer:
+  - the foreign trend/acceleration term in `ff_net`;
+  - five-band `vol_ratio_h` in HOLD breakout;
+  - intraday foreign flag ±3 and tape buy pressure ±4 (v4.17/v4.18 only);
+  - the extras guard.
+
+  Labels are `ssi-signal-defs-4` and `gen6-signal-defs-3`, with Gen 6 calculation label 1.2.0. The SSI feed and dashboard add market cap, P/E, P/B, EPS, foreign room and absolute BCTC figures, for display only.
 - 22/12 ADR-024: Gen 6 on vnstock 6.0.4 / vnstock-oapi 0.1.5 / vnstock_quant 1.3.0. Old and new stacks measured identical on 128×8 indicators, 97×6 stored-statement ratios and 14×12 live FHSC fields; dry run parity with SSI 0. New probe `vnstock6_upgrade_probe.yml`.
 - 22/12 n8n `gy5bMCRrABkdbjEc` (Zalo group photo) re-activated on the SSI V4.17 feed (`output/serving/ssi/current/today/ssi-v4.17-independent.json`): 09:45/10:45/11:45/13:45/14:45 ICT weekdays, waits up to 3×5 min for the slot to publish, never resends an old slot. The legacy v2f dispatch is no longer called.
 - 22/12 PR #161: scoring-version selector shrinks on phones (6 pages no longer scroll sideways at 390px).

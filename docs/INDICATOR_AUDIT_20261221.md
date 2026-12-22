@@ -505,34 +505,37 @@ Mục này áp dụng cho cả hai engine: Gen 6 dùng cùng 17 tín hiệu, cù
 | Nhóm điểm | Tín hiệu (điểm tối đa) | Chỉ báo gốc | Số mã có dữ liệu |
 |---|---|---|---|
 | Hồi quy giá | `willr_mr` (6), `bb_mr` (5), `overext_ema` (3), `rs_reversal` (4), `deep_dd` (4) | Williams %R 14; vị trí trong dải Bollinger; % giá so với EMA200; lợi suất 20 phiên so với VNINDEX; vị trí trong biên 52 tuần | 100/100 |
-| Sức bật | `dist_52w` (4), `trend_st` (4) | vị trí trong biên 52 tuần; ADX + Supertrend | 100/100 |
-| Dòng tiền | `ff_net` (6), `of_phasefix` (4), `prop_5d` (3), `insider` (2), `depth_wall` (3, chỉ điểm TRADE) | khối ngoại 5/20 phiên; khối lượng trong phiên so với cùng giờ; tự doanh 5/20 phiên; giao dịch nội bộ 90 ngày; tường lệnh tính từ băng giao dịch SSI | 100/100; riêng `depth_wall` 98/100 |
+| Sức bật | `dist_52w` (4), `trend_st` (4); `vol_ratio_h` (3, chỉ điểm HOLD, từ ADR-025) | vị trí trong biên 52 tuần; ADX + Supertrend; khối lượng phiên so với TB20 | 100/100 |
+| Dòng tiền | `ff_net` (6), `of_phasefix` (4), `prop_5d` (3), `insider` (2), `depth_wall` (3, chỉ điểm TRADE) | khối ngoại 5/20 phiên, cộng xu hướng và gia tốc 20 phiên (ADR-025); khối lượng trong phiên so với cùng giờ; tự doanh 5/20 phiên; giao dịch nội bộ 90 ngày; tường lệnh tính từ băng giao dịch SSI | 100/100; riêng `depth_wall` 98/100 |
 | Cơ bản | `fund_core` (8), `cf_core` (3) | ROE, ROA, biên lợi nhuận gộp, biên lợi nhuận ròng, hệ số thanh toán hiện hành, D/E; dòng tiền kinh doanh và CFO/LNST | 100/100 |
 | Tăng trưởng | `growth_core` (5) | tăng trưởng doanh thu và LNST so cùng kỳ | 100/100 |
 | Thị trường | `mkt_context` (2) | VNINDEX hôm nay so với đóng cửa hôm qua | 100/100. Trọng số TRADE = 0 ở cả 3 profile; chỉ vào HOLD 5% và vào cổng theo trạng thái thị trường |
 
 - v4.19-shadow bỏ `trend_st`, `cf_core`, `depth_wall` và không có điểm cộng đồng thuận.
+- Điểm cộng TRADE (chỉ v4.17/v4.18, từ ADR-025): cờ khối ngoại gom/xả trong phiên (±3), áp lực mua theo số lệnh khớp (±4), kèm chốt chặn: điểm cộng không được tạo ra BUY/STRONG BUY khi điểm lõi chưa đủ ngưỡng.
 - ATR 14 không vào điểm, chỉ dùng để đặt cắt lỗ (−1,5 ATR) và chốt lời (+2 ATR, +3 ATR).
 
 ### 12.2 Đã có nhưng chưa dùng để chấm điểm
 
 | Loại | Chỉ báo | Hiện dùng ở đâu |
 |---|---|---|
-| Tín hiệu đã tính nhưng không thuộc nhóm điểm nào | `vol_ratio_h` (khối lượng phiên so với trung bình 20 phiên, ±3). Phân bố lượt này: 0 ở 78 mã, −3 ở 13, +3 ở 9 | Không vào điểm ở cả SSI lẫn Gen 6: nhóm Sức bật chỉ gồm `dist_52w` + `trend_st`. Chỉ thấy trong bảng tín hiệu và trong phân tích IC. Có thể bản gốc cố ý bỏ, chưa kiểm chứng. |
+| ~~Tín hiệu đã tính nhưng không thuộc nhóm điểm nào~~ | `vol_ratio_h` | **Đã xử lý (ADR-025):** bản cũ dùng 5 bậc và chỉ cho vào nhóm Sức bật của điểm HOLD; nay làm đúng như vậy ở cả hai engine. Phân bố lượt 14:25 theo 5 bậc: 0 ở 61 mã, +1 ở 7, +3 ở 2, −1 ở 17, −3 ở 13 |
 | Kỹ thuật đã tính, chỉ để hiển thị | RSI 14, MACD (đường chính, đường tín hiệu, histogram), Stochastic %K, OBV, CMF, EMA20, EMA50 | Dashboard, bot Zalo |
 | Thanh khoản | Giá trị giao dịch bình quân (ADTV) phiên và 20 phiên, giá trị khớp trong phiên | Chỉ hiển thị; SSI không dùng làm cổng thanh khoản |
-| Dòng tiền trong phiên | Khối ngoại mua/bán ròng trong phiên (`ff_intra_net`, `ff_intra_ratio`); khối lượng mua chủ động và bán chủ động từ băng giao dịch | Hiển thị; băng giao dịch chỉ dùng để tính cỡ lệnh trung bình cho tường lệnh |
-| Dữ liệu thô đã thu, chưa trích ra | Room ngoại còn lại (`remain_foreign_room`, `total_foreign_room` trong session-stats); số cổ phiếu niêm yết (`listed_share`, trong equity-list); số tuyệt đối của BCTC (doanh thu, LNST, tổng tài sản, vốn chủ sở hữu); EPS (`laicobantrencophieu`) | Chỉ nằm trong raw release; feed và bot chưa có |
+| Dòng tiền trong phiên | Khối ngoại mua/bán ròng trong phiên (`ff_intra_net`, `ff_intra_ratio`); số lệnh mua chủ động và bán chủ động từ băng giao dịch | **Đã vào điểm (ADR-025)** ở v4.17/v4.18 dưới dạng cờ ±3 và ±4, như bản cũ |
+| Định giá và quy mô | Vốn hóa, P/E, P/B, EPS, giá trị sổ sách/cổ phiếu, room ngoại còn lại, doanh thu và LNST 4 quý, tổng tài sản, vốn chủ | **Đã có trong feed SSI (ADR-025), chỉ hiển thị:** dashboard (mục "Định giá & BCTC") và bot Zalo (`BCTC <mã>`). P/E, P/B chưa vào `fund_core`, chờ owner chọn phương án |
 
 ### 12.3 Chưa có vì chưa tính (dữ liệu đã đủ, chỉ thiếu code)
 
-| Chỉ báo | Nguyên liệu sẵn có (raw 21/12) | Ghi chú |
+**Đã làm hết trong ADR-025 (22/12).** Bảng dưới giữ lại để đối chiếu.
+
+| Chỉ báo | Trạng thái | Độ phủ lượt 14:25 |
 |---|---|---|
-| Vốn hóa | `listed_share` có cho cả 100 mã | — |
-| P/E, EPS 4 quý gần nhất | LNST đủ 4 quý ở 87/100 mã, theo mẫu BCTC doanh nghiệp và ngân hàng | 13 mã chứng khoán/bảo hiểm (BSI, BVH, CTS, DSE, FTS, HCM, SSI, TCX, VCI, VCK…) dùng mẫu báo cáo khác, cần ánh xạ thêm tên trường |
-| P/B | Vốn chủ sở hữu có cho cả 100 mã | — |
-| % room ngoại đã dùng | session-stats | — |
-| Tỷ lệ mua chủ động / bán chủ động trong phiên | Băng giao dịch: 100/100 mã; chỉ 52 trên 261.453 lệnh không xác định được bên mua hay bán | — |
+| Vốn hóa | Đã có: giá × `listed_share` | 100/100 |
+| P/E, EPS 4 quý gần nhất | Đã có: LNST công ty mẹ 4 quý / số cổ phiếu niêm yết. *Sửa lại:* bản trước của mục này ghi 87/100 là sai. Bộ tên trường (`ALIASES`) đã nhận cả mẫu BCTC chứng khoán và bảo hiểm, nên đủ 100/100 | 100/100 |
+| P/B | Đã có: vốn chủ công ty mẹ quý gần nhất | 100/100 |
+| % room ngoại còn lại | Đã có, lấy phiên gần nhất có số liệu (session-stats chỉ có số cuối ngày) | 98/100: GVR, HT1 bị SSI trả trống |
+| Tỷ lệ mua chủ động / bán chủ động | Đã có: `of_buy_ratio` tính theo số lệnh, đồng thời vào điểm dưới dạng cờ ±4 | 100/100 có số lệnh |
 
 ### 12.4 Chưa có vì không lấy được dữ liệu
 
@@ -550,3 +553,42 @@ Mục này áp dụng cho cả hai engine: Gen 6 dùng cùng 17 tín hiệu, cù
 - Tăng trưởng doanh thu trống ở 32 mã: 18 ngân hàng, 12 chứng khoán, 2 khác.
 - Các nhóm điểm này lấy trung bình trên các chỉ số có mặt, nên các mã trên không bị trừ điểm.
 - Giao dịch nội bộ: 30 mã không có giao dịch trong 90 ngày và 28 mã FHSC xác nhận rỗng. Cả hai đều được chấm 0 điểm, không phải thiếu dữ liệu.
+
+## 13. Đối chiếu với scorer cũ v4.3, v4.17, v4.18, v4.19 (ADR-025, 22/12)
+
+Nguồn đối chiếu:
+- `steps/v2f_step_scoring_v4.py`: v4.3 tại `99c3ed4`, v4.17 tại `695371f`, v4.18 tại HEAD;
+- `config/scoring/v4.19-shadow.json`;
+- `utils/v2f_registry.py`, `utils/ff_intraday.py`, `utils/of_buy_pressure.py`.
+
+### 13.1 Đã đưa vào điểm, cả SSI và Gen 6
+
+| Phần của bản cũ | Có ở bản | Trước ADR-025 | Sau ADR-025 |
+|---|---|---|---|
+| Khối ngoại tăng/giảm tốc 20 phiên (±5 trong `ff_net`) | v4.3 đến v4.19 | Thiếu | Có. `ff_net` đổi ở 83/100 mã |
+| `vol_ratio_h` 5 bậc, trong Sức bật của HOLD | v4.3 đến v4.19 | Có tính, 3 bậc, không vào điểm | Có |
+| Cờ khối ngoại gom/xả trong phiên ±3 | v4.3, v4.17, v4.18 | Thiếu | Có; khác 0 ở 19 mã |
+| Áp lực mua theo số lệnh khớp ±4 | v4.3, v4.17, v4.18 | Thiếu | Có; khác 0 ở 30 mã |
+| Chốt chặn điểm cộng (SB→BUY, BUY→NEUTRAL) | v4.7 trở đi | Thiếu | Có; kích hoạt 5 mã (v4.17), 8 mã (v4.18) |
+
+Tác động trên lượt 14:25, release `20261222T072720Z-2535f89b`:
+
+| | v4.17 | v4.18 | v4.19 |
+|---|---|---|---|
+| Khuyến nghị đổi | 10 | 17 | 11 |
+| Mã MUA, cũ → mới | 31 → 29 | 60 → 57 | 43 → 41 |
+
+### 13.2 Bản cũ có, hiện tại khác, chưa đổi (chờ owner)
+
+| Phần | Bản cũ | Hiện tại | Ghi chú |
+|---|---|---|---|
+| `fund_core` | Bậc P/E, P/B, ROE, D/E | Trung bình 6 tỷ số: ROE, ROA, biên gộp, biên ròng, thanh toán hiện hành, D/E | Mô phỏng: dùng công thức cũ đổi 19/15/35 khuyến nghị; lai (thêm bậc P/E, P/B vào trung bình) đổi 10/7/5. Hiện chỉ hiển thị P/E, P/B |
+| `growth_core` | Bậc theo % tăng trưởng | Hàm liên tục | — |
+| `deep_dd` | Bậc theo mức giảm, có neo cơ bản | Nhị phân | — |
+| Đồng thuận | Đếm siêu nhóm cùng chiều (≥ 2) | Đếm nhân tố (≥ 3) | — |
+| `of_phasefix` | Vào cả TRADE và HOLD | Chỉ TRADE | — |
+| Định giá VNINDEX (P/E, P/B theo phân vị 5 năm) trong `context` | Có | Không | SSI/FHSC không cung cấp; chỉ ảnh hưởng HOLD 5% |
+
+### 13.3 Bản cũ cũng không chấm
+
+RSI, MACD, Stochastic, OBV, CMF, MFI, EMA cắt nhau, ADTV, room ngoại, vốn hóa, EPS: giữ để hiển thị.

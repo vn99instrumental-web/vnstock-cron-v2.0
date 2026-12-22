@@ -417,3 +417,82 @@
   - Lần làm mới BCTC đầu tiên có thể thấy chữ ký đổi ở các mã từng bị lấy bằng taxonomy rút gọn. Khi đó hệ thống tính lại, nhưng giá trị không đổi.
   - SSI không dùng vnstock, nên không bị ảnh hưởng.
 - **Rủi ro:** lỗi mạng FHSC tạm thời vẫn có ở cả hai bản. Lượt làm mới BCTC giữ giá trị cũ khi lỗi, và `gen6_failed_bctc_retry.yml` chạy lại các mã lỗi.
+
+## ADR-025 — Đưa lại vào điểm các phần bản v4 cũ có dùng; thêm định giá và số tuyệt đối BCTC để hiển thị (2026-12-22)
+- **Trạng thái:** ACCEPTED. Owner yêu cầu ngày 22/12: "đối chiếu cách scoring cũ xem có dùng để tính ko (4.3, 4.17, 4.19), nếu có thì đưa vào luôn". Không chạy shadow, theo chỉ đạo trước đó của owner ("không shadow đưa vào production").
+- **Bối cảnh:** kiểm kê ở audit §12 cho thấy SSI và Gen 6 đã có dữ liệu cho một số chỉ báo nhưng chưa chấm. Đối chiếu từng chỉ báo với scorer cũ:
+  - `steps/v2f_step_scoring_v4.py`: v4.3 tại `99c3ed4`, v4.17 tại `695371f`, v4.18 tại HEAD;
+  - v4.19-shadow: `config/scoring/v4.19-shadow.json` và `scripts/materialize_shadow_scoring.py`;
+  - các hàm dùng chung: `utils/v2f_registry.py`, `utils/ff_intraday.py`, `utils/of_buy_pressure.py`, `steps/v2f_step_snapshot.py`.
+
+  | Chỉ báo | Bản cũ dùng thế nào | Phiên bản | Quyết định |
+  |---|---|---|---|
+  | Khối ngoại tăng/giảm tốc (`ff_trend`, `ff_acceleration`) | ±5 cộng vào `ff_score` trước khi quy về thang ±6 | v4.3 đến v4.19 | **Đưa vào** |
+  | `vol_ratio_h` (khối lượng phiên so với TB20) | 5 bậc: >2 thì +3; >1,5 thì +1; <0,5 thì −3; <0,7 thì −1. Chỉ vào nhóm Sức bật của điểm HOLD (span 3) | v4.3 đến v4.19 | **Đưa vào** |
+  | Cờ khối ngoại gom/xả trong phiên | ±3, điểm cộng TRADE | v4.3, v4.17, v4.18. v4.19 không có | **Đưa vào** (profile có extras) |
+  | Áp lực mua theo số lệnh khớp | ±4, điểm cộng TRADE | v4.3, v4.17, v4.18. v4.19 không có | **Đưa vào** (profile có extras) |
+  | Chốt chặn extras | Điểm cộng (đồng thuận, cờ khối ngoại, áp lực mua) không được tạo ra BUY hay STRONG BUY khi điểm lõi chưa đủ ngưỡng | v4.7 trở đi (v4.17, v4.18) | **Đưa vào** |
+  | P/E, P/B trong `fund_core` | Bậc P/E và P/B cùng ROE, D/E, thay cho bộ 6 tỷ số hiện tại | v4.3 đến v4.19 | **Chưa đổi, chờ owner chọn** (xem bên dưới) |
+  | Định giá thị trường (P/E, P/B của VNINDEX theo phân vị 5 năm) trong `context` | Nhân với trạng thái thị trường | v4.3 đến v4.19 | Không làm: SSI/FHSC không có dữ liệu; chỉ ảnh hưởng HOLD 5% |
+  | RSI, MACD, Stochastic, OBV, CMF, MFI, EMA cắt, ADTV, room ngoại, vốn hóa, EPS | Không chấm (registry v3 bỏ từ 04/07/2026, hoặc không bao giờ có) | — | Chỉ hiển thị |
+
+- **Định nghĩa đưa vào.** Hai engine dùng cùng định nghĩa, mỗi engine tự viết code riêng.
+  1. `ff_net` = bậc khối ngoại 5/20 phiên như cũ, cộng thêm 5 khi xu hướng và gia tốc cùng dương, trừ 5 khi cùng âm. Kẹp trong ±15 rồi quy về thang ±6.
+     - Xu hướng: hệ số góc bình phương tối thiểu của giá trị ròng theo ngày, tính trên 20 phiên.
+     - Gia tốc: trung bình 5 phiên trừ trung bình 20 phiên.
+     - Cả hai tính bằng tỷ đồng, làm tròn 2 chữ số. Cần ít nhất 5 phiên.
+  2. `vol_ratio_h`: 5 bậc như cũ. Nhóm Sức bật của HOLD:
+     - profile có extras: (`dist_52w` + `trend_st` + `vol_ratio_h`) / 11;
+     - v4.19: (`dist_52w` + `vol_ratio_h`) / 7.
+
+     Điểm TRADE không đổi.
+  3. Cờ khối ngoại trong phiên: +3 khi ròng ≥ 10 tỷ và ≥ 8% giá trị khớp, −3 cho chiều ngược lại. Chỉ tính khi đã qua ≥ 35% thời gian khớp lệnh liên tục:
+     - thời gian khớp lệnh liên tục là 09:15–11:30 và 13:00–14:30;
+     - trong giờ nghỉ trưa, tỷ lệ giữ ở 0,6.
+  4. Áp lực mua: tỷ lệ lệnh mua chủ động trên băng giao dịch SSI cùng phiên, tính theo số lệnh. Từ 0,55 trở lên thì +4; từ 0,45 trở xuống thì −4. Chỉ tính khi đủ 3 điều kiện:
+     - băng đủ phiên, hoặc phần thiếu được giải thích đủ (cùng quy tắc với `depth_wall`);
+     - có ít nhất 50 lệnh;
+     - khối lượng phiên ≥ trung bình 20 phiên.
+  5. Chốt chặn, áp dụng trên điểm lõi (6 nhóm, trước mọi điểm cộng):
+     - STRONG BUY khi điểm lõi < 50 thì hạ xuống BUY;
+     - BUY khi điểm lõi < 25 thì hạ xuống NEUTRAL.
+  6. Feed ghi rõ: `score_trade_core`, `trade_extras_points`, `ff_intra_flag_pts`, `of_bp_pts`, `of_buy_ratio`, `session_fraction`, `extras_guard`.
+     - Đóng góp 6 nhóm + đồng thuận + điểm cộng = `score_trade`. Bot Zalo kiểm đúng đẳng thức này.
+     - v4.19 không có extras nên ghi 0.
+  7. Nhãn định nghĩa: SSI `ssi-signal-defs-4`, Gen 6 `gen6-signal-defs-3`; hai engine khai cùng tên định nghĩa (`ff_net`, `vol_ratio_h`, `trade_extras`). IC forward tách theo nhãn này (E9.9). Tên profile giữ nguyên.
+- **Phần A, chỉ hiển thị, không vào điểm:**
+  - vốn hóa = giá × số cổ phiếu niêm yết (`listed_share`);
+  - P/E và EPS tính trên LNST công ty mẹ 4 quý gần nhất. P/E giữ dấu: công ty lỗ có P/E âm;
+  - P/B và giá trị sổ sách mỗi cổ phiếu tính trên vốn chủ công ty mẹ của quý gần nhất;
+  - room ngoại còn lại: lấy phiên gần nhất có số liệu, vì session-stats chỉ có số cuối ngày; feed ghi kèm ngày;
+  - số tuyệt đối BCTC: doanh thu 4 quý, LNST công ty mẹ 4 quý, tổng tài sản, vốn chủ.
+- **Đo trên lượt 22/12 14:25** (release `20261222T072720Z-2535f89b`, SSI dựng lại bằng code mới, so với bản đang phục vụ):
+
+  | | v4.17 | v4.18 | v4.19 |
+  |---|---|---|---|
+  | Khuyến nghị đổi / 100 | 10 | 17 | 11 |
+  | Chiều đổi | BUY→NEU 4, SELL→NEU 3, NEU→BUY 2, NEU→SELL 1 | BUY→NEU 7, SB→BUY 5, NEU→BUY 4, SELL→SS 1 | NEU→SELL 3, BUY→NEU 3, SB→BUY 2, BUY→SB 1, NEU→BUY 1, SELL→NEU 1 |
+  | Số mã MUA (cũ → mới) | 31 → 29 | 60 → 57 | 43 → 41 |
+  | Chốt chặn kích hoạt | BUY→NEU 5 | BUY→NEU 4, SB→BUY 4 | — |
+
+  - `ff_net` đổi ở 83/100 mã.
+  - Cờ khối ngoại khác 0 ở 19 mã; áp lực mua khác 0 ở 30 mã.
+  - `vol_ratio_h` mới: 0 ở 61 mã, +1 ở 7, +3 ở 2, −1 ở 17, −3 ở 13.
+  - Điểm HOLD đổi ở mọi mã. Mức đổi trung bình 3,75 điểm (v4.17/v4.18) và 4,27 điểm (v4.19), lớn nhất 24,35.
+  - Trường mới: vốn hóa, P/E, P/B, EPS, doanh thu, LNST, tổng tài sản, vốn chủ 100/100. Room ngoại 98/100: GVR và HT1 bị SSI trả trống.
+  - Đẳng thức cộng điểm đúng ở 300/300 dòng.
+  - **Gen 6 trên cùng release** (chạy thử, không publish):
+    - run 51025604007: Gen 6 bằng code mới qua bước kiểm (test ADR-025 chạy với vnstock thật) và bộ kiểm ứng viên. So với SSI đang phục vụ (tính bằng code cũ), khuyến nghị lệch 10/17/11 mã, đúng bằng số mã SSI tự đổi.
+    - run 51026723492: SSI được dựng lại bằng cùng code nhánh, ngay trong job. Parity **PASS, 0 lệch** tín hiệu, điểm, khuyến nghị và giá trị hiển thị: 100 mã × 3 profile × 2 cách so. Bước dựng lại này đã bị gỡ khỏi workflow sau lần đo, vì job Gen 6 không được gọi code tính của SSI (hợp đồng ADR-018).
+  - SSI dựng lại trên release daily 21/12 (`20261221T163159Z-29439aa2`) chạy xong cho 100 mã.
+- **Câu hỏi còn mở cho owner: P/E, P/B trong `fund_core`.** Mô phỏng trên cùng lượt 14:25, số khuyến nghị đổi trên 100 mã:
+  - công thức cũ (bậc P/E, P/B, ROE, D/E thay cho 6 tỷ số hiện tại): 19 / 15 / 35 mã (v4.17 / v4.18 / v4.19). Bỏ ROA, biên lợi nhuận và thanh toán hiện hành khỏi điểm;
+  - lai (giữ trung bình hiện tại, thêm 2 thành phần bậc P/E, P/B): 10 / 7 / 5 mã;
+  - chỉ hiển thị (đang làm): 0.
+- **Tác động:**
+  - Lịch sử không chấm lại; quy tắc áp dụng từ lượt merge.
+  - Parity: hai engine đổi cùng lúc, cùng định nghĩa. Bộ kiểm so thêm các trường mới (`V4_RESTORED_*`) khi cả hai cùng khai `trade_extras`, nên cổng 10 phiên (ADR-022) giữ quy tắc cũ.
+  - Phiên 22/12: 5 lượt intraday đo theo định nghĩa cũ, lượt daily đo theo định nghĩa mới. Phiên vẫn sạch nếu mọi lượt lệch 0.
+- **Rủi ro:**
+  - Cờ khối ngoại dùng giá trị ròng gồm cả thỏa thuận, chia cho giá trị khớp lệnh. Mã có giao dịch thỏa thuận lớn dễ đạt ngưỡng 8%, giống cách bản cũ tính.
+  - Áp lực mua phụ thuộc băng giao dịch đủ phiên. Băng hỏng thì ra 0, không ra số sai.
