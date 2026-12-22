@@ -21,7 +21,7 @@ from scripts.ssi_normalization import (
 )
 
 
-FORMULA_VERSION = "ssi-raw-features-3.5.0"
+FORMULA_VERSION = "ssi-raw-features-3.5.1"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -809,6 +809,22 @@ def flow_features(
         "flow_formula_version": FORMULA_VERSION,
     }
 
+ORDER_BOOK_CACHE_SOURCE = "FHSC_RAW_SESSION_CACHE"
+
+
+def order_book_source_label(envelope: dict[str, Any] | None, observed_source: str | None) -> str | None:
+    """Name an order book reused from an earlier release of the same session.
+
+    A daily release has no order-book file; the reader then takes the book
+    from the latest release of the same session (``resolved_from_release_id``).
+    That book is a cache, not a fresh read, and Gen 6 labels it so. Same label
+    here keeps the source auditable and the two lanes' display equal.
+    """
+    if not observed_source:
+        return None
+    return ORDER_BOOK_CACHE_SOURCE if (envelope or {}).get("resolved_from_release_id") else observed_source
+
+
 # ── ADR-016/017 tape depth and windowed insider (production since ADR-017) ──
 TAPE_MIN_ACTIVE_TRADES = 30
 # ADR-020: a tape that missed part of the session (late join, reconnect gap)
@@ -1268,6 +1284,9 @@ def build_feature_rows(
             trade_counts=_rows(maps.get("session_trade_counts", {}), symbol),
         )
         flow["foreign_selected_source"] = foreign_source
+        flow["order_book_observed_source"] = order_book_source_label(
+            maps.get("order_book", {}).get(symbol), flow.get("order_book_observed_source"),
+        )
         flow.update(tape_depth_features(
             maps.get("trade_tape", {}).get(symbol), _rows(maps.get("order_book", {}), symbol),
             signal_date, technical.get("price"),

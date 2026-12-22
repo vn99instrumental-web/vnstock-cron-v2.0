@@ -349,6 +349,11 @@ def refresh_fundamental_cache(
     fundamental_source = source_config["fundamental"]
     factor_cache = load_fundamental_cache(fundamental_source)
     ttl_days = fundamental_ttl_days(config)
+    # Every materializing refresh also records the FHSC latest-statement
+    # signature. Without it the first daily --check-updates after a weekly full
+    # refresh saw no signature and recalculated all symbols (~2 hours on
+    # 21/12/2026). The failed-only retry stays minimal for the rate limit.
+    probe_statements = not failed_only
     if failed_only:
         if check_updates or stale_only or not failed_from_run_id:
             raise ValueError("Gen6 failed-only retry requires one exact source run ID")
@@ -390,7 +395,9 @@ def refresh_fundamental_cache(
         probe: dict[str, Any] | None = None
         probe_attempt = 0
         probe_request_count = 0
-        if check_updates:
+        if probe_statements:
+            # The probe runs before the full read, so a report published in
+            # between changes the next daily probe and is never missed.
             for probe_attempt in range(1, 4):
                 probe = latest_statement_probe(symbol, fundamental_source)
                 probe_request_count += int(probe.get("request_count", 0))
@@ -398,6 +405,7 @@ def refresh_fundamental_cache(
                     break
                 if probe_attempt < 3:
                     time.sleep(probe_attempt)
+        if check_updates:
             if probe and probe.get("error") and previous:
                 return symbol, {
                     "status": "failed_preserved",
@@ -486,7 +494,7 @@ def refresh_fundamental_cache(
                     "status": "updated",
                     "attempt": attempt,
                     "phase": "materialize",
-                    "probe_attempt": probe_attempt if check_updates else 0,
+                    "probe_attempt": probe_attempt,
                     "probe_request_count": probe_request_count,
                     "material_changed": material_changed,
                     "metadata_changed": metadata_changed,
@@ -541,7 +549,11 @@ def refresh_fundamental_cache(
             "failed_only_vnstock_source" if failed_only else
             "fhsc_latest_statements_limit_1" if check_updates else "full_materialize"
         ),
-        "probe_statement_types": list(STATEMENT_TYPES) if check_updates else [],
+        "probe_statement_types": list(STATEMENT_TYPES) if probe_statements else [],
+        "signatures_recorded": sum(
+            bool((factor_cache.get(symbol) or {}).get("latest_statement_signature"))
+            for symbol in results
+        ),
         "probe_request_count": sum(
             int(item.get("probe_request_count", 0)) for item in results.values()
         ),
@@ -627,6 +639,30 @@ def raw_scoring_factors(cached: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+NATIVE_REFRESH_SUMMARY_FIELDS = (
+    "generated_at", "update_detection", "check_updates", "symbols_requested",
+    "probe_request_count", "signatures_recorded", "counts",
+)
+
+
+def same_run_native_refresh(status_path: Path, run_id: str | None) -> dict[str, Any] | None:
+    """Keep the native BCTC refresh summary of this run in the shared-raw status.
+
+    The daily run refreshes BCTC natively and then checks the shared raw
+    release; both write fundamental-status.json. Without this the raw check
+    erased how the native refresh detected updates and what it recalculated.
+    """
+    if not run_id or not status_path.exists():
+        return None
+    try:
+        previous = json.loads(status_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if str(previous.get("run_id")) != str(run_id) or "update_detection" not in previous:
+        return None
+    return {key: previous[key] for key in NATIVE_REFRESH_SUMMARY_FIELDS if key in previous}
+
+
 def refresh_fundamental_cache_from_raw(
     config: dict[str, Any], raw: RawRelease, limit: int | None = None,
 ) -> dict[str, Any]:
@@ -669,6 +705,9 @@ def refresh_fundamental_cache_from_raw(
         "run_id": os.environ.get("GITHUB_RUN_ID"), "counts": counts, "symbols": results,
     }
     status_path = ROOT / "output" / "vnstock6" / "fundamental-status.json"
+    native_refresh = same_run_native_refresh(status_path, status["run_id"])
+    if native_refresh:
+        status["native_refresh"] = native_refresh
     status_path.parent.mkdir(parents=True, exist_ok=True)
     status_path.write_text(dumps_json(status, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(

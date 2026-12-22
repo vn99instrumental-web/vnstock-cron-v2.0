@@ -180,6 +180,14 @@ function textValue(value: unknown): string | undefined {
 }
 
 const TAPE_SCORED = new Set(["tape_scored", "tape_partial_scored"]);
+// An order book reused from an earlier release of the same session: the
+// native Gen 6 path names it FHSC_SESSION_CACHE, the shared-raw Gen 6 adapter
+// and SSI name it FHSC_RAW_SESSION_CACHE.
+const SESSION_CACHE_BOOK = new Set(["FHSC_SESSION_CACHE", "FHSC_RAW_SESSION_CACHE"]);
+
+function bookLabelOf(source: string | undefined): string {
+  return source && SESSION_CACHE_BOOK.has(source) ? "Bid/Ask cache cùng phiên" : "Bid/Ask hiện tại";
+}
 
 function percent(value: number | null): string {
   return value == null ? "—" : `${(value * 100).toLocaleString("vi-VN", { maximumFractionDigits: 0 })}%`;
@@ -224,7 +232,7 @@ function sourceStatusReason(key: string, b: Record<string, unknown>): string | u
     const askPrice = num(b.order_book_ask_price), askVolume = num(b.order_book_ask_volume);
     const volume = (value: number | null) => value == null ? "—" : value.toLocaleString("vi-VN", { maximumFractionDigits: 0 });
     const price = (value: number | null) => value == null ? "—" : value.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const bookLabel = textValue(b.order_book_observed_source) === "FHSC_SESSION_CACHE" ? "Bid/Ask cache cùng phiên" : "Bid/Ask hiện tại";
+    const bookLabel = bookLabelOf(textValue(b.order_book_observed_source));
     const book = bidVolume != null || askVolume != null
       ? `${bookLabel} B ${volume(bidVolume)} cp @${price(bidPrice)} / A ${volume(askVolume)} cp @${price(askPrice)}`
       : undefined;
@@ -417,7 +425,7 @@ function rawAnnot(key: string, b: Record<string, unknown>): string | undefined {
       const priceAt = (value: number | null) => value == null ? "" : ` @${value.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
       const parts: string[] = [];
       if (currentBidVolume != null || currentAskVolume != null)
-        parts.push(`${observedSource === "FHSC_SESSION_CACHE" ? "Bid/Ask cache cùng phiên" : "Bid/Ask hiện tại"} B ${volume(currentBidVolume)} cp${priceAt(currentBidPrice)} / A ${volume(currentAskVolume)} cp${priceAt(currentAskPrice)}`);
+        parts.push(`${bookLabelOf(observedSource)} B ${volume(currentBidVolume)} cp${priceAt(currentBidPrice)} / A ${volume(currentAskVolume)} cp${priceAt(currentAskPrice)}`);
       if (wallBidVolume != null || wallAskVolume != null)
         parts.push(`Tường dùng chấm B ${volume(wallBidVolume)} cp${priceAt(wallBidPrice)} / A ${volume(wallAskVolume)} cp${priceAt(wallAskPrice)}${ratio != null ? ` · B/A ${ratio.toFixed(2)}x` : ""}`);
       if (averageTrade != null) {

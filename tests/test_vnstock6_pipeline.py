@@ -420,7 +420,7 @@ class PipelineCadenceTest(unittest.TestCase):
         self.assertEqual(saved["growth"], 0.2)
         self.assertIn("checked_at", saved)
 
-    def test_full_refresh_writes_statement_periods_without_probe(self):
+    def _full_refresh(self, probe_result):
         config = {
             "sources": {"reference": "ssi", "fundamental": "fhsc"},
             "universe": ["FPT"],
@@ -441,19 +441,68 @@ class PipelineCadenceTest(unittest.TestCase):
         with patch.object(pipeline, "load_fundamental_cache", return_value={}), patch.object(
             pipeline, "Reference"
         ) as reference_factory, patch.object(
-            pipeline, "latest_statement_probe"
+            pipeline, "latest_statement_probe", return_value=probe_result
         ) as probe, patch.object(
-            pipeline, "fundamental_factors", return_value=materialized
-        ), patch.object(
+            pipeline, "fundamental_factors", return_value=dict(materialized)
+        ) as fetch, patch.object(
             pipeline, "save_fundamental_cache"
-        ) as save, patch.object(Path, "mkdir"), patch.object(Path, "write_text"):
+        ) as save, patch.object(pipeline.time, "sleep"), patch.object(
+            Path, "mkdir"
+        ), patch.object(Path, "write_text"):
             reference_factory.return_value.equity.list.return_value = reference
             status = pipeline.refresh_fundamental_cache(config, check_updates=False)
-        probe.assert_not_called()
+        return status, save.call_args.args[1]["FPT"], probe, fetch
+
+    def test_full_refresh_records_probe_signature_for_next_daily_check(self):
+        # 21/12/2026: the weekly full refresh stored no signature, so the next
+        # daily --check-updates recalculated all 100 symbols (~2 hours).
+        probe_result = {
+            "signature": "latest-q3", "period": "2026-Q3", "rows": 3, "request_count": 3,
+            "periods": {
+                "income-statement": "2026-Q3", "balance-sheet": "2026-Q3", "cash-flow": "2026-Q3",
+            },
+            "statement_signatures": {
+                "income-statement": "income-q3", "balance-sheet": "balance-q3", "cash-flow": "cash-q3",
+            },
+        }
+        status, saved, probe, fetch = self._full_refresh(probe_result)
+        probe.assert_called_once_with("FPT", "fhsc")
+        fetch.assert_called_once()
+        self.assertEqual(status["update_detection"], "full_materialize")
         self.assertEqual(status["counts"]["updated"], 1)
-        saved = save.call_args.args[1]["FPT"]
+        self.assertEqual(status["signatures_recorded"], 1)
+        self.assertEqual(saved["latest_statement_signature"], "latest-q3")
+        self.assertEqual(saved["latest_income_signature"], "income-q3")
         self.assertEqual(saved["latest_income_period"], "2026-Q3")
         self.assertEqual(saved["cash_flow_period"], "2026-Q3")
+
+    def test_full_refresh_still_materializes_when_probe_fails(self):
+        status, saved, probe, fetch = self._full_refresh(
+            {"error": {"type": "RateLimit", "code": "VNSTOCK_SOURCE_RATE_LIMITED"}, "request_count": 1}
+        )
+        self.assertEqual(probe.call_count, 3)
+        fetch.assert_called_once()
+        self.assertEqual(status["counts"]["updated"], 1)
+        self.assertEqual(status["signatures_recorded"], 0)
+        self.assertNotIn("latest_statement_signature", saved)
+        self.assertEqual(saved["latest_income_period"], "2026-Q3")
+
+    def test_raw_fundamental_status_keeps_same_run_native_refresh(self):
+        with tempfile.TemporaryDirectory() as directory:
+            status_path = Path(directory) / "fundamental-status.json"
+            status_path.write_text(json.dumps({
+                "run_id": "50853627172", "update_detection": "fhsc_latest_statements_limit_1",
+                "check_updates": True, "symbols_requested": 100, "probe_request_count": 300,
+                "signatures_recorded": 100, "counts": {"updated": 2, "unchanged": 98},
+                "symbols": {"FPT": {"status": "unchanged"}},
+            }), encoding="utf-8")
+            kept = pipeline.same_run_native_refresh(status_path, "50853627172")
+            self.assertEqual(kept["update_detection"], "fhsc_latest_statements_limit_1")
+            self.assertEqual(kept["counts"], {"updated": 2, "unchanged": 98})
+            self.assertNotIn("symbols", kept)
+            self.assertIsNone(pipeline.same_run_native_refresh(status_path, "50827655469"))
+            self.assertIsNone(pipeline.same_run_native_refresh(status_path, None))
+            self.assertIsNone(pipeline.same_run_native_refresh(Path(directory) / "missing.json", "50853627172"))
 
     def test_stale_only_skips_source_calls_when_cache_is_fresh(self):
         config = {

@@ -281,6 +281,11 @@ Unified run 50846591913: SSI 50846645387 thành công, Gen 6 50853627172 thành 
 1. **Nhãn nguồn sổ lệnh lệch.** Release daily không có file `order-book`; cả hai lane đều lấy sổ lệnh từ release trước (sau ATC). Gen 6 ghi đúng là `FHSC_RAW_SESSION_CACHE`; SSI ghi `FHSC` (`scripts/ssi_raw_features.py`, dòng ghi `order_book_observed_source`) nên che mất việc dùng lại. Hướng sửa đúng là SSI ghi nhãn cache khi envelope có `resolved_from_release_id` — gộp với ADR riêng về sổ lệnh sau ATC.
 2. **Gen 6 daily làm mới BCTC mất ~1 giờ 55 phút.** Cache sau weekly full (a53828e28) có 0/100 `latest_statement_signature`, vì chế độ full không ghi chữ ký probe. Lượt `--check-updates` đầu tiên sau weekly vì thế coi cả 100 mã là đã đổi. Sau lượt này cache có 100/100 chữ ký, nên daily 22/12 kỳ vọng nhanh; nhưng mỗi Chủ nhật weekly sẽ xoá lại. Hướng sửa: chế độ full cũng ghi chữ ký probe.
 
+**Đã sửa cả hai (owner duyệt 22/12):**
+
+- **Nhãn sổ lệnh:** SSI ghi `FHSC_RAW_SESSION_CACHE` khi sổ lệnh lấy từ release trước cùng phiên (`order_book_source_label`, feature 3.5.1). Dashboard hiện "Bid/Ask cache cùng phiên" cho cả nhãn này lẫn `FHSC_SESSION_CACHE` cũ của Gen 6. Đo lại trên release daily `20261221T163159Z-29439aa2`: parity **PASS, 0 lệch** cả 3 profile (hiển thị 300 → 0); tín hiệu, điểm, quyết định đổi 0 mã.
+- **Chữ ký BCTC:** mọi lượt làm mới có tải đủ BCTC (weekly, stale-only) đều probe 3 báo cáo trước khi tải, rồi lưu chữ ký. Probe lỗi thì vẫn tải BCTC, chỉ thiếu chữ ký mã đó. Lượt retry mã lỗi giữ nguyên, không probe. Thêm 300 request nhỏ (limit=1) mỗi Chủ nhật — bằng số request daily vốn đã chạy. `fundamental-status.json` của bước raw nay giữ `native_refresh` (cách phát hiện, số mã cập nhật/không đổi, số chữ ký) của cùng run, để kiểm được lượt daily.
+
 ### 10.2 Tường thanh khoản bị loại 100/100 mã ngày 21/12 (ADR-020)
 
 - **Hiện tượng:** dashboard ghi "thiếu cỡ lệnh trung bình; đã loại khỏi điểm" cho mọi mã (ví dụ SJS: B 1.800 @31,80 / A 1.000 @32,75).
