@@ -1522,10 +1522,18 @@ def evaluate(config: dict[str, Any]) -> None:
     for path in sorted(PRED_ROOT.glob("*.jsonl")):
         predictions.extend(json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip())
     outcomes: list[dict[str, Any]] = []
+    bars_by_symbol: dict[str, list[dict[str, Any]]] = {}
     for prediction in predictions:
-        bars = json.loads((OHLC_ROOT / f"{prediction['symbol']}.json").read_text(encoding="utf-8"))
+        symbol = prediction["symbol"]
+        if symbol not in bars_by_symbol:
+            bars_by_symbol[symbol] = json.loads((OHLC_ROOT / f"{symbol}.json").read_text(encoding="utf-8"))
+        bars = bars_by_symbol[symbol]
         later = [row for row in bars if str(row.get("date")) > prediction["signal_date"]]
-        entry = finite(prediction.get("price"))
+        # ADR-028: close-to-close on one bar series, as SSI attach_outcomes.
+        # The stored OHLC is re-adjusted after corporate actions, so dividing a
+        # later adjusted close by the snapshot price created false returns.
+        entry = next((finite(row.get("close")) for row in bars
+                      if str(row.get("date")) == prediction["signal_date"]), None)
         if not entry or not later:
             continue
         row = {"pred_id": prediction["pred_id"], "symbol": prediction["symbol"], "scoring_version": config["scoring_version"], "lens": "trade", "pipeline_generation": 6, "market_source": prediction.get("market_source"), "n_bars": len(later), "eval_date": later[-1]["date"]}

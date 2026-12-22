@@ -833,5 +833,33 @@ class RawFundamentalPeriodCheckTest(unittest.TestCase):
         self.assertEqual(status, "native_unavailable")
 
 
+class OutcomeBasisTest(unittest.TestCase):
+    """ADR-028: Gen 6 outcomes are close-to-close on one adjusted bar series."""
+
+    def test_corporate_action_does_not_create_a_false_return(self):
+        root = Path(__file__).parent / ".tmp-gen6-outcome-basis"
+        shutil.rmtree(root, ignore_errors=True)
+        self.addCleanup(lambda: shutil.rmtree(root, ignore_errors=True))
+        (root / "pred").mkdir(parents=True)
+        (root / "ohlc").mkdir(parents=True)
+        # Snapshot price 32.45 was unadjusted; the stored series was later
+        # re-adjusted (x0.848) after a stock dividend.
+        prediction = {"pred_id": "p1", "symbol": "BID", "signal_date": "2026-11-11",
+                      "snap_time": "14:25", "price": 32.45, "scoring_version": "v6.4.18",
+                      "market_source": "SSI"}
+        (root / "pred" / "2026-11-11.jsonl").write_text(json.dumps(prediction) + "\n", encoding="utf-8")
+        closes = [("2026-11-11", 27.5), ("2026-11-12", 27.2), ("2026-11-13", 27.0), ("2026-11-14", 27.5)]
+        (root / "ohlc" / "BID.json").write_text(json.dumps([{"date": day, "close": close} for day, close in closes]), encoding="utf-8")
+        with patch.object(pipeline, "PRED_ROOT", root / "pred"), \
+                patch.object(pipeline, "OHLC_ROOT", root / "ohlc"), \
+                patch.object(pipeline, "OUTCOME_ROOT", root / "out"):
+            pipeline.evaluate({"scoring_version": "v6.4.18"})
+        rows = [json.loads(line) for line in (root / "out" / "2026-11.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(len(rows), 1)
+        self.assertAlmostEqual(rows[0]["ret_1d"], (27.2 / 27.5 - 1) * 100, places=4)
+        self.assertAlmostEqual(rows[0]["ret_3d"], 0.0, places=6)
+        self.assertIsNone(rows[0]["ret_5d"])
+
+
 if __name__ == "__main__":
     unittest.main()

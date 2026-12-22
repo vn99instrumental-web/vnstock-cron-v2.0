@@ -15,6 +15,7 @@ RUNTIME_FILES = (
     ROOT / "scripts" / "ssi_raw_features.py",
     ROOT / "scripts" / "ssi_independent_pipeline.py",
     ROOT / "scripts" / "ic_cohorts.py",
+    ROOT / "scripts" / "forward_ic_snapshot.py",
     ROOT / "scripts" / "eval_forward_ic.py",
     ROOT / "scripts" / "ssi_serving_freshness.py",
     ROOT / "scripts" / "rescore_ssi_historical_release.py",

@@ -603,3 +603,42 @@ IC 5 phiên, bậc cũ / hiện tại, trên hai giai đoạn: sổ cái v4.18 c
 ### 13.3 Bản cũ cũng không chấm
 
 RSI, MACD, Stochastic, OBV, CMF, MFI, EMA cắt nhau, ADTV, room ngoại, vốn hóa, EPS: giữ để hiển thị.
+
+## 14. IC forward theo engine và lỗi lợi suất Gen 6 (ADR-028, 22/12)
+
+**Trước khi sửa (đọc từ dữ liệu thật):**
+
+| Trang / file | Trạng thái |
+|---|---|
+| `/ic` (Gen 6, mặc định) | Đọc Supabase `v4_ic_metrics`: 6 version cũ, tính lần cuối 10/11/2026, không có v6.4.x |
+| `output/serving/vnstock6/current/ic.json` | 0 dòng (chép IC v4 cũ rồi lọc theo version v6) |
+| `/ssi/ic` | Pearson gộp điểm tổng và IC theo nhóm định nghĩa; thiếu IC theo nhân tố, chỉ báo, ngành, IC biên |
+
+**Lỗi lợi suất Gen 6:** gốc lợi suất là giá snapshot (chưa điều chỉnh), còn giá sau là chuỗi nến đã điều chỉnh lại sau sự kiện quyền.
+
+| Mã | Giá snapshot lệch giá đóng cửa cùng ngày trên chuỗi nến |
+|---|---|
+| SJS | +56,6% |
+| VPX | +45,0% |
+| BID | +18,0% |
+| SIP | +10,0% |
+| MSB | +8,0% |
+| VHC | +6,5% |
+| VNM | +3,7% |
+
+- 86 / 2.600 dòng cuối ngày v6.4.18 lệch quá 3%.
+- 4.301 giá trị lợi suất khác nhau giữa hai lần đánh giá cùng một dự báo; 1.955 lệch quá 1 điểm %.
+- SSI không bị lỗi này: gốc là giá đóng cửa ngày tín hiệu trong cùng release.
+
+**Sau khi sửa** (chạy thử tới 22/12; mỗi ô là IC, trong ngoặc là số ngày có kết quả):
+
+| Nhân tố | SSI v4.18: 3 / 5 / 10 phiên | Gen 6 v6.4.18: 3 / 5 / 10 phiên |
+|---|---|---|
+| Điểm tổng | +0,036 (22) / +0,059 (20) / +0,131 (15) | +0,040 (23) / +0,058 (21) / +0,157 (16) |
+| Hồi quy giá | +0,009 / +0,012 / +0,098 | +0,007 / +0,017 / +0,099 |
+| Cơ bản | +0,028 / +0,044 / +0,041 | +0,060 / +0,092 / +0,123 |
+| Tăng trưởng | +0,060 / +0,083 / +0,097 | +0,050 / +0,065 / +0,124 |
+
+- Hai engine gần như bằng nhau ở điểm tổng 5 phiên.
+- Gen 6 cao hơn rõ ở nhân tố cơ bản. Chưa kiểm vì sao (giả thuyết chưa kiểm chứng: khác nguồn BCTC giữa SSI/FHSC và vnstock).
+- Sai số chuẩn khoảng 0,03–0,04, nên các chênh dưới 0,05 chưa đủ để kết luận.
