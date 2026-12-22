@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from build_dashboard_serving_local import _latest_day_rows, _latest_runs, _today_signal
+from build_dashboard_serving_local import _buy_robustness, _latest_day_rows, _latest_runs, _today_signal
 from sync_supabase import build_run_rows
 
 
@@ -153,6 +153,35 @@ class ServingProjectionTests(unittest.TestCase):
         later = self._batch("14:24", release="20261221T072708Z-4aa48cfd")
         selected = _latest_day_rows(rows + later, ["v6.4.18"])["v6.4.18"]
         self.assertEqual({row["raw_release_id"] for row in selected}, {"20261221T062650Z-6e730f61"})
+
+    def test_daily_rerun_on_a_later_release_wins_the_same_15h_stamp(self):
+        # 22/12: the early daily (release 114711Z) and the re-run after the
+        # ADR-029 merge (release 143200Z) are both stamped 15:00. Gen 6 must
+        # serve the later release, as SSI does, whichever order the ledger has.
+        early = self._batch("15:00", release="20261222T114711Z-6086b1c3", day="2026-12-22")
+        rerun = self._batch("15:00", release="20261222T143200Z-062ea9c3", day="2026-12-22")
+        for rows in (early + rerun, rerun + early):
+            selected = _latest_day_rows(rows, ["v6.4.18"])["v6.4.18"]
+            self.assertEqual({row["raw_release_id"] for row in selected}, {"20261222T143200Z-062ea9c3"})
+            self.assertEqual(len(selected), 2)
+
+    def test_buy_robustness_counts_a_rerun_snap_once_and_uses_the_later_list(self):
+        early = self._batch("15:00", release="20261222T114711Z-6086b1c3", day="2026-12-22", symbols=("FPT", "BSI"))
+        rerun = self._batch("15:00", release="20261222T143200Z-062ea9c3", day="2026-12-22", symbols=("FPT", "BSI"))
+        for row in rerun:
+            if row["symbol"] == "BSI":
+                row["decision"] = "NEUTRAL"
+        morning = self._batch("14:25", release="20261222T072720Z-2535f89b", day="2026-12-22", symbols=("FPT",))
+        result = {item["symbol"]: item for item in _buy_robustness("v6.4.18", morning + early + rerun)}
+        self.assertEqual(set(result), {"FPT"})
+        self.assertEqual(result["FPT"]["buy_snaps_today"], 2)
+        self.assertEqual(result["FPT"]["total_snaps_today"], 2)
+
+    def test_later_release_does_not_beat_a_newer_observation(self):
+        newer = self._batch("15:00", release="20261222T114711Z-6086b1c3", day="2026-12-22")
+        later_release = self._batch("14:25", release="20261222T143200Z-062ea9c3", day="2026-12-22")
+        selected = _latest_day_rows(later_release + newer, ["v6.4.18"])["v6.4.18"]
+        self.assertEqual({row["snap_time"] for row in selected}, {"15:00"})
 
 if __name__ == "__main__":
     unittest.main()

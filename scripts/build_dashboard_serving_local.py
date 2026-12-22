@@ -199,8 +199,12 @@ def _latest_day_rows(predictions: list[dict[str, Any]], versions: list[str]) -> 
     Gen6 follows the observation SSI serves. A native vnstock batch is served
     only when that date has no shared batch (SSI produced no raw release).
     Recency beats coverage: an older batch is never preferred because it has
-    more indicators, so gaps stay visible as nulls. Remaining ties go to the
-    wider symbol set, then to the higher indicator coverage.
+    more indicators, so gaps stay visible as nulls. Two shared batches with
+    the same observation instant (a daily re-run: every daily is stamped
+    15:00) go to the later SSI raw release, the one SSI serves; release ids
+    start with their UTC collection time, so they sort chronologically.
+    Remaining ties go to the wider symbol set, then to the higher indicator
+    coverage.
     """
     newest_dates = {
         version: max(
@@ -251,6 +255,7 @@ def _latest_day_rows(predictions: list[dict[str, Any]], versions: list[str]) -> 
             return (
                 release != "native",
                 _observation_instant(snapshot_at, snap_time),
+                release if release != "native" else "",
                 symbol_count,
                 sum(coverage),
             )
@@ -566,9 +571,16 @@ def _buy_robustness(version: str, predictions: list[dict[str, Any]]) -> list[dic
     if not buys:
         return []
     latest_date, latest_snap = max((str(row.get("signal_date")), str(row.get("snap_time"))) for row in buys)
-    latest_symbols = {
-        str(row.get("symbol")) for row in buys
+    latest_buys = [
+        row for row in buys
         if str(row.get("signal_date")) == latest_date and str(row.get("snap_time")) == latest_snap
+    ]
+    # A daily re-run on a later SSI release carries the same 15:00 label; only
+    # the later release's BUY list is current (see _latest_day_rows).
+    latest_release = max(str(row.get("raw_release_id") or "") for row in latest_buys)
+    latest_symbols = {
+        str(row.get("symbol")) for row in latest_buys
+        if str(row.get("raw_release_id") or "") == latest_release
     }
     cutoff = (datetime.fromisoformat(latest_date) - timedelta(days=21)).date().isoformat()
     window = [row for row in source if cutoff < str(row.get("signal_date")) <= latest_date]
@@ -584,7 +596,7 @@ def _buy_robustness(version: str, predictions: list[dict[str, Any]]) -> list[dic
             "symbol": symbol, "signal_date": latest_date, "total_days_15d": total_days,
             "total_snaps_today": total_snaps,
             "buy_days_15d": len({str(row.get("signal_date")) for row in symbol_buys}),
-            "buy_snaps_today": len(today_buys), "first_buy_snap_vn": snaps[0][:5] if snaps else None,
+            "buy_snaps_today": len(set(snaps)), "first_buy_snap_vn": snaps[0][:5] if snaps else None,
             "scoring_version": version,
         })
     return result
