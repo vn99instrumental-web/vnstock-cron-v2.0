@@ -210,6 +210,12 @@ function tapeExclusionReason(b: Record<string, unknown>): string | undefined {
   const active = num(b.depth_tape_active_trades), minActive = num(b.depth_tape_min_active_trades);
   switch (status) {
     case "tape_incomplete":
+      // No tick at all before the snapshot (e.g. SIP 22/12 09:21, first trade
+      // in the 09:20 bar): there is no coverage to report, say so directly.
+      if (firstTick == null && coverage == null && (active ?? 0) === 0) {
+        const snapshot = clockOf(b.depth_tape_observed_at);
+        return `thiếu cỡ lệnh trung bình: băng giao dịch chưa ghi lệnh khớp nào của mã${snapshot ? ` tới lúc chụp ${snapshot}` : ""}`;
+      }
       return `thiếu cỡ lệnh trung bình: băng giao dịch chỉ ghi ${percent(coverage)} khối lượng phiên`
         + `${firstTick ? ` (bắt đầu ${firstTick})` : ""}${minCoverage != null ? `, cần ≥ ${percent(minCoverage)}` : ""}`;
     case "tape_thin":
