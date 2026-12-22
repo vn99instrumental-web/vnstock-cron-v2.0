@@ -14,12 +14,13 @@ Cập nhật: 2026-12-22. Repo: `vn99instrumental-web/vnstock-cron-v2.0`. Quy t�
   - Dashboard Gen 6 theo batch shared mới nhất, không còn kẹt ở batch "giàu chỉ báo" cũ (10:55 hôm nay).
   - Parity so Gen 6 với bản legacy của SSI. Chi tiết ở mục 9 của audit.
   - Còn mở:
-    - lượt n8n đầu tiên chạy cơ chế mới (intraday 22/12 09:25);
+    - ~~lượt n8n đầu tiên chạy cơ chế mới~~: xong 22/12 09:25, parity 0 × 3 profile (audit 10.2.1);
     - 10 phiên 0 lệch để bỏ Gen 6 (đếm tự động từ ADR-022, xem dưới).
 - **Cùng định nghĩa + cổng bỏ Gen 6 (ADR-022, owner chọn "a và b" 22/12):**
   - Gen 6 tự tính insider 90 ngày và depth_wall từ tape bằng code riêng (`vnstock6_signal_definitions.py`). Chạy lại trên daily 21/12: khớp SSI production 100% (17/17 tín hiệu, điểm, khuyến nghị, bằng chứng). Gen 6 đủ 17/17 ở 85 mã (trước 0).
   - Parity so bản chạy thật với bản chạy thật và legacy với legacy.
   - Sổ `output/history/vnstock6/parity/gen6-ssi-parity.jsonl` và `comparison/gen6-retirement-gate.json`: chuỗi hiện tại 0/10.
+  - PR #156 đã merge 22/12 09:57. Lượt production đầu tiên (10:25): Gen 6 và SSI cùng đủ 17/17 ở 96 mã; parity bản chạy thật 0 lệch; API production PASS (audit 11.5). Phiên 22/12 chờ lượt daily để được tính.
   - Còn mở:
     - đủ 10 phiên sạch;
     - owner quyết chuyển dashboard mặc định sang SSI (`web/lib/data-source/source.ts` hiện chỉ trả `vnstock6`);

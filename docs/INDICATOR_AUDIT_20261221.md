@@ -388,3 +388,21 @@ Owner chọn "a và b" sau báo cáo độ đầy đủ và mức đồng bộ n
 
 - Đã ghi ngược 2 lần đo ngày 21/12 (intraday 14:45, daily). Cả hai đều lệch (intraday: 3 tín hiệu, 4 điểm, 309 hiển thị; daily: 300 hiển thị do nhãn sổ lệnh, đã sửa ở PR #154) và đều so theo cách cũ.
 - **Chuỗi: 0/10.** Phiên đầu tiên có thể được tính là phiên đầu tiên sau khi bản này lên production và lượt daily được đo.
+
+### 11.5 Lượt production đầu tiên theo ADR-022 (22/12 10:25, release `20261222T032657Z-c2cd6a8a`)
+
+Merge PR #156 lúc 09:57 ICT; Vercel `dpl_3Rwptvr7meFhonQuKswpSHnLPpnv` READY. Dispatcher 50962872872: SSI 10:25:09–10:39:53, Gen 6 10:40:00–10:43:35 (run 50965115870), tape snapshot `1022`.
+
+| Chỉ số (mỗi profile v4.17 / v4.18 / v4.19) | Kết quả |
+|---|---|
+| Gen 6 `signal_definition_version` | `gen6-signal-defs-2` trên 99/99 mã |
+| Đủ 17/17 tín hiệu, Gen 6 / SSI | **96 / 96** (lượt 09:25: 0 / 72) |
+| Tape | `tape_scored` 96, `tape_thin` 3 |
+| Insider 90 ngày | có giao dịch trong cửa sổ 41, không có trong cửa sổ 30, nguồn xác nhận rỗng 28 |
+| Parity pipeline: bản chạy thật / legacy | tín hiệu, điểm, khuyến nghị lệch 0 / 0; hiển thị 0; PASS |
+| `/api/dashboard-parity` production (`dpl_EtuvViZkwNNMTraKVgouDvH8gq3x`) | PASS, so theo `production`, `input_comparable` true, BUY Gen 6 = SSI: 27 / 63 / 40 |
+| Sổ đếm | dòng đo đầu tiên theo bản chạy thật. Phiên 22/12: `no_daily` (chờ lượt 23:30), 0 lệch; chuỗi 0/10 |
+| Nhãn dashboard Gen 6 | 96 mã ghi "Cỡ lệnh TB … cp"; 3 mã bị loại ghi lý do tape; insider ghi theo cửa sổ 90 ngày |
+
+- Lúc 10:44 ICT, API trả `INPUT_DRIFT` trong khoảng 2 phút: bản deploy có SSI 10:30 đã READY, còn bản có Gen 6 10:30 đang build. Khi deploy Gen 6 READY, API PASS. Đây là khoảng trễ giữa hai lần deploy, không phải lệch tính toán.
+

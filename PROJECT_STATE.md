@@ -29,11 +29,11 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 - Trade tape: first full session 22/12, snapshot 0922: 98/100 complete, first tick 09:15 for 96, zero gaps. SSI 09:25 scored depth_wall from tape for 72/99 (26 thin, 1 no tick yet).
 - Same-release parity 22/12 09:25 (`20261222T022709Z-b4043240`), legacy basis: 0 signal, score, decision and display mismatches on all three profiles; live API PASS, `input_comparable` true; regime identical on 99/99.
 - ADR-022 dry run on GitHub (`publish=false`, daily 21/12, run 50945960649): 0 signal, score and decision mismatches on both bases × 3 profiles.
+- ADR-022 in production 22/12 10:25 (`20261222T032657Z-c2cd6a8a`): Gen 6 `gen6-signal-defs-2` 99/99; 17/17 coverage Gen 6 96 = SSI 96; production and legacy parity 0; live API PASS on the production basis; BUY lists equal (27/63/40).
 
 ## In progress
 
-- First production Gen 6 run under ADR-022 is the 10:25 ICT intraday on 22/12: verify `signal_definition_version=gen6-signal-defs-2`, production-basis parity, the first ledger line, and the dashboard.
-- Retirement gate count: 0/10 (two 21/12 measurements backfilled, both legacy basis with mismatches).
+- Retirement gate count: 0/10. 22/12 is in progress: its 10:25 intraday was the first production-basis measurement, with 0 mismatches. The session counts once the 23:30 daily is measured.
 
 ## Known issues / technical risks
 
@@ -52,7 +52,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 ## Next recommended work
 
-1. Verify the 10:25 run (ADR-022 in production) and each following session's ledger line until 10/10.
+1. Watch each session's ledger line until 10/10 (scheduled checks: 22/12 08:05Z tape, 18:30Z daily).
 2. ADR for post-ATC order book in daily depth.
 3. Forward IC split by `signal_definition_version`, `depth_tape_quality`, `regime_method`.
 4. After the gate: owner decides the dashboard default (SSI) and n8n `engine=ssi`.
