@@ -1,6 +1,5215 @@
 {
+  "schema_version": 1,
+  "release_id": "20261222T143200Z-062ea9c3",
+  "generated_at": "2026-12-22T15:05:16.709403+00:00",
+  "published_at": "2026-12-22T15:05:16.709403+00:00",
+  "source": "ssi",
+  "method": "spearman_daily_mean_daily_last",
+  "min_days": 3,
+  "min_symbols_per_day": 5,
   "primary_version": "ssi-v4.19-shadow-independent",
-  "generated_at": "2026-12-22T12:20:06.032862+00:00",
+  "scoring_versions": [
+    "ssi-v4.19-shadow-independent",
+    "ssi-v4.18-independent",
+    "ssi-v4.17-independent"
+  ],
+  "metrics": [
+    {
+      "config_version": "ssi-v4.19-shadow-independent",
+      "factor": "score_trade",
+      "horizon": 3,
+      "ic": 0.002403,
+      "n": 1500,
+      "days": 15,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.19-shadow-independent",
+      "factor": "score_trade",
+      "horizon": 5,
+      "ic": -0.006908,
+      "n": 1300,
+      "days": 13,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.19-shadow-independent",
+      "factor": "score_trade",
+      "horizon": 10,
+      "ic": -0.020403,
+      "n": 800,
+      "days": 8,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.19-shadow-independent",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "ic": 0.0277,
+      "n": 1498,
+      "days": 15,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.19-shadow-independent",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "ic": 0.010355,
+      "n": 1300,
+      "days": 13,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.19-shadow-independent",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "ic": 0.075777,
+      "n": 800,
+      "days": 8,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.19-shadow-independent",
+      "factor": "breakout",
+      "horizon": 3,
+      "ic": 0.067233,
+      "n": 1500,
+      "days": 15,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.19-shadow-independent",
+      "factor": "breakout",
+      "horizon": 5,
+      "ic": 0.072683,
+      "n": 1300,
+      "days": 13,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.19-shadow-independent",
+      "factor": "breakout",
+      "horizon": 10,
+      "ic": 0.141735,
+      "n": 800,
+      "days": 8,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.19-shadow-independent",
+      "factor": "flow",
+      "horizon": 3,
+      "ic": -0.063208,
+      "n": 1500,
+      "days": 15,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.19-shadow-independent",
+      "factor": "flow",
+      "horizon": 5,
+      "ic": -0.013185,
+      "n": 1300,
+      "days": 13,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.19-shadow-independent",
+      "factor": "flow",
+      "horizon": 10,
+      "ic": -0.046221,
+      "n": 800,
+      "days": 8,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.19-shadow-independent",
+      "factor": "fundamental",
+      "horizon": 3,
+      "ic": -0.010283,
+      "n": 1488,
+      "days": 15,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.19-shadow-independent",
+      "factor": "fundamental",
+      "horizon": 5,
+      "ic": 0.003369,
+      "n": 1288,
+      "days": 13,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.19-shadow-independent",
+      "factor": "fundamental",
+      "horizon": 10,
+      "ic": 0.020411,
+      "n": 788,
+      "days": 8,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.19-shadow-independent",
+      "factor": "growth",
+      "horizon": 3,
+      "ic": 0.013274,
+      "n": 1464,
+      "days": 15,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.19-shadow-independent",
+      "factor": "growth",
+      "horizon": 5,
+      "ic": -0.013662,
+      "n": 1264,
+      "days": 13,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.19-shadow-independent",
+      "factor": "growth",
+      "horizon": 10,
+      "ic": -0.034773,
+      "n": 764,
+      "days": 8,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.18-independent",
+      "factor": "score_trade",
+      "horizon": 3,
+      "ic": 0.031151,
+      "n": 2300,
+      "days": 23,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.18-independent",
+      "factor": "score_trade",
+      "horizon": 5,
+      "ic": 0.049054,
+      "n": 2100,
+      "days": 21,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.18-independent",
+      "factor": "score_trade",
+      "horizon": 10,
+      "ic": 0.125459,
+      "n": 1600,
+      "days": 16,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.18-independent",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "ic": 0.003253,
+      "n": 2298,
+      "days": 23,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.18-independent",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "ic": 0.006655,
+      "n": 2100,
+      "days": 21,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.18-independent",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "ic": 0.099428,
+      "n": 1600,
+      "days": 16,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.18-independent",
+      "factor": "breakout",
+      "horizon": 3,
+      "ic": 0.014709,
+      "n": 2200,
+      "days": 22,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.18-independent",
+      "factor": "breakout",
+      "horizon": 5,
+      "ic": -0.007444,
+      "n": 2000,
+      "days": 20,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.18-independent",
+      "factor": "breakout",
+      "horizon": 10,
+      "ic": -0.084192,
+      "n": 1500,
+      "days": 15,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.18-independent",
+      "factor": "flow",
+      "horizon": 3,
+      "ic": -0.048169,
+      "n": 2200,
+      "days": 22,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.18-independent",
+      "factor": "flow",
+      "horizon": 5,
+      "ic": -0.001672,
+      "n": 2000,
+      "days": 20,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.18-independent",
+      "factor": "flow",
+      "horizon": 10,
+      "ic": -0.036878,
+      "n": 1500,
+      "days": 15,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.18-independent",
+      "factor": "fundamental",
+      "horizon": 3,
+      "ic": 0.034417,
+      "n": 2284,
+      "days": 23,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.18-independent",
+      "factor": "fundamental",
+      "horizon": 5,
+      "ic": 0.049143,
+      "n": 2084,
+      "days": 21,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.18-independent",
+      "factor": "fundamental",
+      "horizon": 10,
+      "ic": 0.041841,
+      "n": 1584,
+      "days": 16,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.18-independent",
+      "factor": "growth",
+      "horizon": 3,
+      "ic": 0.056062,
+      "n": 1960,
+      "days": 20,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.18-independent",
+      "factor": "growth",
+      "horizon": 5,
+      "ic": 0.070108,
+      "n": 1760,
+      "days": 18,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.18-independent",
+      "factor": "growth",
+      "horizon": 10,
+      "ic": 0.075631,
+      "n": 1260,
+      "days": 13,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.17-independent",
+      "factor": "score_trade",
+      "horizon": 3,
+      "ic": 0.012092,
+      "n": 1500,
+      "days": 15,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.17-independent",
+      "factor": "score_trade",
+      "horizon": 5,
+      "ic": 0.03144,
+      "n": 1300,
+      "days": 13,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.17-independent",
+      "factor": "score_trade",
+      "horizon": 10,
+      "ic": 0.034044,
+      "n": 800,
+      "days": 8,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.17-independent",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "ic": 0.0277,
+      "n": 1498,
+      "days": 15,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.17-independent",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "ic": 0.010355,
+      "n": 1300,
+      "days": 13,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.17-independent",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "ic": 0.075777,
+      "n": 800,
+      "days": 8,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.17-independent",
+      "factor": "breakout",
+      "horizon": 3,
+      "ic": 0.025326,
+      "n": 1500,
+      "days": 15,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.17-independent",
+      "factor": "breakout",
+      "horizon": 5,
+      "ic": 0.04572,
+      "n": 1300,
+      "days": 13,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.17-independent",
+      "factor": "breakout",
+      "horizon": 10,
+      "ic": 0.009325,
+      "n": 800,
+      "days": 8,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.17-independent",
+      "factor": "flow",
+      "horizon": 3,
+      "ic": -0.064347,
+      "n": 1500,
+      "days": 15,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.17-independent",
+      "factor": "flow",
+      "horizon": 5,
+      "ic": -0.013057,
+      "n": 1300,
+      "days": 13,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.17-independent",
+      "factor": "flow",
+      "horizon": 10,
+      "ic": -0.049333,
+      "n": 800,
+      "days": 8,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.17-independent",
+      "factor": "fundamental",
+      "horizon": 3,
+      "ic": 0.015326,
+      "n": 1497,
+      "days": 15,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.17-independent",
+      "factor": "fundamental",
+      "horizon": 5,
+      "ic": 0.031904,
+      "n": 1297,
+      "days": 13,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.17-independent",
+      "factor": "fundamental",
+      "horizon": 10,
+      "ic": 0.052555,
+      "n": 797,
+      "days": 8,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.17-independent",
+      "factor": "growth",
+      "horizon": 3,
+      "ic": 0.013274,
+      "n": 1464,
+      "days": 15,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.17-independent",
+      "factor": "growth",
+      "horizon": 5,
+      "ic": -0.013662,
+      "n": 1264,
+      "days": 13,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "config_version": "ssi-v4.17-independent",
+      "factor": "growth",
+      "horizon": 10,
+      "ic": -0.034773,
+      "n": 764,
+      "days": 8,
+      "computed_at": "2026-12-22T15:05:16.709403+00:00"
+    }
+  ],
+  "indicators": [
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_willr_mr",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "ic": 0.030047,
+      "n": 1500,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_willr_mr",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "ic": 0.000261,
+      "n": 1300,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_willr_mr",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "ic": 0.055356,
+      "n": 800,
+      "days": 8
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_bb_mr",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "ic": 0.020686,
+      "n": 1498,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_bb_mr",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "ic": -0.007693,
+      "n": 1300,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_bb_mr",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "ic": 0.056929,
+      "n": 800,
+      "days": 8
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_overext_ema",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "ic": -0.012214,
+      "n": 1500,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_overext_ema",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "ic": 0.004746,
+      "n": 1300,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_overext_ema",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "ic": 0.018917,
+      "n": 800,
+      "days": 8
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_rs_reversal",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "ic": 0.0175,
+      "n": 1500,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_rs_reversal",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "ic": 0.013632,
+      "n": 1300,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_rs_reversal",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "ic": 0.046106,
+      "n": 800,
+      "days": 8
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_deep_dd",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "ic": 0.024167,
+      "n": 1500,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_deep_dd",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "ic": 0.038058,
+      "n": 1300,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_deep_dd",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "ic": 0.070828,
+      "n": 800,
+      "days": 8
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_dist_52w",
+      "factor": "breakout",
+      "horizon": 3,
+      "ic": 0.067233,
+      "n": 1500,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_dist_52w",
+      "factor": "breakout",
+      "horizon": 5,
+      "ic": 0.072683,
+      "n": 1300,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_dist_52w",
+      "factor": "breakout",
+      "horizon": 10,
+      "ic": 0.141735,
+      "n": 800,
+      "days": 8
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_vol_ratio_h",
+      "factor": "breakout",
+      "horizon": 3,
+      "ic": -0.060315,
+      "n": 1500,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_vol_ratio_h",
+      "factor": "breakout",
+      "horizon": 5,
+      "ic": -0.013399,
+      "n": 1300,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_vol_ratio_h",
+      "factor": "breakout",
+      "horizon": 10,
+      "ic": 0.005515,
+      "n": 800,
+      "days": 8
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_trend_st",
+      "factor": "breakout",
+      "horizon": 3,
+      "ic": 0.017761,
+      "n": 1500,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_trend_st",
+      "factor": "breakout",
+      "horizon": 5,
+      "ic": 0.038209,
+      "n": 1300,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_trend_st",
+      "factor": "breakout",
+      "horizon": 10,
+      "ic": -0.010574,
+      "n": 800,
+      "days": 8
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_ff_net",
+      "factor": "flow",
+      "horizon": 3,
+      "ic": -0.04164,
+      "n": 1497,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_ff_net",
+      "factor": "flow",
+      "horizon": 5,
+      "ic": -0.02454,
+      "n": 1297,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_ff_net",
+      "factor": "flow",
+      "horizon": 10,
+      "ic": -0.024801,
+      "n": 798,
+      "days": 8
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_of_phasefix",
+      "factor": "flow",
+      "horizon": 3,
+      "ic": -0.055271,
+      "n": 1500,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_of_phasefix",
+      "factor": "flow",
+      "horizon": 5,
+      "ic": 0.019301,
+      "n": 1300,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_of_phasefix",
+      "factor": "flow",
+      "horizon": 10,
+      "ic": 0.007712,
+      "n": 800,
+      "days": 8
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_prop_5d",
+      "factor": "flow",
+      "horizon": 3,
+      "ic": 0.040286,
+      "n": 1494,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_prop_5d",
+      "factor": "flow",
+      "horizon": 5,
+      "ic": 0.023083,
+      "n": 1294,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_prop_5d",
+      "factor": "flow",
+      "horizon": 10,
+      "ic": -0.014783,
+      "n": 794,
+      "days": 8
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_insider",
+      "factor": "flow",
+      "horizon": 3,
+      "ic": -0.077185,
+      "n": 949,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_insider",
+      "factor": "flow",
+      "horizon": 5,
+      "ic": -0.085558,
+      "n": 801,
+      "days": 11
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_insider",
+      "factor": "flow",
+      "horizon": 10,
+      "ic": -0.115037,
+      "n": 431,
+      "days": 6
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_depth_wall",
+      "factor": "flow",
+      "horizon": 3,
+      "ic": -0.018858,
+      "n": 395,
+      "days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_depth_wall",
+      "factor": "flow",
+      "horizon": 5,
+      "ic": -0.013129,
+      "n": 395,
+      "days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_depth_wall",
+      "factor": "flow",
+      "horizon": 10,
+      "ic": -0.109484,
+      "n": 233,
+      "days": 3
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_fund_core",
+      "factor": "fundamental",
+      "horizon": 3,
+      "ic": -0.010283,
+      "n": 1488,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_fund_core",
+      "factor": "fundamental",
+      "horizon": 5,
+      "ic": 0.003369,
+      "n": 1288,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_fund_core",
+      "factor": "fundamental",
+      "horizon": 10,
+      "ic": 0.020411,
+      "n": 788,
+      "days": 8
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_cf_core",
+      "factor": "fundamental",
+      "horizon": 3,
+      "ic": 0.028818,
+      "n": 1382,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_cf_core",
+      "factor": "fundamental",
+      "horizon": 5,
+      "ic": 0.015915,
+      "n": 1182,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_cf_core",
+      "factor": "fundamental",
+      "horizon": 10,
+      "ic": 0.00448,
+      "n": 682,
+      "days": 8
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_growth_core",
+      "factor": "growth",
+      "horizon": 3,
+      "ic": 0.013274,
+      "n": 1464,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_growth_core",
+      "factor": "growth",
+      "horizon": 5,
+      "ic": -0.013662,
+      "n": 1264,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_growth_core",
+      "factor": "growth",
+      "horizon": 10,
+      "ic": -0.034773,
+      "n": 764,
+      "days": 8
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_willr_mr",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "ic": 0.007557,
+      "n": 2300,
+      "days": 23
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_willr_mr",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "ic": 0.005906,
+      "n": 2100,
+      "days": 21
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_willr_mr",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "ic": 0.079494,
+      "n": 1600,
+      "days": 16
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_bb_mr",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "ic": 0.019307,
+      "n": 2298,
+      "days": 23
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_bb_mr",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "ic": 0.016801,
+      "n": 2100,
+      "days": 21
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_bb_mr",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "ic": 0.109245,
+      "n": 1600,
+      "days": 16
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_overext_ema",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "ic": -0.0516,
+      "n": 2300,
+      "days": 23
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_overext_ema",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "ic": -0.055084,
+      "n": 2100,
+      "days": 21
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_overext_ema",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "ic": -0.064845,
+      "n": 1600,
+      "days": 16
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_rs_reversal",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "ic": -0.007274,
+      "n": 2300,
+      "days": 23
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_rs_reversal",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "ic": 0.00761,
+      "n": 2100,
+      "days": 21
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_rs_reversal",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "ic": 0.104598,
+      "n": 1600,
+      "days": 16
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_deep_dd",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "ic": -0.002539,
+      "n": 2300,
+      "days": 23
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_deep_dd",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "ic": 0.00757,
+      "n": 2100,
+      "days": 21
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_deep_dd",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "ic": 0.035113,
+      "n": 1600,
+      "days": 16
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_dist_52w",
+      "factor": "breakout",
+      "horizon": 3,
+      "ic": 0.068953,
+      "n": 2300,
+      "days": 23
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_dist_52w",
+      "factor": "breakout",
+      "horizon": 5,
+      "ic": 0.083995,
+      "n": 2100,
+      "days": 21
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_dist_52w",
+      "factor": "breakout",
+      "horizon": 10,
+      "ic": 0.138848,
+      "n": 1600,
+      "days": 16
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_vol_ratio_h",
+      "factor": "breakout",
+      "horizon": 3,
+      "ic": -0.0434,
+      "n": 2300,
+      "days": 23
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_vol_ratio_h",
+      "factor": "breakout",
+      "horizon": 5,
+      "ic": -0.0001,
+      "n": 2100,
+      "days": 21
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_vol_ratio_h",
+      "factor": "breakout",
+      "horizon": 10,
+      "ic": 0.010603,
+      "n": 1600,
+      "days": 16
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_trend_st",
+      "factor": "breakout",
+      "horizon": 3,
+      "ic": 0.006285,
+      "n": 2200,
+      "days": 22
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_trend_st",
+      "factor": "breakout",
+      "horizon": 5,
+      "ic": -0.018945,
+      "n": 2000,
+      "days": 20
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_trend_st",
+      "factor": "breakout",
+      "horizon": 10,
+      "ic": -0.109239,
+      "n": 1500,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_ff_net",
+      "factor": "flow",
+      "horizon": 3,
+      "ic": -0.043066,
+      "n": 2196,
+      "days": 22
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_ff_net",
+      "factor": "flow",
+      "horizon": 5,
+      "ic": -0.039693,
+      "n": 1996,
+      "days": 20
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_ff_net",
+      "factor": "flow",
+      "horizon": 10,
+      "ic": -0.083561,
+      "n": 1497,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_of_phasefix",
+      "factor": "flow",
+      "horizon": 3,
+      "ic": -0.046914,
+      "n": 2100,
+      "days": 21
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_of_phasefix",
+      "factor": "flow",
+      "horizon": 5,
+      "ic": 0.018429,
+      "n": 1900,
+      "days": 19
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_of_phasefix",
+      "factor": "flow",
+      "horizon": 10,
+      "ic": 0.046074,
+      "n": 1400,
+      "days": 14
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_prop_5d",
+      "factor": "flow",
+      "horizon": 3,
+      "ic": 0.045707,
+      "n": 2094,
+      "days": 21
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_prop_5d",
+      "factor": "flow",
+      "horizon": 5,
+      "ic": 0.05759,
+      "n": 1894,
+      "days": 19
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_prop_5d",
+      "factor": "flow",
+      "horizon": 10,
+      "ic": 0.03128,
+      "n": 1394,
+      "days": 14
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_insider",
+      "factor": "flow",
+      "horizon": 3,
+      "ic": -0.036112,
+      "n": 1326,
+      "days": 19
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_insider",
+      "factor": "flow",
+      "horizon": 5,
+      "ic": -0.043181,
+      "n": 1178,
+      "days": 17
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_insider",
+      "factor": "flow",
+      "horizon": 10,
+      "ic": -0.055396,
+      "n": 808,
+      "days": 12
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_depth_wall",
+      "factor": "flow",
+      "horizon": 3,
+      "ic": -0.001632,
+      "n": 723,
+      "days": 9
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_depth_wall",
+      "factor": "flow",
+      "horizon": 5,
+      "ic": -0.00209,
+      "n": 723,
+      "days": 9
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_depth_wall",
+      "factor": "flow",
+      "horizon": 10,
+      "ic": -0.059381,
+      "n": 561,
+      "days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_fund_core",
+      "factor": "fundamental",
+      "horizon": 3,
+      "ic": 0.012372,
+      "n": 2275,
+      "days": 23
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_fund_core",
+      "factor": "fundamental",
+      "horizon": 5,
+      "ic": 0.018495,
+      "n": 2075,
+      "days": 21
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_fund_core",
+      "factor": "fundamental",
+      "horizon": 10,
+      "ic": 0.004925,
+      "n": 1575,
+      "days": 16
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_cf_core",
+      "factor": "fundamental",
+      "horizon": 3,
+      "ic": 0.052511,
+      "n": 1890,
+      "days": 22
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_cf_core",
+      "factor": "fundamental",
+      "horizon": 5,
+      "ic": 0.073957,
+      "n": 1690,
+      "days": 20
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_cf_core",
+      "factor": "fundamental",
+      "horizon": 10,
+      "ic": 0.092685,
+      "n": 1190,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_growth_core",
+      "factor": "growth",
+      "horizon": 3,
+      "ic": 0.056062,
+      "n": 1960,
+      "days": 20
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_growth_core",
+      "factor": "growth",
+      "horizon": 5,
+      "ic": 0.070108,
+      "n": 1760,
+      "days": 18
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_growth_core",
+      "factor": "growth",
+      "horizon": 10,
+      "ic": 0.075631,
+      "n": 1260,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_willr_mr",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "ic": 0.030047,
+      "n": 1500,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_willr_mr",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "ic": 0.000261,
+      "n": 1300,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_willr_mr",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "ic": 0.055356,
+      "n": 800,
+      "days": 8
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_bb_mr",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "ic": 0.020686,
+      "n": 1498,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_bb_mr",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "ic": -0.007693,
+      "n": 1300,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_bb_mr",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "ic": 0.056929,
+      "n": 800,
+      "days": 8
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_overext_ema",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "ic": -0.012214,
+      "n": 1500,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_overext_ema",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "ic": 0.004746,
+      "n": 1300,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_overext_ema",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "ic": 0.018917,
+      "n": 800,
+      "days": 8
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_rs_reversal",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "ic": 0.0175,
+      "n": 1500,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_rs_reversal",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "ic": 0.013632,
+      "n": 1300,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_rs_reversal",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "ic": 0.046106,
+      "n": 800,
+      "days": 8
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_deep_dd",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "ic": 0.024167,
+      "n": 1500,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_deep_dd",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "ic": 0.038058,
+      "n": 1300,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_deep_dd",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "ic": 0.070828,
+      "n": 800,
+      "days": 8
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_dist_52w",
+      "factor": "breakout",
+      "horizon": 3,
+      "ic": 0.067233,
+      "n": 1500,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_dist_52w",
+      "factor": "breakout",
+      "horizon": 5,
+      "ic": 0.072683,
+      "n": 1300,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_dist_52w",
+      "factor": "breakout",
+      "horizon": 10,
+      "ic": 0.141735,
+      "n": 800,
+      "days": 8
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_vol_ratio_h",
+      "factor": "breakout",
+      "horizon": 3,
+      "ic": -0.060315,
+      "n": 1500,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_vol_ratio_h",
+      "factor": "breakout",
+      "horizon": 5,
+      "ic": -0.013399,
+      "n": 1300,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_vol_ratio_h",
+      "factor": "breakout",
+      "horizon": 10,
+      "ic": 0.005515,
+      "n": 800,
+      "days": 8
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_trend_st",
+      "factor": "breakout",
+      "horizon": 3,
+      "ic": 0.017761,
+      "n": 1500,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_trend_st",
+      "factor": "breakout",
+      "horizon": 5,
+      "ic": 0.038209,
+      "n": 1300,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_trend_st",
+      "factor": "breakout",
+      "horizon": 10,
+      "ic": -0.010574,
+      "n": 800,
+      "days": 8
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_ff_net",
+      "factor": "flow",
+      "horizon": 3,
+      "ic": -0.04164,
+      "n": 1497,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_ff_net",
+      "factor": "flow",
+      "horizon": 5,
+      "ic": -0.02454,
+      "n": 1297,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_ff_net",
+      "factor": "flow",
+      "horizon": 10,
+      "ic": -0.024801,
+      "n": 798,
+      "days": 8
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_of_phasefix",
+      "factor": "flow",
+      "horizon": 3,
+      "ic": -0.055271,
+      "n": 1500,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_of_phasefix",
+      "factor": "flow",
+      "horizon": 5,
+      "ic": 0.019301,
+      "n": 1300,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_of_phasefix",
+      "factor": "flow",
+      "horizon": 10,
+      "ic": 0.007712,
+      "n": 800,
+      "days": 8
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_prop_5d",
+      "factor": "flow",
+      "horizon": 3,
+      "ic": 0.040286,
+      "n": 1494,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_prop_5d",
+      "factor": "flow",
+      "horizon": 5,
+      "ic": 0.023083,
+      "n": 1294,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_prop_5d",
+      "factor": "flow",
+      "horizon": 10,
+      "ic": -0.014783,
+      "n": 794,
+      "days": 8
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_insider",
+      "factor": "flow",
+      "horizon": 3,
+      "ic": -0.077185,
+      "n": 949,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_insider",
+      "factor": "flow",
+      "horizon": 5,
+      "ic": -0.085558,
+      "n": 801,
+      "days": 11
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_insider",
+      "factor": "flow",
+      "horizon": 10,
+      "ic": -0.115037,
+      "n": 431,
+      "days": 6
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_depth_wall",
+      "factor": "flow",
+      "horizon": 3,
+      "ic": -0.018858,
+      "n": 395,
+      "days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_depth_wall",
+      "factor": "flow",
+      "horizon": 5,
+      "ic": -0.013129,
+      "n": 395,
+      "days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_depth_wall",
+      "factor": "flow",
+      "horizon": 10,
+      "ic": -0.109484,
+      "n": 233,
+      "days": 3
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_fund_core",
+      "factor": "fundamental",
+      "horizon": 3,
+      "ic": -0.010283,
+      "n": 1488,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_fund_core",
+      "factor": "fundamental",
+      "horizon": 5,
+      "ic": 0.003369,
+      "n": 1288,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_fund_core",
+      "factor": "fundamental",
+      "horizon": 10,
+      "ic": 0.020411,
+      "n": 788,
+      "days": 8
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_cf_core",
+      "factor": "fundamental",
+      "horizon": 3,
+      "ic": 0.028818,
+      "n": 1382,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_cf_core",
+      "factor": "fundamental",
+      "horizon": 5,
+      "ic": 0.015915,
+      "n": 1182,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_cf_core",
+      "factor": "fundamental",
+      "horizon": 10,
+      "ic": 0.00448,
+      "n": 682,
+      "days": 8
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_growth_core",
+      "factor": "growth",
+      "horizon": 3,
+      "ic": 0.013274,
+      "n": 1464,
+      "days": 15
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_growth_core",
+      "factor": "growth",
+      "horizon": 5,
+      "ic": -0.013662,
+      "n": 1264,
+      "days": 13
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_growth_core",
+      "factor": "growth",
+      "horizon": 10,
+      "ic": -0.034773,
+      "n": 764,
+      "days": 8
+    }
+  ],
+  "factor_versions": [],
+  "marginal": [
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_willr_mr",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "coef": 0.0373,
+      "tstat": 1.02,
+      "univar_ic": 0.073,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_bb_mr",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "coef": -0.0578,
+      "tstat": -1.5,
+      "univar_ic": 0.066,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_overext_ema",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "coef": -0.026,
+      "tstat": -0.44,
+      "univar_ic": -0.001,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_rs_reversal",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "coef": 0.0976,
+      "tstat": 2.28,
+      "univar_ic": 0.045,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_deep_dd",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "coef": 0.0587,
+      "tstat": 1.48,
+      "univar_ic": 0.02,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_dist_52w",
+      "factor": "breakout",
+      "horizon": 3,
+      "coef": 0.0208,
+      "tstat": 0.52,
+      "univar_ic": 0.063,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_vol_ratio_h",
+      "factor": "breakout",
+      "horizon": 3,
+      "coef": 0.058,
+      "tstat": 1.75,
+      "univar_ic": -0.019,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_trend_st",
+      "factor": "breakout",
+      "horizon": 3,
+      "coef": 0.064,
+      "tstat": 1.73,
+      "univar_ic": 0.02,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_ff_net",
+      "factor": "flow",
+      "horizon": 3,
+      "coef": -0.0375,
+      "tstat": -1.37,
+      "univar_ic": -0.032,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_of_phasefix",
+      "factor": "flow",
+      "horizon": 3,
+      "coef": -0.0593,
+      "tstat": -1.83,
+      "univar_ic": -0.055,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_prop_5d",
+      "factor": "flow",
+      "horizon": 3,
+      "coef": 0.0327,
+      "tstat": 1.25,
+      "univar_ic": 0.044,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_insider",
+      "factor": "flow",
+      "horizon": 3,
+      "coef": -0.0889,
+      "tstat": -3.31,
+      "univar_ic": -0.072,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_fund_core",
+      "factor": "fundamental",
+      "horizon": 3,
+      "coef": -0.0107,
+      "tstat": -0.4,
+      "univar_ic": -0.022,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_cf_core",
+      "factor": "fundamental",
+      "horizon": 3,
+      "coef": 0.0503,
+      "tstat": 1.89,
+      "univar_ic": 0.003,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_growth_core",
+      "factor": "growth",
+      "horizon": 3,
+      "coef": -0.0183,
+      "tstat": -0.65,
+      "univar_ic": 0.004,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "_model_r2",
+      "factor": null,
+      "horizon": 3,
+      "coef": 0.0269,
+      "tstat": null,
+      "univar_ic": null,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_willr_mr",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "coef": 0.0294,
+      "tstat": 0.75,
+      "univar_ic": 0.036,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_bb_mr",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "coef": -0.0625,
+      "tstat": -1.52,
+      "univar_ic": 0.037,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_overext_ema",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "coef": -0.0704,
+      "tstat": -1.11,
+      "univar_ic": 0.015,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_rs_reversal",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "coef": 0.1118,
+      "tstat": 2.4,
+      "univar_ic": 0.049,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_deep_dd",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "coef": 0.1073,
+      "tstat": 2.5,
+      "univar_ic": 0.043,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_dist_52w",
+      "factor": "breakout",
+      "horizon": 5,
+      "coef": 0.0052,
+      "tstat": 0.12,
+      "univar_ic": 0.073,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_vol_ratio_h",
+      "factor": "breakout",
+      "horizon": 5,
+      "coef": 0.0502,
+      "tstat": 1.4,
+      "univar_ic": 0.011,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_trend_st",
+      "factor": "breakout",
+      "horizon": 5,
+      "coef": 0.0808,
+      "tstat": 2.05,
+      "univar_ic": 0.035,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_ff_net",
+      "factor": "flow",
+      "horizon": 5,
+      "coef": -0.0228,
+      "tstat": -0.78,
+      "univar_ic": -0.033,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_of_phasefix",
+      "factor": "flow",
+      "horizon": 5,
+      "coef": 0.0015,
+      "tstat": 0.04,
+      "univar_ic": 0.053,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_prop_5d",
+      "factor": "flow",
+      "horizon": 5,
+      "coef": 0.0213,
+      "tstat": 0.76,
+      "univar_ic": 0.018,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_insider",
+      "factor": "flow",
+      "horizon": 5,
+      "coef": -0.1001,
+      "tstat": -3.47,
+      "univar_ic": -0.095,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_fund_core",
+      "factor": "fundamental",
+      "horizon": 5,
+      "coef": -0.0058,
+      "tstat": -0.2,
+      "univar_ic": -0.003,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_cf_core",
+      "factor": "fundamental",
+      "horizon": 5,
+      "coef": 0.0579,
+      "tstat": 2.04,
+      "univar_ic": 0.009,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_growth_core",
+      "factor": "growth",
+      "horizon": 5,
+      "coef": -0.0452,
+      "tstat": -1.49,
+      "univar_ic": -0.018,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "_model_r2",
+      "factor": null,
+      "horizon": 5,
+      "coef": 0.0357,
+      "tstat": null,
+      "univar_ic": null,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_willr_mr",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "coef": 0.0238,
+      "tstat": 0.48,
+      "univar_ic": 0.071,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_bb_mr",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "coef": 0.0086,
+      "tstat": 0.17,
+      "univar_ic": 0.079,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_overext_ema",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "coef": -0.1458,
+      "tstat": -1.84,
+      "univar_ic": 0.022,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_rs_reversal",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "coef": 0.0953,
+      "tstat": 1.66,
+      "univar_ic": 0.064,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_deep_dd",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "coef": 0.1908,
+      "tstat": 3.52,
+      "univar_ic": 0.073,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_dist_52w",
+      "factor": "breakout",
+      "horizon": 10,
+      "coef": 0.106,
+      "tstat": 2.09,
+      "univar_ic": 0.133,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_vol_ratio_h",
+      "factor": "breakout",
+      "horizon": 10,
+      "coef": 0.0846,
+      "tstat": 1.82,
+      "univar_ic": 0.017,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_trend_st",
+      "factor": "breakout",
+      "horizon": 10,
+      "coef": -0.0368,
+      "tstat": -0.74,
+      "univar_ic": -0.011,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_ff_net",
+      "factor": "flow",
+      "horizon": 10,
+      "coef": -0.0001,
+      "tstat": -0.0,
+      "univar_ic": -0.03,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_of_phasefix",
+      "factor": "flow",
+      "horizon": 10,
+      "coef": -0.0153,
+      "tstat": -0.34,
+      "univar_ic": 0.008,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_prop_5d",
+      "factor": "flow",
+      "horizon": 10,
+      "coef": -0.0028,
+      "tstat": -0.08,
+      "univar_ic": -0.007,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_insider",
+      "factor": "flow",
+      "horizon": 10,
+      "coef": -0.0887,
+      "tstat": -2.46,
+      "univar_ic": -0.127,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_fund_core",
+      "factor": "fundamental",
+      "horizon": 10,
+      "coef": -0.0164,
+      "tstat": -0.46,
+      "univar_ic": 0.018,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_cf_core",
+      "factor": "fundamental",
+      "horizon": 10,
+      "coef": 0.0538,
+      "tstat": 1.48,
+      "univar_ic": -0.008,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "s_growth_core",
+      "factor": "growth",
+      "horizon": 10,
+      "coef": -0.0811,
+      "tstat": -2.09,
+      "univar_ic": -0.038,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "indicator": "_model_r2",
+      "factor": null,
+      "horizon": 10,
+      "coef": 0.068,
+      "tstat": null,
+      "univar_ic": null,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_willr_mr",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "coef": -0.0103,
+      "tstat": -0.34,
+      "univar_ic": 0.066,
+      "n": 2300
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_bb_mr",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "coef": 0.0078,
+      "tstat": 0.25,
+      "univar_ic": 0.074,
+      "n": 2300
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_overext_ema",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "coef": -0.0777,
+      "tstat": -1.73,
+      "univar_ic": -0.017,
+      "n": 2300
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_rs_reversal",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "coef": 0.0375,
+      "tstat": 1.08,
+      "univar_ic": -0.021,
+      "n": 2300
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_deep_dd",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "coef": 0.065,
+      "tstat": 2.03,
+      "univar_ic": 0.013,
+      "n": 2300
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_dist_52w",
+      "factor": "breakout",
+      "horizon": 3,
+      "coef": 0.02,
+      "tstat": 0.65,
+      "univar_ic": 0.05,
+      "n": 2300
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_vol_ratio_h",
+      "factor": "breakout",
+      "horizon": 3,
+      "coef": 0.046,
+      "tstat": 1.77,
+      "univar_ic": 0.023,
+      "n": 2300
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_trend_st",
+      "factor": "breakout",
+      "horizon": 3,
+      "coef": 0.0191,
+      "tstat": 0.65,
+      "univar_ic": -0.029,
+      "n": 2300
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_ff_net",
+      "factor": "flow",
+      "horizon": 3,
+      "coef": -0.044,
+      "tstat": -1.97,
+      "univar_ic": -0.018,
+      "n": 2300
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_of_phasefix",
+      "factor": "flow",
+      "horizon": 3,
+      "coef": -0.052,
+      "tstat": -2.04,
+      "univar_ic": 0.013,
+      "n": 2300
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_prop_5d",
+      "factor": "flow",
+      "horizon": 3,
+      "coef": 0.0392,
+      "tstat": 1.87,
+      "univar_ic": 0.051,
+      "n": 2300
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_insider",
+      "factor": "flow",
+      "horizon": 3,
+      "coef": -0.0353,
+      "tstat": -1.64,
+      "univar_ic": -0.032,
+      "n": 2300
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_fund_core",
+      "factor": "fundamental",
+      "horizon": 3,
+      "coef": 0.0315,
+      "tstat": 1.48,
+      "univar_ic": 0.087,
+      "n": 2300
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_cf_core",
+      "factor": "fundamental",
+      "horizon": 3,
+      "coef": 0.0372,
+      "tstat": 1.74,
+      "univar_ic": 0.031,
+      "n": 2300
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_growth_core",
+      "factor": "growth",
+      "horizon": 3,
+      "coef": 0.0321,
+      "tstat": 1.44,
+      "univar_ic": 0.033,
+      "n": 2300
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "_model_r2",
+      "factor": null,
+      "horizon": 3,
+      "coef": 0.0157,
+      "tstat": null,
+      "univar_ic": null,
+      "n": 2300
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_willr_mr",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "coef": -0.0015,
+      "tstat": -0.05,
+      "univar_ic": 0.059,
+      "n": 2100
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_bb_mr",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "coef": 0.0155,
+      "tstat": 0.48,
+      "univar_ic": 0.076,
+      "n": 2100
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_overext_ema",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "coef": -0.1545,
+      "tstat": -3.28,
+      "univar_ic": -0.01,
+      "n": 2100
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_rs_reversal",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "coef": 0.0529,
+      "tstat": 1.43,
+      "univar_ic": -0.016,
+      "n": 2100
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_deep_dd",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "coef": 0.1076,
+      "tstat": 3.21,
+      "univar_ic": 0.039,
+      "n": 2100
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_dist_52w",
+      "factor": "breakout",
+      "horizon": 5,
+      "coef": 0.0084,
+      "tstat": 0.27,
+      "univar_ic": 0.063,
+      "n": 2100
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_vol_ratio_h",
+      "factor": "breakout",
+      "horizon": 5,
+      "coef": 0.0558,
+      "tstat": 2.04,
+      "univar_ic": 0.026,
+      "n": 2100
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_trend_st",
+      "factor": "breakout",
+      "horizon": 5,
+      "coef": -0.0129,
+      "tstat": -0.42,
+      "univar_ic": -0.09,
+      "n": 2100
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_ff_net",
+      "factor": "flow",
+      "horizon": 5,
+      "coef": -0.0402,
+      "tstat": -1.73,
+      "univar_ic": -0.041,
+      "n": 2100
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_of_phasefix",
+      "factor": "flow",
+      "horizon": 5,
+      "coef": -0.0055,
+      "tstat": -0.21,
+      "univar_ic": 0.045,
+      "n": 2100
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_prop_5d",
+      "factor": "flow",
+      "horizon": 5,
+      "coef": 0.0492,
+      "tstat": 2.25,
+      "univar_ic": 0.055,
+      "n": 2100
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_insider",
+      "factor": "flow",
+      "horizon": 5,
+      "coef": -0.0402,
+      "tstat": -1.79,
+      "univar_ic": -0.053,
+      "n": 2100
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_fund_core",
+      "factor": "fundamental",
+      "horizon": 5,
+      "coef": 0.0392,
+      "tstat": 1.76,
+      "univar_ic": 0.121,
+      "n": 2100
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_cf_core",
+      "factor": "fundamental",
+      "horizon": 5,
+      "coef": 0.0497,
+      "tstat": 2.24,
+      "univar_ic": 0.059,
+      "n": 2100
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_growth_core",
+      "factor": "growth",
+      "horizon": 5,
+      "coef": 0.029,
+      "tstat": 1.24,
+      "univar_ic": 0.054,
+      "n": 2100
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "_model_r2",
+      "factor": null,
+      "horizon": 5,
+      "coef": 0.0255,
+      "tstat": null,
+      "univar_ic": null,
+      "n": 2100
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_willr_mr",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "coef": -0.0014,
+      "tstat": -0.04,
+      "univar_ic": 0.151,
+      "n": 1600
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_bb_mr",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "coef": 0.0941,
+      "tstat": 2.61,
+      "univar_ic": 0.182,
+      "n": 1600
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_overext_ema",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "coef": -0.3106,
+      "tstat": -5.98,
+      "univar_ic": -0.029,
+      "n": 1600
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_rs_reversal",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "coef": 0.1224,
+      "tstat": 2.95,
+      "univar_ic": 0.074,
+      "n": 1600
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_deep_dd",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "coef": 0.1827,
+      "tstat": 4.88,
+      "univar_ic": 0.073,
+      "n": 1600
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_dist_52w",
+      "factor": "breakout",
+      "horizon": 10,
+      "coef": 0.0548,
+      "tstat": 1.61,
+      "univar_ic": 0.111,
+      "n": 1600
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_vol_ratio_h",
+      "factor": "breakout",
+      "horizon": 10,
+      "coef": 0.0417,
+      "tstat": 1.37,
+      "univar_ic": 0.041,
+      "n": 1600
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_trend_st",
+      "factor": "breakout",
+      "horizon": 10,
+      "coef": -0.0887,
+      "tstat": -2.58,
+      "univar_ic": -0.154,
+      "n": 1600
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_ff_net",
+      "factor": "flow",
+      "horizon": 10,
+      "coef": -0.0465,
+      "tstat": -1.8,
+      "univar_ic": -0.086,
+      "n": 1600
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_of_phasefix",
+      "factor": "flow",
+      "horizon": 10,
+      "coef": 0.0172,
+      "tstat": 0.58,
+      "univar_ic": 0.082,
+      "n": 1600
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_prop_5d",
+      "factor": "flow",
+      "horizon": 10,
+      "coef": 0.0444,
+      "tstat": 1.82,
+      "univar_ic": 0.032,
+      "n": 1600
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_insider",
+      "factor": "flow",
+      "horizon": 10,
+      "coef": 0.0039,
+      "tstat": 0.15,
+      "univar_ic": -0.062,
+      "n": 1600
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_fund_core",
+      "factor": "fundamental",
+      "horizon": 10,
+      "coef": 0.0318,
+      "tstat": 1.27,
+      "univar_ic": 0.107,
+      "n": 1600
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_cf_core",
+      "factor": "fundamental",
+      "horizon": 10,
+      "coef": 0.0512,
+      "tstat": 2.05,
+      "univar_ic": 0.068,
+      "n": 1600
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "s_growth_core",
+      "factor": "growth",
+      "horizon": 10,
+      "coef": 0.004,
+      "tstat": 0.15,
+      "univar_ic": 0.067,
+      "n": 1600
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "indicator": "_model_r2",
+      "factor": null,
+      "horizon": 10,
+      "coef": 0.0802,
+      "tstat": null,
+      "univar_ic": null,
+      "n": 1600
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_willr_mr",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "coef": 0.0373,
+      "tstat": 1.02,
+      "univar_ic": 0.073,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_bb_mr",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "coef": -0.0578,
+      "tstat": -1.5,
+      "univar_ic": 0.066,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_overext_ema",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "coef": -0.026,
+      "tstat": -0.44,
+      "univar_ic": -0.001,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_rs_reversal",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "coef": 0.0976,
+      "tstat": 2.28,
+      "univar_ic": 0.045,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_deep_dd",
+      "factor": "mean_reversion",
+      "horizon": 3,
+      "coef": 0.0587,
+      "tstat": 1.48,
+      "univar_ic": 0.02,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_dist_52w",
+      "factor": "breakout",
+      "horizon": 3,
+      "coef": 0.0208,
+      "tstat": 0.52,
+      "univar_ic": 0.063,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_vol_ratio_h",
+      "factor": "breakout",
+      "horizon": 3,
+      "coef": 0.058,
+      "tstat": 1.75,
+      "univar_ic": -0.019,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_trend_st",
+      "factor": "breakout",
+      "horizon": 3,
+      "coef": 0.064,
+      "tstat": 1.73,
+      "univar_ic": 0.02,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_ff_net",
+      "factor": "flow",
+      "horizon": 3,
+      "coef": -0.0375,
+      "tstat": -1.37,
+      "univar_ic": -0.032,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_of_phasefix",
+      "factor": "flow",
+      "horizon": 3,
+      "coef": -0.0593,
+      "tstat": -1.83,
+      "univar_ic": -0.055,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_prop_5d",
+      "factor": "flow",
+      "horizon": 3,
+      "coef": 0.0327,
+      "tstat": 1.25,
+      "univar_ic": 0.044,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_insider",
+      "factor": "flow",
+      "horizon": 3,
+      "coef": -0.0889,
+      "tstat": -3.31,
+      "univar_ic": -0.072,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_fund_core",
+      "factor": "fundamental",
+      "horizon": 3,
+      "coef": -0.0107,
+      "tstat": -0.4,
+      "univar_ic": -0.022,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_cf_core",
+      "factor": "fundamental",
+      "horizon": 3,
+      "coef": 0.0503,
+      "tstat": 1.89,
+      "univar_ic": 0.003,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_growth_core",
+      "factor": "growth",
+      "horizon": 3,
+      "coef": -0.0183,
+      "tstat": -0.65,
+      "univar_ic": 0.004,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "_model_r2",
+      "factor": null,
+      "horizon": 3,
+      "coef": 0.0269,
+      "tstat": null,
+      "univar_ic": null,
+      "n": 1500
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_willr_mr",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "coef": 0.0294,
+      "tstat": 0.75,
+      "univar_ic": 0.036,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_bb_mr",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "coef": -0.0625,
+      "tstat": -1.52,
+      "univar_ic": 0.037,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_overext_ema",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "coef": -0.0704,
+      "tstat": -1.11,
+      "univar_ic": 0.015,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_rs_reversal",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "coef": 0.1118,
+      "tstat": 2.4,
+      "univar_ic": 0.049,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_deep_dd",
+      "factor": "mean_reversion",
+      "horizon": 5,
+      "coef": 0.1073,
+      "tstat": 2.5,
+      "univar_ic": 0.043,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_dist_52w",
+      "factor": "breakout",
+      "horizon": 5,
+      "coef": 0.0052,
+      "tstat": 0.12,
+      "univar_ic": 0.073,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_vol_ratio_h",
+      "factor": "breakout",
+      "horizon": 5,
+      "coef": 0.0502,
+      "tstat": 1.4,
+      "univar_ic": 0.011,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_trend_st",
+      "factor": "breakout",
+      "horizon": 5,
+      "coef": 0.0808,
+      "tstat": 2.05,
+      "univar_ic": 0.035,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_ff_net",
+      "factor": "flow",
+      "horizon": 5,
+      "coef": -0.0228,
+      "tstat": -0.78,
+      "univar_ic": -0.033,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_of_phasefix",
+      "factor": "flow",
+      "horizon": 5,
+      "coef": 0.0015,
+      "tstat": 0.04,
+      "univar_ic": 0.053,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_prop_5d",
+      "factor": "flow",
+      "horizon": 5,
+      "coef": 0.0213,
+      "tstat": 0.76,
+      "univar_ic": 0.018,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_insider",
+      "factor": "flow",
+      "horizon": 5,
+      "coef": -0.1001,
+      "tstat": -3.47,
+      "univar_ic": -0.095,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_fund_core",
+      "factor": "fundamental",
+      "horizon": 5,
+      "coef": -0.0058,
+      "tstat": -0.2,
+      "univar_ic": -0.003,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_cf_core",
+      "factor": "fundamental",
+      "horizon": 5,
+      "coef": 0.0579,
+      "tstat": 2.04,
+      "univar_ic": 0.009,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_growth_core",
+      "factor": "growth",
+      "horizon": 5,
+      "coef": -0.0452,
+      "tstat": -1.49,
+      "univar_ic": -0.018,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "_model_r2",
+      "factor": null,
+      "horizon": 5,
+      "coef": 0.0357,
+      "tstat": null,
+      "univar_ic": null,
+      "n": 1300
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_willr_mr",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "coef": 0.0238,
+      "tstat": 0.48,
+      "univar_ic": 0.071,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_bb_mr",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "coef": 0.0086,
+      "tstat": 0.17,
+      "univar_ic": 0.079,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_overext_ema",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "coef": -0.1458,
+      "tstat": -1.84,
+      "univar_ic": 0.022,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_rs_reversal",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "coef": 0.0953,
+      "tstat": 1.66,
+      "univar_ic": 0.064,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_deep_dd",
+      "factor": "mean_reversion",
+      "horizon": 10,
+      "coef": 0.1908,
+      "tstat": 3.52,
+      "univar_ic": 0.073,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_dist_52w",
+      "factor": "breakout",
+      "horizon": 10,
+      "coef": 0.106,
+      "tstat": 2.09,
+      "univar_ic": 0.133,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_vol_ratio_h",
+      "factor": "breakout",
+      "horizon": 10,
+      "coef": 0.0846,
+      "tstat": 1.82,
+      "univar_ic": 0.017,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_trend_st",
+      "factor": "breakout",
+      "horizon": 10,
+      "coef": -0.0368,
+      "tstat": -0.74,
+      "univar_ic": -0.011,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_ff_net",
+      "factor": "flow",
+      "horizon": 10,
+      "coef": -0.0001,
+      "tstat": -0.0,
+      "univar_ic": -0.03,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_of_phasefix",
+      "factor": "flow",
+      "horizon": 10,
+      "coef": -0.0153,
+      "tstat": -0.34,
+      "univar_ic": 0.008,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_prop_5d",
+      "factor": "flow",
+      "horizon": 10,
+      "coef": -0.0028,
+      "tstat": -0.08,
+      "univar_ic": -0.007,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_insider",
+      "factor": "flow",
+      "horizon": 10,
+      "coef": -0.0887,
+      "tstat": -2.46,
+      "univar_ic": -0.127,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_fund_core",
+      "factor": "fundamental",
+      "horizon": 10,
+      "coef": -0.0164,
+      "tstat": -0.46,
+      "univar_ic": 0.018,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_cf_core",
+      "factor": "fundamental",
+      "horizon": 10,
+      "coef": 0.0538,
+      "tstat": 1.48,
+      "univar_ic": -0.008,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "s_growth_core",
+      "factor": "growth",
+      "horizon": 10,
+      "coef": -0.0811,
+      "tstat": -2.09,
+      "univar_ic": -0.038,
+      "n": 800
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "indicator": "_model_r2",
+      "factor": null,
+      "horizon": 10,
+      "coef": 0.068,
+      "tstat": null,
+      "univar_ic": null,
+      "n": 800
+    }
+  ],
+  "industry": [
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "score_trade",
+      "industry": "Bất động sản",
+      "horizon": 3,
+      "ic": 0.084581,
+      "n": 119,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "score_trade",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 3,
+      "ic": -0.140831,
+      "n": 84,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "score_trade",
+      "industry": "Ngân hàng",
+      "horizon": 3,
+      "ic": 0.051336,
+      "n": 126,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "score_trade",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 3,
+      "ic": 0.071429,
+      "n": 35,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "score_trade",
+      "industry": "Thực phẩm",
+      "horizon": 3,
+      "ic": -0.150365,
+      "n": 42,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "score_trade",
+      "industry": "Xây dựng",
+      "horizon": 3,
+      "ic": -0.148905,
+      "n": 42,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "score_trade",
+      "industry": "Bất động sản",
+      "horizon": 5,
+      "ic": 0.115686,
+      "n": 85,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "score_trade",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 5,
+      "ic": -0.046154,
+      "n": 60,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "score_trade",
+      "industry": "Ngân hàng",
+      "horizon": 5,
+      "ic": 0.227245,
+      "n": 90,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "score_trade",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 5,
+      "ic": 0.127662,
+      "n": 25,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "score_trade",
+      "industry": "Thực phẩm",
+      "horizon": 5,
+      "ic": -0.371429,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "score_trade",
+      "industry": "Xây dựng",
+      "horizon": 5,
+      "ic": -0.051429,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "mean_reversion",
+      "industry": "Bất động sản",
+      "horizon": 3,
+      "ic": -0.254813,
+      "n": 119,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "mean_reversion",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 3,
+      "ic": -0.188358,
+      "n": 84,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "mean_reversion",
+      "industry": "Ngân hàng",
+      "horizon": 3,
+      "ic": 0.208472,
+      "n": 126,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "mean_reversion",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 3,
+      "ic": 0.2,
+      "n": 35,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "mean_reversion",
+      "industry": "Thực phẩm",
+      "horizon": 3,
+      "ic": -0.271429,
+      "n": 40,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "mean_reversion",
+      "industry": "Xây dựng",
+      "horizon": 3,
+      "ic": -0.163921,
+      "n": 42,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "mean_reversion",
+      "industry": "Bất động sản",
+      "horizon": 5,
+      "ic": -0.347924,
+      "n": 85,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "mean_reversion",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 5,
+      "ic": -0.14965,
+      "n": 60,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "mean_reversion",
+      "industry": "Ngân hàng",
+      "horizon": 5,
+      "ic": 0.173168,
+      "n": 90,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "mean_reversion",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 5,
+      "ic": -0.017922,
+      "n": 25,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "mean_reversion",
+      "industry": "Thực phẩm",
+      "horizon": 5,
+      "ic": -0.451429,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "mean_reversion",
+      "industry": "Xây dựng",
+      "horizon": 5,
+      "ic": -0.394286,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "breakout",
+      "industry": "Bất động sản",
+      "horizon": 3,
+      "ic": 0.21069,
+      "n": 119,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "breakout",
+      "industry": "Ngân hàng",
+      "horizon": 3,
+      "ic": 0.008406,
+      "n": 126,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "breakout",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 3,
+      "ic": 0.0,
+      "n": 35,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "breakout",
+      "industry": "Thực phẩm",
+      "horizon": 3,
+      "ic": 0.149635,
+      "n": 42,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "breakout",
+      "industry": "Bất động sản",
+      "horizon": 5,
+      "ic": 0.252765,
+      "n": 85,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "breakout",
+      "industry": "Ngân hàng",
+      "horizon": 5,
+      "ic": 0.184313,
+      "n": 90,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "breakout",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 5,
+      "ic": -0.036274,
+      "n": 25,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "breakout",
+      "industry": "Thực phẩm",
+      "horizon": 5,
+      "ic": 0.130931,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "flow",
+      "industry": "Bất động sản",
+      "horizon": 3,
+      "ic": 0.060616,
+      "n": 119,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "flow",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 3,
+      "ic": -0.019013,
+      "n": 84,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "flow",
+      "industry": "Ngân hàng",
+      "horizon": 3,
+      "ic": -0.133413,
+      "n": 126,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "flow",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 3,
+      "ic": -0.04791,
+      "n": 35,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "flow",
+      "industry": "Thực phẩm",
+      "horizon": 3,
+      "ic": 0.187959,
+      "n": 42,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "flow",
+      "industry": "Xây dựng",
+      "horizon": 3,
+      "ic": -0.095985,
+      "n": 42,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "flow",
+      "industry": "Bất động sản",
+      "horizon": 5,
+      "ic": 0.027148,
+      "n": 85,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "flow",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 5,
+      "ic": 0.227598,
+      "n": 60,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "flow",
+      "industry": "Ngân hàng",
+      "horizon": 5,
+      "ic": -0.113768,
+      "n": 90,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "flow",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 5,
+      "ic": 0.060297,
+      "n": 25,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "flow",
+      "industry": "Thực phẩm",
+      "horizon": 5,
+      "ic": 0.095242,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "flow",
+      "industry": "Xây dựng",
+      "horizon": 5,
+      "ic": -0.283484,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "fundamental",
+      "industry": "Bất động sản",
+      "horizon": 3,
+      "ic": -0.093647,
+      "n": 119,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "fundamental",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 3,
+      "ic": -0.056443,
+      "n": 84,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "fundamental",
+      "industry": "Ngân hàng",
+      "horizon": 3,
+      "ic": -0.007636,
+      "n": 125,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "fundamental",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 3,
+      "ic": 0.128571,
+      "n": 35,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "fundamental",
+      "industry": "Thực phẩm",
+      "horizon": 3,
+      "ic": -0.088723,
+      "n": 41,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "fundamental",
+      "industry": "Xây dựng",
+      "horizon": 3,
+      "ic": -0.057798,
+      "n": 42,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "fundamental",
+      "industry": "Bất động sản",
+      "horizon": 5,
+      "ic": -0.121078,
+      "n": 85,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "fundamental",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 5,
+      "ic": 0.015385,
+      "n": 60,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "fundamental",
+      "industry": "Ngân hàng",
+      "horizon": 5,
+      "ic": -0.061769,
+      "n": 89,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "fundamental",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 5,
+      "ic": 0.28974,
+      "n": 25,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "fundamental",
+      "industry": "Thực phẩm",
+      "horizon": 5,
+      "ic": -0.034286,
+      "n": 29,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "fundamental",
+      "industry": "Xây dựng",
+      "horizon": 5,
+      "ic": 0.188571,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "growth",
+      "industry": "Bất động sản",
+      "horizon": 3,
+      "ic": 0.101352,
+      "n": 118,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "growth",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 3,
+      "ic": -0.018389,
+      "n": 84,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "growth",
+      "industry": "Ngân hàng",
+      "horizon": 3,
+      "ic": 0.161731,
+      "n": 124,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "growth",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 3,
+      "ic": -0.157143,
+      "n": 35,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "growth",
+      "industry": "Thực phẩm",
+      "horizon": 3,
+      "ic": -0.333959,
+      "n": 40,
+      "n_days": 6
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "growth",
+      "industry": "Xây dựng",
+      "horizon": 3,
+      "ic": 0.003009,
+      "n": 42,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "growth",
+      "industry": "Bất động sản",
+      "horizon": 5,
+      "ic": 0.189484,
+      "n": 84,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "growth",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 5,
+      "ic": -0.047042,
+      "n": 60,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "growth",
+      "industry": "Ngân hàng",
+      "horizon": 5,
+      "ic": 0.27953,
+      "n": 88,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "growth",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 5,
+      "ic": -0.263637,
+      "n": 25,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "growth",
+      "industry": "Thực phẩm",
+      "horizon": 5,
+      "ic": -0.571429,
+      "n": 28,
+      "n_days": 4
+    },
+    {
+      "version": "ssi-v4.19-shadow-independent",
+      "factor": "growth",
+      "industry": "Xây dựng",
+      "horizon": 5,
+      "ic": 0.131429,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "score_trade",
+      "industry": "Bất động sản",
+      "horizon": 3,
+      "ic": -0.185598,
+      "n": 119,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "score_trade",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 3,
+      "ic": -0.246773,
+      "n": 84,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "score_trade",
+      "industry": "Ngân hàng",
+      "horizon": 3,
+      "ic": 0.189804,
+      "n": 126,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "score_trade",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 3,
+      "ic": 0.185714,
+      "n": 35,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "score_trade",
+      "industry": "Thực phẩm",
+      "horizon": 3,
+      "ic": -0.2359,
+      "n": 42,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "score_trade",
+      "industry": "Xây dựng",
+      "horizon": 3,
+      "ic": -0.091405,
+      "n": 42,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "score_trade",
+      "industry": "Bất động sản",
+      "horizon": 5,
+      "ic": -0.362745,
+      "n": 85,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "score_trade",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 5,
+      "ic": -0.182533,
+      "n": 60,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "score_trade",
+      "industry": "Ngân hàng",
+      "horizon": 5,
+      "ic": 0.20289,
+      "n": 90,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "score_trade",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 5,
+      "ic": 0.00052,
+      "n": 25,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "score_trade",
+      "industry": "Thực phẩm",
+      "horizon": 5,
+      "ic": -0.348571,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "score_trade",
+      "industry": "Xây dựng",
+      "horizon": 5,
+      "ic": -0.268571,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "mean_reversion",
+      "industry": "Bất động sản",
+      "horizon": 3,
+      "ic": -0.254813,
+      "n": 119,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "mean_reversion",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 3,
+      "ic": -0.188358,
+      "n": 84,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "mean_reversion",
+      "industry": "Ngân hàng",
+      "horizon": 3,
+      "ic": 0.208472,
+      "n": 126,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "mean_reversion",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 3,
+      "ic": 0.2,
+      "n": 35,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "mean_reversion",
+      "industry": "Thực phẩm",
+      "horizon": 3,
+      "ic": -0.271429,
+      "n": 40,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "mean_reversion",
+      "industry": "Xây dựng",
+      "horizon": 3,
+      "ic": -0.163921,
+      "n": 42,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "mean_reversion",
+      "industry": "Bất động sản",
+      "horizon": 5,
+      "ic": -0.347924,
+      "n": 85,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "mean_reversion",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 5,
+      "ic": -0.14965,
+      "n": 60,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "mean_reversion",
+      "industry": "Ngân hàng",
+      "horizon": 5,
+      "ic": 0.173168,
+      "n": 90,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "mean_reversion",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 5,
+      "ic": -0.017922,
+      "n": 25,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "mean_reversion",
+      "industry": "Thực phẩm",
+      "horizon": 5,
+      "ic": -0.451429,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "mean_reversion",
+      "industry": "Xây dựng",
+      "horizon": 5,
+      "ic": -0.394286,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "breakout",
+      "industry": "Bất động sản",
+      "horizon": 3,
+      "ic": 0.296974,
+      "n": 119,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "breakout",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 3,
+      "ic": 0.093186,
+      "n": 84,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "breakout",
+      "industry": "Ngân hàng",
+      "horizon": 3,
+      "ic": -0.05122,
+      "n": 126,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "breakout",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 3,
+      "ic": 0.124583,
+      "n": 35,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "breakout",
+      "industry": "Thực phẩm",
+      "horizon": 3,
+      "ic": 0.309085,
+      "n": 42,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "breakout",
+      "industry": "Xây dựng",
+      "horizon": 3,
+      "ic": 0.111347,
+      "n": 42,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "breakout",
+      "industry": "Bất động sản",
+      "horizon": 5,
+      "ic": 0.297499,
+      "n": 85,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "breakout",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 5,
+      "ic": -0.021023,
+      "n": 60,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "breakout",
+      "industry": "Ngân hàng",
+      "horizon": 5,
+      "ic": 0.131183,
+      "n": 90,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "breakout",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 5,
+      "ic": 0.243637,
+      "n": 25,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "breakout",
+      "industry": "Thực phẩm",
+      "horizon": 5,
+      "ic": 0.333462,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "breakout",
+      "industry": "Xây dựng",
+      "horizon": 5,
+      "ic": 0.301433,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "flow",
+      "industry": "Bất động sản",
+      "horizon": 3,
+      "ic": 0.074548,
+      "n": 119,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "flow",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 3,
+      "ic": -0.020056,
+      "n": 84,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "flow",
+      "industry": "Ngân hàng",
+      "horizon": 3,
+      "ic": -0.127439,
+      "n": 126,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "flow",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 3,
+      "ic": -0.069895,
+      "n": 35,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "flow",
+      "industry": "Thực phẩm",
+      "horizon": 3,
+      "ic": 0.197054,
+      "n": 42,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "flow",
+      "industry": "Xây dựng",
+      "horizon": 3,
+      "ic": -0.082071,
+      "n": 42,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "flow",
+      "industry": "Bất động sản",
+      "horizon": 5,
+      "ic": 0.047929,
+      "n": 85,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "flow",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 5,
+      "ic": 0.233021,
+      "n": 60,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "flow",
+      "industry": "Ngân hàng",
+      "horizon": 5,
+      "ic": -0.084462,
+      "n": 90,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "flow",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 5,
+      "ic": 0.028718,
+      "n": 25,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "flow",
+      "industry": "Thực phẩm",
+      "horizon": 5,
+      "ic": 0.097477,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "flow",
+      "industry": "Xây dựng",
+      "horizon": 5,
+      "ic": -0.259042,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "fundamental",
+      "industry": "Bất động sản",
+      "horizon": 3,
+      "ic": -0.037643,
+      "n": 119,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "fundamental",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 3,
+      "ic": -0.264352,
+      "n": 84,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "fundamental",
+      "industry": "Ngân hàng",
+      "horizon": 3,
+      "ic": 0.02233,
+      "n": 126,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "fundamental",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 3,
+      "ic": 0.157143,
+      "n": 35,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "fundamental",
+      "industry": "Thực phẩm",
+      "horizon": 3,
+      "ic": 0.005452,
+      "n": 42,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "fundamental",
+      "industry": "Xây dựng",
+      "horizon": 3,
+      "ic": 0.163325,
+      "n": 42,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "fundamental",
+      "industry": "Bất động sản",
+      "horizon": 5,
+      "ic": -0.014706,
+      "n": 85,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "fundamental",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 5,
+      "ic": -0.215385,
+      "n": 60,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "fundamental",
+      "industry": "Ngân hàng",
+      "horizon": 5,
+      "ic": -0.005983,
+      "n": 90,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "fundamental",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 5,
+      "ic": 0.381039,
+      "n": 25,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "fundamental",
+      "industry": "Thực phẩm",
+      "horizon": 5,
+      "ic": 0.085714,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "fundamental",
+      "industry": "Xây dựng",
+      "horizon": 5,
+      "ic": 0.348571,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "growth",
+      "industry": "Bất động sản",
+      "horizon": 3,
+      "ic": 0.101352,
+      "n": 118,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "growth",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 3,
+      "ic": -0.018389,
+      "n": 84,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "growth",
+      "industry": "Ngân hàng",
+      "horizon": 3,
+      "ic": 0.161731,
+      "n": 124,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "growth",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 3,
+      "ic": -0.157143,
+      "n": 35,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "growth",
+      "industry": "Thực phẩm",
+      "horizon": 3,
+      "ic": -0.333959,
+      "n": 40,
+      "n_days": 6
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "growth",
+      "industry": "Xây dựng",
+      "horizon": 3,
+      "ic": 0.003009,
+      "n": 42,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "growth",
+      "industry": "Bất động sản",
+      "horizon": 5,
+      "ic": 0.189484,
+      "n": 84,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "growth",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 5,
+      "ic": -0.047042,
+      "n": 60,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "growth",
+      "industry": "Ngân hàng",
+      "horizon": 5,
+      "ic": 0.27953,
+      "n": 88,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "growth",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 5,
+      "ic": -0.263637,
+      "n": 25,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "growth",
+      "industry": "Thực phẩm",
+      "horizon": 5,
+      "ic": -0.571429,
+      "n": 28,
+      "n_days": 4
+    },
+    {
+      "version": "ssi-v4.18-independent",
+      "factor": "growth",
+      "industry": "Xây dựng",
+      "horizon": 5,
+      "ic": 0.131429,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "score_trade",
+      "industry": "Bất động sản",
+      "horizon": 3,
+      "ic": 0.011734,
+      "n": 119,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "score_trade",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 3,
+      "ic": -0.153773,
+      "n": 84,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "score_trade",
+      "industry": "Ngân hàng",
+      "horizon": 3,
+      "ic": 0.066949,
+      "n": 126,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "score_trade",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 3,
+      "ic": 0.157143,
+      "n": 35,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "score_trade",
+      "industry": "Thực phẩm",
+      "horizon": 3,
+      "ic": -0.015492,
+      "n": 42,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "score_trade",
+      "industry": "Xây dựng",
+      "horizon": 3,
+      "ic": -0.09212,
+      "n": 42,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "score_trade",
+      "industry": "Bất động sản",
+      "horizon": 5,
+      "ic": -0.057353,
+      "n": 85,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "score_trade",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 5,
+      "ic": 0.013986,
+      "n": 60,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "score_trade",
+      "industry": "Ngân hàng",
+      "horizon": 5,
+      "ic": 0.214035,
+      "n": 90,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "score_trade",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 5,
+      "ic": 0.04052,
+      "n": 25,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "score_trade",
+      "industry": "Thực phẩm",
+      "horizon": 5,
+      "ic": -0.165714,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "score_trade",
+      "industry": "Xây dựng",
+      "horizon": 5,
+      "ic": -0.062857,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "mean_reversion",
+      "industry": "Bất động sản",
+      "horizon": 3,
+      "ic": -0.254813,
+      "n": 119,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "mean_reversion",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 3,
+      "ic": -0.188358,
+      "n": 84,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "mean_reversion",
+      "industry": "Ngân hàng",
+      "horizon": 3,
+      "ic": 0.208472,
+      "n": 126,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "mean_reversion",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 3,
+      "ic": 0.2,
+      "n": 35,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "mean_reversion",
+      "industry": "Thực phẩm",
+      "horizon": 3,
+      "ic": -0.271429,
+      "n": 40,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "mean_reversion",
+      "industry": "Xây dựng",
+      "horizon": 3,
+      "ic": -0.163921,
+      "n": 42,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "mean_reversion",
+      "industry": "Bất động sản",
+      "horizon": 5,
+      "ic": -0.347924,
+      "n": 85,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "mean_reversion",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 5,
+      "ic": -0.14965,
+      "n": 60,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "mean_reversion",
+      "industry": "Ngân hàng",
+      "horizon": 5,
+      "ic": 0.173168,
+      "n": 90,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "mean_reversion",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 5,
+      "ic": -0.017922,
+      "n": 25,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "mean_reversion",
+      "industry": "Thực phẩm",
+      "horizon": 5,
+      "ic": -0.451429,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "mean_reversion",
+      "industry": "Xây dựng",
+      "horizon": 5,
+      "ic": -0.394286,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "breakout",
+      "industry": "Bất động sản",
+      "horizon": 3,
+      "ic": 0.296974,
+      "n": 119,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "breakout",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 3,
+      "ic": 0.093186,
+      "n": 84,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "breakout",
+      "industry": "Ngân hàng",
+      "horizon": 3,
+      "ic": -0.05122,
+      "n": 126,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "breakout",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 3,
+      "ic": 0.124583,
+      "n": 35,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "breakout",
+      "industry": "Thực phẩm",
+      "horizon": 3,
+      "ic": 0.309085,
+      "n": 42,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "breakout",
+      "industry": "Xây dựng",
+      "horizon": 3,
+      "ic": 0.111347,
+      "n": 42,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "breakout",
+      "industry": "Bất động sản",
+      "horizon": 5,
+      "ic": 0.297499,
+      "n": 85,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "breakout",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 5,
+      "ic": -0.021023,
+      "n": 60,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "breakout",
+      "industry": "Ngân hàng",
+      "horizon": 5,
+      "ic": 0.131183,
+      "n": 90,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "breakout",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 5,
+      "ic": 0.243637,
+      "n": 25,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "breakout",
+      "industry": "Thực phẩm",
+      "horizon": 5,
+      "ic": 0.333462,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "breakout",
+      "industry": "Xây dựng",
+      "horizon": 5,
+      "ic": 0.301433,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "flow",
+      "industry": "Bất động sản",
+      "horizon": 3,
+      "ic": 0.074548,
+      "n": 119,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "flow",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 3,
+      "ic": -0.020056,
+      "n": 84,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "flow",
+      "industry": "Ngân hàng",
+      "horizon": 3,
+      "ic": -0.127439,
+      "n": 126,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "flow",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 3,
+      "ic": -0.069895,
+      "n": 35,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "flow",
+      "industry": "Thực phẩm",
+      "horizon": 3,
+      "ic": 0.197054,
+      "n": 42,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "flow",
+      "industry": "Xây dựng",
+      "horizon": 3,
+      "ic": -0.082071,
+      "n": 42,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "flow",
+      "industry": "Bất động sản",
+      "horizon": 5,
+      "ic": 0.047929,
+      "n": 85,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "flow",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 5,
+      "ic": 0.233021,
+      "n": 60,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "flow",
+      "industry": "Ngân hàng",
+      "horizon": 5,
+      "ic": -0.084462,
+      "n": 90,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "flow",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 5,
+      "ic": 0.028718,
+      "n": 25,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "flow",
+      "industry": "Thực phẩm",
+      "horizon": 5,
+      "ic": 0.097477,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "flow",
+      "industry": "Xây dựng",
+      "horizon": 5,
+      "ic": -0.259042,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "fundamental",
+      "industry": "Bất động sản",
+      "horizon": 3,
+      "ic": -0.037643,
+      "n": 119,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "fundamental",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 3,
+      "ic": -0.264352,
+      "n": 84,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "fundamental",
+      "industry": "Ngân hàng",
+      "horizon": 3,
+      "ic": 0.02233,
+      "n": 126,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "fundamental",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 3,
+      "ic": 0.157143,
+      "n": 35,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "fundamental",
+      "industry": "Thực phẩm",
+      "horizon": 3,
+      "ic": 0.005452,
+      "n": 42,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "fundamental",
+      "industry": "Xây dựng",
+      "horizon": 3,
+      "ic": 0.163325,
+      "n": 42,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "fundamental",
+      "industry": "Bất động sản",
+      "horizon": 5,
+      "ic": -0.014706,
+      "n": 85,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "fundamental",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 5,
+      "ic": -0.215385,
+      "n": 60,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "fundamental",
+      "industry": "Ngân hàng",
+      "horizon": 5,
+      "ic": -0.005983,
+      "n": 90,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "fundamental",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 5,
+      "ic": 0.381039,
+      "n": 25,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "fundamental",
+      "industry": "Thực phẩm",
+      "horizon": 5,
+      "ic": 0.085714,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "fundamental",
+      "industry": "Xây dựng",
+      "horizon": 5,
+      "ic": 0.348571,
+      "n": 30,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "growth",
+      "industry": "Bất động sản",
+      "horizon": 3,
+      "ic": 0.101352,
+      "n": 118,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "growth",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 3,
+      "ic": -0.018389,
+      "n": 84,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "growth",
+      "industry": "Ngân hàng",
+      "horizon": 3,
+      "ic": 0.161731,
+      "n": 124,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "growth",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 3,
+      "ic": -0.157143,
+      "n": 35,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "growth",
+      "industry": "Thực phẩm",
+      "horizon": 3,
+      "ic": -0.333959,
+      "n": 40,
+      "n_days": 6
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "growth",
+      "industry": "Xây dựng",
+      "horizon": 3,
+      "ic": 0.003009,
+      "n": 42,
+      "n_days": 7
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "growth",
+      "industry": "Bất động sản",
+      "horizon": 5,
+      "ic": 0.189484,
+      "n": 84,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "growth",
+      "industry": "Môi giới chứng khoán",
+      "horizon": 5,
+      "ic": -0.047042,
+      "n": 60,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "growth",
+      "industry": "Ngân hàng",
+      "horizon": 5,
+      "ic": 0.27953,
+      "n": 88,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "growth",
+      "industry": "Nuôi trồng nông & hải sản",
+      "horizon": 5,
+      "ic": -0.263637,
+      "n": 25,
+      "n_days": 5
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "growth",
+      "industry": "Thực phẩm",
+      "horizon": 5,
+      "ic": -0.571429,
+      "n": 28,
+      "n_days": 4
+    },
+    {
+      "version": "ssi-v4.17-independent",
+      "factor": "growth",
+      "industry": "Xây dựng",
+      "horizon": 5,
+      "ic": 0.131429,
+      "n": 30,
+      "n_days": 5
+    }
+  ],
+  "industry_errors": {},
+  "coverage": [
+    {
+      "scoring_version": "ssi-v4.19-shadow-independent",
+      "signal_date_min": "2026-11-27",
+      "signal_date_max": "2026-12-22",
+      "signal_days": 18,
+      "signal_rows": 1800,
+      "outcome_date_min": "2026-11-27",
+      "outcome_date_max": "2026-12-17",
+      "outcome_rows": 1500,
+      "latest_update": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "scoring_version": "ssi-v4.18-independent",
+      "signal_date_min": "2026-11-13",
+      "signal_date_max": "2026-12-22",
+      "signal_days": 26,
+      "signal_rows": 2600,
+      "outcome_date_min": "2026-11-13",
+      "outcome_date_max": "2026-12-17",
+      "outcome_rows": 2300,
+      "latest_update": "2026-12-22T15:05:16.709403+00:00"
+    },
+    {
+      "scoring_version": "ssi-v4.17-independent",
+      "signal_date_min": "2026-11-27",
+      "signal_date_max": "2026-12-22",
+      "signal_days": 18,
+      "signal_rows": 1800,
+      "outcome_date_min": "2026-11-27",
+      "outcome_date_max": "2026-12-17",
+      "outcome_rows": 1500,
+      "latest_update": "2026-12-22T15:05:16.709403+00:00"
+    }
+  ],
+  "section_freshness": {
+    "metrics": {
+      "generated_at": "2026-12-22T15:05:16.709403+00:00",
+      "source": "ssi-ledger"
+    },
+    "indicators": {
+      "generated_at": "2026-12-22T15:05:16.709403+00:00",
+      "source": "ssi-ledger"
+    },
+    "factor_versions": {
+      "generated_at": "2026-12-22T15:05:16.709403+00:00",
+      "source": "ssi-ledger"
+    },
+    "marginal": {
+      "generated_at": "2026-12-22T15:05:16.709403+00:00",
+      "source": "ssi-ledger"
+    },
+    "industry": {
+      "generated_at": "2026-12-22T15:05:16.709403+00:00",
+      "source": "ssi-ledger"
+    }
+  },
   "versions": {
     "ssi-v4.19-shadow-independent": {
       "ret_3d": {
@@ -303,7 +5512,7 @@
         },
         {
           "dimension": "signal_definition_version",
-          "cohort": "ssi-signal-defs-5",
+          "cohort": "ssi-signal-defs-6",
           "factor": "score_trade",
           "horizon": 3,
           "first_signal_date": "2026-12-22",
@@ -316,7 +5525,7 @@
         },
         {
           "dimension": "signal_definition_version",
-          "cohort": "ssi-signal-defs-5",
+          "cohort": "ssi-signal-defs-6",
           "factor": "score_trade",
           "horizon": 5,
           "first_signal_date": "2026-12-22",
@@ -329,7 +5538,7 @@
         },
         {
           "dimension": "signal_definition_version",
-          "cohort": "ssi-signal-defs-5",
+          "cohort": "ssi-signal-defs-6",
           "factor": "score_trade",
           "horizon": 10,
           "first_signal_date": "2026-12-22",
@@ -342,7 +5551,7 @@
         },
         {
           "dimension": "signal_definition_version",
-          "cohort": "ssi-signal-defs-5",
+          "cohort": "ssi-signal-defs-6",
           "factor": "insider",
           "horizon": 3,
           "first_signal_date": "2026-12-22",
@@ -355,7 +5564,7 @@
         },
         {
           "dimension": "signal_definition_version",
-          "cohort": "ssi-signal-defs-5",
+          "cohort": "ssi-signal-defs-6",
           "factor": "insider",
           "horizon": 5,
           "first_signal_date": "2026-12-22",
@@ -368,7 +5577,7 @@
         },
         {
           "dimension": "signal_definition_version",
-          "cohort": "ssi-signal-defs-5",
+          "cohort": "ssi-signal-defs-6",
           "factor": "insider",
           "horizon": 10,
           "first_signal_date": "2026-12-22",
@@ -381,7 +5590,7 @@
         },
         {
           "dimension": "signal_definition_version",
-          "cohort": "ssi-signal-defs-5",
+          "cohort": "ssi-signal-defs-6",
           "factor": "depth_wall",
           "horizon": 3,
           "first_signal_date": "2026-12-22",
@@ -394,7 +5603,7 @@
         },
         {
           "dimension": "signal_definition_version",
-          "cohort": "ssi-signal-defs-5",
+          "cohort": "ssi-signal-defs-6",
           "factor": "depth_wall",
           "horizon": 5,
           "first_signal_date": "2026-12-22",
@@ -407,7 +5616,7 @@
         },
         {
           "dimension": "signal_definition_version",
-          "cohort": "ssi-signal-defs-5",
+          "cohort": "ssi-signal-defs-6",
           "factor": "depth_wall",
           "horizon": 10,
           "first_signal_date": "2026-12-22",
@@ -1379,7 +6588,7 @@
         },
         {
           "dimension": "signal_definition_version",
-          "cohort": "ssi-signal-defs-5",
+          "cohort": "ssi-signal-defs-6",
           "factor": "score_trade",
           "horizon": 3,
           "first_signal_date": "2026-12-22",
@@ -1392,7 +6601,7 @@
         },
         {
           "dimension": "signal_definition_version",
-          "cohort": "ssi-signal-defs-5",
+          "cohort": "ssi-signal-defs-6",
           "factor": "score_trade",
           "horizon": 5,
           "first_signal_date": "2026-12-22",
@@ -1405,7 +6614,7 @@
         },
         {
           "dimension": "signal_definition_version",
-          "cohort": "ssi-signal-defs-5",
+          "cohort": "ssi-signal-defs-6",
           "factor": "score_trade",
           "horizon": 10,
           "first_signal_date": "2026-12-22",
@@ -1418,7 +6627,7 @@
         },
         {
           "dimension": "signal_definition_version",
-          "cohort": "ssi-signal-defs-5",
+          "cohort": "ssi-signal-defs-6",
           "factor": "insider",
           "horizon": 3,
           "first_signal_date": "2026-12-22",
@@ -1431,7 +6640,7 @@
         },
         {
           "dimension": "signal_definition_version",
-          "cohort": "ssi-signal-defs-5",
+          "cohort": "ssi-signal-defs-6",
           "factor": "insider",
           "horizon": 5,
           "first_signal_date": "2026-12-22",
@@ -1444,7 +6653,7 @@
         },
         {
           "dimension": "signal_definition_version",
-          "cohort": "ssi-signal-defs-5",
+          "cohort": "ssi-signal-defs-6",
           "factor": "insider",
           "horizon": 10,
           "first_signal_date": "2026-12-22",
@@ -1457,7 +6666,7 @@
         },
         {
           "dimension": "signal_definition_version",
-          "cohort": "ssi-signal-defs-5",
+          "cohort": "ssi-signal-defs-6",
           "factor": "depth_wall",
           "horizon": 3,
           "first_signal_date": "2026-12-22",
@@ -1470,7 +6679,7 @@
         },
         {
           "dimension": "signal_definition_version",
-          "cohort": "ssi-signal-defs-5",
+          "cohort": "ssi-signal-defs-6",
           "factor": "depth_wall",
           "horizon": 5,
           "first_signal_date": "2026-12-22",
@@ -1483,7 +6692,7 @@
         },
         {
           "dimension": "signal_definition_version",
-          "cohort": "ssi-signal-defs-5",
+          "cohort": "ssi-signal-defs-6",
           "factor": "depth_wall",
           "horizon": 10,
           "first_signal_date": "2026-12-22",
@@ -2455,7 +7664,7 @@
         },
         {
           "dimension": "signal_definition_version",
-          "cohort": "ssi-signal-defs-5",
+          "cohort": "ssi-signal-defs-6",
           "factor": "score_trade",
           "horizon": 3,
           "first_signal_date": "2026-12-22",
@@ -2468,7 +7677,7 @@
         },
         {
           "dimension": "signal_definition_version",
-          "cohort": "ssi-signal-defs-5",
+          "cohort": "ssi-signal-defs-6",
           "factor": "score_trade",
           "horizon": 5,
           "first_signal_date": "2026-12-22",
@@ -2481,7 +7690,7 @@
         },
         {
           "dimension": "signal_definition_version",
-          "cohort": "ssi-signal-defs-5",
+          "cohort": "ssi-signal-defs-6",
           "factor": "score_trade",
           "horizon": 10,
           "first_signal_date": "2026-12-22",
@@ -2494,7 +7703,7 @@
         },
         {
           "dimension": "signal_definition_version",
-          "cohort": "ssi-signal-defs-5",
+          "cohort": "ssi-signal-defs-6",
           "factor": "insider",
           "horizon": 3,
           "first_signal_date": "2026-12-22",
@@ -2507,7 +7716,7 @@
         },
         {
           "dimension": "signal_definition_version",
-          "cohort": "ssi-signal-defs-5",
+          "cohort": "ssi-signal-defs-6",
           "factor": "insider",
           "horizon": 5,
           "first_signal_date": "2026-12-22",
@@ -2520,7 +7729,7 @@
         },
         {
           "dimension": "signal_definition_version",
-          "cohort": "ssi-signal-defs-5",
+          "cohort": "ssi-signal-defs-6",
           "factor": "insider",
           "horizon": 10,
           "first_signal_date": "2026-12-22",
@@ -2533,7 +7742,7 @@
         },
         {
           "dimension": "signal_definition_version",
-          "cohort": "ssi-signal-defs-5",
+          "cohort": "ssi-signal-defs-6",
           "factor": "depth_wall",
           "horizon": 3,
           "first_signal_date": "2026-12-22",
@@ -2546,7 +7755,7 @@
         },
         {
           "dimension": "signal_definition_version",
-          "cohort": "ssi-signal-defs-5",
+          "cohort": "ssi-signal-defs-6",
           "factor": "depth_wall",
           "horizon": 5,
           "first_signal_date": "2026-12-22",
@@ -2559,7 +7768,7 @@
         },
         {
           "dimension": "signal_definition_version",
-          "cohort": "ssi-signal-defs-5",
+          "cohort": "ssi-signal-defs-6",
           "factor": "depth_wall",
           "horizon": 10,
           "first_signal_date": "2026-12-22",
