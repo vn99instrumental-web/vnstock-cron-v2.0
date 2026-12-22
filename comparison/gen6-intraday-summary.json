@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
   "candidate_status": "PASS_DEGRADED",
-  "generated_at": "2026-12-21T14:59:08.163751+00:00",
+  "generated_at": "2026-12-22T02:44:01.479863+00:00",
   "run": {
-    "id": "50827655469",
-    "url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/50827655469"
+    "id": "50956186398",
+    "url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/50956186398"
   },
   "sources": {
     "reference": "SSI",
     "market_counts": {
-      "SSI": 100
+      "SSI": 99
     },
     "fundamental": "FHSC"
   },
@@ -21,88 +21,86 @@
   ],
   "cutover_date": "2026-11-10",
   "universe_size": 100,
-  "successful_symbols": 100,
-  "serving_rows": 300,
+  "successful_symbols": 99,
+  "serving_rows": 297,
   "serving_rows_by_version": {
-    "v6.4.19-shadow": 100,
-    "v6.4.18": 100,
-    "v6.4.17": 100
+    "v6.4.19-shadow": 99,
+    "v6.4.18": 99,
+    "v6.4.17": 99
   },
-  "failed_symbol_count": 0,
-  "excluded_factor_counts": {
-    "mean_reversion": 3
-  },
-  "fundamental_scored_rows": 300,
-  "growth_scored_rows": 300,
+  "failed_symbol_count": 1,
+  "excluded_factor_counts": {},
+  "fundamental_scored_rows": 297,
+  "growth_scored_rows": 297,
   "indicator_coverage": {
-    "adx": 300,
-    "supertrend": 300,
-    "s_trend_st": 300,
-    "s_ff_net": 300,
-    "s_of_phasefix": 300,
-    "s_prop_5d": 300,
-    "s_insider": 222,
+    "adx": 297,
+    "supertrend": 297,
+    "s_trend_st": 297,
+    "s_ff_net": 297,
+    "s_of_phasefix": 297,
+    "s_prop_5d": 297,
+    "s_insider": 210,
     "s_depth_wall": 0,
-    "s_cf_core": 300
+    "s_cf_core": 297
   },
   "data_quality": {
     "schema_version": 1,
-    "generated_at": "2026-12-21T14:59:08.163335+00:00",
+    "generated_at": "2026-12-22T02:44:01.479196+00:00",
     "status": "WARN",
-    "rows": 300,
-    "total_serving_rows": 300,
+    "rows": 297,
+    "total_serving_rows": 297,
     "minimum_required_rows": 240,
     "field_coverage": {
-      "price": 300,
-      "adtv_bil": 300,
-      "adtv_20d_bil": 300,
-      "ff_intra_net": 300,
+      "price": 297,
+      "adtv_bil": 297,
+      "adtv_20d_bil": 297,
+      "ff_intra_net": 297,
       "ff_intra_ratio": 297,
-      "ema20": 300,
-      "ema50": 300,
-      "ema200": 300,
-      "rsi_14": 300,
-      "atr_14": 300,
-      "obv": 300,
-      "position_52w": 300,
+      "ema20": 297,
+      "ema50": 297,
+      "ema200": 297,
+      "rsi_14": 297,
+      "atr_14": 297,
+      "obv": 297,
+      "position_52w": 297,
       "s_depth_wall": 0,
       "depth_average_trade_size": 0,
-      "order_book_bid_price": 294,
-      "order_book_bid_volume": 294,
-      "order_book_ask_price": 300,
-      "order_book_ask_volume": 300,
-      "growth_input_count": 300
+      "order_book_bid_price": 297,
+      "order_book_bid_volume": 297,
+      "order_book_ask_price": 297,
+      "order_book_ask_volume": 297,
+      "growth_input_count": 297
     },
     "metadata_coverage": {
-      "growth_period": 300,
-      "cash_flow_period": 300
+      "growth_period": 297,
+      "cash_flow_period": 297
     },
     "low_coverage": {},
     "warnings": {
-      "stale_proprietary_symbols": 100,
+      "stale_proprietary_symbols": 99,
       "missing_insider_as_of_symbols": 0,
-      "estimated_turnover_symbols": 0,
+      "estimated_turnover_symbols": 99,
       "single_input_growth_symbols": 32,
-      "missing_same_session_depth_symbols": 100,
+      "missing_same_session_depth_symbols": 99,
       "missing_cash_flow_overlay_symbols": 0,
-      "missing_order_book_symbols": 2
+      "missing_order_book_symbols": 0
     },
     "optional_source_coverage": {
-      "ff_intra_net": 300,
+      "ff_intra_net": 297,
       "ff_intra_ratio": 297,
       "s_depth_wall": 0,
       "depth_average_trade_size": 0,
-      "order_book_bid_price": 294,
-      "order_book_bid_volume": 294,
-      "order_book_ask_price": 300,
-      "order_book_ask_volume": 300
+      "order_book_bid_price": 297,
+      "order_book_bid_volume": 297,
+      "order_book_ask_price": 297,
+      "order_book_ask_volume": 297
     },
     "optional_indicator_coverage": {
       "s_depth_wall": 0,
-      "s_cf_core": 300
+      "s_cf_core": 297
     },
     "optional_metadata_coverage": {
-      "cash_flow_period": 300
+      "cash_flow_period": 297
     },
     "invalid_values": [],
     "contracts": {
@@ -116,15 +114,18 @@
     }
   },
   "fundamental_refresh": {
-    "status": "success",
+    "status": "cache_reused",
     "counts": {
-      "same_period": 100,
-      "period_mismatch": 0,
-      "native_unavailable": 0
+      "updated": 0,
+      "unchanged": 0,
+      "failed": 0,
+      "failed_preserved": 0,
+      "material_changed": 0,
+      "skipped_fresh": 0
     },
-    "update_detection": null,
-    "source_run_id": "50827655469",
-    "generated_at": "2026-12-21T14:58:31.300449+00:00",
+    "update_detection": "cache_reused",
+    "source_run_id": "50853627172",
+    "generated_at": "2026-12-21T19:02:39.917629+00:00",
     "last_refresh_counts": {
       "same_period": 100,
       "period_mismatch": 0,
