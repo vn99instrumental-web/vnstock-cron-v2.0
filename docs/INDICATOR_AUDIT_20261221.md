@@ -495,3 +495,58 @@ Merge PR #156 lúc 09:57 ICT; Vercel `dpl_3Rwptvr7meFhonQuKswpSHnLPpnv` READY. D
 - Sổ `gen6-ssi-parity.jsonl` có dòng cho cả 4 lượt từ 10:25, mỗi dòng ghi cả hai cách so (production và legacy_definitions), lệch 0 ở cả 4 loại: tín hiệu, điểm, quyết định, hiển thị.
 - Cổng bỏ Gen 6 vẫn 0/10: phiên 22/12 có 4 lần đo nhưng ở trạng thái `no_daily`, chỉ được tính sau lượt daily 23:30.
 - Không có lỗi cần sửa. Mã thiếu `depth_wall` đều do băng giao dịch thưa (dưới 30 lệnh), đúng quy tắc ADR-017/020.
+
+## 12. Kiểm kê chỉ báo (lượt 22/12 14:25, release `20261222T072720Z-2535f89b`)
+
+Mục này áp dụng cho cả hai engine: Gen 6 dùng cùng 17 tín hiệu, cùng công thức, và lượt này lệch 0 so với SSI.
+
+### 12.1 Đang có và đang vào điểm
+
+| Nhóm điểm | Tín hiệu (điểm tối đa) | Chỉ báo gốc | Số mã có dữ liệu |
+|---|---|---|---|
+| Hồi quy giá | `willr_mr` (6), `bb_mr` (5), `overext_ema` (3), `rs_reversal` (4), `deep_dd` (4) | Williams %R 14; vị trí trong dải Bollinger; % giá so với EMA200; lợi suất 20 phiên so với VNINDEX; vị trí trong biên 52 tuần | 100/100 |
+| Sức bật | `dist_52w` (4), `trend_st` (4) | vị trí trong biên 52 tuần; ADX + Supertrend | 100/100 |
+| Dòng tiền | `ff_net` (6), `of_phasefix` (4), `prop_5d` (3), `insider` (2), `depth_wall` (3, chỉ điểm TRADE) | khối ngoại 5/20 phiên; khối lượng trong phiên so với cùng giờ; tự doanh 5/20 phiên; giao dịch nội bộ 90 ngày; tường lệnh tính từ băng giao dịch SSI | 100/100; riêng `depth_wall` 98/100 |
+| Cơ bản | `fund_core` (8), `cf_core` (3) | ROE, ROA, biên lợi nhuận gộp, biên lợi nhuận ròng, hệ số thanh toán hiện hành, D/E; dòng tiền kinh doanh và CFO/LNST | 100/100 |
+| Tăng trưởng | `growth_core` (5) | tăng trưởng doanh thu và LNST so cùng kỳ | 100/100 |
+| Thị trường | `mkt_context` (2) | VNINDEX hôm nay so với đóng cửa hôm qua | 100/100. Trọng số TRADE = 0 ở cả 3 profile; chỉ vào HOLD 5% và vào cổng theo trạng thái thị trường |
+
+- v4.19-shadow bỏ `trend_st`, `cf_core`, `depth_wall` và không có điểm cộng đồng thuận.
+- ATR 14 không vào điểm, chỉ dùng để đặt cắt lỗ (−1,5 ATR) và chốt lời (+2 ATR, +3 ATR).
+
+### 12.2 Đã có nhưng chưa dùng để chấm điểm
+
+| Loại | Chỉ báo | Hiện dùng ở đâu |
+|---|---|---|
+| Tín hiệu đã tính nhưng không thuộc nhóm điểm nào | `vol_ratio_h` (khối lượng phiên so với trung bình 20 phiên, ±3). Phân bố lượt này: 0 ở 78 mã, −3 ở 13, +3 ở 9 | Không vào điểm ở cả SSI lẫn Gen 6: nhóm Sức bật chỉ gồm `dist_52w` + `trend_st`. Chỉ thấy trong bảng tín hiệu và trong phân tích IC. Có thể bản gốc cố ý bỏ, chưa kiểm chứng. |
+| Kỹ thuật đã tính, chỉ để hiển thị | RSI 14, MACD (đường chính, đường tín hiệu, histogram), Stochastic %K, OBV, CMF, EMA20, EMA50 | Dashboard, bot Zalo |
+| Thanh khoản | Giá trị giao dịch bình quân (ADTV) phiên và 20 phiên, giá trị khớp trong phiên | Chỉ hiển thị; SSI không dùng làm cổng thanh khoản |
+| Dòng tiền trong phiên | Khối ngoại mua/bán ròng trong phiên (`ff_intra_net`, `ff_intra_ratio`); khối lượng mua chủ động và bán chủ động từ băng giao dịch | Hiển thị; băng giao dịch chỉ dùng để tính cỡ lệnh trung bình cho tường lệnh |
+| Dữ liệu thô đã thu, chưa trích ra | Room ngoại còn lại (`remain_foreign_room`, `total_foreign_room` trong session-stats); số cổ phiếu niêm yết (`listed_share`, trong equity-list); số tuyệt đối của BCTC (doanh thu, LNST, tổng tài sản, vốn chủ sở hữu); EPS (`laicobantrencophieu`) | Chỉ nằm trong raw release; feed và bot chưa có |
+
+### 12.3 Chưa có vì chưa tính (dữ liệu đã đủ, chỉ thiếu code)
+
+| Chỉ báo | Nguyên liệu sẵn có (raw 21/12) | Ghi chú |
+|---|---|---|
+| Vốn hóa | `listed_share` có cho cả 100 mã | — |
+| P/E, EPS 4 quý gần nhất | LNST đủ 4 quý ở 87/100 mã, theo mẫu BCTC doanh nghiệp và ngân hàng | 13 mã chứng khoán/bảo hiểm (BSI, BVH, CTS, DSE, FTS, HCM, SSI, TCX, VCI, VCK…) dùng mẫu báo cáo khác, cần ánh xạ thêm tên trường |
+| P/B | Vốn chủ sở hữu có cho cả 100 mã | — |
+| % room ngoại đã dùng | session-stats | — |
+| Tỷ lệ mua chủ động / bán chủ động trong phiên | Băng giao dịch: 100/100 mã; chỉ 52 trên 261.453 lệnh không xác định được bên mua hay bán | — |
+
+### 12.4 Chưa có vì không lấy được dữ liệu
+
+| Chỉ báo | Mức độ | Nguyên nhân | Đang xử lý |
+|---|---|---|---|
+| Tường lệnh theo cách cũ (sổ lệnh FHSC chia cỡ lệnh trung bình) | 100/100 trống (`missing_trade_size`) | FHSC active-session luôn trả phiên trước; SSI V3 summary không có số lệnh; SSI V2 cần consumer ID mà dự án chưa có | Đã thay bằng băng giao dịch SSI (ADR-017/020), production từ 21/12 |
+| `depth_wall` theo băng giao dịch | 2/100: KDC 13 lệnh, SJS 8 lệnh | Mã giao dịch thưa, dưới 30 lệnh chủ động. Thị trường không có đủ dữ liệu, không phải lỗi thu | Đúng quy tắc; nhóm Dòng tiền tính trên các tín hiệu còn lại |
+| Tự doanh cập nhật | 100/100 có số liệu nhưng chỉ tới 18/12, tức trễ 2 phiên | FHSC công bố trễ | E9.15, kiểm ở lượt daily 22/12 |
+| BCTC quý 3/2026 | 3/100 (HT1, NT2, PC1) còn ở quý 2 | FHSC chưa có quý 3 cho 3 mã này | BCTC đã gọi mỗi ngày; tự cập nhật khi FHSC có |
+
+**Không áp dụng theo thiết kế (không phải thiếu dữ liệu):**
+
+- Biên lợi nhuận gộp và biên lợi nhuận ròng trống ở 20 mã: 18 ngân hàng, 1 bảo hiểm nhân thọ, 1 tài chính cá nhân.
+- Hệ số thanh toán hiện hành trống ở 19 mã.
+- Tăng trưởng doanh thu trống ở 32 mã: 18 ngân hàng, 12 chứng khoán, 2 khác.
+- Các nhóm điểm này lấy trung bình trên các chỉ số có mặt, nên các mã trên không bị trừ điểm.
+- Giao dịch nội bộ: 30 mã không có giao dịch trong 90 ngày và 28 mã FHSC xác nhận rỗng. Cả hai đều được chấm 0 điểm, không phải thiếu dữ liệu.
