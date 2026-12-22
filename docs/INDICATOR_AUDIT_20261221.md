@@ -406,3 +406,29 @@ Merge PR #156 lúc 09:57 ICT; Vercel `dpl_3Rwptvr7meFhonQuKswpSHnLPpnv` READY. D
 
 - Lúc 10:44 ICT, API trả `INPUT_DRIFT` trong khoảng 2 phút: bản deploy có SSI 10:30 đã READY, còn bản có Gen 6 10:30 đang build. Khi deploy Gen 6 READY, API PASS. Đây là khoảng trễ giữa hai lần deploy, không phải lệch tính toán.
 
+### 11.6 IC forward tách theo nhóm định nghĩa (E9.9)
+
+Định nghĩa insider, tường thanh khoản và regime đã đổi (ADR-017/019/022) mà không đổi `SCORING_VERSION`. Vì vậy nếu gộp IC theo version thì sẽ trộn hai cách tính.
+
+- **Cách tính:** `scripts/ic_cohorts.py` dùng đúng methodology chính thức (`_spearman`, `daily_last` của `eval_forward_ic`):
+  - mỗi mã mỗi ngày chỉ lấy lượt cuối, rồi mới tách nhóm, nên không mã-ngày nào bị đếm hai lần;
+  - tính Spearman trong từng ngày (≥ 5 mã), rồi lấy trung bình;
+  - nhóm cần ≥ 3 ngày đã có kết quả mới hiện số.
+
+  Test khẳng định nhóm "tất cả" ra đúng số của `export_ic_to_supabase.compute_ic_rows`.
+- **Nhóm và chỉ báo:**
+  - định nghĩa tín hiệu: điểm trade, insider, tường thanh khoản;
+  - cách tính regime: điểm trade;
+  - chất lượng băng giao dịch: tường thanh khoản.
+- **Số liệu hiện có** (SSI v4.18, ledger tới 22/12):
+
+  | Nhóm | Phiên | IC điểm trade D+3 / D+5 / D+10 |
+  |---|---|---|
+  | Tất cả | 13/11–22/12, 26 phiên | 0,036 / 0,059 / 0,131 (22 / 20 / 15 ngày) |
+  | Định nghĩa cũ (chưa khai báo) | 13/11–18/12, 24 phiên | giống dòng trên (toàn bộ ngày đã có kết quả đều thuộc nhóm này) |
+  | `ssi-signal-defs-3` | 21–22/12, 2 phiên | chưa đủ 0/3 ngày |
+
+  - Với định nghĩa cũ, IC của insider là −0,040 / −0,040 / −0,047 và của tường thanh khoản là −0,002 / −0,002 / −0,059.
+  - Nhóm định nghĩa mới có số D+3 sớm nhất khi ba phiên 21, 22, 23/12 đều đủ 3 phiên sau đó, tức khoảng 29/12.
+- **Hiển thị:** trang `/ssi/ic` có thêm bảng "IC theo nhóm định nghĩa". Thẻ Pearson gộp cũ giữ nguyên. Kiểm hiển thị ở 1280px và 390px: bảng cuộn ngang trong khung. Trang bị tràn ngang ở 390px do ô chọn version có sẵn ở đầu trang, không do bảng mới.
+

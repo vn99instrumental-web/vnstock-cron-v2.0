@@ -37,6 +37,15 @@ export type SsiSummary = {
   symbols: number; history_dates: number; history_rows: number; buy: number; sell: number;
   full_17_signal_rows: number; minimum_signal_coverage: number; scored_symbols: number;
 };
+export type SsiIcCohortRow = {
+  dimension: string; cohort: string; factor: string; horizon: number;
+  first_signal_date: string; last_signal_date: string; signal_dates: number;
+  ic: number | null; days: number; n: number; status: "ok" | "insufficient_days";
+};
+export type SsiIcCohortReport = {
+  method: string; min_days: number; min_symbols_per_day: number;
+  dimensions: string[]; factors: string[]; horizons: number[]; rows: SsiIcCohortRow[];
+};
 export type SsiVersionPayload = {
   version: SsiScoringVersion; reference_profile: string; signal_date: string;
   summary: SsiSummary; latest: SsiLatestRow[]; history: SsiHistoryRow[];
@@ -44,6 +53,7 @@ export type SsiVersionPayload = {
   expectancy?: Array<Record<string, unknown>>;
   robustness?: Array<Record<string, unknown>>;
   industry_ic?: Record<string, { ic: number | null; n: number }>;
+  ic_cohorts?: SsiIcCohortReport;
   ohlc_status?: { date: string | null; synced_at: string | null; source: "SSI"; raw_release_id: string };
 };
 export type SsiIndependentBundle = {

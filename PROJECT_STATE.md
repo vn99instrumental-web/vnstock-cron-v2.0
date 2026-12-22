@@ -53,7 +53,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 ## Next recommended work
 
 1. Watch each session's ledger line until 10/10 (scheduled checks: 22/12 08:05Z tape, 18:30Z daily).
-2. Forward IC split by `signal_definition_version`, `depth_tape_quality`, `regime_method`.
+2. Read the cohort IC on `/ssi/ic` once the new-definition cohort has ≥ 3 matured days (earliest around 29/12 for D+3).
 3. After the gate: owner decides the dashboard default (SSI) and n8n `engine=ssi`.
 
 ## Verification status
@@ -64,6 +64,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 ## Recent substantial changes
 
+- 22/12 E9.9: SSI forward IC split by definition version, regime method and tape quality (`scripts/ic_cohorts.py`, official Spearman daily-mean, daily-last); table on `/ssi/ic`.
 - 22/12 ADR-023: shared raw reader takes the daily order book only from books observed by 14:45 (affects days with an evening re-run, e.g. 21/12).
 - 22/12 PR #156 (ADR-022): Gen 6 production insider/depth definitions, legacy view, parity by basis, retirement ledger/gate, tape-bundle data-quality check, insider/tape dashboard labels.
 - 22/12 PR #155 (ADR-021): BCTC deadline in the daily cycle.

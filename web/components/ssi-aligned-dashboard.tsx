@@ -3,6 +3,7 @@ import { BuyBoard, type BuySignal } from "@/components/buy-board";
 import { MissingDataNotice, MissingDataValue } from "@/components/missing-data";
 import { ScoringVersionSelect } from "@/components/scoring-version-select";
 import { SignalsTable, type SignalRow } from "@/components/signals-table";
+import { SsiIcCohorts } from "@/components/ssi-ic-cohorts";
 import { InsightStrip, PageHeader } from "@/components/ui";
 import { getCompanyName } from "@/lib/company-names";
 import { SSI_SCORING_VERSION, ssiServing } from "@/lib/data-source/ssi-serving";
@@ -165,6 +166,7 @@ export async function SsiAlignedDashboard({
           );
         })}
       </section>
+      <SsiIcCohorts report={dashboard.ic_cohorts} />
     </>
   );
 }
