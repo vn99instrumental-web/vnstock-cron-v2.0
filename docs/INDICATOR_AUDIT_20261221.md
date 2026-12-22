@@ -761,6 +761,23 @@ Gen 6 chạy lại trên cùng release (run 51095988846), thành công lúc 22:4
 Lượt n8n 23:30 vẫn chạy theo lịch. Đó là lượt daily thứ ba của phiên; nhờ PR #173, Gen 6 sẽ phục vụ release mới nhất.
 
 
+### 15.5 Lượt daily n8n 23:30 ngày 22/12 (lượt daily thứ ba của phiên)
+
+Unified run 51110101024 (n8n, 23:30 ICT). SSI child 51110148814, Gen 6 run 51118196001. Release `20261222T163220Z-9e7a4d1d`. Publish: raw `23693401b`, SSI `a3221c4da`, Gen 6 `24bc23ab4`.
+
+| Kiểm | Kết quả |
+|---|---|
+| Code đã chạy | Bước chấm SSI lấy code main mới nhất. PR #176 (ADR-030) merge lúc 23:32 ICT, trước khi lượt này chấm điểm, nên lượt này chạy luôn code ADR-030: calculation 2.11.0, `ssi-signal-defs-6`, `ssi-raw-features-3.7.0`. Gen 6 calculation 1.4.0 |
+| Điểm thật | So với lượt `143200Z`: 0/300 dòng đổi điểm trade, 0 đổi khuyến nghị |
+| Parity pipeline | `comparison/gen6-ssi-shared-daily.json` PASS. 3 profile × 100 mã: 0 lệch tín hiệu, điểm, khuyến nghị, số hiển thị |
+| Parity live (00:21 ICT) | `/api/dashboard-parity` PASS trên định nghĩa production, cùng release ở cả hai bên. BUY khớp 41 / 62 / 50 |
+| Cổng bỏ Gen 6 | Phiên 22/12 sạch với 7 lần đo; chuỗi liên tiếp 1/10 |
+| Gen 6 | Candidate `PASS_DEGRADED` như các lượt trước. Feed today của 3 version mang release `163220Z`. BCTC: `same_period` 100, `period_mismatch` 0 |
+| HT1 / NT2 / PC1 | Vẫn BCTC quý 2/2026 |
+| Vercel | Production READY cho cả `a3221c4da` (SSI) và `24bc23ab4` (Gen 6) |
+
+Lượt daily em dispatch thêm sau khi merge (run 51110879295) đã hủy khi còn chờ trong hàng. Lý do: lượt n8n đã chạy đúng code ADR-030, chạy thêm chỉ lặp lại việc thu và chấm.
+
 ## 16. Rà soát chỉ báo chưa vào điểm và chỉ báo tính được (ADR-030, 22/12 tối)
 
 Yêu cầu của owner: "review các chỉ báo đã có nhưng chưa dùng, chưa có nhưng có thể tính và đề xuất đưa vào scoring phù hợp".
@@ -855,3 +872,15 @@ Cụm Hồi phục (Williams %R, Bollinger, EMA200, sức mạnh tương đối 
 - cụm chỉ báo gốc qua 2 năm −0,011 (t −0,39).
 
 Điểm trade v4.18 vẫn có IC dương nhờ Cơ bản (+0,049, t 2,9) và Tăng trưởng (+0,070). Việc xét lại trọng số Hồi phục là một thay đổi riêng (E9.26). Làm sau khi ADR-030 có kết luận, theo nguyên tắc mỗi chu kỳ một thay đổi.
+
+### 16.6 Lượt production đầu tiên có điểm thử (n8n 23:30, release `20261222T163220Z-9e7a4d1d`)
+
+| Kiểm | Kết quả |
+|---|---|
+| Trường mới | `idio_vol_60` có ở 300/300 dòng; 60 cặp lợi suất; tính đến 21/12 |
+| Hợp đồng | `shadow_contract.production_effect` = false ở 300/300 dòng. `score_trade_lowvol` = `score_trade` + `low_vol_points` ở 300/300 dòng |
+| Phân bậc | 48 mã +4, 32 mã 0, 20 mã −4, đúng như lần chạy thử |
+| Khuyến nghị thử khác khuyến nghị thật | v4.17: 8 mã, v4.18: 10 mã, v4.19-shadow: 11 mã |
+| Điểm thật | Không đổi (0/300 so với lượt `143200Z`); parity với Gen 6 bằng 0 |
+| `ic.json` | Có mục `shadow`: 9 dòng (3 version × D+3/5/10), bắt đầu từ 22/12, 0 ngày có kết quả. Ngày đầu có kết quả D+3 là sau phiên 25/12 |
+| Dashboard | Bản build có bảng chạy thử đã READY. Trang chỉ xem được sau khi đăng nhập: owner bật `require_login` từ 21/10, nên lần kiểm từ ngoài chỉ thấy trang đăng nhập. Hiển thị đã kiểm trên bản build local (§16.4) |

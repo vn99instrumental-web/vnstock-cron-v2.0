@@ -60,7 +60,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 ## In progress
 
 - ADR-030 shadow (E9.24): SSI records `idio_vol_60` (VNINDEX-residual volatility over the 60 sessions before the signal date) and `score_trade_lowvol` (±4 points, bands 1.5%/2.0%) with `production_effect: false`. `/ssi/ic` compares both scores on the same rows. Promotion test after ≥ 30 D+5 days (E9.25, early 02/2027): IC5 gain ≥ 0.005, better on ≥ 55% of days, `idio_vol_60` IC5 negative, v4.17 and v4.18.
-- Retirement gate count: 1/10 (session 22/12 clean: 6 measurements, including the first ADR-029 daily, 0 mismatches). The n8n 23:30 daily still runs as a third daily of the session; it must also be clean.
+- Retirement gate count: 1/10. Session 22/12 is clean: 7 measurements, the last being the n8n 23:30 daily (release `20261222T163220Z-9e7a4d1d`), all with 0 mismatches.
 
 ## Known issues / technical risks
 
@@ -83,9 +83,8 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 ## Next recommended work
 
-0. Follow the ADR-030 shadow table on `/ssi/ic`; at ≥ 30 D+5 days apply the promotion test (E9.25). Next cycle after that: the mean-reversion weight review (E9.26; forward IC5 +0.007, 2-year −0.011).
-1. Watch each session's ledger line until 10/10 (scheduled checks: 22/12 07:56Z Zalo 14:45 send, 08:05Z tape, 18:30Z daily incl. first BCTC refresh on vnstock 6.0.4; 29/12 cohort IC; 06/01 gate + newer vnstock probe).
-2. Check the n8n 23:30 daily of 22/12 (third daily of the session, scheduled check 19:40Z): Gen 6 serves the newest release, parity 0, gate still counting.
+1. Follow the ADR-030 shadow table on `/ssi/ic`; at ≥ 30 D+5 days apply the promotion test (E9.25). Next cycle after that: the mean-reversion weight review (E9.26; forward IC5 +0.007, 2-year −0.011).
+2. Watch each session's ledger line until 10/10 (scheduled checks: 22/12 07:56Z Zalo 14:45 send, 08:05Z tape, 18:30Z daily incl. first BCTC refresh on vnstock 6.0.4; 29/12 cohort IC; 06/01 gate + newer vnstock probe).
 3. Owner action: decide whether to delete the Supabase fallback code paths and stop the stale `v4_*` mirror (since ADR-028 no page needs it while the serving IC files load).
 4. After the gate: owner decides the dashboard default (SSI) and n8n `engine=ssi` (E9.10).
 
@@ -99,6 +98,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 ## Recent substantial changes
 
+- 22/12 n8n 23:30 daily (release `20261222T163220Z-9e7a4d1d`) is the first production run with ADR-030. The SSI scoring step uses the latest main, which already included PR #176. `idio_vol_60` is present on 300/300 rows; production scores are unchanged (0/300 versus `143200Z`); pipeline and live parity PASS; Vercel READY for both publishes. Audit §15.5 and §16.6.
 - 22/12 ADR-030: indicator review (audit §16). Unused feed indicators (RSI, Stochastic, MACD, CMF, EMA gaps, OBV) duplicate the mean-reversion group or carry no signal; liquidity was strong forward but absent over 2 years. Low idiosyncratic volatility is the only candidate with 2-year IC5 −0.067 (t −3.54), low overlap with current scores and a forward gain when added (v4.18 IC5 0.049 → 0.062). It runs as an SSI shadow; Gen 6 and parity unchanged.
 - 22/12 ADR-025: SSI and Gen 6 restore four parts of the old v4 scorer:
   - the foreign trend/acceleration term in `ff_net`;
