@@ -28,12 +28,13 @@ from vnstock6_fundamental_probe import STATEMENT_TYPES, latest_statement_probe
 from vnstock6_market_factors import collect_market_factors
 from vnstock6_raw_adapter import (
     RawRelease, accumulated_market_frames, fundamental_frames,
-    market_factors_from_raw,
+    market_factors_from_raw, reference_industries, reference_listed_shares,
 )
 from vnstock6_json_safe import dumps_json
 from vnstock6_v4_scoring import (
     PROFILES, SIGNAL_CONTRACT_VERSION, classify_regime, depth_wall_metrics, factor_values, indicator_snapshot,
     live_index_regime, score_profile, signal_values, trade_extra_points,
+    valuation_inputs, valuation_metrics,
 )
 from vnstock6_signal_definitions import LEGACY_CONTRACT, ORDER_FLOW_TAPE_FIELDS, apply_production_definitions
 
@@ -992,6 +993,12 @@ def score_v4_profiles(
     )
     if foreign_ratio is not None and abs(foreign_ratio) > 1:
         foreign_ratio = None
+    # ADR-026: P/E and P/B at this row's price join fund_core.
+    valuation = valuation_metrics(
+        current, fundamentals.get("listed_shares"),
+        fundamentals.get("net_profit_ttm"), fundamentals.get("equity_parent_latest"),
+    )
+    fundamentals = {**fundamentals, **valuation}
     signals = signal_values(indicators, fundamentals, regime_info["regime"], market, snap_time)
     depth_metrics = depth_wall_metrics(market, finite(indicators.get("entry")))
     # ADR-022: on a provider-raw release Gen 6 scores insider (90-day window)
@@ -1109,6 +1116,9 @@ def score_v4_profiles(
             "ratio_roe": ratios.get("RT_PRT_ROE"), "ratio_roa": ratios.get("RT_PRT_ROA"),
             "ratio_gross_margin": ratios.get("RT_PRT_GROSS_MARGIN"), "ratio_net_margin": ratios.get("RT_PRT_NET_MARGIN"),
             "ratio_current": ratios.get("RT_LQD_CR"), "ratio_debt_equity": ratios.get("RT_LEV_DE"),
+            **valuation,
+            "net_profit_ttm": finite(fundamentals.get("net_profit_ttm")),
+            "equity_parent_latest": finite(fundamentals.get("equity_parent_latest")),
             "cash_flow_operating": fundamentals.get("cash_flow_operating"),
             "cash_flow_quality": fundamentals.get("cash_flow_quality"),
             "cash_flow_score": fundamentals.get("cash_flow_score"),
@@ -1117,12 +1127,12 @@ def score_v4_profiles(
             or (fundamentals.get("latest_statement_periods") or {}).get("cash-flow"),
             "cash_flow_refreshed_at": fundamentals.get("cash_flow_refreshed_at") or fundamentals.get("refreshed_at"),
             "market_indicator_sources": market.get("endpoint_sources") or {},
-            "fundamental_status": ("stale_cache_scored" if fundamentals.get("cache_stale") else "scored") if fundamentals.get("fundamental") is not None else "excluded",
+            "fundamental_status": ("stale_cache_scored" if fundamentals.get("cache_stale") else "scored") if signals.get("s_fund_core") is not None else "excluded",
             "quant_indicators": quant, "fundamental_metrics": fundamentals,
             "technical_engine": quant.get("engine"),
             "technical_version": quant.get("version"),
             "technical_fallback_indicators": list(quant.get("fallback_indicators") or []),
-            "calculation_engine": "vnstock_quant+gen6_v4_profiles", "calculation_version": "1.2.0",
+            "calculation_engine": "vnstock_quant+gen6_v4_profiles", "calculation_version": "1.3.0",
             "signal_contract_version": SIGNAL_CONTRACT_VERSION,
             "signal_definition_version": definitions["definition_version"],
             "signal_definitions": dict(definitions["definitions"]),
@@ -1234,6 +1244,9 @@ def run_native(
     raw = RawRelease.load(raw_release_id) if raw_release_id else None
     raw_equity_frames = accumulated_market_frames(raw, "ohlcv") if raw else {}
     raw_index_frames = accumulated_market_frames(raw, "index_ohlcv") if raw else {}
+    # ADR-026: listed shares and industries from the release's own SSI equity list.
+    raw_listed_shares = reference_listed_shares(raw) if raw else {}
+    raw_industries = reference_industries(raw) if raw else {}
     if raw:
         restored_cash_flow = 0
     else:
@@ -1342,6 +1355,15 @@ def run_native(
                 "cash_flow_reason": "fundamental_cache_unavailable",
                 "engine": "vnstock_quant.fa", "version": "1.0.0",
             }
+        if raw and (factors.get("raw_fundamental_check") or {}).get("status") == "same_period":
+            # ADR-026: P/E and P/B inputs from this release's FHSC statements,
+            # read by Gen6 itself; withheld with the rest of Gen6 BCTC when the
+            # statement periods differ.
+            balance_frame, income_frame, _ = fundamental_frames(raw, symbol)
+            factors.update(valuation_inputs(
+                balance_frame, income_frame, market_date.isoformat(), raw_industries.get(symbol),
+            ))
+            factors["listed_shares"] = raw_listed_shares.get(symbol)
 
         for market_source in market_sources:
             try:

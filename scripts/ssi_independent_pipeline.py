@@ -78,13 +78,17 @@ INDICATOR_EVIDENCE_FIELDS = (
 # term, vol_ratio_h uses the old five bands and joins the HOLD breakout
 # factor, and profiles with extras add the intraday foreign flag (+-3) and the
 # trade-tape buy-pressure flag (+-4) behind the old extras guard.
-SIGNAL_DEFINITION_VERSION = "ssi-signal-defs-4"
+# ADR-026 (owner choice 2026-12-22, hybrid): fund_core adds the old v4 P/E
+# and P/B bands (steps/v2f_step_scoring.py) to the mean of its six ratios.
+SIGNAL_DEFINITION_VERSION = "ssi-signal-defs-5"
 SIGNAL_DEFINITIONS = {
     "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
     "depth_wall": "ssi_v3_trade_tape_same_session_accounted_min50pct",
     "ff_net": "foreign_5d20d_stance_plus_trend_accel_20d_v4",
     "vol_ratio_h": "vol_ma_ratio_five_bands_hold_breakout_v4",
     "trade_extras": "ff_intra_flag_3_tape_buy_pressure_4_extras_guard_v4",
+    # ADR-026 (E9.17): old v4 P/E and P/B bands join the six-ratio mean.
+    "fund_core": "six_ratio_mean_plus_pe_pb_bands_v4",
 }
 LEGACY_VARIANTS = {"insider": "insider", "depth": "depth_wall"}
 REGIMES = ("UPTREND", "SIDEWAYS", "RECOVERY", "DOWNTREND", "DEEP_DOWN", "UNKNOWN")
@@ -262,7 +266,28 @@ def _depth_signal(row: dict[str, Any]) -> float | None:
         return 3 if value >= 250 else 2 if value >= 100 else 1 if value >= 40 else 0
     return float(max(-3, min(3, band(bid_multiple) - band(ask_multiple))))
 
+def pe_band_part(pe: float | None) -> float | None:
+    """Old v4 P/E points (+10/+7/+3/-5, loss -5) on the -1..1 scale of a ratio part."""
+    if pe is None or pe == 0:
+        return None
+    if pe < 0:
+        return -.5
+    return 1.0 if pe < 10 else .7 if pe < 15 else .3 if pe <= 25 else -.5
+
+
+def pb_band_part(pb: float | None) -> float | None:
+    """Old v4 P/B points (+5/+3/0/-3, negative equity -5) on the -1..1 scale."""
+    if pb is None or pb == 0:
+        return None
+    if pb < 0:
+        return -1.0
+    return 1.0 if pb < 1 else .6 if pb <= 2 else 0.0 if pb <= 3 else -.6
+
+
 def _fundamental_signal(row: dict[str, Any]) -> float | None:
+    # ADR-026: the mean of the six ratio parts and the old v4 P/E and P/B
+    # bands, each part on -1..1, times the 8-point span. A missing input is
+    # left out of the mean.
     specs = (
         ("ratio_roe", .08, .15, False),
         ("ratio_roa", .03, .08, False),
@@ -277,6 +302,9 @@ def _fundamental_signal(row: dict[str, Any]) -> float | None:
         if value is None:
             continue
         parts.append(clip((center - value if invert else value - center) / scale))
+    for part in (pe_band_part(finite(row.get("pe_ttm"))), pb_band_part(finite(row.get("pb")))):
+        if part is not None:
+            parts.append(part)
     return round(sum(parts) / len(parts) * 8, 4) if parts else None
 
 
@@ -565,7 +593,7 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
         "reference_profile": profile["reference_profile"], "profile_extras": include_extras,
         "pipeline_generation": "SSI_INDEPENDENT_2", "market_source": "SSI",
         "fundamental_source": "FHSC", "data_origin": "ssi_raw_independent_calculation",
-        "calculation_engine": "ssi_independent_python", "calculation_version": "2.8.0",
+        "calculation_engine": "ssi_independent_python", "calculation_version": "2.9.0",
         "signal_contract_version": SIGNAL_CONTRACT_VERSION,
         "signal_definition_version": SIGNAL_DEFINITION_VERSION,
         "signal_definitions": dict(SIGNAL_DEFINITIONS),

@@ -61,8 +61,23 @@ V4_RESTORED_EVIDENCE_FIELDS = (
 )
 
 
+# ADR-026: the P/E and P/B inputs behind fund_core, compared when both
+# engines declare the hybrid fund_core definition.
+VALUATION_EVIDENCE_FIELDS = (
+    "listed_shares", "market_cap_bil", "pe_ttm", "pb", "net_profit_ttm", "equity_parent_latest",
+)
+HYBRID_FUND_CORE = "six_ratio_mean_plus_pe_pb_bands_v4"
+
+
 def declares_restored_v4(breakdown: dict[str, Any], ssi: dict[str, Any]) -> bool:
     return all("trade_extras" in (row.get("signal_definitions") or {}) for row in (breakdown, ssi))
+
+
+def declares_hybrid_fund_core(breakdown: dict[str, Any], ssi: dict[str, Any]) -> bool:
+    return all(
+        (row.get("signal_definitions") or {}).get("fund_core") == HYBRID_FUND_CORE
+        for row in (breakdown, ssi)
+    )
 
 
 def read(path: Path) -> dict[str, Any]:
@@ -330,6 +345,10 @@ def validate(
                 )
                 display_pairs.extend(
                     (field, breakdown.get(field), evidence.get(field)) for field in V4_RESTORED_EVIDENCE_FIELDS
+                )
+            if declares_hybrid_fund_core(breakdown, ssi):
+                display_pairs.extend(
+                    (field, breakdown.get(field), evidence.get(field)) for field in VALUATION_EVIDENCE_FIELDS
                 )
             for field, gen6_value, ssi_value in display_pairs:
                 if not same_value(gen6_value, ssi_value, tolerance=1e-6):

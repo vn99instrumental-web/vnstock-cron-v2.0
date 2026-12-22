@@ -1,6 +1,6 @@
 # Project state - SSI standalone, Gen 6 benchmark
 
-Updated 2026-12-22 17:30 ICT after ADR-025 (old v4 parts restored in both engines; valuation and absolute BCTC figures in the SSI feed). Current pending list: `docs/SSI_STANDALONE_PENDING_TASKS_20261125.md` (top section). Older snapshots (01–16 Dec) are in git history of this file; per-day evidence lives in `docs/INDICATOR_AUDIT_20261221.md`, decisions in `docs/build/DECISIONS.md`, backlog in `docs/SSI_STANDALONE_PENDING_TASKS_20261125.md`. Canonical architecture contract: `docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md`.
+Updated 2026-12-22 17:45 ICT after ADR-026 (P/E and P/B bands join `fund_core` in both engines, owner's hybrid choice), on top of ADR-025 (old v4 parts restored; valuation and absolute BCTC figures in the SSI feed). Current pending list: `docs/SSI_STANDALONE_PENDING_TASKS_20261125.md` (top section). Older snapshots (01–16 Dec) are in git history of this file; per-day evidence lives in `docs/INDICATOR_AUDIT_20261221.md`, decisions in `docs/build/DECISIONS.md`, backlog in `docs/SSI_STANDALONE_PENDING_TASKS_20261125.md`. Canonical architecture contract: `docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md`.
 
 ## Project summary
 
@@ -41,6 +41,10 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
   - Gen 6 dry run on the same release passes its check step (ADR-025 tests on real vnstock) and its candidate validation;
   - same-code parity (run 51026723492, SSI rebuilt in the job once): PASS, 0 signal, score, decision and display mismatches on 100 symbols × 3 profiles × both bases.
 - Zalo lookup bot (`CGhTm7NrZfXcIAPB`) shows the extras lines, the guard and the valuation block (pinned test execution 5457; published version `a5ae9eda`). The bot still works on the old feed.
+- ADR-026 on the same release (`20261222T072720Z-2535f89b`):
+  - the same feature rows scored with the ADR-025 code and the ADR-026 code: 7/5/7 decisions change (v4.17/v4.18/v4.19); `fund_core` rises for 72 symbols and falls for 28; P/E and P/B cover 100/100;
+  - Gen 6 dry run 51032502452: 85 checks on real vnstock OK (incl. `test_fund_core_valuation`), candidate `PASS_DEGRADED`, same-code parity PASS with 0 signal, score, decision and display mismatches (valuation inputs included) on 100 symbols × 3 profiles × both bases;
+  - dashboard and Zalo bot (published `ab52001d`, pinned test 5458) say P/E and P/B count only when the row's `signal_definitions.fund_core` names the bands.
 
 ## In progress
 
@@ -61,7 +65,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 ## Important decisions and constraints
 
 - Read CLAUDE.md golden rules. Official numbers come from Python only; no hardcoded weights, gates or versions in `web/`.
-- Owner decisions 21–22/12: ADR-017 (no shadow for insider v2 / tape depth), ADR-018 (same observation, separate runs), ADR-020 (partial tape), ADR-021 (BCTC deadline in the daily cycle), ADR-022 (Gen 6 same definitions + 10-session gate), ADR-023 (daily order book observed before the 14:45 close), ADR-024 (vnstock upgrade without waiting for the gate, measured identical first), ADR-025 (old v4 parts restored without shadow; P/E and P/B display only until the owner chooses a fund_core option, E9.17).
+- Owner decisions 21–22/12: ADR-017 (no shadow for insider v2 / tape depth), ADR-018 (same observation, separate runs), ADR-020 (partial tape), ADR-021 (BCTC deadline in the daily cycle), ADR-022 (Gen 6 same definitions + 10-session gate), ADR-023 (daily order book observed before the 14:45 close), ADR-024 (vnstock upgrade without waiting for the gate, measured identical first), ADR-025 (old v4 parts restored without shadow), ADR-026 (hybrid: P/E and P/B bands join the six-ratio `fund_core` mean, no shadow; labels `ssi-signal-defs-5` / `gen6-signal-defs-4`, calculation 2.9.0 / 1.3.0).
 - Owner standing instruction 22/12: finish work end-to-end: merge own PRs once CI is green, deploy Vercel, verify live, then list pending tasks.
 - Never rewrite published predictions; a same-release Gen 6 rerun replaces rows by prediction id, so do not rerun a release only to pick up a code change.
 
@@ -69,7 +73,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 1. Watch each session's ledger line until 10/10 (scheduled checks: 22/12 07:56Z Zalo 14:45 send, 08:05Z tape, 18:30Z daily incl. first BCTC refresh on vnstock 6.0.4; 29/12 cohort IC; 06/01 gate + newer vnstock probe).
 2. Proprietary lag: confirm from the 22/12 daily whether FHSC delivers 21/12 by 23:30; if it stays 2 sessions, decide between a later re-fetch and accepting it.
-3. Owner actions: choose the P/E–P/B option for `fund_core` (E9.17); rotate the n8n tokens; decide whether to delete the unreachable Supabase code paths and stop the stale `v4_*` mirror.
+3. Owner actions: rotate the n8n tokens; decide whether to delete the unreachable Supabase code paths and stop the stale `v4_*` mirror.
 4. After the gate: owner decides the dashboard default (SSI) and n8n `engine=ssi` (E9.10).
 
 ## Verification status

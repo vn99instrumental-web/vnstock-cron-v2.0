@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parent.parent
 # It must equal the "calculation_version" that scripts/vnstock6_native_pipeline.py
 # writes on prediction rows; tests/test_v4_restored_definitions.py checks it.
 # 1.2.0: ADR-025 restored v4 parts (foreign momentum, volume bands, extras).
-GEN6_CALCULATION_VERSION = "1.2.0"
+# 1.3.0: ADR-026 P/E and P/B bands in fund_core.
+GEN6_CALCULATION_VERSION = "1.3.0"
 
 QUALITY_FIELDS = (
     "price", "adtv_bil", "adtv_20d_bil", "ff_intra_net", "ff_intra_ratio",

@@ -7,6 +7,8 @@ unavailable inputs are explicitly excluded and are never fabricated as zero.
 from __future__ import annotations
 
 import math
+import re
+import unicodedata
 from typing import Any
 
 import pandas as pd
@@ -330,6 +332,138 @@ def order_flow_phase_score(vol_spike: float | None, snap_time: str | None) -> fl
     return 4.0 if adjusted > 50 else 2.0 if adjusted > 20 else -4.0 if adjusted < -50 else -2.0 if adjusted < -20 else 0.0
 
 
+# ADR-026 (owner choice 2026-12-22, hybrid): fund_core adds the old v4 P/E and
+# P/B bands (steps/v2f_step_scoring.py) to the mean of its six ratio parts.
+# On a provider-raw release Gen6 reads parent-company profit and equity from
+# the release's FHSC statements itself and values them at its own price.
+FUND_RATIO_PARTS = (
+    ("RT_PRT_ROE", .08, .15, False), ("RT_PRT_ROA", .03, .08, False),
+    ("RT_PRT_GROSS_MARGIN", .15, .25, False), ("RT_PRT_NET_MARGIN", .05, .15, False),
+    ("RT_LQD_CR", 1.0, 1.0, False), ("RT_LEV_DE", 1.5, 1.5, True),
+)
+PARENT_PROFIT_LINES = (
+    "IS_NET_PROFIT_AFTER_TAX_OF_PARENT", "IS_PROFIT_AFTER_TAX_FOR_SHAREHOLDERS_OF_PARENT_COMPANY",
+    "IS_NET_PROFIT_AFTER_TAX", "IS_NET_PROFIT",
+)
+EQUITY_LINES = ("BS_EQUITY", "BS_OWNER_S_EQUITY", "BS_OWNERS_EQUITY", "BS_TOTAL_EQUITY")
+MINORITY_LINES = ("BS_MINORITY_INTEREST",)
+
+
+def _statement_quarter(raw: Any) -> tuple[int, int] | None:
+    text = str(raw or "").strip().upper()
+    match = re.fullmatch(r"(\d{4})[-/]?Q([1-4])", text)
+    if match:
+        return int(match.group(1)), int(match.group(2))
+    match = re.fullmatch(r"(\d{4})-(\d{2})-(\d{2})", text)
+    return (int(match.group(1)), (int(match.group(2)) - 1) // 3 + 1) if match else None
+
+
+def _lines_by_quarter(
+    frame: pd.DataFrame | None, lines: tuple[str, ...], signal_date: str,
+) -> list[tuple[tuple[int, int], float]]:
+    """One value per reported quarter up to the signal quarter, first listed line wins."""
+    if frame is None or frame.empty:
+        return []
+    columns = {str(column).lower(): column for column in frame.columns}
+    id_column = next((columns[key] for key in ("id", "item_id", "line_code") if key in columns), None)
+    period_column = next((columns[key] for key in ("period", "report_period") if key in columns), None)
+    value_column = next((columns[key] for key in ("value", "item_value") if key in columns), None)
+    if id_column is None or period_column is None or value_column is None:
+        return []
+    limit = int(signal_date[:4]), (int(signal_date[5:7]) - 1) // 3 + 1
+    rank = {line: index for index, line in enumerate(lines)}
+    chosen: dict[tuple[int, int], tuple[int, float]] = {}
+    for line, period, raw_value in zip(frame[id_column], frame[period_column], frame[value_column]):
+        line, quarter, number = str(line), _statement_quarter(period), finite(raw_value)
+        if line not in rank or quarter is None or quarter > limit or number is None:
+            continue
+        previous = chosen.get(quarter)
+        if previous is None or rank[line] < previous[0]:
+            chosen[quarter] = (rank[line], number)
+    return sorted((quarter, number) for quarter, (_, number) in chosen.items())
+
+
+def _is_bank(industry: str | None) -> bool:
+    text = unicodedata.normalize("NFKD", str(industry or "")).encode("ascii", "ignore").decode().lower()
+    return "ngan hang" in text or "bank" in text
+
+
+def valuation_inputs(
+    balance: pd.DataFrame | None, income: pd.DataFrame | None, signal_date: str, industry: str | None,
+) -> dict[str, float | None]:
+    """Parent-company profit over the last four reported quarters and latest parent equity.
+
+    Banks report no minority interest line, so their latest equity is used as is.
+    """
+    profits = _lines_by_quarter(income, PARENT_PROFIT_LINES, signal_date)
+    profit = sum(number for _, number in profits[-4:]) if len(profits) >= 4 else None
+    equities = _lines_by_quarter(balance, EQUITY_LINES, signal_date)
+    equity = None
+    if equities:
+        period, equity = equities[-1]
+        if not _is_bank(industry):
+            minority = dict(_lines_by_quarter(balance, MINORITY_LINES, signal_date))
+            equity = equity - minority.get(period, 0)
+    return {"net_profit_ttm": profit, "equity_parent_latest": equity}
+
+
+def valuation_metrics(
+    price_kvnd: Any, listed_shares: Any, net_profit_ttm: Any, equity_parent_latest: Any,
+) -> dict[str, float | None]:
+    """Market cap, P/E (sign kept, a loss is negative) and P/B at the scoring price."""
+    price, shares = finite(price_kvnd), finite(listed_shares)
+    profit, equity = finite(net_profit_ttm), finite(equity_parent_latest)
+    result: dict[str, float | None] = {
+        "listed_shares": shares if shares and shares > 0 else None,
+        "market_cap_bil": None, "pe_ttm": None, "pb": None,
+    }
+    if not shares or shares <= 0 or price is None or price <= 0:
+        return result
+    market_cap = price * 1000 * shares
+    result["market_cap_bil"] = market_cap / 1_000_000_000
+    result["pe_ttm"] = market_cap / profit if profit not in (None, 0) else None
+    result["pb"] = market_cap / equity if equity not in (None, 0) else None
+    return result
+
+
+def pe_band_part(pe: float | None) -> float | None:
+    """Old v4 P/E points (+10/+7/+3/-5, loss -5) on the -1..1 scale of a ratio part."""
+    if pe is None or pe == 0:
+        return None
+    if pe < 0:
+        return -.5
+    return 1.0 if pe < 10 else .7 if pe < 15 else .3 if pe <= 25 else -.5
+
+
+def pb_band_part(pb: float | None) -> float | None:
+    """Old v4 P/B points (+5/+3/0/-3, negative equity -5) on the -1..1 scale."""
+    if pb is None or pb == 0:
+        return None
+    if pb < 0:
+        return -1.0
+    return 1.0 if pb < 1 else .6 if pb <= 2 else 0.0 if pb <= 3 else -.6
+
+
+def fund_core_signal(fundamental: dict[str, Any]) -> float | None:
+    """Six ratio parts plus the P/E and P/B bands, each on -1..1, times 8.
+
+    A caller without a ratio table keeps the stored six-ratio mean.
+    """
+    if "ratios" not in fundamental:
+        stored = finite(fundamental.get("fundamental"))
+        return None if stored is None else round(stored * 8, 4)
+    ratios = fundamental.get("ratios") or {}
+    parts: list[float] = []
+    for key, center, scale, invert in FUND_RATIO_PARTS:
+        value = finite(ratios.get(key))
+        if value is not None:
+            parts.append(_clip((center - value if invert else value - center) / scale))
+    for part in (pe_band_part(finite(fundamental.get("pe_ttm"))), pb_band_part(finite(fundamental.get("pb")))):
+        if part is not None:
+            parts.append(part)
+    return round(sum(parts) / len(parts) * 8, 4) if parts else None
+
+
 def signal_values(ind: dict[str, Any], fundamental: dict[str, Any], regime: str, market: dict[str, Any] | None = None, snap_time: str | None = None) -> dict[str, float | None]:
     market = market or {}
     willr, bb, overext, relative = ind.get("willr_14"), ind.get("bb_position"), ind.get("price_vs_ema200_pct"), ind.get("relative_return_20d")
@@ -354,7 +488,7 @@ def signal_values(ind: dict[str, Any], fundamental: dict[str, Any], regime: str,
             else finite(market.get("s_insider"))
         ),
         "s_depth_wall": _depth_wall(market, finite(ind.get("entry"))),
-        "s_fund_core": None if fundamental.get("fundamental") is None else round(float(fundamental["fundamental"]) * 8, 4),
+        "s_fund_core": fund_core_signal(fundamental),
         "s_cf_core": None if fundamental.get("cash_flow_score") is None else int(round(_clip(float(fundamental["cash_flow_score"]), -10, 10) / 10 * 3)),
         "s_growth_core": None if fundamental.get("growth") is None else round(float(fundamental["growth"]) * 5, 4),
         "s_mkt_context": {"UPTREND": 2, "RECOVERY": 1, "SIDEWAYS": 0, "DOWNTREND": -1, "DEEP_DOWN": -2}.get(regime),

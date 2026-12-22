@@ -6,6 +6,7 @@ which continues to calculate its own vnstock_quant and profile factors.
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -140,6 +141,24 @@ def reference_industries(raw: RawRelease) -> dict[str, str]:
         for _, row in data.iterrows()
         if row.get(symbol_column) not in (None, "") and row.get(industry_column) not in (None, "")
     }
+
+
+def reference_listed_shares(raw: RawRelease) -> dict[str, float]:
+    """Listed shares per symbol from the release's SSI equity list (ADR-026)."""
+    shares: dict[str, float] = {}
+    for row in raw.rows("reference"):
+        lowered = {str(key).lower(): value for key, value in row.items()}
+        symbol = str(lowered.get("symbol") or lowered.get("ticker") or lowered.get("code") or "").upper()
+        raw_value = lowered.get("listed_share")
+        if raw_value is None:
+            raw_value = lowered.get("listed_shares")
+        try:
+            number = float(raw_value)
+        except (TypeError, ValueError):
+            continue
+        if symbol and math.isfinite(number):
+            shares[symbol] = number
+    return shares
 
 
 def _normalize_statement(frame: pd.DataFrame, kind: str | None = None) -> pd.DataFrame:

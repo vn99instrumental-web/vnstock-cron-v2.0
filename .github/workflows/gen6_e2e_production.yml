@@ -70,7 +70,7 @@ jobs:
         # ADR-019 addendum A: SSI raw VNINDEX is in points and stays in points;
         # only equity OHLC is converted VND -> kVND. ADR-025: SSI and Gen6
         # restored v4 definitions agree on identical inputs. Offline unit tests only.
-        run: ~/.venv_6x/bin/python -m unittest tests.test_vnstock6_raw_adapter tests.test_vnstock6_pipeline tests.test_v4_restored_definitions tests.test_gen6_ssi_signal_parity -q
+        run: ~/.venv_6x/bin/python -m unittest tests.test_vnstock6_raw_adapter tests.test_vnstock6_pipeline tests.test_v4_restored_definitions tests.test_fund_core_valuation tests.test_gen6_ssi_signal_parity -q
       - name: Refresh Gen6 fundamentals (daily check, weekly full)
         # Gen6 computes quarterly BCTC ratios with its own vnstock_quant here,
         # also on shared-raw cycles, which then reuse this result when the raw

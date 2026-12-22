@@ -99,7 +99,7 @@ function SnapshotFactors({ breakdown }: { breakdown: Record<string, unknown> }) 
     ["ratio_gross_margin", "Gross margin"], ["ratio_net_margin", "Net margin"],
     ["ratio_current", "Current ratio"], ["ratio_debt_equity", "D/E"],
   ];
-  // ADR-025: hiển thị (không chấm điểm) định giá & BCTC tuyệt đối của feed SSI.
+  // ADR-025: định giá & BCTC tuyệt đối của feed SSI. ADR-026: P/E, P/B vào fund_core khi định nghĩa của dòng nói vậy.
   const bn = (v: number) => `${(v / 1_000_000_000).toLocaleString("vi-VN", { maximumFractionDigits: 0 })} tỷ`;
   const fixed = (digits: number, suffix = "") => (v: number) => `${v.toLocaleString("vi-VN", { maximumFractionDigits: digits })}${suffix}`;
   const valuation: Array<[string, string, (v: number) => string]> = [
@@ -110,7 +110,10 @@ function SnapshotFactors({ breakdown }: { breakdown: Record<string, unknown> }) 
     ["total_assets_latest", "Tổng tài sản", bn], ["equity_parent_latest", "Vốn chủ cty mẹ", bn],
   ];
   const showValuation = isSsiIndependent && valuation.some(([key]) => num(breakdown[key]) != null);
-  const roomAsOf = typeof breakdown.foreign_room_as_of === "string" ? breakdown.foreign_room_as_of : null;
+  const roomAsOf = typeof breakdown.foreign_room_as_of === "string" ? breakdown.foreign_room_as_of : null;
+  // ADR-026: whether P/E and P/B count in fund_core is read from the row's own definitions, never assumed.
+  const definitions = breakdown.signal_definitions && typeof breakdown.signal_definitions === "object" ? breakdown.signal_definitions as Record<string, unknown> : {};
+  const valuationScored = typeof definitions.fund_core === "string" && definitions.fund_core.includes("pe_pb");
   const core = num(breakdown.score_trade_core);
   const signed = (v: number | null) => (v == null ? "—" : `${v > 0 ? "+" : ""}${v.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}`);
   const guard = typeof breakdown.extras_guard === "string" ? breakdown.extras_guard : null;
@@ -185,7 +188,7 @@ function SnapshotFactors({ breakdown }: { breakdown: Record<string, unknown> }) 
       {showValuation ? (
         <section className="rounded-md border border-[var(--color-border)] bg-black/[0.015] p-2 dark:bg-white/[0.02]" aria-label="Định giá và BCTC">
           <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--color-muted)]">
-            Định giá &amp; BCTC · chỉ để tham khảo, không vào điểm{roomAsOf ? ` · room ngoại ngày ${roomAsOf}` : ""}
+            Định giá &amp; BCTC · {valuationScored ? "P/E, P/B vào điểm Cơ bản; số còn lại để tham khảo" : "chỉ để tham khảo, không vào điểm"}{roomAsOf ? ` · room ngoại ngày ${roomAsOf}` : ""}
           </p>
           <dl className="grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-3 lg:grid-cols-5">
             {valuation.map(([key, label, format]) => {
