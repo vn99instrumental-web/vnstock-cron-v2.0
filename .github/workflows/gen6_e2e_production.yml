@@ -155,6 +155,17 @@ jobs:
         continue-on-error: true
         run: |
           ~/.venv_6x/bin/python -m scripts.validate_gen6_ssi_parity --raw-release-id "$SHARED_RAW_RELEASE_ID" --report-path "comparison/gen6-ssi-shared-$RUN_CADENCE.json"
+      - name: Record parity in the Gen 6 retirement ledger
+        # ADR-022: one append-only line per measurement; the gate summary
+        # (10 clean sessions) only reports and never switches anything.
+        if: inputs.raw_release_id != ''
+        continue-on-error: true
+        run: |
+          ~/.venv_6x/bin/python -m scripts.gen6_retirement_gate record \
+            --report "comparison/gen6-ssi-shared-$RUN_CADENCE.json" \
+            --raw-release-id "$SHARED_RAW_RELEASE_ID" --cadence "$RUN_CADENCE" \
+            --run-id "${{ github.run_id }}" \
+            --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
       - name: Monitor independent Gen6/SSI drift
         continue-on-error: true
         run: ~/.venv_6x/bin/python -m scripts.monitor_gen6_ssi_drift
@@ -188,6 +199,7 @@ jobs:
             output/vnstock6/fundamental-factors.json
             output/vnstock6/native-status.json
             output/history/vnstock6/predictions/
+            output/history/vnstock6/parity/
       - name: Publish only Gen6 storage
         if: inputs.publish
         run: |

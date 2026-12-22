@@ -97,6 +97,14 @@ SIGNAL_BREAKDOWN_KEYS = frozenset({
     "growth_revenue_yoy", "growth_profit_yoy", "growth_effective_yoy",
     "growth_input_count", "growth_period",
     "market_indicator_sources",
+    # ADR-022: định nghĩa insider/depth_wall đang dùng, view legacy để so SSI,
+    # và bằng chứng dạng chữ của insider 90 ngày / tape (số tự đi qua).
+    "signal_definition_version", "signal_definitions", "legacy_contract",
+    "legacy_signals", "decision_legacy", "confidence_legacy",
+    "insider_90d_status", "insider_source_release_id",
+    "depth_tape_status", "depth_tape_quality", "depth_tape_observed_at",
+    "depth_tape_first_tick_at", "depth_tape_snapshot_kind",
+    "depth_tape_snapshot_label", "depth_tape_snapshot_sha256",
     # Factor chi tiết
     "s_willr_mr", "s_bb_mr", "s_overext_ema", "s_rs_reversal", "s_deep_dd",
     "s_dist_52w", "s_vol_ratio_h", "s_ff_net", "s_of_phasefix", "s_prop_5d",

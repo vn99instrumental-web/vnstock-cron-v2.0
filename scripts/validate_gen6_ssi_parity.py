@@ -37,6 +37,15 @@ DISPLAY_METRICS = {
     "depth_ask_volume", "depth_bid_ask_ratio", "depth_average_trade_size",
     "depth_bid_multiple", "depth_ask_multiple", "depth_status",
 }
+# ADR-022: evidence behind the production insider/depth_wall definitions.
+# Compared only when both engines declare those definitions.
+WINDOWED_DISPLAY_METRICS = {
+    "insider_90d_buy_count", "insider_90d_sell_count", "insider_90d_net_shares", "insider_90d_status",
+    "depth_tape_status", "depth_tape_quality", "depth_tape_wall_score", "depth_tape_average_trade_size",
+    "depth_tape_bid_price", "depth_tape_bid_volume", "depth_tape_ask_price", "depth_tape_ask_volume",
+    "depth_tape_bid_multiple", "depth_tape_ask_multiple", "depth_tape_active_trades",
+    "depth_tape_volume_coverage", "depth_tape_observed_at", "depth_tape_snapshot_sha256",
+}
 
 
 def read(path: Path) -> dict[str, Any]:
@@ -77,6 +86,55 @@ def ssi_gen6_equivalent(ssi: dict[str, Any]) -> dict[str, Any]:
         "confidence": ssi.get("confidence_legacy", ssi.get("confidence")),
         "n_aligned": ssi.get("n_supergroups_aligned_legacy", ssi.get("n_supergroups_aligned")),
     }
+
+
+def ssi_production(ssi: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "basis": "production", "signals": dict(ssi.get("signals") or {}),
+        "score_trade": ssi.get("score_trade"), "score_hold": ssi.get("score_hold"),
+        "decision": ssi.get("decision"), "confidence": ssi.get("confidence"),
+        "n_aligned": ssi.get("n_supergroups_aligned"),
+    }
+
+
+def gen6_production(gen6: dict[str, Any], breakdown: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "signals": {name: breakdown.get(f"s_{name}") for name in SIGNALS},
+        "score_trade": breakdown.get("score_trade", gen6.get("score_trade")),
+        "score_hold": breakdown.get("score_hold", gen6.get("score_hold")),
+        "decision": gen6.get("decision", breakdown.get("decision")),
+        "confidence": gen6.get("confidence"), "n_aligned": gen6.get("n_aligned"),
+    }
+
+
+def gen6_legacy(gen6: dict[str, Any], breakdown: dict[str, Any]) -> dict[str, Any]:
+    signals = {name: breakdown.get(f"s_{name}") for name in SIGNALS}
+    signals.update(breakdown.get("legacy_signals") or {})
+    return {
+        "signals": signals, "score_trade": breakdown.get("score_trade_legacy"),
+        "score_hold": breakdown.get("score_hold_legacy"), "decision": breakdown.get("decision_legacy"),
+        "confidence": breakdown.get("confidence_legacy"),
+        "n_aligned": breakdown.get("n_supergroups_aligned_legacy"),
+    }
+
+
+def comparison_views(gen6: dict[str, Any], breakdown: dict[str, Any], ssi: dict[str, Any]) -> list[tuple[str, dict[str, Any], dict[str, Any]]]:
+    """(basis, Gen 6 view, SSI view) pairs to compare for one symbol.
+
+    When both engines declare the same insider/depth_wall definitions
+    (ADR-022), production is compared with production, and each engine's
+    legacy view with the other's. Otherwise Gen 6 production is compared with
+    SSI's legacy counterfactual, as before (ADR-018).
+    """
+    declared = breakdown.get("signal_definitions")
+    if declared and declared == ssi.get("signal_definitions"):
+        views = [("production", gen6_production(gen6, breakdown), ssi_production(ssi))]
+        if breakdown.get("legacy_contract") and ssi.get("legacy_contract"):
+            legacy = ssi_gen6_equivalent(ssi)
+            views.append(("legacy_definitions", gen6_legacy(gen6, breakdown), legacy))
+        return views
+    view = ssi_gen6_equivalent(ssi)
+    return [(view["basis"], gen6_production(gen6, breakdown), view)]
 
 
 def unique_by_symbol(rows: list[dict[str, Any]], label: str) -> dict[str, dict[str, Any]]:
@@ -160,6 +218,7 @@ def validate(
         display_value_mismatches = 0
         signal_mismatch_by_name: dict[str, int] = {}
         bases: set[str] = set()
+        basis_counts: dict[str, dict[str, int]] = {}
         compared_symbols = sorted(set(gen6_by_symbol) & set(ssi_by_symbol))
         for symbol in compared_symbols:
             gen6 = gen6_by_symbol[symbol]
@@ -181,51 +240,59 @@ def validate(
             ssi_lineage = ssi.get("raw_input_release_ids") or {}
             if gen6_lineage != ssi_lineage:
                 failures.append(f"RAW_INPUT_LINEAGE_MISMATCH:{symbol}")
-            view = ssi_gen6_equivalent(ssi)
-            bases.add(view["basis"])
+            views = comparison_views(gen6, breakdown, ssi)
             gen6_signal_names = {key.removeprefix("s_") for key in breakdown if key.startswith("s_") and key.removeprefix("s_") in SIGNALS}
-            ssi_signal_names = set(view["signals"].keys())
             if gen6_signal_names != SIGNALS:
                 failures.append(f"GEN6_SIGNAL_SET_MISMATCH:{symbol}:{len(gen6_signal_names)}")
-            if ssi_signal_names != SIGNALS:
-                failures.append(f"SSI_SIGNAL_SET_MISMATCH:{symbol}:{len(ssi_signal_names)}")
-            for signal in sorted(SIGNALS):
-                gen6_value = breakdown.get(f"s_{signal}")
-                ssi_value = view["signals"].get(signal)
-                if not same_value(gen6_value, ssi_value):
-                    signal_value_mismatches += 1
-                    signal_mismatch_by_name[signal] = signal_mismatch_by_name.get(signal, 0) + 1
-                    failures.append(
-                        f"SIGNAL_VALUE_MISMATCH:{gen6_version}:{ssi_version}:{symbol}:{signal}:"
-                        f"{gen6_value!r}:{ssi_value!r}"
-                    )
-            for score_name in ("score_trade", "score_hold"):
-                gen6_value = breakdown.get(score_name, gen6.get(score_name))
-                ssi_value = view[score_name]
-                if not same_value(gen6_value, ssi_value):
-                    score_mismatches += 1
-                    failures.append(
-                        f"SCORE_VALUE_MISMATCH:{gen6_version}:{ssi_version}:{symbol}:{score_name}:"
-                        f"{gen6_value!r}:{ssi_value!r}"
-                    )
             gen6_decision = gen6.get("decision", breakdown.get("decision"))
-            if gen6_decision != view["decision"]:
-                decision_mismatches += 1
-                failures.append(
-                    f"DECISION_MISMATCH:{gen6_version}:{ssi_version}:{symbol}:"
-                    f"{gen6_decision!r}:{view['decision']!r}"
-                )
+            display_pairs = []
+            for basis, gen6_view, view in views:
+                bases.add(basis)
+                counts = basis_counts.setdefault(basis, {"signal": 0, "score": 0, "decision": 0})
+                tag = "" if basis == views[0][0] else f"{basis}:"
+                if set(view["signals"].keys()) != SIGNALS:
+                    failures.append(f"SSI_SIGNAL_SET_MISMATCH:{tag}{symbol}:{len(view['signals'])}")
+                for signal in sorted(SIGNALS):
+                    gen6_value = gen6_view["signals"].get(signal)
+                    ssi_value = view["signals"].get(signal)
+                    if not same_value(gen6_value, ssi_value):
+                        signal_value_mismatches += 1
+                        counts["signal"] += 1
+                        signal_mismatch_by_name[signal] = signal_mismatch_by_name.get(signal, 0) + 1
+                        failures.append(
+                            f"SIGNAL_VALUE_MISMATCH:{tag}{gen6_version}:{ssi_version}:{symbol}:{signal}:"
+                            f"{gen6_value!r}:{ssi_value!r}"
+                        )
+                for score_name in ("score_trade", "score_hold"):
+                    gen6_value = gen6_view[score_name]
+                    ssi_value = view[score_name]
+                    if not same_value(gen6_value, ssi_value):
+                        score_mismatches += 1
+                        counts["score"] += 1
+                        failures.append(
+                            f"SCORE_VALUE_MISMATCH:{tag}{gen6_version}:{ssi_version}:{symbol}:{score_name}:"
+                            f"{gen6_value!r}:{ssi_value!r}"
+                        )
+                if gen6_view["decision"] != view["decision"]:
+                    decision_mismatches += 1
+                    counts["decision"] += 1
+                    failures.append(
+                        f"DECISION_MISMATCH:{tag}{gen6_version}:{ssi_version}:{symbol}:"
+                        f"{gen6_view['decision']!r}:{view['decision']!r}"
+                    )
+                display_pairs.extend([
+                    (f"{tag}confidence", gen6_view["confidence"], view["confidence"]),
+                    (f"{tag}n_aligned", gen6_view["n_aligned"], view["n_aligned"]),
+                ])
             evidence = ssi.get("indicator_evidence") or {}
-            display_pairs = [
+            display_pairs.extend([
                 ("price", gen6.get("price"), ssi.get("price")),
                 ("previous_close", gen6.get("previous_close"), ssi.get("previous_close")),
-                ("confidence", gen6.get("confidence"), view["confidence"]),
                 ("ff_intra_net", gen6.get("ff_intra_net"), evidence.get("ff_intra_net")),
                 ("ff_intra_ratio", gen6.get("ff_intra_ratio"), evidence.get("ff_intra_ratio")),
-                ("n_aligned", gen6.get("n_aligned"), view["n_aligned"]),
                 ("ff_score", gen6.get("ff_score"), (ssi.get("signals") or {}).get("ff_net")),
                 ("fundamental_score", gen6.get("fundamental_score"), (ssi.get("signals") or {}).get("fund_core")),
-            ]
+            ])
             if gen6_decision in {"BUY", "STRONG BUY"}:
                 display_pairs.extend(
                     (field, gen6.get(field), evidence.get(field))
@@ -235,6 +302,11 @@ def validate(
                 (field, breakdown.get(field), evidence.get(field))
                 for field in sorted(DISPLAY_METRICS)
             )
+            if views[0][0] == "production":
+                display_pairs.extend(
+                    (field, breakdown.get(field), evidence.get(field))
+                    for field in sorted(WINDOWED_DISPLAY_METRICS)
+                )
             for field, gen6_value, ssi_value in display_pairs:
                 if not same_value(gen6_value, ssi_value, tolerance=1e-6):
                     display_value_mismatches += 1
@@ -263,6 +335,7 @@ def validate(
             "display_value_mismatch_count": display_value_mismatches,
             "signal_mismatch_by_name": dict(sorted(signal_mismatch_by_name.items())),
             "ssi_comparison_basis": sorted(bases),
+            "basis_mismatch_counts": dict(sorted(basis_counts.items())),
         }
 
     report = {
@@ -295,7 +368,7 @@ def summarize(report: dict[str, Any]) -> dict[str, Any]:
                     "ssi_version", "gen6_rows", "ssi_rows", "compared_symbols",
                     "signal_value_mismatch_count", "score_mismatch_count",
                     "decision_mismatch_count", "display_value_mismatch_count",
-                    "signal_mismatch_by_name", "ssi_comparison_basis",
+                    "signal_mismatch_by_name", "ssi_comparison_basis", "basis_mismatch_counts",
                 )
             }
             for version, detail in (report.get("versions") or {}).items()

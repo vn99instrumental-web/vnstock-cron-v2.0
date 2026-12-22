@@ -110,6 +110,27 @@ class Gen6RawAdapterTests(unittest.TestCase):
         self.assertEqual(result["endpoint_sources"]["foreign_flow"], "SSI_RAW_CACHE")
         self.assertEqual(result["raw"]["foreign_as_of"], "2026-11-29")
 
+    def test_raw_run_carries_windowed_insider_and_trade_tape_inputs(self):
+        # ADR-022: Gen 6 derives its own production insider/depth inputs from
+        # the same raw envelopes SSI reads.
+        raw = self._market_raw({
+            "insider_deal": {"FPT": {"status": "empty", "rows": [],
+                                     "provider_pagination": {"verified_empty": True}}},
+            "trade_tape": {"FPT": {"status": "success", "rows": [{
+                "trading_date": "2026-11-30", "complete": True, "reference_cumulative_volume": 5_000,
+                "captured_volume": 5_000, "total_buy_trade": 20, "total_buy_trade_volume": 2_000,
+                "total_sell_trade": 30, "total_sell_trade_volume": 3_000, "unclassified_trade_volume": 0,
+                "pre_join_volume": 0, "missed_volume": 0, "no_cumulative_ticks": 0, "inconsistent": 0,
+            }]}},
+        })
+        result = market_factors_from_raw(raw, ["FPT"], date(2026, 11, 30))["FPT"]
+        self.assertEqual(result["insider_window"]["insider_90d_status"], "verified_empty")
+        self.assertEqual(result["insider_window"]["score"], 0.0)
+        self.assertEqual(result["insider_window"]["insider_source_release_id"], raw.release_id)
+        self.assertIsNone(result["s_insider"])
+        self.assertEqual(result["trade_tape"]["depth_tape_status"], "tape_ready")
+        self.assertEqual(result["trade_tape"]["depth_tape_average_trade_size"], 100.0)
+
     def test_stale_active_session_cannot_supply_current_depth_denominator(self):
         raw = self._market_raw({
             "active_session": {"FPT": {"rows": [{

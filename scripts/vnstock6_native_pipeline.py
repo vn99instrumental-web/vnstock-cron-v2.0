@@ -35,6 +35,7 @@ from vnstock6_v4_scoring import (
     PROFILES, SIGNAL_CONTRACT_VERSION, classify_regime, depth_wall_metrics, factor_values, indicator_snapshot,
     live_index_regime, score_profile, signal_values,
 )
+from vnstock6_signal_definitions import LEGACY_CONTRACT, apply_production_definitions
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_PATH = ROOT / "config" / "vnstock6.json"
@@ -993,11 +994,35 @@ def score_v4_profiles(
         foreign_ratio = None
     signals = signal_values(indicators, fundamentals, regime_info["regime"], market, snap_time)
     depth_metrics = depth_wall_metrics(market, finite(indicators.get("entry")))
+    # ADR-022: on a provider-raw release Gen 6 scores insider (90-day window)
+    # and depth_wall (trade tape) under the production definitions, and keeps
+    # its previous definitions as a legacy view for comparison.
+    definitions = apply_production_definitions(signals, market, finite(indicators.get("entry")))
+    signals = definitions["signals"]
+    legacy_signals = definitions["legacy_signals"]
     output: list[dict[str, Any]] = []
     for version in versions:
         factors = factor_values(signals, PROFILES[version]["extras"], "trade")
         hold_factors = factor_values(signals, PROFILES[version]["extras"], "hold")
         scored = score_profile(version, factors, regime_info["regime"], hold_factors)
+        legacy_fields: dict[str, Any] = {}
+        if definitions["windowed"]:
+            legacy_view = {
+                **signals, "s_insider": legacy_signals["insider"], "s_depth_wall": legacy_signals["depth_wall"],
+            }
+            legacy_scored = score_profile(
+                version, factor_values(legacy_view, PROFILES[version]["extras"], "trade"),
+                regime_info["regime"], factor_values(legacy_view, PROFILES[version]["extras"], "hold"),
+            )
+            legacy_fields = {
+                "legacy_signals": dict(legacy_signals),
+                "score_trade_legacy": legacy_scored["score_trade"],
+                "score_hold_legacy": legacy_scored["score_hold"],
+                "decision_legacy": legacy_scored["decision"],
+                "confidence_legacy": legacy_scored["confidence"],
+                "n_supergroups_aligned_legacy": legacy_scored["n_supergroups_aligned"],
+                "legacy_contract": dict(LEGACY_CONTRACT),
+            }
         raw_id = f"6|{latest.get('market_source')}|{symbol}|{signal_date}|{snap_time}|{version}"
         is_buy = scored["decision"] in {"BUY", "STRONG BUY"}
         levels = {key: indicators.get(key) if is_buy else None for key in ("entry", "stop", "tp1", "tp2")}
@@ -1086,6 +1111,9 @@ def score_v4_profiles(
             "technical_fallback_indicators": list(quant.get("fallback_indicators") or []),
             "calculation_engine": "vnstock_quant+gen6_v4_profiles", "calculation_version": "1.1.0",
             "signal_contract_version": SIGNAL_CONTRACT_VERSION,
+            "signal_definition_version": definitions["definition_version"],
+            "signal_definitions": dict(definitions["definitions"]),
+            **definitions["evidence"], **legacy_fields,
             "scoring_reference": "vnstock-v4.17-v4.18-v4.19-factor-architecture",
         })
     return output

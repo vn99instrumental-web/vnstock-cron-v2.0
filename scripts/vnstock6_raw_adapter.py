@@ -20,6 +20,7 @@ try:
         average_trade_size, foreign_score, insider_score, proprietary_score,
         rows_for_date, session_turnover_value,
     )
+    from vnstock6_signal_definitions import insider_window, tape_session
 except ModuleNotFoundError:  # package import used by unit tests
     from scripts.ssi_raw_store import ENDPOINTS, RAW_ROOT, RELEASE_RE, read_dataset, read_endpoint_with_fallback, resolve_market_session, verify_release
     from scripts.shared_normalization import POLICY_VERSION, expand_fhsc_wide_statement, select_preferred_foreign_rows
@@ -27,6 +28,7 @@ except ModuleNotFoundError:  # package import used by unit tests
         average_trade_size, foreign_score, insider_score, proprietary_score,
         rows_for_date, session_turnover_value,
     )
+    from scripts.vnstock6_signal_definitions import insider_window, tape_session
 
 # SSI raw equity OHLC is VND; Gen6 works in kVND. SSI raw VNINDEX is already
 # in points, Gen6's own index scale, so index endpoints are never rescaled.
@@ -281,8 +283,12 @@ def market_factors_from_raw(
                 )
                 result["insider_deal_status"] = "available"
                 result["insider_deal_refreshed_at"] = checked_at
-
-
+        # ADR-022: Gen 6's own production inputs for insider (90-day window,
+        # confirmed-empty neutral) and depth_wall (same-session trade tape).
+        result["insider_window"] = insider_window(
+            insider_envelope, signal_date.isoformat(), release_id=raw.release_id,
+        )
+        result["trade_tape"] = tape_session(raw.envelope("trade_tape", symbol), signal_date.isoformat())
 
         live_order_book = raw.rows("order_book", symbol) if fetch_depth else []
         order_envelope = raw.envelope("order_book", symbol)

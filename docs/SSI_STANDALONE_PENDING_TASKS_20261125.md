@@ -1,6 +1,6 @@
 # Gen 6 / SSI: việc còn pending
 
-Cập nhật: 2026-12-21. Repo: `vn99instrumental-web/vnstock-cron-v2.0`. Quy tắc đích: [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md). Các mốc cũ phía dưới là lịch sử; trạng thái hiện hành ở ngay dưới.
+Cập nhật: 2026-12-22. Repo: `vn99instrumental-web/vnstock-cron-v2.0`. Quy tắc đích: [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md). Các mốc cũ phía dưới là lịch sử; trạng thái hiện hành ở ngay dưới.
 
 ## Trạng thái hiện hành 21/12
 
@@ -15,7 +15,16 @@ Cập nhật: 2026-12-21. Repo: `vn99instrumental-web/vnstock-cron-v2.0`. Quy t�
   - Parity so Gen 6 với bản legacy của SSI. Chi tiết ở mục 9 của audit.
   - Còn mở:
     - lượt n8n đầu tiên chạy cơ chế mới (intraday 22/12 09:25);
-    - 10 phiên 0 lệch để bỏ Gen 6.
+    - 10 phiên 0 lệch để bỏ Gen 6 (đếm tự động từ ADR-022, xem dưới).
+- **Cùng định nghĩa + cổng bỏ Gen 6 (ADR-022, owner chọn "a và b" 22/12):**
+  - Gen 6 tự tính insider 90 ngày và depth_wall từ tape bằng code riêng (`vnstock6_signal_definitions.py`). Chạy lại trên daily 21/12: khớp SSI production 100% (17/17 tín hiệu, điểm, khuyến nghị, bằng chứng). Gen 6 đủ 17/17 ở 85 mã (trước 0).
+  - Parity so bản chạy thật với bản chạy thật và legacy với legacy.
+  - Sổ `output/history/vnstock6/parity/gen6-ssi-parity.jsonl` và `comparison/gen6-retirement-gate.json`: chuỗi hiện tại 0/10.
+  - Còn mở:
+    - đủ 10 phiên sạch;
+    - owner quyết chuyển dashboard mặc định sang SSI (`web/lib/data-source/source.ts` hiện chỉ trả `vnstock6`);
+    - đổi n8n sang `engine=ssi` khi tắt Gen 6.
+  - Chi tiết ở mục 11 của audit.
 - **Regime live + BCTC hằng ngày (ADR-019, owner quyết 21/12 tối):**
   - Cả hai bên tính regime theo VNINDEX hiện tại so với đóng cửa hôm qua (quy tắc `classify_regime_op2` của v4.16–v4.18), dùng VNINDEX 5 phút trong phiên. Thiếu dữ liệu thì quay về EMA, có ghi nhãn.
   - Gen 6 kiểm BCTC mới ở mỗi run daily 23:30 (`--check-updates`); SSI vốn đã thu BCTC mỗi run daily.

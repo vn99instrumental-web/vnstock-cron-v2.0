@@ -1,17 +1,17 @@
 /**
- * SSI values expressed under Gen 6's signal definitions (ADR-017 / ADR-018).
+ * SSI values expressed under Gen 6's signal definitions (ADR-017/018/022).
  *
- * SSI production scores insider and depth_wall with newer definitions on
- * purpose, while Gen 6 keeps the old ones as the benchmark. A same-observation
- * comparison therefore reads SSI's published legacy counterfactual, which the
- * Python pipeline calculates. Nothing here recalculates a score: it only picks
- * which already-published SSI value to compare.
+ * Both engines publish which insider/depth_wall definitions their production
+ * score uses (`signal_definitions`). When Gen 6 declares the same definitions
+ * as SSI (ADR-022), SSI production is the comparable value. Otherwise SSI's
+ * published legacy counterfactual is. Nothing here recalculates a score: it
+ * only picks which already-published SSI value to compare.
  */
 
 type Row = Record<string, unknown>;
 
 export type SsiGen6View = {
-  basis: "ssi_production" | "ssi_legacy_definitions";
+  basis: "ssi_production" | "ssi_legacy_definitions" | "production";
   signal: (name: string) => unknown;
   score_trade: unknown;
   score_hold: unknown;
@@ -28,8 +28,21 @@ function pick(source: Row, key: string, fallback: unknown): unknown {
   return Object.prototype.hasOwnProperty.call(source, key) ? source[key] : fallback;
 }
 
-/** `row` is a dashboard SSI row; its `breakdown` carries the pipeline row. */
-export function ssiGen6View(row: Row): SsiGen6View {
+/** Same definition names, ignoring key order; both must be declared. */
+export function sameDefinitions(left: unknown, right: unknown): boolean {
+  const a = record(left);
+  const b = record(right);
+  const keys = Object.keys(a);
+  return keys.length > 0
+    && keys.length === Object.keys(b).length
+    && keys.every((key) => typeof a[key] === "string" && a[key] === b[key]);
+}
+
+/**
+ * `row` is a dashboard SSI row; its `breakdown` carries the pipeline row.
+ * `gen6Row`, when given, is the Gen 6 row it is compared with.
+ */
+export function ssiGen6View(row: Row, gen6Row?: Row): SsiGen6View {
   const detail = record(row.breakdown);
   const production = {
     score_trade: row.score_trade,
@@ -38,6 +51,13 @@ export function ssiGen6View(row: Row): SsiGen6View {
     confidence: row.confidence,
     n_aligned: row.n_aligned,
   };
+  if (gen6Row && sameDefinitions(record(gen6Row.breakdown).signal_definitions, detail.signal_definitions)) {
+    return {
+      basis: "production",
+      signal: (name) => detail[`s_${name}`],
+      ...production,
+    };
+  }
   if (!detail.legacy_contract) {
     return {
       basis: "ssi_production",
