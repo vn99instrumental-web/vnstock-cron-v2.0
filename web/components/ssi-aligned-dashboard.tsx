@@ -10,9 +10,9 @@ import { IcSnapshotView } from "@/components/ic-snapshot-view";
 import type { MargRow } from "@/components/factor-ic-table";
 import { InsightStrip, PageHeader } from "@/components/ui";
 import { getCompanyName } from "@/lib/company-names";
-import { SSI_SCORING_VERSION, ssiServing } from "@/lib/data-source/ssi-serving";
+import { ssiServing } from "@/lib/data-source/ssi-serving";
 import { getSsiIndependentDashboard } from "@/lib/ssi-independent";
-import { REVIEW_VERSIONS } from "@/lib/scoring-versions";
+import { availableReviewVersions } from "@/lib/scoring-versions";
 
 export type SsiAlignedTab = "buy" | "analysis" | "history" | "ic";
 
@@ -79,12 +79,13 @@ export async function SsiAlignedDashboard({
   tab: SsiAlignedTab;
   requestedVersion?: string;
 }) {
-  const metadata = await ssiServing.metadata();
+  const [metadata, profiles] = await Promise.all([ssiServing.metadata(), ssiServing.profiles()]);
   const versions = Object.keys(metadata.runs);
+  // ADR-039: bản mặc định là bản chính pipeline SSI khai báo, không ghi cứng trong web.
   const currentVersion = requestedVersion && versions.includes(requestedVersion)
     ? requestedVersion
-    : versions.includes(SSI_SCORING_VERSION)
-      ? SSI_SCORING_VERSION
+    : versions.includes(profiles.primary)
+      ? profiles.primary
       : versions[0];
   const versionDates = Object.fromEntries(
     versions.map((version) => [version, metadata.coverage?.[version]?.max ?? ""]),
@@ -170,7 +171,7 @@ export async function SsiAlignedDashboard({
   // the SSI pipeline's own ic.json; the web only displays it.
   const icSnapshot = await ssiServing.ic();
   const icRows = (icSnapshot?.metrics ?? []).map((row) => ({ ...row, sample_kind: "forward" as const }));
-  const icVersions: string[] = REVIEW_VERSIONS.filter((version) => icRows.some((row) => row.config_version === version));
+  const icVersions: string[] = availableReviewVersions(versions).filter((version) => icRows.some((row) => row.config_version === version));
   const icMarginal = (icSnapshot?.marginal ?? []) as (MargRow & { version: string })[];
   const icIndustry = icSnapshot?.industry ?? [];
   const icMissing = [

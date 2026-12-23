@@ -986,3 +986,29 @@
 - **Không làm:** không đổi điểm, khuyến nghị, IC chính thức hay version; mọi mục vẫn ở giai đoạn nghiên cứu
   (`usage.stage = research`). Còn mở: chụp golden cho 4 hàm `planned` có thể cần (`backtest.run_portfolio`, `sweep`,
   `walk_forward`, `portfolio.fund_investor`) trước hạn tài trợ — chờ duyệt.
+
+## ADR-039 — Web đọc danh sách và bản chính profile SSI từ dữ liệu pipeline, không ghi cứng (2026-12-23)
+
+- **Bối cảnh:** ADR-037 còn mở một món nợ kỹ thuật: web ghi cứng tên 3 profile SSI và bản mặc định ở 3 file
+  (`web/lib/ssi-independent.ts`, `web/lib/scoring-versions.ts`, `web/app/api/dashboard-parity/route.ts`), trái quy tắc 2
+  của CLAUDE.md. Bước kiểm dữ liệu đòi đúng 3 tên cũ, nên khi pipeline đổi tên hay thêm profile (ví dụ 4.19 hết shadow)
+  web từ chối cả dữ liệu mới lẫn bản dự phòng đóng gói (pipeline ghi đè `web/data/ssi-independent-dashboard.json`
+  mỗi lượt). Không CI nào chạy khi chỉ sửa `config/ssi_independent.json`.
+- **Bằng chứng (chạy thử local 23/12, dữ liệu commit `bca49fa7b`, server dữ liệu giả lập):** đổi
+  `ssi-v4.19-shadow-independent` → `ssi-v4.19-independent` (bản chính) và thêm `ssi-v4.20-shadow-independent`.
+  Code cũ: tab Hôm nay SSI báo "Không đọc được metadata scoring version", 4 tab Mua, Lịch sử, IC, Phân tích báo
+  "Có lỗi khi hiển thị trang". Code mới: 10/10 trang hiện đủ 4 profile theo thứ tự pipeline, mặc định bản chính mới,
+  `?version=` mở được profile mới; parity PASS 3 cặp, profile chỉ có ở SSI liệt kê riêng. Trên dữ liệu thật, code mới
+  và code cũ cho kết quả giống nhau ở 10 trang và parity.
+- **Quyết định:**
+  1. `web/lib/ssi-profiles.ts`: danh sách và bản chính lấy từ `primary_version` + `scoring_versions` của bundle
+     pipeline. Web chỉ kiểm hình dạng tên (`ssi-v<số>[.<số>…][-<nhãn>…]-independent`, tối đa 64 ký tự, tối đa 12
+     profile, không trùng, bản chính nằm trong danh sách). Hình dạng này cũng chặn tên lạ đi vào đường dẫn file serving.
+  2. Nhãn hiển thị tự sinh từ tên; 3 nhãn hiện có giữ nguyên chữ.
+  3. Cặp Gen 6 ↔ SSI ở `/api/dashboard-parity` lấy từ `reference_profile` pipeline SSI ghi cho từng profile, chỉ ghép
+     khi Gen 6 có bản đó; profile chưa có bản Gen 6 nằm ở `unpaired_ssi_profiles`, không tính là lệch.
+  4. `npm test` (Node test runner, 8 test) chạy trong web CI. Web CI chạy thêm khi `config/ssi_independent.json` hoặc
+     `config/vnstock6.json` đổi.
+- **Không làm:** không đổi điểm, ngưỡng, IC, version hay pipeline Python. Danh sách bản Gen 6 và bản lịch sử trong
+  `web/lib/scoring-versions.ts` vẫn cố định (Gen 6 sẽ bỏ sau cổng 10/10). `scripts/validate_gen6_ssi_parity.py` vẫn có bảng
+  ghép Gen 6 ↔ SSI riêng; khi đổi profile SSI thì đổi cùng PR scorer.

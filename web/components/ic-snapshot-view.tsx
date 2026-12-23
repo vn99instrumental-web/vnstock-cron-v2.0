@@ -2,7 +2,7 @@ import { PageHeader, EmptyState } from "@/components/ui";
 import { FACTOR_GROUPS, signalName } from "@/lib/interpret";
 import { FactorVerMatrix, type FactorVerRow } from "@/components/factor-ver-matrix";
 import { FactorICTable, type MargRow } from "@/components/factor-ic-table";
-import { REVIEW_VERSIONS } from "@/lib/scoring-versions";
+import { availableReviewVersions } from "@/lib/scoring-versions";
 
 // Shared IC dashboard view (ADR-028). The Gen 6 page (/ic) and the SSI page
 // (/ssi/ic) pass rows that each engine's Python evaluator already computed;
@@ -273,7 +273,7 @@ export function IcSnapshotView({
             <p className="px-3 py-2 text-[10px] text-[var(--color-muted)]">Không đọc IC của hai version như tương đương nếu khoảng thời gian hoặc số outcome khác nhau.</p>
             <table className="w-full min-w-[680px] text-[11px]">
               <thead className="text-[var(--color-muted)]"><tr><th className="px-3 py-2 text-left">Version</th><th className="px-3 py-2 text-left">Khoảng tín hiệu</th><th className="px-3 py-2 text-right">Ngày</th><th className="px-3 py-2 text-right">Dòng tín hiệu</th><th className="px-3 py-2 text-left">Khoảng outcome</th><th className="px-3 py-2 text-right">Outcome</th></tr></thead>
-              <tbody>{REVIEW_VERSIONS.map((version) => coverageRows.find((row) => row.scoring_version === version)).filter((row): row is NonNullable<typeof row> => !!row).map((row) => <tr key={row.scoring_version} className="border-t border-[var(--color-border)]"><td className="px-3 py-2 font-mono font-semibold">{row.scoring_version}</td><td className="px-3 py-2 tabular">{row.signal_date_min ?? "—"} → {row.signal_date_max ?? "—"}</td><td className="px-3 py-2 text-right tabular">{row.signal_days.toLocaleString("vi-VN")}</td><td className="px-3 py-2 text-right tabular">{Number(row.signal_rows).toLocaleString("vi-VN")}</td><td className="px-3 py-2 tabular">{row.outcome_date_min ?? "—"} → {row.outcome_date_max ?? "—"}</td><td className="px-3 py-2 text-right tabular">{Number(row.outcome_rows).toLocaleString("vi-VN")}</td></tr>)}</tbody>
+              <tbody>{availableReviewVersions(coverageRows.map((row) => row.scoring_version)).map((version) => coverageRows.find((row) => row.scoring_version === version)).filter((row): row is NonNullable<typeof row> => !!row).map((row) => <tr key={row.scoring_version} className="border-t border-[var(--color-border)]"><td className="px-3 py-2 font-mono font-semibold">{row.scoring_version}</td><td className="px-3 py-2 tabular">{row.signal_date_min ?? "—"} → {row.signal_date_max ?? "—"}</td><td className="px-3 py-2 text-right tabular">{row.signal_days.toLocaleString("vi-VN")}</td><td className="px-3 py-2 text-right tabular">{Number(row.signal_rows).toLocaleString("vi-VN")}</td><td className="px-3 py-2 tabular">{row.outcome_date_min ?? "—"} → {row.outcome_date_max ?? "—"}</td><td className="px-3 py-2 text-right tabular">{Number(row.outcome_rows).toLocaleString("vi-VN")}</td></tr>)}</tbody>
             </table>
           </div>
         </details>

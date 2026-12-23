@@ -1,14 +1,16 @@
 import stored from "@/data/ssi-independent-dashboard.json";
+import {
+  parseSsiProfileSet,
+  type SsiProfileSet,
+  type SsiScoringVersion,
+} from "@/lib/ssi-profiles";
+
+export type { SsiScoringVersion } from "@/lib/ssi-profiles";
 
 const SSI_DASHBOARD_PATH = "web/data/ssi-independent-dashboard.json";
 const ACTIVE_TTL_SECONDS = 5 * 60;
-export const SSI_SCORING_VERSIONS = [
-  "ssi-v4.19-shadow-independent",
-  "ssi-v4.18-independent",
-  "ssi-v4.17-independent",
-] as const;
-export type SsiScoringVersion = (typeof SSI_SCORING_VERSIONS)[number];
-export const SSI_PRIMARY_SCORING_VERSION: SsiScoringVersion = "ssi-v4.19-shadow-independent";
+// ADR-039: danh sách profile và bản chính đọc từ bundle pipeline (primary_version, scoring_versions),
+// không ghi cứng ở đây.
 
 const SSI_REQUIRED_INDICATOR_FIELDS = [
   "rsi_14", "atr_14", "atr_pct", "macd", "macd_signal", "macd_histogram",
@@ -68,7 +70,7 @@ export type SsiIndependentBundle = {
     raw_release_id: string;
     bctc_engine: "ssi"; standalone: true; gen6_dependencies: [];
   };
-  versions: Record<SsiScoringVersion, SsiVersionPayload>;
+  versions: Record<string, SsiVersionPayload | undefined>;
 };
 export type SsiIndependentDashboard = SsiVersionPayload & {
   schema_version: 2;
@@ -77,10 +79,6 @@ export type SsiIndependentDashboard = SsiVersionPayload & {
   scoring_versions: SsiScoringVersion[];
   source_provenance: SsiIndependentBundle["source_provenance"];
 };
-
-function isSsiScoringVersion(value: unknown): value is SsiScoringVersion {
-  return typeof value === "string" && SSI_SCORING_VERSIONS.includes(value as SsiScoringVersion);
-}
 
 function validLatestRows(rows: unknown, version: SsiScoringVersion): rows is SsiLatestRow[] {
   if (!Array.isArray(rows) || rows.length < 80) return false;
@@ -102,15 +100,14 @@ function validLatestRows(rows: unknown, version: SsiScoringVersion): rows is Ssi
 function validBundle(data: unknown): data is SsiIndependentBundle {
   if (!data || typeof data !== "object") return false;
   const value = data as Partial<SsiIndependentBundle>;
-  if (value.schema_version !== 2 || !isSsiScoringVersion(value.primary_version)) return false;
-  if (value.version !== value.primary_version || !Array.isArray(value.scoring_versions)) return false;
-  if (value.scoring_versions.length !== SSI_SCORING_VERSIONS.length) return false;
-  if (value.scoring_versions.some((version) => !isSsiScoringVersion(version))) return false;
-  if (new Set(value.scoring_versions).size !== SSI_SCORING_VERSIONS.length) return false;
+  if (value.schema_version !== 2) return false;
+  // Pipeline khai báo profile; web chỉ kiểm hình dạng tên, không trùng, bản chính nằm trong danh sách.
+  const profiles = parseSsiProfileSet(value.primary_version, value.scoring_versions);
+  if (!profiles || value.version !== profiles.primary) return false;
   if (value.source_provenance?.market !== "SSI" || value.source_provenance?.fundamental !== "FHSC") return false;
   if (value.source_provenance?.bctc_engine !== "ssi" || value.source_provenance?.standalone !== true) return false;
   if (!value.versions || typeof value.versions !== "object") return false;
-  return SSI_SCORING_VERSIONS.every((version) => {
+  return profiles.versions.every((version) => {
     const payload = value.versions?.[version];
     return payload?.version === version
       && /^\d{4}-\d{2}-\d{2}$/.test(payload.signal_date)
@@ -144,12 +141,34 @@ export async function getSsiIndependentBundle(): Promise<SsiIndependentBundle | 
   return validBundle(stored as unknown) ? stored as unknown as SsiIndependentBundle : null;
 }
 
+export interface SsiProfiles extends SsiProfileSet {
+  /** Bản Gen 6 tương ứng của từng profile SSI, do pipeline ghi (`reference_profile`). */
+  referenceProfiles: Record<string, string>;
+}
+
+/** Profile SSI hiện có, theo đúng thứ tự và bản chính pipeline khai báo. */
+export async function getSsiProfiles(): Promise<SsiProfiles | null> {
+  const bundle = await getSsiIndependentBundle();
+  if (!bundle) return null;
+  const profiles = parseSsiProfileSet(bundle.primary_version, bundle.scoring_versions);
+  if (!profiles) return null;
+  const referenceProfiles: Record<string, string> = {};
+  for (const version of profiles.versions) {
+    const reference = bundle.versions[version]?.reference_profile;
+    if (typeof reference === "string") referenceProfiles[version] = reference;
+  }
+  return { ...profiles, referenceProfiles };
+}
+
+/** Không truyền version thì lấy bản chính pipeline khai báo. */
 export async function getSsiIndependentDashboard(
-  version: string = SSI_PRIMARY_SCORING_VERSION,
+  version?: string,
 ): Promise<SsiIndependentDashboard | null> {
   const bundle = await getSsiIndependentBundle();
-  if (!bundle || !isSsiScoringVersion(version)) return null;
-  const payload = bundle.versions[version];
+  if (!bundle) return null;
+  const selected = version ?? bundle.primary_version;
+  if (!bundle.scoring_versions.includes(selected as SsiScoringVersion)) return null;
+  const payload = bundle.versions[selected];
   if (!payload) return null;
   return {
     ...payload,

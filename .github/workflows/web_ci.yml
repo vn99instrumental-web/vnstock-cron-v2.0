@@ -5,11 +5,17 @@ on:
     paths:
       - 'web/**'
       - '.github/workflows/web_ci.yml'
+      # ADR-039: web đọc profile SSI do pipeline khai báo; đổi config profile phải chạy test hợp đồng.
+      - 'config/ssi_independent.json'
+      - 'config/vnstock6.json'
   push:
     branches: [main]
     paths:
       - 'web/**'
       - '.github/workflows/web_ci.yml'
+      # ADR-039: web đọc profile SSI do pipeline khai báo; đổi config profile phải chạy test hợp đồng.
+      - 'config/ssi_independent.json'
+      - 'config/vnstock6.json'
 
 permissions:
   contents: read
@@ -37,4 +43,5 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm test
       - run: npm run build

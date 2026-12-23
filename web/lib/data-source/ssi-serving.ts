@@ -14,15 +14,14 @@ import {
 import type { ICDashboardSnapshot } from "@/lib/data-source/ic";
 import {
   getSsiIndependentDashboard,
-  SSI_PRIMARY_SCORING_VERSION,
-  SSI_SCORING_VERSIONS as SSI_VERSION_LIST,
+  getSsiProfiles,
   type SsiHistoryRow,
   type SsiLatestRow,
+  type SsiProfiles,
   type SsiScoringVersion,
 } from "@/lib/ssi-independent";
+import { isSsiProfileName } from "@/lib/ssi-profiles";
 
-export const SSI_SCORING_VERSION = SSI_PRIMARY_SCORING_VERSION;
-export const SSI_SCORING_VERSIONS = SSI_VERSION_LIST;
 const SSI_HISTORY_BOOTSTRAP_ROOT = "output/serving/ssi/history-bootstrap";
 const SSI_IC_PATH = "output/serving/ssi/current/ic.json";
 const SSI_ANALYSIS_ROOT = "output/serving/ssi/current/analysis";
@@ -41,14 +40,24 @@ function isIcSnapshot(value: unknown): value is ICDashboardSnapshot {
     && typeof candidate.industry_errors === "object";
 }
 
-function assertSsiVersion(version: string): asserts version is SsiScoringVersion {
-  if (!SSI_SCORING_VERSIONS.includes(version as SsiScoringVersion)) {
-    throw new Error("Unsupported SSI scoring version");
-  }
+async function profiles(): Promise<SsiProfiles> {
+  const value = await getSsiProfiles();
+  if (!value) throw new Error("SSI profile list failed source/schema validation");
+  return value;
 }
 
-async function dashboard(version: string = SSI_SCORING_VERSION) {
-  assertSsiVersion(version);
+/** Chỉ nhận profile có trong danh sách pipeline khai báo (tên còn đi vào đường dẫn file). */
+async function requireSsiVersion(version: string): Promise<SsiScoringVersion> {
+  const { versions } = await profiles();
+  if (!isSsiProfileName(version) || !versions.includes(version)) {
+    throw new Error("Unsupported SSI scoring version");
+  }
+  return version;
+}
+
+/** Không truyền version thì lấy bản chính pipeline khai báo. */
+async function dashboard(requested?: string) {
+  const version = requested === undefined ? (await profiles()).primary : await requireSsiVersion(requested);
   const value = await getSsiIndependentDashboard(version);
   if (!value) throw new Error("SSI independent dashboard failed source/schema validation");
   return value;
@@ -270,10 +279,11 @@ async function ssiHistoryBootstrap(nativeKeys: Set<string>, version: SsiScoringV
 }
 
 export const ssiServing = {
+  /** Danh sách profile, bản chính và bản Gen 6 tương ứng, do pipeline SSI khai báo (ADR-039). */
+  profiles,
   async metadata(): Promise<GitHubMetadata> {
-    const dataByVersion = await Promise.all(
-      SSI_SCORING_VERSIONS.map((version) => dashboard(version)),
-    );
+    const { primary: primaryVersion, versions } = await profiles();
+    const dataByVersion = await Promise.all(versions.map((version) => dashboard(version)));
     const runs: GitHubMetadata["runs"] = {};
     const coverage: NonNullable<GitHubMetadata["coverage"]> = {};
     for (const data of dataByVersion) {
@@ -284,7 +294,7 @@ export const ssiServing = {
         max: dates.at(-1) ?? data.signal_date,
       };
     }
-    const primary = dataByVersion.find((data) => data.version === SSI_SCORING_VERSION) ?? dataByVersion[0];
+    const primary = dataByVersion.find((data) => data.version === primaryVersion) ?? dataByVersion[0];
     return {
       schema_version: 2,
       release_id: "ssi-" + primary.generated_at,
@@ -293,8 +303,8 @@ export const ssiServing = {
       coverage,
     };
   },
-  async today(version: string): Promise<GitHubTodaySnapshot> {
-    assertSsiVersion(version);
+  async today(requested: string): Promise<GitHubTodaySnapshot> {
+    const version = await requireSsiVersion(requested);
     const data = await dashboard(version);
     return {
       version,
@@ -304,8 +314,8 @@ export const ssiServing = {
       status: { ohlc: data.ohlc_status ?? null, outcome: null, ic: null },
     };
   },
-  async buy(version: string): Promise<GitHubBuySnapshot> {
-    assertSsiVersion(version);
+  async buy(requested: string): Promise<GitHubBuySnapshot> {
+    const version = await requireSsiVersion(requested);
     const data = await dashboard(version);
     const selected = data.latest.filter((row) => row.decision === "BUY" || row.decision === "STRONG BUY");
     const currentRun = run(data);
@@ -328,8 +338,8 @@ export const ssiServing = {
       industryIC: data.industry_ic ?? {},
     };
   },
-  async history(version: string): Promise<GitHubHistorySnapshot> {
-    assertSsiVersion(version);
+  async history(requested: string): Promise<GitHubHistorySnapshot> {
+    const version = await requireSsiVersion(requested);
     const data = await dashboard(version);
     const nativeRows: Array<Record<string, unknown>> = data.history.map((row) => ({
       id: row.pred_id,
@@ -367,8 +377,8 @@ export const ssiServing = {
       source_counts: { ssi_native: nativeRows.length, ssi_history_bootstrap: bootstrapRows.length },
     };
   },
-  async analysis(version: string): Promise<GitHubAnalysisSnapshot> {
-    assertSsiVersion(version);
+  async analysis(requested: string): Promise<GitHubAnalysisSnapshot> {
+    const version = await requireSsiVersion(requested);
     // ADR-033: TP/SL, MFE/MAE and correlations are computed by the SSI Python
     // pipeline on SSI bars; the web only displays the published snapshot.
     try {
@@ -422,8 +432,8 @@ export const ssiServing = {
       }));
     return { version, results, corr: [], pairs: [], split: [] };
   },
-  async chart(version: string, symbol: string): Promise<GitHubChartSnapshot> {
-    assertSsiVersion(version);
+  async chart(requested: string, symbol: string): Promise<GitHubChartSnapshot> {
+    const version = await requireSsiVersion(requested);
     const normalized = symbol.toUpperCase();
     if (!/^[A-Z0-9]{2,12}$/.test(normalized)) throw new Error("Invalid SSI symbol");
     const data = await dashboard(version);
