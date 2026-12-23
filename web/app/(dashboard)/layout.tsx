@@ -37,8 +37,9 @@ export default async function DashboardLayout({
           </div>
           <div className="flex-1 md:hidden" />
 
-          {/* Version badge: ẩn trên mobile để nav rộng hơn (thông tin dev, ít giá trị khi xem nhanh) */}
-          <div className="hidden shrink-0 sm:block">
+          {/* Version badge: chỉ hiện từ lg (1024px). Ở 640–1023px badge cộng nav làm đầu trang tràn ngang
+              (đo 23/12: 138px Gen 6, 222px SSI ở 640px). Trang nào cũng có ô chọn scoring version riêng. */}
+          <div className="hidden shrink-0 lg:block">
             <Suspense fallback={<span className="text-xs text-[var(--color-muted)]">…</span>}>
               <VersionBadge />
             </Suspense>
