@@ -14,7 +14,7 @@ import unittest
 from datetime import date, datetime
 from pathlib import Path
 
-from scripts.ssi_quant import candles, fa, features, micro, prices, risk, ta
+from scripts.ssi_quant import backtest, candles, fa, features, micro, prices, risk, ta
 
 ROOT = Path(__file__).resolve().parents[1]
 GOLDEN = ROOT / "foundation" / "quant" / "golden" / "vnstock_quant-1.3.0"
@@ -230,6 +230,28 @@ class GoldenParity(unittest.TestCase):
         for row in days:
             row["day"] = datetime.combine(row["date"], datetime.min.time())
         frame("realized_day", days, key="day")
+
+    def test_limit_events_and_deflated_sharpe(self) -> None:
+        golden = load("backtest")
+        events = 0
+        for symbol, bars in self.inputs["bars"].items():
+            per = golden[symbol]
+            for profile in backtest.PROFILES:
+                expected = per["limit_events"][profile]["value"]
+                mine = backtest.limit_events(bars, profile)
+                events += len(expected)
+                self.assertEqual([(e["bar_index"], e["date"], e["kind"]) for e in mine],
+                                 [(int(e["bar_index"]), e["date"], e["kind"]) for e in expected], f"{symbol}/{profile}")
+                for a, b in zip(mine, expected):
+                    for key in ("limit_price", "reference_price", "volume"):
+                        self.assertTrue(same(a[key], b[key]), f"{symbol}/{profile}/{a['date']}/{key}")
+            close = bars["close"]
+            returns = [close[i] / close[i - 1] - 1 for i in range(1, len(close))]
+            for label, answer in per["deflated_sharpe_ratio"].items():
+                trials, std = label.split("/")
+                mine = backtest.deflated_sharpe_ratio(returns, num_trials=int(trials.split("=")[1]), trial_sharpe_std=float(std.split("=")[1]))
+                self.assertTrue(same(mine, answer["value"]), f"{symbol}/{label}")
+        self.assertEqual(events, 139)
 
     def test_risk_measures(self) -> None:
         golden = load("risk")
