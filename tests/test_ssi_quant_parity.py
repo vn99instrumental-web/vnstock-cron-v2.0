@@ -368,6 +368,59 @@ class GoldenParity(unittest.TestCase):
         checked.append("val_pe_implied")
         self.assertEqual(sorted(checked), sorted(answers))
 
+    def test_backtest_engine(self) -> None:
+        """12 frozen runs (3 symbols x 4 configs): every trade and equity cell, the daily
+        returns and every summary/forensics value except the documented UNMATCHED ones."""
+        golden = load("backtest")
+        configs = {"default": {}, "fee_0_15pct": {"fee": 0.0015}, "frictionless": {"execution": "frictionless"}, "init_cash_1e9": {"init_cash": 1e9}}
+
+        def unwrap(x):
+            if isinstance(x, dict) and x.get("type") in ("tree", "scalar") and "value" in x:
+                return unwrap(x["value"])
+            if isinstance(x, dict) and "type" not in x:
+                return {k: unwrap(v) for k, v in x.items()}
+            if isinstance(x, list):
+                return [unwrap(v) for v in x]
+            return x
+
+        def compare(mine, expected, path):
+            if isinstance(expected, dict):
+                self.assertEqual(sorted(set(mine) - {"_path"}), sorted(expected), path)
+                for key in expected:
+                    if key not in backtest.UNMATCHED:
+                        compare(mine[key], expected[key], f"{path}/{key}")
+            elif isinstance(expected, list):
+                self.assertEqual(len(mine), len(expected), path)
+                for i, (x, y) in enumerate(zip(mine, expected)):
+                    compare(x, y, f"{path}[{i}]")
+            elif isinstance(expected, bool) or isinstance(mine, bool):
+                self.assertEqual(bool(mine), bool(expected), path)
+            elif isinstance(expected, (int, float)) and isinstance(mine, (int, float)):
+                # Leftover cash after an all-in buy is a difference of two ~1e8 numbers, so
+                # float cancellation reaches ~1e-8 dong: allow 1e-6 dong absolute.
+                self.assertTrue(abs(mine - expected) <= max(1e-6, REL_TOL * max(abs(mine), abs(expected))), f"{path}: {mine!r} vs {expected!r}")
+            else:
+                self.assertTrue(same(mine, expected), f"{path}: {mine!r} vs {expected!r}")
+
+        for symbol in ("VNM", "HPG", "SSI"):
+            signals = golden[symbol]["signals"]
+            for config, kwargs in configs.items():
+                expected = golden[symbol]["run"][config]
+                result = backtest.run(self.inputs["bars"][symbol], signals["entries"], signals["exits"], symbol=symbol, **kwargs)
+                label = f"{symbol}/{config}"
+                for table in ("trades", "equity"):
+                    frame = expected[table]
+                    rows = result[table]
+                    self.assertEqual(len(rows), len(next(iter(frame["values"].values()))), f"{label}/{table}")
+                    for column in frame["columns"]:
+                        compare([row[column] for row in rows], frame["values"][column], f"{label}/{table}/{column}")
+                compare(result["daily_returns"], expected["daily_returns"], f"{label}/daily_returns")
+                summary = unwrap(expected["summary"])
+                self.assertEqual(len(result["summary"]["warnings"]), len(summary.pop("warnings")), label)
+                compare({k: v for k, v in result["summary"].items() if k != "warnings"}, summary, f"{label}/summary")
+            compare(backtest.analyze_trades(backtest.run(self.inputs["bars"][symbol], signals["entries"], signals["exits"], symbol=symbol)),
+                    unwrap(golden[symbol]["analyze_trades"]), f"{symbol}/analyze_trades")
+
     def test_risk_measures(self) -> None:
         golden = load("risk")
         for symbol, per in golden.items():
