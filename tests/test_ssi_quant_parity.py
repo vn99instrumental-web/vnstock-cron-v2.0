@@ -7,6 +7,7 @@ exact number of differing points allowed; any other difference fails.
 from __future__ import annotations
 
 import gzip
+import hashlib
 import json
 import math
 import unittest
@@ -19,6 +20,9 @@ ROOT = Path(__file__).resolve().parents[1]
 GOLDEN = ROOT / "foundation" / "quant" / "golden" / "vnstock_quant-1.3.0"
 REL_TOL = 1e-9
 ABS_TOL = 1e-9
+# fa_closes.json.gz is built by SSI from the raw release named in it (not by
+# the capture), so its content hash is pinned here.
+FA_CLOSES_SHA256 = "7e7feac2b849b2926848476c6501a101743d6a7e3e0c8929f7736818ea70b155"
 
 # (group, symbol, item) -> differing points allowed, with the reason.
 KNOWN_DIFFERENCES = {
@@ -119,6 +123,17 @@ class GoldenParity(unittest.TestCase):
         allowed = KNOWN_DIFFERENCES.get((group, symbol, item), 0)
         found = differing(mine, expected)
         self.assertEqual(found, allowed, f"{group} {symbol} {item}: {found} points differ, {allowed} allowed")
+
+    def test_golden_files_unchanged(self) -> None:
+        """The frozen answers are what the capture wrote: sha256 of each file's JSON."""
+        manifest = json.loads((GOLDEN / "manifest.json").read_text(encoding="utf-8"))
+        expected = {item["file"]: item["sha256"] for item in manifest["files"].values()}
+        expected["fa_closes.json.gz"] = FA_CLOSES_SHA256
+        on_disk = sorted(path.name for path in GOLDEN.glob("*.json.gz"))
+        self.assertEqual(on_disk, sorted(expected))
+        for name, digest in expected.items():
+            with gzip.open(GOLDEN / name, "rb") as handle:
+                self.assertEqual(hashlib.sha256(handle.read()).hexdigest(), digest, name)
 
     def test_technical_indicators(self) -> None:
         golden = load("ta")

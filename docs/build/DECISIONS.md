@@ -812,3 +812,47 @@
   - Đối chiếu SSI: lợi suất 1/3/5/10 phiên khớp `attach_outcomes` ở 2.950/2.950 phép so (v4.18); 63 chênh `t0_close` chỉ do làm tròn 4 chữ số.
   - Thời gian chạy thêm: khoảng 4 giây ở SSI, khoảng 11 giây ở Gen 6.
 - **Không làm trong ADR này:** không đổi điểm, khuyến nghị, IC chính thức hay version mặc định. Tương quan trên tab Phân tích chỉ là gợi ý mô tả; IC chính thức vẫn ở tab Chất lượng.
+
+## ADR-034 — Nền tính toán riêng của SSI: spec, đáp án mẫu đóng băng và thư viện chuẩn Python (2026-12-23)
+
+- **Bối cảnh:**
+  - Gen 6 sẽ bị bỏ; Gen 6 tính chỉ báo, đặc tính, rủi ro, tỷ số tài chính bằng `vnstock_quant`. Tài khoản tài trợ
+    (Silver) hết hạn **21/03/2027**; sau đó có thể không chạy được gói nữa.
+  - SSI cần tự tính và **tự kiểm** được các con số này mà không cần vnstock.
+  - Giấy phép `vnstock_quant` ("Custom (Personal Use)") cấm sao chép, sửa, phân phối lại phần mềm và cấm dịch ngược.
+- **Quyết định (phương án C, owner duyệt 23/12):**
+  1. **Spec** viết bằng lời của dự án (`foundation/quant/spec/`), dẫn chuẩn công khai (TA-Lib, bài báo gốc, CFA,
+     chuẩn mực kế toán VN). Không chép code, cấu hình hay văn bản tài liệu của nhà cung cấp.
+  2. **Golden**: chạy API công khai của gói trên **đúng dữ liệu SSI** trong CI, đóng băng đầu vào và đáp án vào
+     `foundation/quant/golden/vnstock_quant-1.3.0/` (manifest ghi sha256). Không dịch ngược lõi biên dịch.
+  3. **Thư viện** `scripts/ssi_quant/` chỉ dùng thư viện chuẩn Python, nằm trong danh sách runtime SSI
+     (`validate_ssi_standalone.py` chặn import vnstock). Map trường FHSC do SSI tự viết (`fhsc_fields.py`).
+  4. **Test so khớp** `tests/test_ssi_quant_parity.py` chạy offline trong `source_boundary_ci` (Python 3.11). Mỗi khác
+     biệt còn lại được liệt kê kèm nguyên nhân và **đếm chính xác**; test báo lỗi nếu khác biệt mới xuất hiện hoặc
+     khác biệt cũ biến mất.
+  5. Khi bản tham chiếu lệch vì **không đọc được** một dòng dữ liệu SSI, SSI giữ định nghĩa đúng ý nghĩa kinh tế (và
+     đúng với mô tả công bố của chính bản tham chiếu), test kiểm phần số học bằng cách bỏ các dòng đó khỏi đầu vào.
+  6. Kết quả không được phụ thuộc phiên bản Python: xếp hạng trên giá trị tính ra dùng dung sai `1e−12`;
+     `features` cộng bằng `math.fsum`.
+- **Kết quả** (golden chụp 23/12 07:33 UTC trên release `20261223T062701Z-42d04f5e`; 0 lỗi chụp):
+
+  | Nhóm | Khớp | Khác biệt đã biết |
+  |---|---|---|
+  | TA 106 chỉ báo, 125 biến thể × 9 mã × 756 phiên | 124/125 biến thể mọi điểm | `bbwp` 1 điểm ở VNM, 1 ở BVH (xếp hạng hòa) |
+  | Hành vi giá 6 | 6/6 | — |
+  | Features 43 cột (trừ `hurst_rs`) + profile | 42/43 cột; profile 2.949/2.952 ô | MWG phiên +6,790% (198 điểm); VHM hòa thật (1 ô); `hurst_rs` chưa khớp |
+  | Risk 33 + phụ × 9 mã × 2 khung | mọi điểm | — |
+  | FA 114 tỷ số × 100 mã × 8 biến thể (226.134 điểm) | 100/114 tỷ số mọi điểm với đầu vào đủ; số học 222.466 điểm | dòng không đọc được (tiền gửi có kỳ hạn, liên kết, NHNN/liên ngân hàng), thuế, số dư đầu năm |
+  | Điều chỉnh giá | 1.184/1.184 ô | — |
+
+  - Phát hiện phụ: `ttm` quý 4 phải đọc số năm; trị tuyệt đối áp lên tổng 4 quý (không phải từng quý); ngày định giá
+    hồ sơ `vn` = cuối kỳ kế tiếp + 14 ngày; DSO dùng phải thu thương mại ngắn hạn (FHSC không tách phải thu dài hạn thương mại).
+  - Bản tham chiếu chỉ dùng số cổ phiếu từ một ngày riêng cho từng mã, không suy ra được từ đầu vào; test đọc ngày
+    đó từ đáp án (`Book.shares_since`).
+- **Không làm trong ADR này:**
+  - Không đổi điểm, khuyến nghị, IC chính thức hay version. Code chấm điểm SSI (`ssi_raw_features.py`) vẫn khởi tạo
+    EMA bằng giá đầu và `TR_0 = H − L`, khác chuẩn TA-Lib của thư viện. Muốn đổi sang định nghĩa thư viện = một thay đổi
+    scorer: đo IC, shadow ≥ 30 phiên, mỗi chu kỳ một thay đổi (golden rule 4).
+  - Chưa tính lại 61 mẫu nến `CDL_*`, 41 hàm danh mục, 5 hàm vi cấu trúc, `hurst_rs` (wave 2). Đáp án đã đóng băng nên
+    làm được sau 21/03/2027.
+  - Ghi chú: cách đọc giấy phép ở đây là của dự án, **không phải tư vấn pháp lý**.

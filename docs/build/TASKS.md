@@ -115,6 +115,7 @@
 | E7.6 | App-test + Visual QA | app-test, visual-qa | QA local 22/12 (bản build production, dữ liệu repo thật, Playwright 1280 px và 390 px): `/buy` và `/ssi/buy` 0 tràn ngang. Biểu đồ cần đăng nhập (`/api/chart` trả 401 cho khách, đúng thiết kế; production bật bắt buộc đăng nhập) | **DONE** | E7.3-4 |
 
 ## Cột mốc cập nhật
+- 2026-12-23 (tối): E10.1–E10.4 DONE (ADR-034). Golden `vnstock_quant` 1.3.0 đóng băng trên dữ liệu SSI; thư viện chuẩn Python `scripts/ssi_quant/` khớp golden (TA 124/125 biến thể, risk và điều chỉnh giá mọi điểm, FA 100/114 tỷ số với đầu vào đủ), khác biệt còn lại có nguyên nhân và được test đếm. Điểm production không đổi. Thêm E10.5 (hạn 14/03/2027), E10.6, E10.7.
 - 2026-12-23 (chiều): kiểm 10 tab dashboard. Hôm nay, Lịch sử, IC, Mua đồng bộ; tab Phân tích của cả hai engine trống. Thêm E9.33 (ADR-033): Python tính TP/SL, MFE/MAE và tương quan chỉ báo cho từng engine.
 - 2026-09-12: Khởi tạo backlog. E0.1-E0.7 DONE (push `adb5d4f`).
 - 2026-12-23: review repo dựa trên dữ liệu. E9.27–E9.29 và E9.31 DONE (ADR-031, ADR-032); E9.30 BLOCKED vì cần gói Supabase Pro; thêm E9.32.
@@ -180,3 +181,15 @@ Chi tiết bằng chứng: `docs/INDICATOR_AUDIT_20261221.md`; backlog đầy đ
 | E9.31 | Sổ danh mục giấy: rổ BUY so với trung bình các mã, sau phí (ADR-032) | visual-qa | Mục `paper_portfolio` trong `ic.json` SSI và bảng trên `/ssi/ic` (1280 px, 390 px, 0 tràn trang). Phí từ `config/paper_portfolio.json`; t Newey–West; "Chưa đủ" khi < 20 khoảng độc lập. 14 test | **DONE** | E9.19 |
 | E9.32 | Đọc lại sổ danh mục giấy khi đủ mẫu | — | Khi D+5 đủ 20 khoảng độc lập (khoảng 100 phiên): nếu rổ BUY của version mặc định vẫn có lời ròng âm, đề xuất ADR đổi version mặc định, ngưỡng BUY hoặc cách chọn theo thứ hạng (mỗi chu kỳ một thay đổi) | TODO (sớm nhất khoảng 05/2027) | E9.31 |
 | E9.33 | Khôi phục tab Phân tích và insight tab Mua cho SSI và Gen 6 (ADR-033) | app-test, visual-qa | File `analysis/{version}.json` của cả hai engine có TP/SL, MFE/MAE, tương quan; tab Mua Gen 6 có kỳ vọng lợi suất, IC theo ngành, độ bền giữ qua lượt intraday; Lịch sử SSI có regime. QA local 10 tab ở 1280 px và 390 px, 0 tràn ngang | **DONE (code)** — kiểm live sau lượt chạy kế tiếp | E9.31 |
+
+## E10 — Nền tính toán riêng của SSI (ADR-034)
+
+| ID | Task | Skill | Definition of Done | Status | Dep |
+|---|---|---|---|---|---|
+| E10.1 | Dò danh mục `vnstock_quant` 1.3.0, quyền truy cập, giấy phép | — | Danh mục 106 TA, 36 features, 33 risk, 114 FA, 41 portfolio, 5 micro; điều khoản giấy phép đọc từ gói | **DONE** | — |
+| E10.2 | Spec bằng lời của dự án + ADR-034 | — | `foundation/quant/spec/` (quy ước, ta, candles, features, risk, fa, prices, fhsc_fields); ADR-034 | **DONE** | E10.1 |
+| E10.3 | Chụp golden trên đúng dữ liệu SSI | security-review | `foundation/quant/golden/vnstock_quant-1.3.0/` (lần chụp 3, 0 lỗi, sha256 trong manifest); `fa_closes` dựng lại từ release ghi trong manifest | **DONE** | E10.1 |
+| E10.4 | Thư viện wave 1 + test so khớp trong CI | — | `scripts/ssi_quant/` ta, candles, features, risk, fa, prices; `tests/test_ssi_quant_parity.py` 10 test trong `source_boundary_ci`, qua trên Python 3.11 và 3.13; `validate_ssi_standalone` 31 file runtime | **DONE** | E10.3 |
+| E10.5 | Rà golden còn thiếu trước hạn tài trợ | — | Trước **14/03/2027**: xác nhận không cần chụp thêm (biến thể SSI dùng mới, `as_of`, mã mới) hoặc chụp bổ sung | TODO (hạn 14/03/2027) | E10.4 |
+| E10.6 | Wave 2: 61 mẫu nến `CDL_*`, 41 hàm danh mục, 5 hàm vi cấu trúc, `hurst_rs` | — | Khớp golden hoặc khác biệt có nguyên nhân, như E10.4 | TODO (không hạn; golden đã đóng băng) | E10.4 |
+| E10.7 | Xét đổi EMA/ATR của điểm SSI sang định nghĩa thư viện (khởi tạo SMA, `TR_0` trống) | — | Đo IC trên sổ cái; shadow ≥ 30 phiên; owner duyệt; một thay đổi mỗi chu kỳ | TODO (cần duyệt) | E10.4 |
