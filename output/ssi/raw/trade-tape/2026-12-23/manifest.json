@@ -8,36 +8,36 @@
   },
   "files": {
     "marks.jsonl.gz": {
-      "bytes": 1331,
-      "sha256": "6c4c473391c8b3596d1659589c68caf6989507072e04b5f4d46264a32d7b6f51"
+      "bytes": 2061,
+      "sha256": "2514ddf88a7db41665510408a39eaf4c259fb0021f9e20a5f73fe341f00a341c"
     },
     "session-trade-counts.jsonl": {
       "bytes": 64400,
-      "sha256": "3e448dafe1e4b20fb3647f2237b44f88865833f3c265d7cba538d5b42d11fa8b"
+      "sha256": "c917811096608c9b10422012dc73fc1c13011b6ce442eb0a8fb4d12d3a0f7a9d"
     },
     "state.json": {
       "bytes": 40366,
-      "sha256": "890596048dd53c57871e97ea69e7ff97f604a0c796d1c6e19e2e94eeb428cb34"
+      "sha256": "30469b17865c8ca3e006f3270bccd306f46aa0d83b692863dc387b5d6b70812b"
     }
   },
-  "final": false,
+  "final": true,
   "namespace": "ssi-trade-tape",
   "schema_version": 1,
   "source": "SSI_V3_STREAM_TRADE",
   "stream_url": "wss://stream.ssi.com.vn/ws/v3",
   "summary": {
     "health": {
-      "connections": 1,
+      "connections": 2,
       "foreign_symbol_frames": 0,
-      "frames": 15,
-      "heartbeat_acks": 14,
-      "reconnects": 0,
-      "runs": 1,
-      "subscribe_acks_ok": 1,
+      "frames": 26,
+      "heartbeat_acks": 24,
+      "reconnects": 1,
+      "runs": 2,
+      "subscribe_acks_ok": 2,
       "subscribe_refusals": 0,
       "trade_frames": 0
     },
-    "observed_at": "2026-12-23T08:10:00+07:00",
+    "observed_at": "2026-12-23T08:17:01+07:00",
     "quality": {
       "average_active_trade_size": null,
       "duplicates": 0,
