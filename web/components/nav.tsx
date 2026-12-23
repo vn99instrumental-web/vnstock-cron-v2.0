@@ -37,7 +37,7 @@ function PendingIcon({ icon, size = "text-xs" }: { icon: string; size?: string }
   );
 }
 
-/** Nav ngang trên đầu — dùng cho desktop (md+). */
+/** Nav ngang trên đầu — dùng cho desktop (lg+). Dưới xl dùng nhãn ngắn (vd "IC") để đủ chỗ ở laptop 1024–1279px. */
 export function Nav({ isOwner }: { isOwner: boolean }) {
   return (
     <nav className="flex gap-1">
@@ -62,7 +62,8 @@ function TopItem({ l }: { l: NavLink }) {
       ].join(" ")}
     >
       <PendingIcon icon={l.icon} />
-      <span>{l.label}</span>
+      <span className="xl:hidden">{l.short}</span>
+      <span className="hidden xl:inline">{l.label}</span>
     </Link>
   );
 }
@@ -72,7 +73,7 @@ export function MobileNav({ isOwner }: { isOwner: boolean }) {
   const links = LINKS.filter((l) => !l.owner || isOwner);
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-30 flex border-t border-[var(--color-border)] bg-[var(--color-surface)]/95 shadow-[0_-1px_3px_rgba(16,24,40,0.06)] backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 flex border-t border-[var(--color-border)] bg-[var(--color-surface)]/95 shadow-[0_-1px_3px_rgba(16,24,40,0.06)] backdrop-blur lg:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       {links.map((l) => <BottomItem key={l.href} l={l} />)}
