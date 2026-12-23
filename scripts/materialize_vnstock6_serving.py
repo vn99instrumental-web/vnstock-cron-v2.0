@@ -1,6 +1,7 @@
 """Materialize an isolated Gen6 serving release and native dashboard manifest."""
 from __future__ import annotations
 import argparse, hashlib, json, shutil
+from importlib import metadata as importlib_metadata
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -70,6 +71,15 @@ def gen6_ic(release_id: Any, generated: str) -> dict[str,Any]:
     """ADR-028: Gen 6 forward IC from Gen 6's own predictions, outcomes and reference industries."""
     industry=industries()
     return build_snapshot(ledger(PREDICTION_ROOT,IC_KEYS),versions=VERSIONS,primary_version=PRIMARY,generated_at=generated,release_id=release_id,source="vnstock6",returns=outcome_returns(ledger(OUTCOME_ROOT,OUTCOME_KEYS)),industry_of=lambda row:industry.get(str(row.get("symbol"))))
+def installed_version(distribution: str) -> str:
+    """Version of the package installed in the running venv, read at run time (not hardcoded)."""
+    for name in dict.fromkeys((distribution, distribution.replace("-", "_"), distribution.replace("_", "-"))):
+        try:
+            return importlib_metadata.version(name)
+        except importlib_metadata.PackageNotFoundError:
+            continue
+    return "unknown"
+
 def main() -> None:
     parser=argparse.ArgumentParser(); parser.add_argument("--run-id",required=True); parser.add_argument("--run-url",required=True); args=parser.parse_args()
     required=[SOURCE/section/f"{version}.json" for section in ("today","buy","history","analysis") for version in VERSIONS]
@@ -100,7 +110,7 @@ def main() -> None:
     generated=datetime.now(timezone.utc).isoformat()
     write(TARGET/"manifest.json",{"schema_version":2,"release_id":metadata.get("release_id"),"generated_at_utc":generated,"source_provenance":"vnstock6-native","quality":{"status":"PASS","checks":["native_generation","source_provenance","dataset_sha256"]},"datasets":datasets})
     today=read(TARGET/"today"/f"{PRIMARY}.json",{}); symbols=sorted({str(row["symbol"]) for row in today.get("signals",[]) if row.get("symbol")})
-    dashboard={"schema_version":1,"mode":"native","generated_at":generated,"source":"SSI","sources":{"reference":"SSI","market_primary":"SSI","market_fallback":None,"fundamental":"FHSC","fundamental_fallback":"Gen6 audited historical finance cache (fill-missing only)"},"package_version":"6.0.0","oapi_version":"0.1.1","quant_version":"1.0.0","upstream":None,"symbols":symbols,"capabilities":{name:"native" for name in ("metadata","today","buy","history","history_detail","analysis","ic","chart")},"flow":{"run_id":args.run_id,"run_url":args.run_url,"stages":[{"name":name,"status":"success","mode":"native"} for name in ("authenticate","reference","market_ingest","fundamental_ingest","scoring","serving")]}}
+    dashboard={"schema_version":1,"mode":"native","generated_at":generated,"source":"SSI","sources":{"reference":"SSI","market_primary":"SSI","market_fallback":None,"fundamental":"FHSC","fundamental_fallback":"Gen6 audited historical finance cache (fill-missing only)"},"package_version":installed_version("vnstock"),"oapi_version":installed_version("vnstock-oapi"),"quant_version":installed_version("vnstock_quant"),"upstream":None,"symbols":symbols,"capabilities":{name:"native" for name in ("metadata","today","buy","history","history_detail","analysis","ic","chart")},"flow":{"run_id":args.run_id,"run_url":args.run_url,"stages":[{"name":name,"status":"success","mode":"native"} for name in ("authenticate","reference","market_ingest","fundamental_ingest","scoring","serving")]}}
     write(ROOT/"output/vnstock6-preview/dashboard.json",dashboard)
     print(f"VNStock6 native serving: {len(symbols)} symbols, {len(datasets)} datasets")
 if __name__=="__main__": main()
