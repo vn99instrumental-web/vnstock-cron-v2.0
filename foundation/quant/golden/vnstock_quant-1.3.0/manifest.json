@@ -15,9 +15,9 @@
  "captured_at": "2026-12-23T07:33:24Z",
  "counts": {
   "backtest": {
-   "answers": 87,
+   "answers": 51,
    "errors": 0,
-   "seconds": 1.8
+   "seconds": 0.9
   },
   "candles": {
    "answers": 63,
@@ -42,7 +42,7 @@
   "portfolio": {
    "answers": 47,
    "errors": 0,
-   "seconds": 0.3
+   "seconds": 1.3
   },
   "prices": {
    "answers": 10,
@@ -165,10 +165,10 @@
  ],
  "files": {
   "backtest": {
-   "bytes": 262086,
+   "bytes": 266554,
    "file": "backtest.json.gz",
-   "json_bytes": 1374112,
-   "sha256": "3e488cf26d9449a4942d9525dee13712505d43c8fb0f1f4abcc09c18026cc833"
+   "json_bytes": 1397479,
+   "sha256": "40c99cf42887ff74c1a24418c7755ee27365265537e49f704706c7d3cf260ef3"
   },
   "candles": {
    "bytes": 160220,
@@ -201,10 +201,10 @@
    "sha256": "0714670c577efca4a297ba492024ed46c02872a257f7805190d96c3f031f594c"
   },
   "portfolio": {
-   "bytes": 25273,
+   "bytes": 25745,
    "file": "portfolio.json.gz",
-   "json_bytes": 87005,
-   "sha256": "d839f1e180b9f25cb1693205eb49572b28848a806d364d920ff5078b7561709a"
+   "json_bytes": 88520,
+   "sha256": "8a8a198cd3ff4363919c68c708038146c0e4422c41deed0963dbc8c896fe1d3a"
   },
   "prices": {
    "bytes": 2137,
@@ -233,7 +233,13 @@
  "significant_digits": 12,
  "supplements": {
   "backtest": {
-   "captured_at": "2026-12-23T09:47:17Z",
+   "captured_at": "2026-12-23T10:47:51Z",
+   "entitlement_tier": "silver",
+   "inputs": "frozen inputs.json.gz",
+   "reference_version": "1.3.0"
+  },
+  "portfolio": {
+   "captured_at": "2026-12-23T10:47:51Z",
    "entitlement_tier": "silver",
    "inputs": "frozen inputs.json.gz",
    "reference_version": "1.3.0"
