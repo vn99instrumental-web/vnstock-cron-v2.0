@@ -11,10 +11,11 @@ type UseFilter = "" | "gen6" | "production" | "missing";
 // Vẽ trước 60 dòng (HTML nhẹ trên mobile); bấm "Xem thêm" để hiện tiếp.
 const PAGE_SIZE = 60;
 
+// Nhãn ngắn để vừa ô chọn từ 390 px trở lên (đo cả số đếm kèm theo: ≤ 121 px ở cỡ chữ 13 px).
 const USE_LABELS: Record<Exclude<UseFilter, "">, string> = {
-  gen6: "Gen 6 đang gọi (cần SSI thay thế)",
-  production: "Có trường tương ứng trong điểm SSI",
-  missing: "Chưa có trong SSI",
+  gen6: "Gen 6 đang gọi",
+  production: "Trong điểm SSI",
+  missing: "Chưa có ở SSI",
 };
 
 function matchesUse(item: QuantListItem, use: UseFilter): boolean {
