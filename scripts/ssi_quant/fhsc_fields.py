@@ -235,6 +235,34 @@ def com_type_for_industry(industry: str | None) -> str:
     return "dn"
 
 
+# FHSC keys that only one statement template carries (checked on the provider
+# rows of ACB, SSI, BVH and VNM, release 20261222T163220Z-9e7a4d1d).
+TEMPLATE_MARKERS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("tctd", ("thunhaplaithuan", "chiphiduphongruirotindung", "tienguicuakhachhang")),
+    ("ctck", ("doanhthuhoatdongmoigioick", "laitucactaisantcfvtpl", "taisantcfvtpl")),
+    ("dnpnt", ("phibaohiemgoc", "doanhthuphibaohiemthuan", "duphongnghiepvubaohiem")),
+)
+
+
+def com_type_from_rows(rows: Iterable[dict[str, Any]]) -> str | None:
+    """Statement template read from the provider's own line keys; ``None`` if no
+    marker is present (then fall back to ``com_type_for_industry``)."""
+    keys = {key for row in rows for key, value in row.items() if finite(value) is not None}
+    for template, markers in TEMPLATE_MARKERS:
+        if any(marker in keys for marker in markers):
+            return template
+    return "dn" if keys else None
+
+
+def year_end_balances(rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Annual balance-sheet rows from quarter-4 rows: a year-end balance is the
+    balance at the end of its fourth quarter. Input and output are long rows."""
+    return [
+        {"period": row["period"][:4], "id": row["id"], "value": row["value"]}
+        for row in rows if str(row.get("period", "")).endswith("-Q4")
+    ]
+
+
 def period_of(row: dict[str, Any], *, annual: bool = False) -> str | None:
     year = finite(row.get("year"))
     if year is None or int(year) != year or not 1990 <= year <= 2100:

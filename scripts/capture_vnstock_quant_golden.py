@@ -61,6 +61,17 @@ def num(value: Any) -> float | None:
     return float(f"{number:.{SIGNIFICANT}g}")
 
 
+def exact(value: Any) -> float | None:
+    """Inputs keep full float precision: rounding them can flip near-ties
+    (a high-minus-high equal to a low-minus-low in decimal) and change
+    indicators such as DM, ADX and MFI."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
 def cell(value: Any) -> Any:
     if value is None or isinstance(value, (bool, str)):
         return value
@@ -131,6 +142,7 @@ def load_inputs() -> dict[str, Any]:
     industries = industry_map_from_reference(reference)
     shares = listed_shares_from_reference(reference)
     statements: dict[str, dict[str, list[dict[str, Any]]]] = {}
+    templates: dict[str, str | None] = {}
     statement_releases: dict[str, str] = {}
     releases = sorted((path.parent for path in release_dir.parent.glob("*/manifest.json") if path.parent.name <= release_dir.name), reverse=True)
     for endpoint, statement, annual in (
@@ -144,15 +156,22 @@ def load_inputs() -> dict[str, Any]:
         statement_releases[endpoint] = source.name
         for envelope in read_dataset(source, ENDPOINTS[endpoint][1]):
             symbol = str(envelope.get("symbol") or "").upper()
+            if not annual and statement in ("balance", "income"):
+                found = fhsc_fields.com_type_from_rows(envelope.get("rows") or [])
+                if found and found != "dn" or symbol not in templates:
+                    templates[symbol] = found or templates.get(symbol)
             rows = fhsc_fields.expand(envelope.get("rows") or [], statement, annual=annual)
             key = f"{statement}_annual" if annual else statement
             statements.setdefault(symbol, {}).setdefault(key, []).extend(rows)
+    for symbol, kinds in statements.items():
+        if "balance" in kinds:
+            kinds["balance_annual"] = fhsc_fields.year_end_balances(kinds["balance"])
     symbols = sorted(symbol for symbol in statements if symbol in equity)
     return {
         "raw_release_id": manifest["release_id"], "statement_releases": statement_releases,
         "equity": equity, "index": index,
         "industries": {symbol: industries.get(symbol) for symbol in symbols},
-        "com_types": {symbol: fhsc_fields.com_type_for_industry(industries.get(symbol)) for symbol in symbols},
+        "com_types": {symbol: templates.get(symbol) or fhsc_fields.com_type_for_industry(industries.get(symbol)) for symbol in symbols},
         "shares": {symbol: shares.get(symbol) for symbol in symbols},
         "statements": statements, "fa_symbols": symbols,
     }
@@ -325,7 +344,7 @@ def capture_fa(quant: Any, inputs: dict[str, Any]) -> dict[str, Any]:
             prices["total_shares"] = float(shares)
         variants = {
             "quarterly": [pd.DataFrame(statements.get(kind, []), columns=["period", "id", "value"]) for kind in ("balance", "income", "cash")],
-            "quarterly_and_annual": [pd.DataFrame(statements.get(kind, []), columns=["period", "id", "value"]) for kind in ("balance", "income", "cash", "income_annual", "cash_annual")],
+            "quarterly_and_annual": [pd.DataFrame(statements.get(kind, []), columns=["period", "id", "value"]) for kind in ("balance", "income", "cash", "balance_annual", "income_annual", "cash_annual")],
         }
         per: dict[str, Any] = {}
         for variant, frames in variants.items():
@@ -538,8 +557,8 @@ def main() -> int:
         payload = {
             "raw_release_id": inputs["raw_release_id"], "statement_releases": inputs["statement_releases"],
             "price_unit": "thousand_dong", "value_definition": "close * volume * 1000 (dong)",
-            "bars": {symbol: {column: [cell(item) for item in frames[symbol][column].tolist()] if column != "time" else frames[symbol]["time"].dt.strftime("%Y-%m-%d").tolist() for column in frames[symbol].columns} for symbol in symbols},
-            "benchmark": {"symbol": "VNINDEX", "dates": [row["date"] for row in inputs["index"]], "close": [cell(row["close"]) for row in inputs["index"]]},
+            "bars": {symbol: {column: [exact(item) for item in frames[symbol][column].tolist()] if column != "time" else frames[symbol]["time"].dt.strftime("%Y-%m-%d").tolist() for column in frames[symbol].columns} for symbol in symbols},
+            "benchmark": {"symbol": "VNINDEX", "dates": [row["date"] for row in inputs["index"]], "close": [exact(row["close"]) for row in inputs["index"]]},
             "fa": {"symbols": inputs["fa_symbols"], "industries": inputs["industries"], "com_types": inputs["com_types"], "shares": inputs["shares"], "statements": {symbol: inputs["statements"].get(symbol, {}) for symbol in inputs["fa_symbols"]}},
         }
         files["inputs"] = write_gz(out_dir / "inputs.json.gz", payload)
