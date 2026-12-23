@@ -713,3 +713,60 @@
   - Không đổi điểm và khuyến nghị đang dùng; không đổi cổng bỏ Gen 6.
   - Dashboard thêm một bảng ở `/ssi/ic` và một dòng trong chi tiết mã.
   - Phát hiện kèm theo: nhóm Hồi phục (trọng số 0,50 ở v4.18) gần như không dự báo được, cả forward (IC5 +0,007, 21 ngày) lẫn 2 năm (−0,011, t −0,39). Ghi nhận để xét ở một chu kỳ sau, chưa sửa (E9.26).
+
+## ADR-031 — Cảnh báo khi pipeline lỗi, thu tape thành 2 ca, lưu trữ workflow bỏ hoang (2026-12-23)
+
+- **Bối cảnh** (owner: "ok làm 1,2" sau bản review repo 23/12; nhóm 1 là các việc nhanh):
+  - n8n chỉ kích hoạt pipeline: mỗi lượt gọi xong trong khoảng 1–2 giây (45/47 lượt thành công từ 15/12), nên n8n báo thành công không có nghĩa pipeline chạy xong. Không workflow production nào có bước báo lỗi. Từ 16/12 đến 22/12, Gen 6 lỗi khoảng 11 trong khoảng 50 lượt mà không ai được báo.
+  - Job thu tape 22/12 chạy 345,3 phút. Workflow tự đặt giới hạn 355 phút; GitHub giới hạn mỗi job 6 giờ ([GitHub docs](https://docs.github.com/en/actions/reference/limits)). Tape chỉ được commit một lần lúc 14:50, nên job hỏng buổi chiều làm mất cả tape buổi sáng.
+  - 33 file workflow; 14 file không chạy lần nào trong 30 ngày (API GitHub Actions, đọc 23/12).
+- **Quyết định:**
+  1. `pipeline_failure_alert.yml` (`workflow_run: completed`) theo dõi 5 workflow production: unified, SSI e2e, Gen 6 e2e, trade tape, Pages Zalo.
+     - Lượt trên `main` lỗi (`failure`, `timed_out`, `startup_failure`): mở một issue `[Pipeline lỗi] <file> (<cadence>)`, nhãn `pipeline-failure`, có @mention owner. Nếu issue cùng tên đang mở thì chỉ thêm comment, không mở issue trùng.
+     - Lượt thành công kế tiếp của cùng workflow và cùng cadence: comment rồi đóng issue. Intraday và daily tách riêng vì lỗi khác nhau (Gen 6 16–22/12: intraday native 2/21, daily 4/14).
+     - Chỉ dùng `GITHUB_TOKEN` với quyền `issues: write`; checkout thưa (chỉ file script) để mỗi lượt chạy vài giây. Không đọc hay in secret.
+  2. Thu tape thành 2 ca (`ssi_trade_tape.yml` gọi `ssi_trade_tape_leg.yml` hai lần). Lịch n8n và input giữ nguyên.
+     - Ca sáng dừng lúc `split_at_ict` (mặc định 11:35, sau khi phiên sáng đóng 11:30), ghi trạng thái để nối tiếp (`--interim`, `final: false`) rồi commit.
+     - Ca chiều checkout đầu nhánh, đọc tiếp `state.json` của ca sáng và ghi bản chốt phiên (`final: true`). Một ngày vẫn chỉ có một sổ tape và một bản chốt.
+     - Mỗi ca bị giới hạn 290 phút thu và 300 phút cho cả job. Lịch chuẩn: ca sáng khoảng 150 phút, ca chiều khoảng 195 phút.
+     - Ca chiều chạy cả khi ca sáng lỗi. Khi đó nó vào muộn và luật đủ dữ liệu chặt sẵn có đánh dấu các mã bị thiếu.
+     - Lượt chạy tay chỉ trong buổi sáng (giờ dừng trước giờ tách) là một ca duy nhất và có bản chốt.
+     - Mốc chụp snapshot 09:22/10:22/11:22 thuộc ca sáng; 13:22/14:22 thuộc ca chiều. `select_tape` không đổi: bản trạng thái giữa phiên (`final: false`) không bao giờ được chọn làm bản chốt.
+  3. Chuyển 13 workflow không chạy trong 30 ngày, không được n8n đang bật hay test nào gọi tới, sang `.github/workflows-archive/` (README ghi ngày chạy cuối và cách khôi phục). Giữ `vnstock6_upgrade_probe.yml` vì có lịch kiểm 06/01/2027.
+  4. Bật chặn mật khẩu đã bị lộ của Supabase (advisor `auth_leaked_password_protection`): **không làm được trên gói hiện tại.** Tổ chức Supabase đang ở gói Free, trong khi tài liệu Supabase ghi tính năng này "available on the Pro Plan and above" ([Supabase docs](https://supabase.com/docs/guides/auth/password-security)). App đăng nhập bằng email và mật khẩu (`signInWithPassword`). Việc owner có thể làm trên gói Free: tăng độ dài tối thiểu và yêu cầu đủ loại ký tự trong Auth → Providers → Email. Thiết lập này áp dụng cho mọi app dùng chung project.
+- **Kiểm chứng:**
+  - 11 test cảnh báo, 7 test mới cho tape (ca, nối tiếp, chặn input lạ), actionlint sạch.
+  - Chạy thử cảnh báo ở chế độ chỉ đọc trên repo thật: lượt tape 22/12 giả định lỗi → `open` issue `ssi_trade_tape.yml`.
+  - Chạy thử 2 ca trên nhánh trước giờ giao dịch 23/12 (ghi ở PR).
+- **Tác động:** không đổi điểm, khuyến nghị, nguồn dữ liệu hay lịch n8n. Owner nhận thông báo GitHub khi workflow production lỗi.
+
+## ADR-032 — Sổ danh mục giấy: làm theo khuyến nghị có thắng thị trường sau phí không (2026-12-23)
+
+- **Bối cảnh:**
+  - IC chỉ đo điểm có xếp đúng thứ tự lợi suất hay không, chưa đo làm theo khuyến nghị có lời sau phí không.
+  - Bản review 23/12, trên sổ SSI với dòng cuối mỗi ngày, cho thấy lời D+5 của rổ BUY so với trung bình cả rổ mã là −0,24% (v4.17, feed Zalo), +0,075% (v4.18) và −0,42% (v4.19-shadow, mặc định dashboard SSI).
+  - Một lần mua rồi bán tốn khoảng 0,3–0,4%:
+    - phí môi giới 0,10–0,15% mỗi chiều ([KIS](https://kisvn.vn/en/san-pham-dich-vu/dich-vu-chung-khoan/chung-khoan-co-so/transaction-fee), [Vietcap](https://www.vietcap.com.vn/en/user-guides/service-fees));
+    - thuế 0,1% khi bán ([Vietstock](https://en.vietstock.vn/2025/08/short-term-traders-highlight-risk-from-securities-tax-change-37-619275.htm)).
+  - Lợi suất D+5 tính mỗi ngày nên các ngày liền nhau trùng 4/5 dữ liệu; 21 ngày chỉ là khoảng 4 khoảng độc lập. Research khuyên đặt ngưỡng chặt:
+    - Harvey, Liu & Zhu (2016): khi thử nhiều nhân tố, cần t > 3 ([NBER](https://nber.org/papers/w20592));
+    - McLean & Pontiff (2016): lợi thế giảm 26% ngoài mẫu ([RePEc](https://econpapers.repec.org/RePEc:bla:jfinan:v:71:y:2016:i:1:p:5-32)).
+- **Quyết định:** `scripts/paper_portfolio.py` (chỉ đọc, không mở file, không tính lại điểm) ghi mục `paper_portfolio` vào `ic.json` của SSI ở mỗi lượt chạy. Trang `/ssi/ic` hiện bảng tương ứng.
+  - Dòng dữ liệu: `daily_last`, theo luật IC chính thức. Một ngày được tính khi ít nhất 20 mã đã có kết quả `ret_{h}d`. Kỳ hạn D+3, D+5, D+10.
+  - Rổ: `buy` (mọi BUY/STRONG BUY, chia đều tiền) và `top_quintile` (20% điểm `score_trade` cao nhất, chỉ để so sánh cách chọn theo thứ hạng điểm). So với trung bình chia đều của mọi mã được chấm hôm đó.
+  - Cách tính phí: mỗi ngày mở một phần vốn giữ h phiên, thay phần mở h ngày trước. Phí của phần đó = tỷ lệ mã phải đổi (một chiều) × chi phí một lần mua rồi bán.
+    - Chi phí một lần mua rồi bán lấy từ `config/paper_portfolio.json`: 0,15% phí mỗi chiều + 0,1% thuế = 0,40%.
+    - Ở những ngày đầu, khi phần cũ nằm ngoài mẫu, tính đổi toàn bộ rổ.
+  - Lời ròng = lời của rổ − lời trung bình − phí. Thêm t Newey–West với h−1 độ trễ, tỷ lệ ngày thắng và số khoảng độc lập (số ngày chia h).
+  - Dưới 20 khoảng độc lập (D+5 cần khoảng 100 phiên), dòng ghi `insufficient` và dashboard hiện "Chưa đủ": số chỉ để theo dõi, không dùng để kết luận.
+- **Số đầu tiên** (sổ SSI 13/11–22/12, chạy local trên release `20261222T163220Z-9e7a4d1d`; mọi dòng đều "chưa đủ mẫu"):
+
+  | Version | Rổ BUY D+5: lời gộp / phí / lời ròng | t | 20% điểm cao nhất D+5 lời ròng |
+  |---|---|---|---|
+  | v4.17 | −0,24% / 0,30% / −0,54% | −2,0 | −0,33% |
+  | v4.18 | +0,08% / 0,22% / −0,14% | −0,8 | +0,14% |
+  | v4.19-shadow | −0,42% / 0,19% / −0,61% | −6,2 | −0,62% |
+
+  Lời gộp khớp số của bản review (−0,238 / +0,075 / −0,424).
+- **Không làm trong ADR này:** không đổi version mặc định, ngưỡng BUY hay trọng số (mỗi chu kỳ một thay đổi, forward trước backtest). Cách chọn theo thứ hạng chỉ là cột tham chiếu.
+- **Tác động:** `ic.json` của SSI có thêm mục `paper_portfolio`; `/ssi/ic` có thêm một bảng. Điểm, khuyến nghị và IC chính thức giữ nguyên.

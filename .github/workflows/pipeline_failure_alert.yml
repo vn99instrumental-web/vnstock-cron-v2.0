@@ -1,0 +1,47 @@
+name: Pipeline failure alert
+
+# ADR-031: n8n dispatches the pipeline fire-and-forget, so nothing told the
+# owner when a production run failed (11 Gen 6 failures 16-22/12 went
+# unnoticed until a manual review). On every completed production run on
+# main this opens or updates one GitHub issue per failing workflow (the owner
+# is notified) and closes it on the next success. Workflow names below must
+# match the `name:` of each watched workflow (tests/test_pipeline_failure_alert.py).
+on:
+  workflow_run:
+    workflows:
+      - Dispatch independent Gen 6 and SSI
+      - SSI standalone end-to-end production
+      - Gen 6 vnstock end-to-end production
+      - SSI trade tape
+      - Deploy Pages (Zalo V4.17 only)
+    types: [completed]
+
+permissions:
+  issues: write
+
+concurrency:
+  group: pipeline-failure-alert-${{ github.event.workflow_run.workflow_id }}
+  cancel-in-progress: false
+
+jobs:
+  alert:
+    if: >-
+      github.event.workflow_run.head_branch == 'main' &&
+      contains(fromJSON('["failure","timed_out","startup_failure","success"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Only the alert script: the repository is large, a full checkout costs minutes.
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/pipeline_failure_alert.py
+          sparse-checkout-cone-mode: false
+          filter: blob:none
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Open, update or close the failure issue
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ALERT_MENTION: "@${{ github.repository_owner }}"
+        run: python scripts/pipeline_failure_alert.py

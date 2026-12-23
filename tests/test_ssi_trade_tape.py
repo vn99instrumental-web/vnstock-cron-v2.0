@@ -161,9 +161,87 @@ class RunStreamTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             tape.subscribe_frames([f"S{i}" for i in range(101)])
 
+    def test_interim_leg_is_not_a_session_final_and_resumes(self):
+        """ADR-031: the morning leg ends with a checkpoint the afternoon resumes."""
+        clock = Clock()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            morning = TapeBook("2026-12-21", ["FPT"])
+            sockets = [FakeSocket([tick(100, 100)], clock)]
+            tape.run_stream(morning, clock.now + timedelta(minutes=3), lambda _f: "Bearer x",
+                            lambda _b: sockets.pop(0) if sockets else (_ for _ in ()).throw(OSError("down")),
+                            "morning", root=root, clock=clock, sleep=lambda s: clock.advance(s),
+                            log=lambda _i: None, final=False)
+            manifest = json.loads((root / "2026-12-21" / "manifest.json").read_text())
+            self.assertFalse(manifest["final"])
+            noon = datetime(2026, 12, 21, 12, 0, tzinfo=ICT)
+            self.assertIsNone(tape.select_tape("2026-12-21", noon, root))  # no final, no snapshot yet
+            afternoon = tape.load_or_create("2026-12-21", ["FPT"], root)
+            self.assertEqual(afternoon.tapes["FPT"].last_cumulative, 100)
+            sockets = [FakeSocket([tick(40, 140, "S")], clock)]
+            summary = tape.run_stream(afternoon, clock.now + timedelta(minutes=3), lambda _f: "Bearer x",
+                                      lambda _b: sockets.pop(0) if sockets else (_ for _ in ()).throw(OSError("down")),
+                                      "afternoon", root=root, clock=clock, sleep=lambda s: clock.advance(s),
+                                      log=lambda _i: None)
+            self.assertEqual(summary["symbols_complete"], 1)
+            self.assertEqual(summary["health"]["runs"], 2)
+            self.assertTrue(json.loads((root / "2026-12-21" / "manifest.json").read_text())["final"])
+            rows, evidence = tape.select_tape("2026-12-21", clock.now + timedelta(hours=1), root)
+            self.assertEqual(evidence["kind"], "session_final")
+            self.assertEqual((rows["FPT"]["total_buy_trade"], rows["FPT"]["total_sell_trade"]), (1, 1))
+            self.assertEqual(len(list((root / "2026-12-21" / "ticks").glob("*.jsonl.gz"))), 2)
+
     def test_universe_fits_one_connection(self):
         universe = json.loads(tape.CONFIG_PATH.read_text())["universe"]
         self.assertLessEqual(len(universe), tape.MAX_TOPICS_PER_CONNECTION)
+
+
+class LegPlanTests(unittest.TestCase):
+    """ADR-031: one session, two jobs; each far below the 6-hour job limit."""
+
+    @staticmethod
+    def at(hour, minute):
+        return datetime(2026, 12, 23, hour, minute, tzinfo=ICT)
+
+    def test_standard_day_splits_at_lunch(self):
+        morning = tape.plan_leg("morning", "14:50", "11:35", "345", self.at(9, 6))
+        self.assertEqual((morning["collect"], morning["stop_at"], morning["interim"]), (True, "11:35", True))
+        afternoon = tape.plan_leg("afternoon", "14:50", "11:35", "345", self.at(11, 37))
+        self.assertEqual((afternoon["collect"], afternoon["stop_at"], afternoon["interim"]), (True, "14:50", False))
+        self.assertEqual((morning["max_minutes"], afternoon["max_minutes"]), (290, 290))
+
+    def test_short_morning_test_is_one_final_leg(self):
+        morning = tape.plan_leg("morning", "10:00", "11:35", "30", self.at(9, 30))
+        self.assertEqual((morning["collect"], morning["stop_at"], morning["interim"], morning["max_minutes"]),
+                         (True, "10:00", False, 30))
+        self.assertEqual(tape.plan_leg("afternoon", "10:00", "11:35", "30", self.at(10, 1))["reason"],
+                         "single_leg_session")
+
+    def test_afternoon_dispatch_skips_the_morning_leg(self):
+        self.assertEqual(tape.plan_leg("morning", "14:50", "11:35", "345", self.at(13, 0))["reason"],
+                         "leg_window_passed")
+        self.assertTrue(tape.plan_leg("afternoon", "14:50", "11:35", "345", self.at(13, 1))["collect"])
+        self.assertFalse(tape.plan_leg("afternoon", "14:50", "11:35", "345", self.at(14, 50))["collect"])
+
+    def test_rejects_bad_inputs(self):
+        for leg, stop, split, cap in (("evening", "14:50", "11:35", "345"), ("morning", "1450", "11:35", "345"),
+                                      ("morning", "14:50", "25:00", "345"), ("morning", "14:50", "11:35", "346"),
+                                      ("morning", "14:50", "11:35", "0")):
+            with self.assertRaises(ValueError):
+                tape.plan_leg(leg, stop, split, cap, self.at(9, 0))
+
+    def test_workflows_wire_two_legs(self):
+        root = Path(__file__).resolve().parents[1] / ".github" / "workflows"
+        caller = (root / "ssi_trade_tape.yml").read_text(encoding="utf-8")
+        leg = (root / "ssi_trade_tape_leg.yml").read_text(encoding="utf-8")
+        self.assertEqual(caller.count("uses: ./.github/workflows/ssi_trade_tape_leg.yml"), 2)
+        self.assertIn("needs: morning", caller)
+        self.assertIn("if: ${{ !cancelled() }}", caller)
+        self.assertIn("timeout-minutes: 300", leg)
+        self.assertLess(tape.LEG_MAX_MINUTES, 300)
+        self.assertIn("ref: ${{ github.ref_name }}", leg)  # afternoon resumes the persisted morning
+        self.assertIn('INTERIM: ${{ steps.plan.outputs.interim }}', leg)
+        self.assertNotIn("${{ inputs.stop_at_ict }}\"", leg)  # inputs reach the shell only through env
 
 
 if __name__ == "__main__":

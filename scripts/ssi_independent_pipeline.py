@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from scripts.forward_ic_snapshot import MIN_DAYS as IC_MIN_DAYS, build_snapshot as forward_ic_snapshot, shadow_comparison
+from scripts.paper_portfolio import build_report as paper_portfolio_report
 from scripts.ic_cohorts import cohort_ic
 from scripts.ssi_raw_store import RAW_ROOT, RELEASE_RE, load_current_manifest
 from scripts.ssi_raw_features import (
@@ -992,10 +993,15 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
         inputs={"idio_vol_60": lambda row: finite((row.get("indicator_evidence") or {}).get("idio_vol_60"))},
         horizons=(3, 5, 10),
     )
+    # ADR-032: do the decisions beat the universe after fees and tax? Read-only.
+    paper_portfolio = paper_portfolio_report(
+        scored, versions=versions, primary_version=config["version"], generated_at=generated,
+    )
     _write_json(
         SSI_SERVING / "ic.json",
         {
             **ic_snapshot,
+            "paper_portfolio": paper_portfolio,
             "shadow": {
                 **LOW_VOL_SHADOW, "baseline": "score_trade", "candidate": "score_trade_lowvol",
                 "min_days": IC_MIN_DAYS, "promotion": dict(LOW_VOL_PROMOTION), "rows": shadow_rows,

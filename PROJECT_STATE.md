@@ -1,6 +1,6 @@
 # Project state - SSI standalone, Gen 6 benchmark
 
-Updated 2026-12-22 23:45 ICT after ADR-030 (indicator review: low idiosyncratic volatility runs as an SSI shadow score; production scores unchanged), ADR-029 (revenue YoY for financial firms in both engines; SSI −10/−25 cuts as old v4 and Gen 6) and the drill-down fix.
+Updated 2026-12-23 08:30 ICT after the data-backed repo review: ADR-031 (failure alerts on production workflows, trade tape in two legs, 13 unused workflows archived) and ADR-032 (paper portfolio: decision baskets vs the universe after fees and tax, on `/ssi/ic`). Production scores unchanged.
 
 ## Project summary
 
@@ -59,6 +59,8 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 ## In progress
 
+- ADR-032 paper portfolio (E9.31): SSI `ic.json` carries `paper_portfolio`. It compares the BUY basket and the top score quintile with the equal-weight universe, net of a 0.40% round trip (`config/paper_portfolio.json`), with Newey–West t. Every row is "insufficient" until 20 independent windows (D+5 ≈ 100 sessions). First numbers, D+5 net: v4.17 −0.54%, v4.18 −0.14%, v4.19-shadow −0.61%. No default, threshold or weight change from it before E9.32.
+- ADR-031 (E9.27–E9.29): `pipeline_failure_alert.yml` opens one `pipeline-failure` issue per failing production workflow and cadence and closes it on the next success. The trade tape runs as a morning leg (to 11:35, resumable checkpoint) and an afternoon leg (resumes, writes the session final). The first live two-leg session is the next trading day after the merge.
 - ADR-030 shadow (E9.24): SSI records `idio_vol_60` (VNINDEX-residual volatility over the 60 sessions before the signal date) and `score_trade_lowvol` (±4 points, bands 1.5%/2.0%) with `production_effect: false`. `/ssi/ic` compares both scores on the same rows. Promotion test after ≥ 30 D+5 days (E9.25, early 02/2027): IC5 gain ≥ 0.005, better on ≥ 55% of days, `idio_vol_60` IC5 negative, v4.17 and v4.18.
 - Retirement gate count: 1/10. Session 22/12 is clean: 7 measurements, the last being the n8n 23:30 daily (release `20261222T163220Z-9e7a4d1d`), all with 0 mismatches.
 
@@ -70,7 +72,9 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 - HT1/NT2/PC1 Q3 BCTC not yet published by FHSC (HT1's newest quarterly FHSC row is Q2/2026); the daily re-checks every evening.
 - Gen 6 sell-word list includes accented "bán", SSI's does not; no effect on current FHSC labels, parity would flag a change.
 - ADR-023: the daily reuses only an order book observed by 14:45 (normally the 14:25 run's closing-auction book). If no in-session book exists, the wall is left unscored rather than read from a post-close book.
-- Legacy Supabase mirror: `sync_data_daily.yml` (`v4_*` tables) last ran 10/11/2026. No page shows it: the `v4_*` code paths in `/buy`, `/history`, `/history/[id]` and the chart API run only for source `supabase`, which `parseDashboardDataSource` no longer accepts, so every page reads GitHub serving (Gen 6 by default, SSI under `/ssi`).
+- Legacy Supabase mirror: `sync_data_daily.yml` (`v4_*` tables, archived in `.github/workflows-archive/` since ADR-031) last ran 10/11/2026. No page shows it: the `v4_*` code paths in `/buy`, `/history`, `/history/[id]` and the chart API run only for source `supabase`, which `parseDashboardDataSource` no longer accepts, so every page reads GitHub serving (Gen 6 by default, SSI under `/ssi`).
+- Supabase advisor: leaked-password protection is off. It needs the Pro plan and the organization is on Free (E9.30, owner decision). The other advisor findings belong to other apps in the shared project.
+- Repository growth: SSI raw releases add about 250 MB a week with no retention, and the largest file (`output/history/v2f_predictions_v4/2026-10.jsonl`) is 99.4 MiB against GitHub's 100 MiB limit. Owner decision pending (review 23/12).
 - n8n `gy5bMCRrABkdbjEc` keeps GitHub tokens, the Zalo bot token and the Browserless token in node parameters (legacy nodes included), and `CGhTm7NrZfXcIAPB` keeps the Zalo bot token in its send URL. Owner decision 22/12: no rotation (E9.14 closed); accepted risk.
 - FHSC statement fetches through vnstock occasionally fail with `VNSTOCK_SOURCE_NETWORK` on the first try (seen on both the old and new vnstock stacks, 22/12); the BCTC refresh keeps the previous values and `gen6_failed_bctc_retry.yml` retries.
 
@@ -83,6 +87,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 ## Next recommended work
 
+0. First two-leg tape session after the ADR-031 merge: check that the morning leg commits at about 11:35 with `final: false`, the afternoon leg resumes it, and 13:22/14:22 snapshots publish. The first real production failure should open a `pipeline-failure` issue.
 1. Follow the ADR-030 shadow table on `/ssi/ic`; at ≥ 30 D+5 days apply the promotion test (E9.25). Next cycle after that: the mean-reversion weight review (E9.26; forward IC5 +0.007, 2-year −0.011).
 2. Watch each session's ledger line until 10/10 (scheduled checks: 22/12 07:56Z Zalo 14:45 send, 08:05Z tape, 18:30Z daily incl. first BCTC refresh on vnstock 6.0.4; 29/12 cohort IC; 06/01 gate + newer vnstock probe).
 3. Owner action: decide whether to delete the Supabase fallback code paths and stop the stale `v4_*` mirror (since ADR-028 no page needs it while the serving IC files load).
@@ -98,6 +103,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 ## Recent substantial changes
 
+- 23/12 ADR-031 and ADR-032, from the data-backed repo review: production-failure alert issues; trade tape in two legs; 13 workflows with no run in 30 days archived; paper portfolio on `/ssi/ic`. Supabase leaked-password protection is blocked by the Free plan (E9.30).
 - 22/12 n8n 23:30 daily (release `20261222T163220Z-9e7a4d1d`) is the first production run with ADR-030. The SSI scoring step uses the latest main, which already included PR #176. `idio_vol_60` is present on 300/300 rows; production scores are unchanged (0/300 versus `143200Z`); pipeline and live parity PASS; Vercel READY for both publishes. Audit §15.5 and §16.6.
 - 22/12 ADR-030: indicator review (audit §16). Unused feed indicators (RSI, Stochastic, MACD, CMF, EMA gaps, OBV) duplicate the mean-reversion group or carry no signal; liquidity was strong forward but absent over 2 years. Low idiosyncratic volatility is the only candidate with 2-year IC5 −0.067 (t −3.54), low overlap with current scores and a forward gain when added (v4.18 IC5 0.049 → 0.062). It runs as an SSI shadow; Gen 6 and parity unchanged.
 - 22/12 ADR-025: SSI and Gen 6 restore four parts of the old v4 scorer:

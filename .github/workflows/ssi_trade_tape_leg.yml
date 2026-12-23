@@ -1,0 +1,108 @@
+name: SSI trade tape leg
+
+# One collection leg of the SSI trade tape (called by ssi_trade_tape.yml).
+# The session is collected in two legs (morning, afternoon) so each job stays
+# far below the 6-hour GitHub Actions job limit and the morning tape is
+# committed at the lunch break. The morning leg ends with a resumable
+# checkpoint (--interim); the afternoon leg checks out the branch tip and
+# resumes state.json, so the day keeps one book and one session final.
+on:
+  workflow_call:
+    inputs:
+      leg:
+        required: true
+        type: string
+      stop_at_ict:
+        required: true
+        type: string
+      split_at_ict:
+        required: true
+        type: string
+      max_minutes:
+        required: true
+        type: string
+      persist:
+        required: true
+        type: boolean
+      store_ticks:
+        required: true
+        type: boolean
+      snapshot_slots:
+        required: true
+        type: string
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    permissions:
+      contents: write
+    env:
+      SSI_API_KEY: ${{ secrets.SSI_API_KEY }}
+      SSI_API_SECRET: ${{ secrets.SSI_API_SECRET }}
+      LEG: ${{ inputs.leg }}
+      STORE_TICKS: ${{ inputs.store_ticks }}
+      SNAPSHOT_SLOTS: ${{ inputs.snapshot_slots }}
+      PUBLISH_SNAPSHOTS: ${{ inputs.persist && inputs.snapshot_slots != '' }}
+      BRANCH: ${{ github.ref_name }}
+    steps:
+      # Branch tip, not the dispatch commit: the afternoon leg resumes the
+      # morning checkpoint that the morning leg persisted to this branch.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Plan this leg
+        id: plan
+        env:
+          SESSION_STOP_AT: ${{ inputs.stop_at_ict }}
+          SPLIT_AT: ${{ inputs.split_at_ict }}
+          SESSION_MAX_MINUTES: ${{ inputs.max_minutes }}
+        run: |
+          python -m scripts.ssi_trade_tape plan --leg "$LEG" \
+            --stop-at "$SESSION_STOP_AT" --split-at "$SPLIT_AT" --max-minutes "$SESSION_MAX_MINUTES"
+      - name: Install pinned WebSocket client
+        if: steps.plan.outputs.collect == 'true'
+        run: 'python -m pip install --no-deps --only-binary=:all: websocket-client==1.9.2'
+      - name: Verify source boundary and unit contracts
+        if: steps.plan.outputs.collect == 'true'
+        run: |
+          python -m scripts.validate_ssi_standalone --no-release
+          python -m unittest tests.test_ssi_trade_tape -q
+          bash -n scripts/ssi_trade_tape_run.sh
+      - name: Collect SSI trade tape and publish intraday snapshots
+        if: steps.plan.outputs.collect == 'true'
+        env:
+          STOP_AT_ICT: ${{ steps.plan.outputs.stop_at }}
+          MAX_MINUTES: ${{ steps.plan.outputs.max_minutes }}
+          INTERIM: ${{ steps.plan.outputs.interim }}
+        run: |
+          test -n "$SSI_API_KEY" && test -n "$SSI_API_SECRET"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bash scripts/ssi_trade_tape_run.sh
+          python -m scripts.ssi_trade_tape verify
+      - name: Upload trade tape artifact
+        if: always() && steps.plan.outputs.collect == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ssi-trade-tape-${{ github.run_id }}-${{ inputs.leg }}
+          path: output/ssi/raw/trade-tape
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Persist SSI trade tape only
+        if: always() && inputs.persist && steps.plan.outputs.collect == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- output/ssi/raw/trade-tape
+          git diff --cached --quiet && exit 0
+          git commit -m "data: publish SSI trade tape run ${{ github.run_id }} ${{ inputs.leg }}"
+          for attempt in 1 2 3 4 5; do
+            if git pull --rebase --autostash origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME"; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((attempt * 3))
+          done
+          exit 1
