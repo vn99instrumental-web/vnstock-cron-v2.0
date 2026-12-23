@@ -1,4 +1,4 @@
-"""SSI quant framework (ADR-034): SSI's own calculation library.
+"""SSI quant framework (ADR-035): SSI's own calculation library.
 
 Standard library only, like the rest of the SSI runtime (ADR-028): no
 vnstock, no pandas, no numpy. Every function here is written from public

@@ -8,12 +8,6 @@ name: vnstock_quant catalog probe
 # gen6_e2e_production.yml, so the pins live in one place.
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - claude/busy-bohr-tnzggz
-    paths:
-      - scripts/diag_vnstock_quant_catalog.py
-      - .github/workflows/vnstock_quant_catalog_probe.yml
 
 permissions:
   contents: read

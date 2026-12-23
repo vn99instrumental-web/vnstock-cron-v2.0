@@ -1,7 +1,7 @@
 # Golden — đáp án mẫu đóng băng
 
 Đáp án do `vnstock_quant` (bản tham chiếu) tính trên **đúng dữ liệu SSI**, chụp bằng API công khai của gói
-(ADR-034). Mục đích duy nhất: cho thư viện `scripts/ssi_quant/` tự kiểm số của mình, kể cả sau khi tài khoản
+(ADR-035). Mục đích duy nhất: cho thư viện `scripts/ssi_quant/` tự kiểm số của mình, kể cả sau khi tài khoản
 tài trợ hết hạn. Đây là **dữ liệu kiểm thử**, không phải nguồn số chính thức và không phải khuyến nghị đầu tư.
 
 ## 1. Thư mục `vnstock_quant-1.3.0/`
@@ -33,12 +33,16 @@ phiên bản gói sẽ ghi đè thư mục `vnstock_quant-<version>`; khi đó m
 
 ## 3. Chụp lại (chỉ khi tài khoản tài trợ còn hạn, trước 21/03/2027)
 
-1. Sửa `scripts/capture_vnstock_quant_golden.py` (nhóm, mã, biến thể) trên nhánh làm việc.
-2. Đẩy lên nhánh khai báo trong `.github/workflows/vnstock_quant_golden_capture.yml` (`on.push.branches`, hiện là
-   `claude/busy-bohr-tnzggz`; đổi tên nhánh ở đó nếu làm việc trên nhánh khác). Workflow chỉ chạy khi push đổi một trong:
-   script chụp, `scripts/ssi_quant/fhsc_fields.py`, chính workflow. Nó cài gói bằng secret của repo
-   (`VNSTOCK_API_KEY`, `VNSTOCK_DEVICE_ID`), chụp và tự commit vào `foundation/quant/golden/vnstock_quant-<version>/`.
-   **Lưu ý**: sửa `fhsc_fields.py` trên nhánh đó cũng kích hoạt một lần chụp mới (cố ý: map trường đổi thì đầu vào FA đổi).
-3. Chạy `python -m unittest tests.test_ssi_quant_parity` và cập nhật `KNOWN_DIFFERENCES` / số đếm nếu đầu vào đổi.
+Workflow chụp **chỉ chạy khi bấm tay**, không tự chạy theo push, để bộ đáp án không bị ghi đè ngoài ý muốn.
+
+1. Tạo nhánh làm việc từ `main`; sửa `scripts/capture_vnstock_quant_golden.py` (nhóm, mã, biến thể) nếu cần; push nhánh.
+2. GitHub → Actions → **vnstock_quant golden capture** → Run workflow → chọn nhánh vừa push (không chọn `main`:
+   job tự bỏ qua trên `main`).
+3. Workflow cài gói bằng secret của repo (`VNSTOCK_API_KEY`, `VNSTOCK_DEVICE_ID`), kiểm hạng tài khoản, chụp trên raw
+   release SSI mới nhất và tự commit vào `foundation/quant/golden/vnstock_quant-<version>/` trên nhánh đó.
+4. Pull nhánh. Nếu đầu vào FA đổi: dựng lại `fa_closes.json.gz` từ release ghi trong manifest mới và cập nhật
+   `FA_CLOSES_SHA256` trong test.
+5. Chạy `python -m unittest tests.test_ssi_quant_parity`; cập nhật `KNOWN_DIFFERENCES` / số đếm nếu đầu vào đổi,
+   ghi lý do vào spec; mở PR.
 
 Sau mốc hết hạn, golden hiện có vẫn dùng được vô thời hạn: test chạy offline, không cần gói.

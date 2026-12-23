@@ -1,22 +1,18 @@
 name: vnstock_quant golden capture
 
-# ADR-034, step 4. While the vnstock sponsor licence lasts (account expiry
+# ADR-035, step 4. While the vnstock sponsor licence lasts (account expiry
 # 2027-03-21), run vnstock_quant through its public API on fixed SSI inputs
 # and freeze inputs and answers under foundation/quant/golden/. SSI's own
 # stdlib library (scripts/ssi_quant) is later checked against these files
 # offline, with no vnstock installed. Nothing in production reads them.
 #
-# The run commits only foundation/quant/golden/** to the working branch named
-# below; a push made with GITHUB_TOKEN starts no other workflow. The pinned
-# stack is read from gen6_e2e_production.yml.
+# The answers in foundation/quant/golden/ are frozen: a re-capture runs only
+# when started by hand (Actions > Run workflow) on a working branch, never on
+# main, and commits only foundation/quant/golden/** to that branch; a push
+# made with GITHUB_TOKEN starts no other workflow. The pinned stack is read
+# from gen6_e2e_production.yml.
 on:
-  push:
-    branches:
-      - claude/busy-bohr-tnzggz
-    paths:
-      - scripts/capture_vnstock_quant_golden.py
-      - scripts/ssi_quant/fhsc_fields.py
-      - .github/workflows/vnstock_quant_golden_capture.yml
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -27,7 +23,7 @@ concurrency:
 
 jobs:
   capture:
-    if: github.ref == 'refs/heads/claude/busy-bohr-tnzggz'
+    if: github.ref_type == 'branch' && github.ref != 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -79,7 +75,7 @@ jobs:
             echo "No change in the golden files."
             exit 0
           fi
-          git commit -m "Freeze vnstock_quant golden answers on SSI data (ADR-034)" -m "Run ${{ github.run_id }}; inputs from the SSI raw release named in manifest.json."
+          git commit -m "Freeze vnstock_quant golden answers on SSI data (ADR-035)" -m "Run ${{ github.run_id }}; inputs from the SSI raw release named in manifest.json."
           for attempt in 1 2 3 4; do
             if git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"; then
               exit 0

@@ -1,4 +1,4 @@
-"""Read-only spec probe of vnstock_quant for the SSI quant foundation (ADR-034).
+"""Read-only spec probe of vnstock_quant for the SSI quant foundation (ADR-035).
 
 Collects what the package itself publishes about each function, so SSI can
 re-implement the calculations without vnstock:

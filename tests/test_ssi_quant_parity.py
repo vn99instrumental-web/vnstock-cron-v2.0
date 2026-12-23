@@ -1,4 +1,4 @@
-"""Parity of SSI's own quant library with the frozen reference answers (ADR-034).
+"""Parity of SSI's own quant library with the frozen reference answers (ADR-035).
 
 Reads ``foundation/quant/golden/vnstock_quant-1.3.0`` only: no network, no
 reference package. Each known difference is listed with its cause and the

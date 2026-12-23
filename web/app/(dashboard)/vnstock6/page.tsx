@@ -1,10 +1,13 @@
-import { EmptyState, InsightStrip, PageHeader, QueryErrorState } from "@/components/ui";
-import { getVnstock6Comparison } from "@/lib/vnstock6-comparison";
+import { InsightStrip, PageHeader, QueryErrorState } from "@/components/ui";
+import { getVnstock6Comparison, type Vnstock6Comparison } from "@/lib/vnstock6-comparison";
 import { getVnstock6DashboardManifest } from "@/lib/data-source/vnstock6-serving";
+import { getGen6RetirementGate, type Gen6RetirementGate, type GateSession } from "@/lib/gen6-retirement-gate";
 import { getSsiV418OfflineEvidence } from "@/lib/ssi-v418-offline";
 import { SsiOfflineComparison } from "@/components/ssi-offline-comparison";
 import { getSsiV418Shadow } from "@/lib/ssi-v418-shadow";
 import { SsiV418ShadowPanel } from "@/components/ssi-v418-shadow-panel";
+
+export const dynamic = "force-dynamic";
 
 function integer(value: number) {
   return new Intl.NumberFormat("vi-VN").format(value);
@@ -18,193 +21,184 @@ function timestamp(value: string) {
   }).format(new Date(value));
 }
 
-function ProbePanel({
-  title,
-  badge,
-  source,
-  packageName,
-  packageVersion,
-  oapiVersion,
-  rows,
-  symbols,
-  exchanges,
-  fptPresent,
-}: {
-  title: string;
-  badge: string;
-  source: string;
-  packageName: string;
-  packageVersion: string;
-  oapiVersion?: string;
-  rows: number;
-  symbols: number;
-  exchanges: string[];
-  fptPresent: boolean;
-}) {
+function shortDate(value: string) {
+  const [year, month, day] = value.split("-");
+  return year && month && day ? `${day}/${month}/${year}` : value;
+}
+
+async function settle<T>(promise: Promise<T>): Promise<{ value: T | null; error: unknown }> {
+  try {
+    return { value: await promise, error: null };
+  } catch (error) {
+    return { value: null, error };
+  }
+}
+
+const SESSION_STATUS: Record<string, { label: string; className: string }> = {
+  clean: { label: "Sạch · 0 lệch", className: "text-[var(--color-buy)]" },
+  mismatch: { label: "Có lệch", className: "text-[var(--color-sell)]" },
+  no_daily: { label: "Chưa có lượt cuối ngày", className: "text-amber-600 dark:text-amber-400" },
+};
+
+function SessionRow({ row, inProgress }: { row: GateSession; inProgress: boolean }) {
+  const status = SESSION_STATUS[row.status] ?? { label: row.status, className: "" };
+  const total = row.mismatches.signal + row.mismatches.score + row.mismatches.decision + row.mismatches.display;
   return (
-    <section className="card min-w-0 p-4 sm:p-5">
+    <tr className="border-t border-[var(--color-border)]">
+      <td className="px-3 py-2 tabular">{shortDate(row.market_signal_date)}{inProgress ? " (đang diễn ra)" : ""}</td>
+      <td className={`px-3 py-2 font-semibold ${status.className}`}>{status.label}</td>
+      <td className="hidden px-3 py-2 text-right tabular sm:table-cell">{integer(row.measurements)}</td>
+      <td className="hidden px-3 py-2 text-[var(--color-muted)] sm:table-cell">{row.cadences.join(", ") || "—"}</td>
+      <td className="px-3 py-2 text-right tabular">
+        {total === 0 ? "0" : `tín hiệu ${row.mismatches.signal} · điểm ${row.mismatches.score} · quyết định ${row.mismatches.decision} · hiển thị ${row.mismatches.display}`}
+      </td>
+    </tr>
+  );
+}
+
+function RetirementGatePanel({ gate }: { gate: Gen6RetirementGate }) {
+  const sessions = [...gate.sessions].sort((a, b) => b.market_signal_date.localeCompare(a.market_signal_date));
+  return (
+    <section className="card p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--color-muted)]">{badge}</p>
-          <h2 className="mt-1 text-base font-bold">{title}</h2>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--color-muted)]">Cổng bỏ Gen 6 · ADR-022</p>
+          <h2 className="mt-1 text-sm font-bold">Số phiên liên tiếp SSI và Gen 6 khớp nhau</h2>
         </div>
-        <span className="rounded-full border border-[var(--color-border)] px-2.5 py-1 text-[11px] font-semibold">{source}</span>
+        <span className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${gate.ready ? "border-[var(--color-buy)]/50 text-[var(--color-buy)]" : "border-amber-500/40 bg-amber-500/5"}`}>
+          {gate.ready ? "Đủ điều kiện · chờ owner quyết" : "Chưa đủ"}
+        </span>
       </div>
-      <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-        <div>
-          <dt className="text-[11px] text-[var(--color-muted)]">Package</dt>
-          <dd className="mt-0.5 break-all font-mono text-xs">{packageName} {packageVersion}</dd>
-        </div>
-        <div>
-          <dt className="text-[11px] text-[var(--color-muted)]">Open API</dt>
-          <dd className="mt-0.5 font-mono text-xs">{oapiVersion ?? "—"}</dd>
-        </div>
-        <div>
-          <dt className="text-[11px] text-[var(--color-muted)]">Dòng tham chiếu</dt>
-          <dd className="tabular mt-0.5 text-lg font-semibold">{integer(rows)}</dd>
-        </div>
-        <div>
-          <dt className="text-[11px] text-[var(--color-muted)]">Mã duy nhất</dt>
-          <dd className="tabular mt-0.5 text-lg font-semibold">{integer(symbols)}</dd>
-        </div>
+      <InsightStrip
+        className="mt-3 sm:grid-cols-4"
+        metrics={[
+          { label: "Phiên sạch liên tiếp", value: `${integer(gate.consecutive_clean_sessions)}/${integer(gate.required_clean_sessions)}`, tone: gate.ready ? "positive" : "default" },
+          { label: "Còn thiếu", value: `${integer(gate.remaining_sessions)} phiên`, tone: gate.remaining_sessions ? "warning" : "positive" },
+          { label: "Bắt đầu chuỗi", value: gate.streak_started ? shortDate(gate.streak_started) : "—" },
+          { label: "Số lần đo", value: integer(gate.measurement_count) },
+        ]}
+      />
+      <div className="overflow-x-auto rounded-lg border border-[var(--color-border)]">
+        <table className="w-full text-xs">
+          <thead className="bg-black/[0.03] text-[var(--color-muted)] dark:bg-white/[0.03]">
+            <tr>
+              <th className="px-3 py-2 text-left">Phiên</th>
+              <th className="px-3 py-2 text-left">Kết quả</th>
+              <th className="hidden px-3 py-2 text-right sm:table-cell">Lần đo</th>
+              <th className="hidden px-3 py-2 text-left sm:table-cell">Lượt</th>
+              <th className="px-3 py-2 text-right">Số lệch</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sessions.map((row) => (
+              <SessionRow key={row.market_signal_date} row={row} inProgress={row.market_signal_date === gate.session_in_progress} />
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-3 text-xs leading-relaxed text-[var(--color-muted)]">
+        Một phiên được tính khi mọi lần đo trong phiên, gồm cả lượt cuối ngày, có 0 lệch trên định nghĩa production. Cổng chỉ báo cáo; việc bỏ Gen 6 do owner quyết.
+        Cập nhật {timestamp(gate.generated_at)}.
+      </p>
+    </section>
+  );
+}
+
+function ArchivedProbe({ data }: { data: Vnstock6Comparison }) {
+  const { current, preview, comparison } = data;
+  return (
+    <section className="card p-4 sm:p-5">
+      <h3 className="text-sm font-bold">Probe danh sách mã · {timestamp(data.generated_at)}</h3>
+      <p className="mt-1 text-xs leading-relaxed text-[var(--color-muted)]">
+        So danh sách mã giữa {current.package} {current.package_version} ({current.source}) và bản xem trước {preview.package} {preview.package_version} ({preview.source}).
+        Workflow tạo probe này đã được lưu trữ (ADR-031); Gen 6 hiện chạy bản vnstock mới hơn, nên số dưới đây chỉ để tra cứu lịch sử.
+      </p>
+      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-xs sm:grid-cols-4">
+        <div><dt className="text-[var(--color-muted)]">Mã trùng nhau</dt><dd className="tabular font-semibold">{integer(comparison.overlap_symbols)}</dd></div>
+        <div><dt className="text-[var(--color-muted)]">Độ phủ giao</dt><dd className="tabular font-semibold">{comparison.jaccard_percent.toLocaleString("vi-VN")}%</dd></div>
+        <div><dt className="text-[var(--color-muted)]">Chỉ có ở bản cũ</dt><dd className="tabular font-semibold">{integer(comparison.only_current_count)}</dd></div>
+        <div><dt className="text-[var(--color-muted)]">Chỉ có ở bản xem trước</dt><dd className="tabular font-semibold">{integer(comparison.only_preview_count)}</dd></div>
       </dl>
-      <div className="mt-4 border-t border-[var(--color-border)] pt-3 text-xs text-[var(--color-muted)]">
-        <p>Sàn/nhóm: {exchanges.length ? exchanges.join(", ") : "API không trả cột sàn"}</p>
-        <p className="mt-1">FPT: <span className={fptPresent ? "text-[var(--color-buy)]" : "text-[var(--color-sell)]"}>{fptPresent ? "có" : "không có"}</span></p>
-      </div>
+      <a className="mt-3 inline-block text-xs font-semibold text-[var(--color-accent)] hover:underline" href={data.run.url} target="_blank" rel="noreferrer">GitHub run của probe ↗</a>
     </section>
   );
 }
 
 export default async function Vnstock6Page() {
-  const ssiOffline = getSsiV418OfflineEvidence();
+  const [dashboard, gate, probe] = await Promise.all([
+    settle(getVnstock6DashboardManifest()),
+    settle(getGen6RetirementGate()),
+    settle(getVnstock6Comparison()),
+  ]);
   const ssiShadow = getSsiV418Shadow();
-  let data;
-  let dashboard;
-  try {
-    [data, dashboard] = await Promise.all([
-      getVnstock6Comparison(),
-      getVnstock6DashboardManifest(),
-    ]);
-  } catch (error) {
-    const missing = error instanceof Error && error.message.includes("HTTP 404");
-    return (
-      <>
-        <PageHeader title="Đối chiếu thế hệ 6" desc="Hai môi trường tách biệt · VCI hiện tại và SSI Open API preview." />
-        {ssiShadow ? <SsiV418ShadowPanel data={ssiShadow} /> : <div className="card p-3 text-xs">Scoring Shadow v4.18 chưa có dữ liệu kiểm chứng; không sử dụng điểm thay thế.</div>}
-        {ssiOffline ? <SsiOfflineComparison data={ssiOffline} /> : null}
-        {missing ? (
-          <EmptyState title="Chưa có lần chạy đối chiếu" hint="Chạy workflow “Compare current vnstock with generation 6” trên GitHub Actions để tạo snapshot đầu tiên." />
-        ) : (
-          <QueryErrorState hint="Không đọc được snapshot đối chiếu từ GitHub. Hãy kiểm tra workflow Gen 6 gần nhất." />
-        )}
-      </>
-    );
-  }
+  const ssiOffline = getSsiV418OfflineEvidence();
+  const manifest = dashboard.value;
 
-  const current = data.current;
-  const preview = data.preview;
-  const comparison = data.comparison;
-  const activeGeneratedAt = dashboard.mode === "native" ? dashboard.generated_at : data.generated_at;
-  const activeRunUrl = dashboard.mode === "native" ? dashboard.flow.run_url : data.run.url;
   return (
     <div className="space-y-3">
       <PageHeader
         title="Đối chiếu thế hệ 6"
-        desc={`Read-only · dữ liệu ${dashboard.mode} cập nhật ${timestamp(activeGeneratedAt)} · snapshot đối chiếu ${timestamp(data.generated_at)}`}
-        actions={(
-          <a className="rounded-md border border-[var(--color-border)] px-2.5 py-1 text-[11px] font-semibold hover:bg-black/5 dark:hover:bg-white/5" href={activeRunUrl} target="_blank" rel="noreferrer">
+        desc={manifest
+          ? `Read-only · dữ liệu Gen 6 ${manifest.mode} cập nhật ${timestamp(manifest.generated_at)}`
+          : "Read-only · trạng thái flow Gen 6 và cổng bỏ Gen 6"}
+        actions={manifest?.flow.run_url ? (
+          <a className="rounded-md border border-[var(--color-border)] px-2.5 py-1 text-[11px] font-semibold hover:bg-black/5 dark:hover:bg-white/5" href={manifest.flow.run_url} target="_blank" rel="noreferrer">
             Xem GitHub run ↗
           </a>
-        )}
+        ) : undefined}
       />
 
-      {ssiShadow ? <SsiV418ShadowPanel data={ssiShadow} /> : (
-        <div className="card border border-amber-500/40 p-3 text-xs">Chưa có bản ghi SSI v4.18 Shadow hợp lệ, điểm chưa được tính.</div>
-      )}
-      {ssiOffline ? <SsiOfflineComparison data={ssiOffline} /> : (
-        <div className="card border border-amber-500/40 p-3 text-xs">Chưa có báo cáo SSI/Finhay offline được kiểm chứng để đối chiếu.</div>
-      )}
-
-      <InsightStrip
-        className="sm:grid-cols-4"
-        metrics={[
-          { label: "Mã trùng nhau", value: integer(comparison.overlap_symbols), tone: "positive" },
-          { label: "Độ phủ giao", value: `${comparison.jaccard_percent.toLocaleString("vi-VN")}%` },
-          { label: "Chỉ có ở hiện tại", value: integer(comparison.only_current_count), tone: comparison.only_current_count ? "warning" : "default" },
-          { label: "Chỉ có ở Gen 6", value: integer(comparison.only_preview_count), tone: comparison.only_preview_count ? "warning" : "default" },
-        ]}
-      />
-
-      <div className="grid gap-3 lg:grid-cols-2">
-        <ProbePanel
-          title="Pipeline hiện tại"
-          badge="Snapshot production"
-          source={current.source}
-          packageName={current.package}
-          packageVersion={current.package_version}
-          rows={current.reference.rows}
-          symbols={current.reference.unique_symbols}
-          exchanges={current.reference.exchanges}
-          fptPresent={current.reference.fpt_present}
-        />
-        <ProbePanel
-          title="Thế hệ 6 preview"
-          badge="API live preview"
-          source={preview.source}
-          packageName={preview.package}
-          packageVersion={preview.package_version}
-          oapiVersion={preview.oapi_version}
-          rows={preview.reference.rows}
-          symbols={preview.reference.unique_symbols}
-          exchanges={preview.reference.exchanges}
-          fptPresent={preview.reference.fpt_present}
-        />
-      </div>
-
-      <section className="card p-4 sm:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--color-muted)]">Dashboard serving</p>
-            <h2 className="mt-1 text-sm font-bold">Flow Thế hệ 6</h2>
-          </div>
-          <span className="rounded-full border border-amber-500/40 bg-amber-500/5 px-2.5 py-1 text-[11px] font-semibold">
-            {dashboard.mode === "bridge" ? "Bridge có kiểm soát" : "Native độc lập"}
-          </span>
-        </div>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-          {dashboard.flow.stages.map((stage) => (
-            <div key={stage.name} className="rounded-lg border border-[var(--color-border)] px-3 py-2">
-              <p className="font-mono text-[11px] font-semibold">{stage.name}</p>
-              <p className="mt-1 text-[11px] text-[var(--color-muted)]">
-                {stage.status} · {stage.mode}
-              </p>
+      {manifest ? (
+        <section className="card p-4 sm:p-5">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--color-muted)]">Dashboard serving</p>
+              <h2 className="mt-1 text-sm font-bold">Flow Thế hệ 6</h2>
             </div>
-          ))}
-        </div>
-        <p className="mt-3 text-xs leading-relaxed text-[var(--color-muted)]">
-          {dashboard.mode === "native"
-            ? `Tất cả tab hiện đọc release Gen 6 native độc lập, gồm ${integer(dashboard.symbols.length)} mã SSI.`
-            : `Tất cả tab hiện đọc cùng contract bridge: signals/scoring từ GitHub production và lọc theo ${integer(dashboard.symbols.length)} mã SSI.`}
-        </p>
-      </section>
+            <span className="rounded-full border border-amber-500/40 bg-amber-500/5 px-2.5 py-1 text-[11px] font-semibold">
+              {manifest.mode === "bridge" ? "Bridge có kiểm soát" : "Native độc lập"}
+            </span>
+          </div>
+          <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+            {manifest.flow.stages.map((stage) => (
+              <div key={stage.name} className="rounded-lg border border-[var(--color-border)] px-3 py-2">
+                <p className="font-mono text-[11px] font-semibold">{stage.name}</p>
+                <p className="mt-1 text-[11px] text-[var(--color-muted)]">
+                  {stage.status} · {stage.mode}
+                </p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-xs leading-relaxed text-[var(--color-muted)]">
+            {manifest.mode === "native"
+              ? `Tất cả tab Gen 6 đọc release Gen 6 native độc lập, gồm ${integer(manifest.symbols.length)} mã SSI.`
+              : `Tất cả tab Gen 6 đọc cùng contract bridge: signals/scoring từ GitHub production và lọc theo ${integer(manifest.symbols.length)} mã SSI.`}
+          </p>
+        </section>
+      ) : (
+        <QueryErrorState hint="Không đọc được trạng thái flow Gen 6 từ GitHub. Hãy kiểm tra workflow Gen 6 gần nhất." />
+      )}
 
-      <section className="card p-4 sm:p-5">
-        <h2 className="text-sm font-bold">Sai khác mẫu</h2>
-        <div className="mt-3 grid gap-3 text-xs sm:grid-cols-2">
-          <div>
-            <p className="font-semibold">Chỉ có ở VCI hiện tại</p>
-            <p className="mt-1 break-words font-mono text-[var(--color-muted)]">{comparison.only_current_sample.join(", ") || "Không có"}</p>
-          </div>
-          <div>
-            <p className="font-semibold">Chỉ có ở SSI Gen 6</p>
-            <p className="mt-1 break-words font-mono text-[var(--color-muted)]">{comparison.only_preview_sample.join(", ") || "Không có"}</p>
-          </div>
+      {gate.value ? <RetirementGatePanel gate={gate.value} /> : (
+        <div className="card border border-amber-500/40 p-3 text-xs">Chưa đọc được tổng kết cổng bỏ Gen 6 (`comparison/gen6-retirement-gate.json`); không hiển thị số thay thế.</div>
+      )}
+
+      <details className="card group overflow-hidden">
+        <summary className="touch-target flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+          <span aria-hidden="true" className="text-[10px] text-[var(--color-muted)] transition-transform group-open:rotate-90">▶</span>
+          <span>Tư liệu lưu trữ trước khi SSI chạy độc lập</span>
+          <span className="ml-auto text-[11px] font-normal text-[var(--color-muted)]">mở / đóng</span>
+        </summary>
+        <div className="space-y-3 border-t border-[var(--color-border)] p-3">
+          <p className="text-xs leading-relaxed text-[var(--color-muted)]">
+            Các bảng dưới đây là ảnh chụp cố định từ giai đoạn đánh giá nguồn SSI/Finhay và bản vnstock xem trước. Chúng không cập nhật và không phản ánh pipeline hiện tại;
+            trạng thái hiện tại nằm ở phần Flow Thế hệ 6 và Cổng bỏ Gen 6 phía trên.
+          </p>
+          {probe.value ? <ArchivedProbe data={probe.value} /> : null}
+          {ssiShadow ? <SsiV418ShadowPanel data={ssiShadow} /> : null}
+          {ssiOffline ? <SsiOfflineComparison data={ssiOffline} /> : null}
         </div>
-        <ul className="mt-4 space-y-1 border-t border-[var(--color-border)] pt-3 text-[11px] leading-relaxed text-[var(--color-muted)]">
-          {data.notes.map((note) => <li key={note}>• {note}</li>)}
-        </ul>
-      </section>
+      </details>
     </div>
   );
 }

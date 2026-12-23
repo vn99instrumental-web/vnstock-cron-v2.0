@@ -1,6 +1,6 @@
 # Project state - SSI standalone, Gen 6 benchmark
 
-Updated 2026-12-23 13:30 ICT after the dashboard tab check: ADR-033 restores the Analysis tab (TP/SL, MFE/MAE, indicator correlations) and the Buy insights for both engines, computed in Python per engine. Earlier the same day: ADR-031 (failure alerts on production workflows, trade tape in two legs, 13 unused workflows archived) and ADR-032 (paper portfolio: decision baskets vs the universe after fees and tax, on `/ssi/ic`). Production scores unchanged.
+Updated 2026-12-23 evening ICT after ADR-035 (E10): SSI's own calculation foundation — spec in `foundation/quant/spec/`, `vnstock_quant` 1.3.0 answers frozen on SSI data in `foundation/quant/golden/`, and the stdlib library `scripts/ssi_quant/` checked against them offline in CI. Production scores unchanged. Earlier: the dashboard tab check and its follow-up (E9.34): ADR-033 restores the Analysis tab (TP/SL, MFE/MAE, indicator correlations) and the Buy insights for both engines, computed in Python per engine. Earlier the same day: ADR-031 (failure alerts on production workflows, trade tape in two legs, 13 unused workflows archived) and ADR-032 (paper portfolio: decision baskets vs the universe after fees and tax, on `/ssi/ic`). Production scores unchanged.
 
 ## Project summary
 
@@ -25,6 +25,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 ## Completed capabilities (verified)
 
+- E10 (ADR-035): SSI computes TA (106 indicators; 124/125 variants match every point), price behaviours, features, risk (every point), 114 financial ratios (100/114 match every point on full inputs) and corporate-action price adjustment (1,184/1,184 cells) with the standard library only, no vnstock. `tests/test_ssi_quant_parity.py` checks them against the frozen answers on Python 3.11 and 3.13, counts each remaining difference exactly, and checks the golden files' sha256. The three `vnstock_quant` workflows run only by hand; the capture skips `main`.
 - SSI end-to-end standalone, no Gen 6 dependency; SSI-only path proven with Gen 6 disabled (11/12).
 - Trade tape: first full session 22/12, snapshot 0922: 98/100 complete, first tick 09:15 for 96, zero gaps. SSI 09:25 scored depth_wall from tape for 72/99 (26 thin, 1 no tick yet).
 - Same-release parity 22/12 09:25 (`20261222T022709Z-b4043240`), legacy basis: 0 signal, score, decision and display mismatches on all three profiles; live API PASS, `input_comparable` true; regime identical on 99/99.
@@ -59,7 +60,9 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 ## In progress
 
-- ADR-033 Analysis tab (E9.33): `scripts/signal_outcome_analysis.py` writes `analysis/{version}.json` for SSI (on the raw release's own bars) and Gen 6 (on `output/ohlc`). Daily-last BUY rows, v4 definitions (+6%/−4% and +3%/−3% within 16 calendar days, same-bar hit counts as SL, MFE/MAE over 10 bars). Gen 6 Buy tab gains expectancy and industry IC, and its robustness now survives intraday runs. SSI History shows regime. Live check pending the next SSI and Gen 6 runs.
+- ADR-033 Analysis tab (E9.33): `scripts/signal_outcome_analysis.py` writes `analysis/{version}.json` for SSI (on the raw release's own bars) and Gen 6 (on `output/ohlc`). Daily-last BUY rows, v4 definitions (+6%/−4% and +3%/−3% within 16 calendar days, same-bar hit counts as SL, MFE/MAE over 10 bars). Gen 6 Buy tab gains expectancy and industry IC, and its robustness now survives intraday runs. SSI History shows regime. Live since the 13:25 run on 23/12: both engines publish the file, Gen 6 robustness survived the intraday run (40/57/21 rows).
+- E9.34: the Buy tab freshness banner is computed in the browser only (no more React #418 hydration error); the "Trạng thái flow" page (`/vnstock6`) shows the Gen 6 retirement gate from `comparison/gen6-retirement-gate.json`, and the 09/11 vnstock probe and the two pre-standalone SSI v4.18 panels sit in a dated archive section.
+- E9.35 (ADR-034): Vercel's Hobby cap of 100 deployments a day was reached at 14:43 ICT on 23/12 (main 49, `claude/**` branches 51 in the previous 24 hours; ignored-build cancellations count). `web/vercel.json` now turns off automatic deployments for `claude/**`; main deploys as before and PR builds are checked by the Web quality gate.
 - ADR-032 paper portfolio (E9.31): SSI `ic.json` carries `paper_portfolio`. It compares the BUY basket and the top score quintile with the equal-weight universe, net of a 0.40% round trip (`config/paper_portfolio.json`), with Newey–West t. Every row is "insufficient" until 20 independent windows (D+5 ≈ 100 sessions). First numbers, D+5 net: v4.17 −0.54%, v4.18 −0.14%, v4.19-shadow −0.61%. No default, threshold or weight change from it before E9.32.
 - ADR-031 (E9.27–E9.29): `pipeline_failure_alert.yml` opens one `pipeline-failure` issue per failing production workflow and cadence and closes it on the next success. The trade tape runs as a morning leg (to 11:35, resumable checkpoint) and an afternoon leg (resumes, writes the session final). The first live two-leg session is the next trading day after the merge.
 - ADR-030 shadow (E9.24): SSI records `idio_vol_60` (VNINDEX-residual volatility over the 60 sessions before the signal date) and `score_trade_lowvol` (±4 points, bands 1.5%/2.0%) with `production_effect: false`. `/ssi/ic` compares both scores on the same rows. Promotion test after ≥ 30 D+5 days (E9.25, early 02/2027): IC5 gain ≥ 0.005, better on ≥ 55% of days, `idio_vol_60` IC5 negative, v4.17 and v4.18.
@@ -88,6 +91,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 ## Next recommended work
 
+- Before **14/03/2027** (sponsor account ends 21/03/2027): E10.5, decide whether any golden answer is still missing (new variants SSI will use, new symbols) and re-capture by hand if so. Wave 2 (E10.6: 61 `CDL_*` patterns, portfolio, micro, `hurst_rs`) has no deadline. E10.7 (SMA-seeded EMA / blank `TR_0` in the SSI scorer) is a scorer change: IC, ≥ 30-session shadow, owner approval.
 0. First two-leg tape session after the ADR-031 merge: check that the morning leg commits at about 11:35 with `final: false`, the afternoon leg resumes it, and 13:22/14:22 snapshots publish. The first real production failure should open a `pipeline-failure` issue.
 1. Follow the ADR-030 shadow table on `/ssi/ic`; at ≥ 30 D+5 days apply the promotion test (E9.25). Next cycle after that: the mean-reversion weight review (E9.26; forward IC5 +0.007, 2-year −0.011).
 2. Watch each session's ledger line until 10/10 (scheduled checks: 22/12 07:56Z Zalo 14:45 send, 08:05Z tape, 18:30Z daily incl. first BCTC refresh on vnstock 6.0.4; 29/12 cohort IC; 06/01 gate + newer vnstock probe).
@@ -104,6 +108,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 ## Recent substantial changes
 
+- 23/12 ADR-035: SSI calculation foundation (E10.1–E10.4). Golden captured 07:33 UTC on release `20261223T062701Z-42d04f5e`, 0 capture errors. Remaining differences have causes: the reference does not read some SSI lines (term deposits, associates, SBV/interbank) and reports zero tax; `bbwp` ties (2 points); MWG +6.79% session counted as a limit hit by SSI only (198 points); `hurst_rs` not matched yet.
 - 23/12 ADR-033, from the 10-tab dashboard check: Today, History, IC and Buy were in sync on both engines (11:25, same release, parity 0 mismatches); the Analysis tab was empty on both. Gen 6 outcomes lacked `t0_close`/MFE/MAE, Gen 6 intraday runs wiped daily diagnostics because they read the uncommitted `output/serving/current`, and SSI built the tab in TS with null outcomes. Both engines now publish a Python-computed analysis file.
 - 23/12 ADR-031 and ADR-032, from the data-backed repo review: production-failure alert issues; trade tape in two legs; 13 workflows with no run in 30 days archived; paper portfolio on `/ssi/ic`. Supabase leaked-password protection is blocked by the Free plan (E9.30).
 - 22/12 n8n 23:30 daily (release `20261222T163220Z-9e7a4d1d`) is the first production run with ADR-030. The SSI scoring step uses the latest main, which already included PR #176. `idio_vol_60` is present on 300/300 rows; production scores are unchanged (0/300 versus `143200Z`); pipeline and live parity PASS; Vercel READY for both publishes. Audit §15.5 and §16.6.

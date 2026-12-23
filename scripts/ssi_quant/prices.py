@@ -1,4 +1,4 @@
-"""Corporate-action price adjustment for SSI, standard library only (ADR-034).
+"""Corporate-action price adjustment for SSI, standard library only (ADR-035).
 
 Definitions: ``foundation/quant/spec/prices.md``. SSI's raw sessions carry
 the exchange's reference price, so every ex-right day can be checked twice:

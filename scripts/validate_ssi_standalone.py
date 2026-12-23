@@ -32,7 +32,7 @@ RUNTIME_FILES = (
     ROOT / ".github" / "workflows" / "unified_raw_gen6_ssi.yml",
     ROOT / "web" / "lib" / "ssi-independent.ts",
     ROOT / "web" / "lib" / "data-source" / "ssi-serving.ts",
-    # SSI's own calculation library (ADR-034): standard library only.
+    # SSI's own calculation library (ADR-035): standard library only.
     ROOT / "scripts" / "ssi_quant" / "__init__.py",
     ROOT / "scripts" / "ssi_quant" / "ta.py",
     ROOT / "scripts" / "ssi_quant" / "candles.py",

@@ -459,11 +459,20 @@ export function BuyBoard({
     );
   };
 
-  // C — độ tươi dữ liệu.
+  // C — độ tươi dữ liệu. The age depends on the clock, so it is computed only in
+  // the browser after mount (and every minute); computing it during render made
+  // the server and browser text differ and raised React hydration error #418.
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    const first = window.setTimeout(tick, 0);
+    const timer = window.setInterval(tick, 60_000);
+    return () => { window.clearTimeout(first); window.clearInterval(timer); };
+  }, []);
   const fresh = (() => {
-    if (!runStartedAt) return null;
-    const ageMin = Math.max(0, Math.round((Date.now() - new Date(runStartedAt).getTime()) / 60000));
-    const ict = new Date(Date.now() + 7 * 3600e3);
+    if (!runStartedAt || now == null) return null;
+    const ageMin = Math.max(0, Math.round((now - new Date(runStartedAt).getTime()) / 60000));
+    const ict = new Date(now + 7 * 3600e3);
     const dow = ict.getUTCDay();
     const hh = ict.getUTCHours() + ict.getUTCMinutes() / 60;
     const marketOpen = dow >= 1 && dow <= 5 && hh >= 9 && hh <= 15;

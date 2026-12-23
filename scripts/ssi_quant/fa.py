@@ -1,4 +1,4 @@
-"""Financial-statement ratios for SSI, standard library only (ADR-034).
+"""Financial-statement ratios for SSI, standard library only (ADR-035).
 
 Definitions: ``foundation/quant/spec/fa.md``. A ratio is an expression over
 statement lines (SSI canonical codes from ``fhsc_fields``) built from a few

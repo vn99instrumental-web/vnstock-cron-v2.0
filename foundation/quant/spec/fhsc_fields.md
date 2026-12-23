@@ -8,7 +8,7 @@ Code: `scripts/ssi_quant/fhsc_fields.py` (bảng `FIELDS`). Bảng dưới đây
   (`tongcongtaisan` = tổng cộng tài sản). SSI đặt cho mỗi dòng một **mã chuẩn** (`BS_TOTAL_ASSETS`) để công thức
   trong `fa.md` dùng chung cho 4 mẫu báo cáo.
 - Bảng do SSI tự viết theo ý nghĩa từng khóa, kiểm trên dữ liệu thật của 4 mẫu (DN, TCTD, CTCK, DNPNT);
-  **không** chép từ gói của nhà cung cấp nào (ADR-034).
+  **không** chép từ gói của nhà cung cấp nào (ADR-035).
 - Nhiều khóa cho một mã: thử theo thứ tự, lấy giá trị hữu hạn đầu tiên (các mẫu báo cáo đặt tên khác nhau).
 - **Dấu giữ nguyên** như nhà cung cấp gửi (FHSC ghi phần lớn chi phí của ngân hàng, CTCK, bảo hiểm là số âm);
   công thức dùng `mag(…)` khi dấu không mang nghĩa.

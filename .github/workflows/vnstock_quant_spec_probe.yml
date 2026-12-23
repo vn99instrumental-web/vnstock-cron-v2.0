@@ -1,6 +1,6 @@
 name: vnstock_quant spec probe
 
-# ADR-034, step 1. Read-only: licence, entitlement, fa.describe, full
+# ADR-035, step 1. Read-only: licence, entitlement, fa.describe, full
 # docstrings and the official CLI's JSON descriptions, for the SSI quant
 # foundation. One tiny computation measures what a call costs against the
 # allowance; nothing else is computed. Nothing is committed: the report is
@@ -8,12 +8,6 @@ name: vnstock_quant spec probe
 # artifact. The pinned stack is read from gen6_e2e_production.yml.
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - claude/busy-bohr-tnzggz
-    paths:
-      - scripts/diag_vnstock_quant_spec.py
-      - .github/workflows/vnstock_quant_spec_probe.yml
 
 permissions:
   contents: read

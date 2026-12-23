@@ -1,4 +1,4 @@
-"""Golden answers from vnstock_quant on SSI data (ADR-034, step 4). CI only.
+"""Golden answers from vnstock_quant on SSI data (ADR-035, step 4). CI only.
 
 While the sponsor licence lasts (account expiry 2027-03-21), this runs
 vnstock_quant 1.3.0 on fixed SSI inputs and freezes inputs and outputs under

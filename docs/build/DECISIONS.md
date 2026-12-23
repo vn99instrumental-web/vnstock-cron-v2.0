@@ -813,7 +813,19 @@
   - Thời gian chạy thêm: khoảng 4 giây ở SSI, khoảng 11 giây ở Gen 6.
 - **Không làm trong ADR này:** không đổi điểm, khuyến nghị, IC chính thức hay version mặc định. Tương quan trên tab Phân tích chỉ là gợi ý mô tả; IC chính thức vẫn ở tab Chất lượng.
 
-## ADR-034 — Nền tính toán riêng của SSI: spec, đáp án mẫu đóng băng và thư viện chuẩn Python (2026-12-23)
+## ADR-034 — Không tự deploy Vercel cho nhánh `claude/**` để giữ dưới hạn mức Hobby 100 lượt/ngày (2026-12-23)
+
+- **Bối cảnh:** lúc 14:43 ICT ngày 23/12, Vercel chặn mọi deployment mới với lý do "Deployment rate limited — retry in 24 hours". Đếm 24 giờ trước đó (22/12 07:50Z → 23/12 07:43Z) có đúng **100 deployment**, tức trần gói Hobby:
+  - theo nhánh: main 49; `claude/epic-cray-x15vma` 42; `claude/busy-bohr-tnzggz` 9;
+  - theo trạng thái: 40 READY, 60 CANCELED. Các bản CANCELED là commit không đụng `web/` hay `output/serving`, bị `ignoreCommand` huỷ, nhưng vẫn bị tính vào hạn mức;
+  - hậu quả: commit Gen 6 lượt 14:25 (`data: publish Gen6 vnstock intraday … 20261223T0727…`) không lên production. Production dừng ở commit SSI 14:25, nên `/api/dashboard-parity` báo FAIL `input_observation_mismatch` (Gen 6 13:35, SSI 14:25) cho cả 3 profile.
+- **Quyết định:** `web/vercel.json` thêm `git.deploymentEnabled: {"claude/**": false}`.
+  - Push lên nhánh `claude/**` không còn tạo deployment preview; main vẫn deploy như cũ.
+  - Việc kiểm build ở PR do workflow "Web quality gate" (`web_ci.yml`) đảm nhận: lint, typecheck và `next build` trên mọi PR đụng `web/`. Kiểm giao diện vẫn làm bằng bản build local ghim commit, rồi kiểm production sau merge.
+  - Ước lượng: bớt khoảng 51/100 lượt/ngày theo số 24 giờ trên. Main còn khoảng 49 lượt/ngày, dưới trần.
+- **Chưa làm (để ngỏ):** commit dữ liệu trên main không đụng `web/` hay `output/serving` (tape, raw release, ảnh Zalo) vẫn tạo bản CANCELED, khoảng 26 lượt/ngày. Muốn bớt thêm phải sửa workflow pipeline (gộp commit hoặc đổi nhánh dữ liệu), cần owner duyệt. Nâng gói Pro (6.000 lượt/ngày) cũng là quyết định của owner.
+
+## ADR-035 — Nền tính toán riêng của SSI: spec, đáp án mẫu đóng băng và thư viện chuẩn Python (2026-12-23)
 
 - **Bối cảnh:**
   - Gen 6 sẽ bị bỏ; Gen 6 tính chỉ báo, đặc tính, rủi ro, tỷ số tài chính bằng `vnstock_quant`. Tài khoản tài trợ
@@ -834,6 +846,9 @@
      đúng với mô tả công bố của chính bản tham chiếu), test kiểm phần số học bằng cách bỏ các dòng đó khỏi đầu vào.
   6. Kết quả không được phụ thuộc phiên bản Python: xếp hạng trên giá trị tính ra dùng dung sai `1e−12`;
      `features` cộng bằng `math.fsum`.
+  7. Workflow chụp golden và hai workflow dò danh mục **chỉ chạy tay** (`workflow_dispatch`); job chụp tự bỏ qua trên
+     `main` và chỉ commit `foundation/quant/golden/**` vào nhánh được chọn. Sửa script hay map trường không còn
+     tự kích hoạt chụp lại.
 - **Kết quả** (golden chụp 23/12 07:33 UTC trên release `20261223T062701Z-42d04f5e`; 0 lỗi chụp):
 
   | Nhóm | Khớp | Khác biệt đã biết |

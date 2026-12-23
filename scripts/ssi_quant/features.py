@@ -1,4 +1,4 @@
-"""Daily per-stock features for SSI, standard library only (ADR-034).
+"""Daily per-stock features for SSI, standard library only (ADR-035).
 
 Definitions: ``foundation/quant/spec/features.md``. Inputs: aligned daily bars
 (``open/high/low/close/volume`` plus ``value`` = traded value in VND) and the

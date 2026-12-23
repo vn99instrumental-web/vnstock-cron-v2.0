@@ -1,4 +1,4 @@
-"""Return-series risk measures for SSI, standard library only (ADR-034).
+"""Return-series risk measures for SSI, standard library only (ADR-035).
 
 Definitions: ``foundation/quant/spec/risk.md``. Inputs are simple daily
 returns (``returns(closes)``), oldest first; market measures take the

@@ -1,4 +1,4 @@
-"""Candle shapes for SSI, standard library only (ADR-034).
+"""Candle shapes for SSI, standard library only (ADR-035).
 
 Definitions: ``foundation/quant/spec/candles.md``. Inputs are aligned
 ``open/high/low/close`` lists (see ``ta.columns``); every function returns a

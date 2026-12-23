@@ -3,7 +3,7 @@
 > Mục tiêu: SSI tự tính được mọi chỉ báo, đặc tính, rủi ro và tỷ số tài chính mà
 > hệ thống cần, **không phụ thuộc vnstock**. Khi gói tài trợ vnstock (Silver) hết
 > hạn hoặc Gen 6 bị bỏ, SSI vẫn chạy và vẫn kiểm được số của mình.
-> Quyết định gốc: ADR-034 (`docs/build/DECISIONS.md`).
+> Quyết định gốc: ADR-035 (`docs/build/DECISIONS.md`).
 
 ## 1. Ba lớp, tách bạch
 
@@ -16,7 +16,7 @@
 Vòng kiểm: **spec → code `ssi_quant` → test so với golden → mới được dùng trong điểm**.
 Golden là "đề thi có đáp án" để SSI tự chấm bài của mình mãi về sau.
 
-## 2. Nguyên tắc (rút từ giấy phép, ADR-034)
+## 2. Nguyên tắc (rút từ giấy phép, ADR-035)
 
 Giấy phép vnstock_quant ("Custom (Personal Use)") cấm sao chép, sửa, phân phối lại phần
 mềm và cấm dịch ngược, giải mã, tháo rời. Vì vậy:
@@ -86,4 +86,4 @@ tests/test_ssi_quant_parity.py
 | Danh mục, vi cấu trúc | 41 hàm, 5 hàm | — | wave 2 | — |
 
 **Chưa thay đổi điểm production.** Thư viện là nền tham chiếu; dùng vào điểm cần đo IC và shadow ≥ 30 phiên
-(ADR-034, epic **E10** trong `docs/build/TASKS.md`).
+(ADR-035, epic **E10** trong `docs/build/TASKS.md`).

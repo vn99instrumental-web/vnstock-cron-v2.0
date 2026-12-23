@@ -1,4 +1,4 @@
-"""Technical indicators for SSI, standard library only (ADR-034).
+"""Technical indicators for SSI, standard library only (ADR-035).
 
 Definitions: ``foundation/quant/spec/ta.md``. Every indicator returns a dict
 of output name -> list aligned with the input bars; ``None`` marks warm-up or
