@@ -32,6 +32,17 @@ KNOWN_DIFFERENCES = {
     ("features", "MWG", "history_default_windows/limit_hit_ratio_252"): 198,
 }
 
+# Feature profile cells (symbol, feature, window, column) known to differ.
+PROFILE_DIFFERENCES = [
+    # The +6.790% session above (value and its percentile).
+    ("MWG", "limit_hit_ratio", 252.0, "value"),
+    ("MWG", "limit_hit_ratio", 252.0, "percentile"),
+    # Sessions 754 and 755 hold the same 21 returns, so their volatilities are
+    # equal and SSI ranks them as a tie; the reference's running variance
+    # separates them in the last digit.
+    ("VHM", "volatility", 21.0, "percentile"),
+]
+
 
 # Statement lines the reference could not read from SSI's statements: its own
 # codes for them differ and the capture fed no alias, so it saw zero. The FA
@@ -144,6 +155,23 @@ class GoldenParity(unittest.TestCase):
                 got = features.history(bars, self.benchmarks[symbol], features=wanted)
                 for column, values in got.items():
                     self.check("features", symbol, f"{key}/{column}", values, output["values"][column])
+
+    def test_feature_profile(self) -> None:
+        golden = load("features")
+        differing = []
+        cells = 0
+        for symbol, per in golden.items():
+            bars = self.inputs["bars"][symbol]
+            expected = per["profile"]["values"]
+            for i, row in enumerate(features.profile(bars, self.benchmarks[symbol])):
+                if row["feature"] in features.UNMATCHED:
+                    continue
+                for column in per["profile"]["columns"]:
+                    cells += 1
+                    if not same(row[column], expected[column][i]):
+                        differing.append((symbol, row["feature"], row["window"], column))
+        self.assertEqual(cells, 2952)
+        self.assertEqual(sorted(differing), sorted(PROFILE_DIFFERENCES))
 
     def test_risk_measures(self) -> None:
         golden = load("risk")

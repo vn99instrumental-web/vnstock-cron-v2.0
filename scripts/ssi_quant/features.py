@@ -69,13 +69,19 @@ UNMATCHED = frozenset({"hurst_rs"})
 # --------------------------------------------------------------------------- helpers
 
 
+def _sum(values: Any) -> float:
+    """Correctly rounded sum: the same multiset of numbers gives the same
+    result in any order and on any Python version (3.12 changed ``sum``)."""
+    return math.fsum(values)
+
+
 def _mean(w: Sequence[float]) -> float:
-    return sum(w) / len(w)
+    return _sum(w) / len(w)
 
 
 def _var(w: Sequence[float], ddof: int = 1) -> float:
     m = _mean(w)
-    return sum((x - m) ** 2 for x in w) / (len(w) - ddof)
+    return _sum((x - m) ** 2 for x in w) / (len(w) - ddof)
 
 
 def _std(w: Sequence[float], ddof: int = 1) -> float:
@@ -84,14 +90,14 @@ def _std(w: Sequence[float], ddof: int = 1) -> float:
 
 def _cov(a: Sequence[float], b: Sequence[float]) -> float:
     ma, mb = _mean(a), _mean(b)
-    return sum((x - ma) * (y - mb) for x, y in zip(a, b)) / (len(a) - 1)
+    return _sum((x - ma) * (y - mb) for x, y in zip(a, b)) / (len(a) - 1)
 
 
 def _corr(a: Sequence[float], b: Sequence[float]) -> float | None:
     ma, mb = _mean(a), _mean(b)
-    sa = math.sqrt(sum((x - ma) ** 2 for x in a))
-    sb = math.sqrt(sum((y - mb) ** 2 for y in b))
-    return sum((x - ma) * (y - mb) for x, y in zip(a, b)) / (sa * sb) if sa and sb else None
+    sa = math.sqrt(_sum((x - ma) ** 2 for x in a))
+    sb = math.sqrt(_sum((y - mb) ** 2 for y in b))
+    return _sum((x - ma) * (y - mb) for x, y in zip(a, b)) / (sa * sb) if sa and sb else None
 
 
 def _beta(a: Sequence[float], b: Sequence[float]) -> float | None:
@@ -120,8 +126,8 @@ def _skew(w: Sequence[float]) -> float | None:
     """Sample skewness with the small-sample adjustment (as pandas)."""
     n = len(w)
     m = _mean(w)
-    m2 = sum((x - m) ** 2 for x in w) / n
-    m3 = sum((x - m) ** 3 for x in w) / n
+    m2 = _sum((x - m) ** 2 for x in w) / n
+    m3 = _sum((x - m) ** 3 for x in w) / n
     if not m2 or n < 3:
         return None
     return m3 / m2 ** 1.5 * math.sqrt(n * (n - 1)) / (n - 2)
@@ -131,8 +137,8 @@ def _kurtosis(w: Sequence[float]) -> float | None:
     """Excess kurtosis with the small-sample adjustment (as pandas)."""
     n = len(w)
     m = _mean(w)
-    m2 = sum((x - m) ** 2 for x in w) / n
-    m4 = sum((x - m) ** 4 for x in w) / n
+    m2 = _sum((x - m) ** 2 for x in w) / n
+    m4 = _sum((x - m) ** 4 for x in w) / n
     if not m2 or n < 4:
         return None
     g = m4 / m2 ** 2
@@ -143,9 +149,9 @@ def _ols(y: Sequence[float]) -> tuple[float, float | None]:
     """Slope and r² of ``y`` on 0..n−1."""
     n = len(y)
     mx, my = (n - 1) / 2, _mean(y)
-    sxx = sum((i - mx) ** 2 for i in range(n))
-    sxy = sum((i - mx) * (v - my) for i, v in enumerate(y))
-    syy = sum((v - my) ** 2 for v in y)
+    sxx = _sum((i - mx) ** 2 for i in range(n))
+    sxy = _sum((i - mx) * (v - my) for i, v in enumerate(y))
+    syy = _sum((v - my) ** 2 for v in y)
     return sxy / sxx, (sxy * sxy / (sxx * syy) if syy else None)
 
 
@@ -153,12 +159,12 @@ def _variance_ratio(w: Sequence[float], q: int) -> float | None:
     """Lo-MacKinlay VR(q) with overlapping q-sums and their bias correction."""
     n = len(w)
     mu = _mean(w)
-    var_1 = sum((x - mu) ** 2 for x in w) / (n - 1)
+    var_1 = _sum((x - mu) ** 2 for x in w) / (n - 1)
     if not var_1 or n <= q:
         return None
-    sums = [sum(w[j - q + 1: j + 1]) for j in range(q - 1, n)]
+    sums = [_sum(w[j - q + 1: j + 1]) for j in range(q - 1, n)]
     m = q * (n - q + 1) * (1 - q / n)
-    return sum((s - q * mu) ** 2 for s in sums) / m / var_1
+    return _sum((s - q * mu) ** 2 for s in sums) / m / var_1
 
 
 def _capture(a: Sequence[float], b: Sequence[float], up: bool) -> float | None:
@@ -175,7 +181,7 @@ def _capture(a: Sequence[float], b: Sequence[float], up: bool) -> float | None:
 
 def _expected_rs(n: int) -> float:
     """Anis-Lloyd expected R/S for block size n, with Peters' (n−0.5)/n factor."""
-    tail = sum(math.sqrt((n - i) / i) for i in range(1, n))
+    tail = _sum(math.sqrt((n - i) / i) for i in range(1, n))
     if n <= 340:
         gamma = math.exp(math.lgamma((n - 1) / 2) - math.lgamma(n / 2)) / math.sqrt(math.pi)
     else:
@@ -214,7 +220,7 @@ def _hurst_rs(w: Sequence[float]) -> float | None:
 
 def _ols_xy(xs: Sequence[float], ys: Sequence[float]) -> tuple[float, float]:
     mx, my = _mean(xs), _mean(ys)
-    slope = sum((a - mx) * (b - my) for a, b in zip(xs, ys)) / sum((a - mx) ** 2 for a in xs)
+    slope = _sum((a - mx) * (b - my) for a, b in zip(xs, ys)) / _sum((a - mx) ** 2 for a in xs)
     return slope, my - slope * mx
 
 
@@ -253,7 +259,7 @@ def feature(name: str, window: int, bars: Any, benchmark: Sequence[float | None]
     if name == "momentum_12_1":
         return per_bar(lambda i: c[i - 21] / c[i - w] - 1, w)
     if name == "up_ratio":
-        return _roll(r, w, lambda x: sum(v > 0 for v in x) / w)
+        return _roll(r, w, lambda x: _sum(v > 0 for v in x) / w)
     if name == "skew":
         return _roll(r, w, _skew)
     if name == "kurtosis":
@@ -311,36 +317,35 @@ def feature(name: str, window: int, bars: Any, benchmark: Sequence[float | None]
         illiquidity = [None if x is None or not v else abs(x) / v * 1e9 for x, v in zip(r, value)]
         return _roll(illiquidity, w, _mean)
     if name == "zero_return_ratio":
-        return _roll(r, w, lambda x: sum(v == 0 for v in x) / w)
+        return _roll(r, w, lambda x: _sum(v == 0 for v in x) / w)
     if name == "zero_volume_ratio":
-        return _roll(d["volume"], w, lambda x: sum(v == 0 for v in x) / w)
+        return _roll(d["volume"], w, lambda x: _sum(v == 0 for v in x) / w)
     if name == "limit_hit_ratio":
         edge = limit - LIMIT_TOLERANCE
-        return _roll(r, w, lambda x: sum(abs(v) >= edge for v in x) / w)
+        return _roll(r, w, lambda x: _sum(abs(v) >= edge for v in x) / w)
     if name == "floor_hit_ratio":
         edge = limit - LIMIT_TOLERANCE
-        return _roll(r, w, lambda x: sum(v <= -edge for v in x) / w)
+        return _roll(r, w, lambda x: _sum(v <= -edge for v in x) / w)
     if name == "shock_asymmetry":
         def shocks(x: list[float]) -> float:
             mu, sd = _mean(x), _std(x)
-            return (sum(v < mu - SHOCK_SIGMAS * sd for v in x) - sum(v > mu + SHOCK_SIGMAS * sd for v in x)) / w
+            return (_sum(v < mu - SHOCK_SIGMAS * sd for v in x) - _sum(v > mu + SHOCK_SIGMAS * sd for v in x)) / w
         return _roll(r, w, shocks)
-    if name == "max_drawdown":
-        def drawdown(i: int) -> float:
-            peak, worst = c[i - w], 0.0
-            for v in c[i - w: i + 1]:
-                peak = max(peak, v)
-                worst = min(worst, v / peak - 1)
-            return worst
-        return per_bar(drawdown, w)
-    if name == "ulcer_index":
-        def ulcer(i: int) -> float:
-            peak, total = c[i - w], 0.0
-            for v in c[i - w: i + 1]:
-                peak = max(peak, v)
-                total += (v / peak - 1) ** 2
-            return math.sqrt(total / w)
-        return per_bar(ulcer, w)
+    if name in ("max_drawdown", "ulcer_index"):
+        # Drawdowns of the wealth path that compounds the window's returns from
+        # 1 (as ``risk.drawdowns``). Equal to price over running peak − 1 on
+        # paper; compounding decides which of two windows with the same peak
+        # and trough ranks lower in ``profile``.
+        def path(i: int) -> list[float]:
+            wealth, peak, out = 1.0, 1.0, []
+            for j in range(i - w + 1, i + 1):
+                wealth *= 1 + r[j]
+                peak = max(peak, wealth)
+                out.append(wealth / peak - 1)
+            return out
+        if name == "max_drawdown":
+            return per_bar(lambda i: min(0.0, min(path(i))), w)
+        return per_bar(lambda i: math.sqrt(_sum(d * d for d in path(i)) / w), w)
     if name == "hurst_rs":
         return _roll(lr, w, _hurst_rs)
     # ------------------------------------------------ market-relative
@@ -371,7 +376,7 @@ def feature(name: str, window: int, bars: Any, benchmark: Sequence[float | None]
                 return None
             alpha = _mean(a) - beta * _mean(b)
             resid = [x - alpha - beta * y for x, y in zip(a, b)]
-            return math.sqrt(sum(e * e for e in resid) / (len(resid) - 2)) * ann
+            return math.sqrt(_sum(e * e for e in resid) / (len(resid) - 2)) * ann
         return per_bar(idio, w)
     if name == "relative_return":
         return per_bar(lambda i: (c[i] / c[i - w] - 1) - (benchmark[i] / benchmark[i - w] - 1), w)
@@ -436,8 +441,8 @@ def profile(bars: Any, benchmark: Sequence[float | None] | None = None, *, limit
             current = series[-1] if series else None
             percentile = None
             if current is not None and past:
-                below = sum(v < current for v in past)
-                equal = sum(v == current for v in past)
+                below = _sum(v < current for v in past)
+                equal = _sum(v == current for v in past)
                 percentile = (below + 0.5 * equal) / len(past)
             rows.append({
                 "feature": name, "group": group, "window": None if name == "momentum_12_1" else float(window),
