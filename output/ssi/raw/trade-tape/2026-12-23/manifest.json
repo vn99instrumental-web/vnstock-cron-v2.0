@@ -1,0 +1,68 @@
+{
+  "contract": {
+    "fhsc_dependency": false,
+    "gen6_dependency": false,
+    "scoring_input": true,
+    "shadow": false,
+    "vnstock_dependency": false
+  },
+  "files": {
+    "marks.jsonl.gz": {
+      "bytes": 1331,
+      "sha256": "6c4c473391c8b3596d1659589c68caf6989507072e04b5f4d46264a32d7b6f51"
+    },
+    "session-trade-counts.jsonl": {
+      "bytes": 64400,
+      "sha256": "3e448dafe1e4b20fb3647f2237b44f88865833f3c265d7cba538d5b42d11fa8b"
+    },
+    "state.json": {
+      "bytes": 40366,
+      "sha256": "890596048dd53c57871e97ea69e7ff97f604a0c796d1c6e19e2e94eeb428cb34"
+    }
+  },
+  "final": false,
+  "namespace": "ssi-trade-tape",
+  "schema_version": 1,
+  "source": "SSI_V3_STREAM_TRADE",
+  "stream_url": "wss://stream.ssi.com.vn/ws/v3",
+  "summary": {
+    "health": {
+      "connections": 1,
+      "foreign_symbol_frames": 0,
+      "frames": 15,
+      "heartbeat_acks": 14,
+      "reconnects": 0,
+      "runs": 1,
+      "subscribe_acks_ok": 1,
+      "subscribe_refusals": 0,
+      "trade_frames": 0
+    },
+    "observed_at": "2026-12-23T08:10:00+07:00",
+    "quality": {
+      "average_active_trade_size": null,
+      "duplicates": 0,
+      "gap_events": 0,
+      "inconsistent": 0,
+      "missed_volume": 0,
+      "no_cumulative_ticks": 0,
+      "out_of_order": 0,
+      "sample_average_active_trade_size": {},
+      "side_share": {
+        "buy": null,
+        "sell": null,
+        "unclassified": null
+      },
+      "total_buy_trade": 0,
+      "total_sell_trade": 0,
+      "unclassified_trade": 0
+    },
+    "symbols": 100,
+    "symbols_complete": 0,
+    "symbols_joined_late": 0,
+    "symbols_traded": 0,
+    "symbols_with_gaps": 0,
+    "symbols_with_ticks": 0,
+    "ticks": 0,
+    "trading_date": "2026-12-23"
+  }
+}
