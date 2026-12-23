@@ -16,13 +16,15 @@ tài trợ hết hạn. Đây là **dữ liệu kiểm thử**, không phải ng
 | `risk.json.gz` | 33 thước đo + phụ × 9 mã × {`full`, `last_252`} | Workflow chụp |
 | `fa.json.gz` | 114 tỷ số × 100 mã × 8 biến thể (đầu vào quý / quý + năm × tần suất quý / năm × hồ sơ `vn` / `cfa`) | Workflow chụp |
 | `prices.json.gz` | Hệ số và giá điều chỉnh trên chuỗi giả lập 30 phiên (8 đáp án + 2 khung đầu vào) | Workflow chụp |
-| `portfolio.json.gz` | 41 hàm danh mục trên 9 mã (wave 2) | Workflow chụp |
-| `micro.json.gz` | Vi cấu trúc trên băng lệnh giả lập (wave 2) | Workflow chụp |
+| `portfolio.json.gz` | 47 đáp án: 41 hàm danh mục + định giá trên 9 mã (chụp bổ sung trên đầu vào đóng băng, §4) | Workflow chụp |
+| `micro.json.gz` | 9 đáp án vi cấu trúc trên băng lệnh giả lập 2 ngày × 1.500 lệnh (seed 34) | Workflow chụp |
+| `backtest.json.gz` | 51 đáp án: sự kiện trần/sàn 9 mã × 3 sàn, Deflated Sharpe 9 mã × 3 bộ thử, và cho VNM/HPG/SSI: tín hiệu cắt SMA 20/50, 4 cấu hình `run`, `analyze_trades`, Monte Carlo (chỉ tham khảo) (chụp bổ sung, §4) | Workflow chụp |
 | `fa_closes.json.gz` | Giá đóng cửa 100 mã FA (nghìn đồng) mà lần chụp FA đã dùng, dựng lại từ release ghi trong manifest | **SSI** (`load_ssi_market_history_through`), đã đối chiếu bằng nhau với 9 mã trong `inputs` |
 
 Định dạng: JSON nén gzip (mtime 0, khóa sắp xếp), số thực 12 chữ số có nghĩa. Khung bảng:
 `{"type": "frame", "columns": [...], "index": [...], "values": {cột: [...]}}`; số đơn: `{"type": "scalar", "value": x}`;
-lỗi: `{"type": "error", ...}` (lần chụp này 0 lỗi).
+cây lồng nhau (dict/list của bản tham chiếu): `{"type": "tree", "value": ...}`; kết quả backtest:
+`{"type": "backtest", "summary", "trades", "equity", "daily_returns"}`; lỗi: `{"type": "error", ...}` (0 lỗi ở mọi nhóm).
 
 ## 2. Toàn vẹn
 
@@ -37,7 +39,11 @@ Workflow chụp **chỉ chạy khi bấm tay**, không tự chạy theo push, đ
 
 1. Tạo nhánh làm việc từ `main`; sửa `scripts/capture_vnstock_quant_golden.py` (nhóm, mã, biến thể) nếu cần; push nhánh.
 2. GitHub → Actions → **vnstock_quant golden capture** → Run workflow → chọn nhánh vừa push (không chọn `main`:
-   job tự bỏ qua trên `main`).
+   job tự bỏ qua trên `main`). Hai ô nhập:
+   - `groups`: các nhóm cần chụp, cách nhau dấu phẩy (mặc định tất cả:
+     `inputs,ta,candles,features,risk,fa,portfolio,micro,prices,backtest`);
+   - `inputs_source`: `live` (mặc định: lấy release SSI mới nhất, viết lại `inputs` và manifest) hoặc `frozen`
+     (chụp bổ sung trên `inputs.json.gz` đang có, §4).
 3. Workflow cài gói bằng secret của repo (`VNSTOCK_API_KEY`, `VNSTOCK_DEVICE_ID`), kiểm hạng tài khoản, chụp trên raw
    release SSI mới nhất và tự commit vào `foundation/quant/golden/vnstock_quant-<version>/` trên nhánh đó.
 4. Pull nhánh. Nếu đầu vào FA đổi: dựng lại `fa_closes.json.gz` từ release ghi trong manifest mới và cập nhật
@@ -46,3 +52,15 @@ Workflow chụp **chỉ chạy khi bấm tay**, không tự chạy theo push, đ
    ghi lý do vào spec; mở PR.
 
 Sau mốc hết hạn, golden hiện có vẫn dùng được vô thời hạn: test chạy offline, không cần gói.
+
+## 4. Chụp bổ sung trên đầu vào đóng băng
+
+Khi chỉ cần thêm hoặc chụp lại một nhóm mà **không đổi đầu vào** (để các nhóm cũ vẫn khớp), chạy workflow với
+`inputs_source = frozen` và `groups` chỉ gồm nhóm đó (ví dụ `portfolio,backtest`). Script đọc nến 9 mã và
+VN-Index từ `inputs.json.gz`, không gọi nguồn dữ liệu; từ chối nhóm `inputs` và `fa` (cần dữ liệu sống). Manifest
+giữ nguyên danh tính lần chụp gốc (`captured_at`, `raw_release_id`), chỉ cập nhật `files`/`counts` của nhóm được
+chụp và thêm `supplements.<nhóm> = {captured_at, reference_version, entitlement_tier, inputs: "frozen inputs.json.gz"}`.
+
+Đã dùng: `portfolio` và `backtest`, 2026-12-23T10:47:51Z (bản 1.3.0, hạng silver). Lần đầu chụp `backtest` mất
+giá trị của các phần tử lồng nhau (danh sách sự kiện, bảng con); đã sửa hàm đóng gói (`tree`) và chụp lại cả hai
+nhóm, mọi giá trị có mặt.

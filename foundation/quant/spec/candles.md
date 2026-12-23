@@ -15,17 +15,43 @@ Mỗi hàm trả `{tên: chuỗi}` cùng độ dài với nến. Tín hiệu là
 
 Ngưỡng `pin_bar` là hằng số trong code (`PIN_NOSE_SHARE = 0.6`, `PIN_TAIL_SHARE = 0.2`, `PIN_NOSE_TO_BODY = 2`).
 
-## 2. 61 mẫu nến TA-Lib (wave 2, chưa tính lại)
+## 2. 61 mẫu nến (`cdl.py`, đã khớp golden)
 
-Golden lưu bảng quét thô (`scan_raw`) 61 mẫu `CDL_*` cho 9 mã × 756 phiên: `CDL_2CROWS` … `CDL_XSIDEGAP3METHODS`
-(đủ danh sách trong `golden/vnstock_quant-1.3.0/candles.json.gz`). Định nghĩa chuẩn công khai: hàm `CDL*` của
-TA-Lib (thân nến dài/ngắn, bóng, khoảng trống so với trung bình 10 phiên trước theo các tham số
-`CandleSettings` mặc định của TA-Lib). Thư viện SSI **chưa** tính các mẫu này; đáp án đã đóng băng nên làm được
-sau 21/03/2027. Chưa dùng trong điểm.
+Chuẩn: các hàm mẫu nến của **TA-Lib** (mã nguồn mở, giấy phép BSD 3 điều khoản), cũng là thứ bản tham chiếu
+dùng: bảng quét `scan_raw` của golden bằng đúng đầu ra TA-Lib trên cùng nến (0 ô lệch, kiểm bằng gói
+`TA-Lib` 0.8.4 cài ngoài repo). `scripts/ssi_quant/cdl.py` viết lại độc lập bằng thư viện chuẩn Python.
+
+**Kết quả mỗi phiên:** `100` tăng / `−100` giảm; `±80` cho dạng không chặt của `ENGULFING`, `HARAMI`,
+`HARAMICROSS` (một đầu thân nến bằng nhau); `±200` khi `HIKKAKE`/`HIKKAKEMOD` được xác nhận trong 3 phiên sau;
+`0` khi không có mẫu và trong thời gian khởi động.
+
+**Từ chỉ kích cỡ** (dài, ngắn, doji, gần, xa, bằng) so với trung bình của các nến **trước** nến đang xét:
+
+| Tên | Đại lượng | Số nến trung bình | Hệ số |
+|---|---|---|---|
+| BodyLong | thân `|C − O|` | 10 | 1,0 |
+| BodyVeryLong | thân | 10 | 3,0 |
+| BodyShort | thân | 10 | 1,0 |
+| BodyDoji | biên độ `H − L` | 10 | 0,1 |
+| ShadowLong | thân của chính nến | 0 | 1,0 |
+| ShadowVeryLong | thân của chính nến | 0 | 2,0 |
+| ShadowShort | tổng hai bóng, chia 2 | 10 | 1,0 |
+| ShadowVeryShort | biên độ | 10 | 0,1 |
+| Near | biên độ | 5 | 0,2 |
+| Far | biên độ | 5 | 0,6 |
+| Equal | biên độ | 5 | 0,05 |
+
+Trung bình = hệ số × (tổng `p` nến ngay trước) / `p`; `p = 0` nghĩa là dùng chính nến đó. Tổng chạy cộng dồn
+(thêm nến mới, bớt nến cũ nhất) như bản chuẩn để giữ đúng hành vi khi so bằng. Màu nến: trắng khi `C ≥ O`.
+"Khoảng trống thân" giữa hai nến: đáy thân nến sau cao hơn đỉnh thân nến trước (hoặc ngược lại);
+"khoảng trống nến": đáy nến sau cao hơn đỉnh nến trước. Thời gian khởi động mỗi mẫu = số nến trung bình dài
+nhất nó dùng + số nến của mẫu − 1 (riêng `3OUTSIDE` 3, `ENGULFING` 2, `HIKKAKE` 5, `HIKKAKEMOD` 10).
+Độ xuyên mặc định: `ABANDONEDBABY`, `EVENINGSTAR`, `EVENINGDOJISTAR`, `MORNINGSTAR`, `MORNINGDOJISTAR` 0,3;
+`DARKCLOUDCOVER`, `MATHOLD` 0,5. Luật từng mẫu nằm trong docstring/thân hàm của `cdl.py` (mỗi mẫu một hàm).
 
 ## 3. Độ phủ
 
 | Phần | Kết quả |
 |---|---|
 | 6 hành vi giá × 9 mã × 756 phiên | Khớp mọi điểm (`test_candles`) |
-| 61 mẫu `CDL_*` | Golden có; SSI chưa tính (wave 2) |
+| 61 mẫu `CDL_*` × 9 mã × 756 phiên | Khớp mọi ô, 14.318 tín hiệu khác 0 (`test_candlestick_patterns`). Kiểm thêm với TA-Lib trên 300 chuỗi giả lập × 400 nến và các bộ dựng riêng cho mẫu hiếm (`3STARSINSOUTH`, `MATHOLD`, `RISEFALL3METHODS`, `CONCEALBABYSWALL`): 0 lệch |

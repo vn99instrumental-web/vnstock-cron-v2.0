@@ -877,3 +877,45 @@
   - Chưa tính lại 61 mẫu nến `CDL_*`, 41 hàm danh mục, 5 hàm vi cấu trúc, `hurst_rs` (wave 2). Đáp án đã đóng băng nên
     làm được sau 21/03/2027.
   - Ghi chú: cách đọc giấy phép ở đây là của dự án, **không phải tư vấn pháp lý**.
+
+## ADR-036 — Nền tính toán SSI đợt 2: backtest, danh mục, vi cấu trúc, 61 mẫu nến; giữ nguyên EMA/ATR của điểm (2026-12-23)
+
+- **Bối cảnh:** ADR-035 để lại ba việc: E10.5 (rà đáp án còn thiếu trước hạn tài trợ 21/03/2027), E10.6 (đợt 2),
+  E10.7 (có nên đổi EMA/ATR của điểm SSI sang định nghĩa thư viện). Owner giao làm tiếp đến khi xong (23/12).
+- **E10.5 — rà đáp án còn thiếu:**
+  - Mọi biến thể chỉ báo SSI và Gen 6 đang dùng đã có trong golden (Gen 6 gọi `vnstock_quant` cho EMA 20/50/200,
+    RSI 14, ATR 14, OBV và 6 tỷ số FA theo quý; ADX, Supertrend là code tự viết).
+  - Khoảng trống: nhóm **backtest** (17 công cụ) chưa có đáp án nào; nhóm danh mục mất giá trị của phần tử lồng
+    nhau (ví dụ `black_litterman.posterior_cov`) do hàm đóng gói. Đã thêm chế độ **chụp bổ sung trên đầu vào đóng
+    băng** (`inputs_source = frozen`, `golden/README.md` §4) và chụp lại `portfolio` + `backtest` lúc
+    2026-12-23T10:47:51Z (run 51312742765): 47 và 51 đáp án, 0 lỗi, mọi giá trị có mặt.
+  - Không chụp: biểu phí công ty chứng khoán (dữ liệu nhà cung cấp, không phải công thức), DSL chiến lược, quét
+    tham số, walk-forward (SSI không dùng). Monte Carlo chỉ giữ làm tham khảo (không tái lập được bộ sinh số ngẫu nhiên).
+- **E10.6 — đợt 2 (thư viện chuẩn Python, khớp golden):**
+
+  | Phần | File | Khớp |
+  |---|---|---|
+  | `hurst_rs` (cửa sổ 126, 252) | `features.py` | mọi điểm; features 44/45 cột, profile 3.093/3.096 ô (3 ô khác biệt cũ) |
+  | Vi cấu trúc 5 hàm | `micro.py` | 9/9 đáp án |
+  | Danh mục, đo lường lợi nhuận, định giá | `portfolio.py` | 47/47 đáp án (tối ưu giải chính xác bằng tập ràng buộc hoạt động) |
+  | 61 mẫu nến `CDL_*` | `cdl.py` | mọi ô, 14.318 tín hiệu; 0 lệch với TA-Lib trên 300 chuỗi giả lập và bộ mẫu hiếm |
+  | Biên độ trần/sàn, Deflated Sharpe | `backtest.py` | 139/139 sự kiện; 27/27 DSR |
+  | Máy chạy backtest tài khoản tiền mặt VN | `backtest.py` | 12/12 lượt (3 mã × 4 cấu hình): mọi ô giao dịch, equity, lợi suất ngày, 68 khóa tổng kết; pháp y 29/30 khóa |
+
+  - Mẫu nến theo chuẩn TA-Lib (mã nguồn mở BSD-3): golden của bản tham chiếu bằng đúng đầu ra TA-Lib; `cdl.py`
+    viết lại độc lập và kiểm bằng gói TA-Lib cài ngoài repo, không đưa mã nguồn TA-Lib vào repo.
+  - Luật backtest suy ra từ đáp án (spec `backtest.md`): lệnh ở giá mở cửa phiên sau; giá mua làm tròn lên, giá bán làm
+    tròn xuống bước giá; lô 100; phí 0,15% mỗi chiều, thuế bán 0,1%; tiền bán về sau 3 phiên; bán trước T+2 khớp ở giá
+    đóng cửa T+2; SQN tính trên lợi suất giao dịch.
+  - Khác biệt ghi nhận, không khớp: `avg_exit_efficiency_pct` (chưa tìm ra định nghĩa của bản tham chiếu; SSI dùng
+    định nghĩa riêng, test bỏ qua qua `UNMATCHED`); văn bản cảnh báo đơn vị giá (SSI dùng mã riêng, test so số lượng).
+    Luật chặn lệnh ở phiên khóa trần/sàn và vị thế còn mở cuối kỳ chưa có trường hợp trong golden.
+  - `tests/test_ssi_quant_parity.py` 15 test, qua trên Python 3.11 và 3.13; `validate_ssi_standalone` 35 file runtime.
+- **E10.7 — giữ nguyên EMA/ATR của điểm SSI (không đổi scorer).** Đo trên nến golden: ATR 14, RSI 14, EMA 20/50, MACD,
+  OBV của code điểm và của thư viện lệch ≤ 7e−13 khi đủ lịch sử; EMA200 lệch tối đa 6,83e−4 giá, làm `overext_ema` lệch
+  tối đa 0,0117 điểm (thang ±3, FPT 21/08/2026); EMA200 của VN-Index lệch 1,28e−6, không đổi trạng thái `close < EMA200`
+  trong 120 phiên gần nhất; 2 lần đổi dấu `EMA50 > EMA200` không vào điểm. Lợi ích nhỏ hơn chi phí một chu kỳ
+  shadow ≥ 30 phiên, nên đóng E10.7, không mở thay đổi scorer.
+- **Không làm:** không đổi điểm, khuyến nghị, IC chính thức hay version; mọi phần đợt 2 chưa vào điểm production
+  (muốn dùng: đo IC, shadow ≥ 30 phiên, một thay đổi mỗi chu kỳ).
+
