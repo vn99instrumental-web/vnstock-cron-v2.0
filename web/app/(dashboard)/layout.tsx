@@ -54,7 +54,7 @@ export default async function DashboardLayout({
             <ThemeToggle />
             {user ? (
               <>
-                <span className="max-w-[92px] truncate sm:max-w-[160px]" title={user.email ?? ""}>{owner ? "👤 " : ""}{user.email}</span>
+                <span className="max-w-[92px] truncate sm:max-w-[160px] lg:max-w-[96px] 2xl:max-w-[160px]" title={user.email ?? ""}>{owner ? "👤 " : ""}{user.email}</span>
                 <SignOutButton />
               </>
             ) : (

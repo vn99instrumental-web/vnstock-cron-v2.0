@@ -3,6 +3,20 @@
 > Golden: `backtest.json.gz` (chụp bổ sung trên đầu vào đóng băng, `golden/README.md` §4).
 > Đơn vị: giá nến SSI là nghìn đồng; mọi phép tính tiền dùng đồng.
 
+## 0. Danh mục hàm
+
+| Hàm | Định nghĩa |
+|---|---|
+| `price_scale` (`price_unit`) | hệ số quy giá nến về đồng: 1.000 hoặc 1 (§1) |
+| `tick_size` (giá, `profile`) | bước giá tại một mức giá đồng theo hồ sơ sàn (§2) |
+| `price_band` (tham chiếu, `profile`) | cặp (sàn, trần) đã làm tròn theo bước giá (§2) |
+| `limit_events` (`profile`) | các phiên khóa hoặc đóng cửa ở trần/sàn (§2) |
+| `deflated_sharpe_ratio` (`num_trials`, `trial_sharpe_std`) | xác suất Sharpe thật > 0 sau khi trừ ảnh hưởng của số lần thử (§3) |
+| `run` (`entries`, `exits`, `execution`, `profile`) | chạy chiến lược một mã trên tài khoản tiền mặt VN: giao dịch, equity, tổng kết (§4) |
+| `analyze_trades` (kết quả `run`) | pháp y danh sách giao dịch: HPR, MFE/MAE, theo tháng/thứ, kiểm định chuỗi (§4) |
+| `PROFILES` | hồ sơ sàn `vn_hose`, `vn_hnx`, `vn_upcom`: biên độ và bước giá (§2) |
+| `EXECUTION` | bộ luật khớp lệnh `vn_realistic`, `frictionless` (§4) |
+
 ## 1. Đơn vị giá — `price_scale`
 
 `auto`: nhân 1.000 khi **trung vị** giá đóng cửa < 1.000 (bản tham chiếu nêu trung vị trong cảnh báo; ngưỡng 1.000

@@ -17,7 +17,7 @@ tài trợ hết hạn. Đây là **dữ liệu kiểm thử**, không phải ng
 | `fa.json.gz` | 114 tỷ số × 100 mã × 8 biến thể (đầu vào quý / quý + năm × tần suất quý / năm × hồ sơ `vn` / `cfa`) | Workflow chụp |
 | `prices.json.gz` | Hệ số và giá điều chỉnh trên chuỗi giả lập 30 phiên (8 đáp án + 2 khung đầu vào) | Workflow chụp |
 | `portfolio.json.gz` | 47 đáp án: 41 hàm danh mục + định giá trên 9 mã (chụp bổ sung trên đầu vào đóng băng, §4) | Workflow chụp |
-| `micro.json.gz` | 9 đáp án vi cấu trúc trên băng lệnh giả lập 2 ngày × 1.500 lệnh (seed 34) | Workflow chụp |
+| `micro.json.gz` | 8 đáp án vi cấu trúc (kèm đầu vào) trên băng lệnh giả lập 2 ngày × 1.500 lệnh (seed 34) | Workflow chụp |
 | `backtest.json.gz` | 51 đáp án: sự kiện trần/sàn 9 mã × 3 sàn, Deflated Sharpe 9 mã × 3 bộ thử, và cho VNM/HPG/SSI: tín hiệu cắt SMA 20/50, 4 cấu hình `run`, `analyze_trades`, Monte Carlo (chỉ tham khảo) (chụp bổ sung, §4) | Workflow chụp |
 | `fa_closes.json.gz` | Giá đóng cửa 100 mã FA (nghìn đồng) mà lần chụp FA đã dùng, dựng lại từ release ghi trong manifest | **SSI** (`load_ssi_market_history_through`), đã đối chiếu bằng nhau với 9 mã trong `inputs` |
 

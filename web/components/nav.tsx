@@ -3,7 +3,12 @@
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 
-type NavLink = { href: string; label: string; short: string; icon: string; owner?: boolean };
+// shared: trang dùng chung cho cả hai engine (không gắn tiền tố /ssi), như Thư viện chỉ báo; chỉ prefetch tới
+// loading.tsx (không tải trước cả danh mục ở mọi trang). longLabel2xl: nhãn dài chỉ từ 2xl (đủ chỗ cho owner).
+type NavLink = {
+  href: string; label: string; short: string; icon: string;
+  owner?: boolean; shared?: boolean; longLabel2xl?: boolean;
+};
 
 const LINKS: NavLink[] = [
   { href: "/buy", label: "Mua", short: "Mua", icon: "▲" },
@@ -11,12 +16,13 @@ const LINKS: NavLink[] = [
   { href: "/today", label: "Hôm nay", short: "Hôm nay", icon: "●" },
   { href: "/history", label: "Lịch sử", short: "Lịch sử", icon: "◷" },
   { href: "/ic", label: "Chất lượng (IC)", short: "IC", icon: "▤" },
+  { href: "/thu-vien", label: "Thư viện chỉ báo", short: "Thư viện", icon: "∑", shared: true, longLabel2xl: true },
   { href: "/config", label: "Cấu hình", short: "Cấu hình", icon: "⚙", owner: true },
 ];
 
 function useDashboardHref(link: NavLink) {
   const pathname = usePathname();
-  if (link.owner) return link.href;
+  if (link.owner || link.shared) return link.href;
   return pathname === "/ssi" || pathname.startsWith("/ssi/")
     ? `/ssi${link.href}`
     : link.href;
@@ -46,24 +52,35 @@ export function Nav({ isOwner }: { isOwner: boolean }) {
   );
 }
 
+// Đo 23/12 (owner, email dài): thêm mục Thư viện làm thiếu 79px ở 1024 và 63px ở 1280 → dưới 2xl padding 8px,
+// mục Thư viện dùng nhãn ngắn, email giới hạn 96px (layout.tsx).
 function TopItem({ l }: { l: NavLink }) {
   const href = useDashboardHref(l);
   const active = useActive(href);
   return (
     <Link
       href={href}
-      prefetch
+      prefetch={l.shared ? undefined : true}
       aria-current={active ? "page" : undefined}
       className={[
-        "flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors active:scale-[0.97]",
+        "flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-[13px] font-medium transition-colors active:scale-[0.97] 2xl:px-2.5",
         active
           ? "bg-[var(--color-accent)] text-white"
           : "text-[var(--color-muted)] hover:bg-black/5 hover:text-[var(--color-ink)] active:bg-black/10 dark:hover:bg-white/5 dark:active:bg-white/10",
       ].join(" ")}
     >
       <PendingIcon icon={l.icon} />
-      <span className="xl:hidden">{l.short}</span>
-      <span className="hidden xl:inline">{l.label}</span>
+      {l.longLabel2xl ? (
+        <>
+          <span className="2xl:hidden">{l.short}</span>
+          <span className="hidden 2xl:inline">{l.label}</span>
+        </>
+      ) : (
+        <>
+          <span className="xl:hidden">{l.short}</span>
+          <span className="hidden xl:inline">{l.label}</span>
+        </>
+      )}
     </Link>
   );
 }
@@ -87,7 +104,7 @@ function BottomItem({ l }: { l: NavLink }) {
   return (
     <Link
       href={href}
-      prefetch
+      prefetch={l.shared ? undefined : true}
       aria-current={active ? "page" : undefined}
       className={[
         "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[10px] font-medium transition-colors active:scale-[0.95]",

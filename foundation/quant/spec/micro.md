@@ -4,6 +4,15 @@
 > `match_type` là bên chủ động do nguồn báo (`Buy`/`Sell`), có thể thiếu. Đơn vị giá giữ nguyên như nguồn.
 > Golden: băng giả lập 2 ngày × 1.500 lệnh (seed 34), 6 giây một lệnh từ 09:15.
 
+## 0. Danh mục hàm
+
+| Hàm | Định nghĩa |
+|---|---|
+| `classify` (`method`) | dấu bên chủ động từng lệnh: `+1` mua chủ động, `−1` bán chủ động, `0` chưa xác định (§1) |
+| `tick_rule` (giá) | quy tắc tick trên một chuỗi giá, phần lõi của `classify(method="tick_rule")` (§1) |
+| `bars` (`by`, `size`) | gom lệnh thành nến theo thời gian, số lệnh hoặc khối lượng (§2) |
+| `cvd`, `vpin`, `realized` | chỉ số dòng lệnh và biến động trong ngày (§3) |
+
 ## 1. Bên chủ động — `classify(ticks, method)`
 
 - `auto`: nếu **mọi** lệnh có `match_type` hợp lệ thì dùng nó (`Buy` = +1, `Sell` = −1); thiếu dù một lệnh thì chuyển
@@ -35,5 +44,5 @@ Mỗi nến: `open, high, low, close, volume, value = Σ giá·KL, vwap = value/
 
 ## 4. Độ phủ
 
-9/9 đáp án khớp mọi ô (`test_microstructure`): `classify` (2 cách), nến `time 5min`, `volume 50000`, `tick 100`,
+8/8 đáp án khớp mọi ô (`test_microstructure`): `classify` (2 cách), nến `time 5min`, `volume 50000`, `tick 100`,
 `cvd`, `vpin 10`, `realized` trên nến 5 phút.

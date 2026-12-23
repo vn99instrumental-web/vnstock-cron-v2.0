@@ -4,6 +4,14 @@ Code: `scripts/ssi_quant/prices.py`. Trạng thái hiện tại: pipeline SSI đ
 chỉnh (`attach_outcomes` trong `scripts/ssi_independent_pipeline.py` chỉ chống trộn hai cơ sở điều chỉnh).
 Module này cho SSI **tự** điều chỉnh từ phiên thô và lịch sự kiện khi cần.
 
+## 0. Danh mục hàm
+
+| Hàm | Định nghĩa |
+|---|---|
+| `classify` (sự kiện) | đọc một sự kiện quyền thành điều khoản `cash`, `stock`, `rights`, `rights_price`; sự kiện không ảnh hưởng giá → `None` (§1) |
+| `factors` (`mode`, `basis`) | một dòng mỗi ngày GDKHQ: hệ số sự kiện, hệ số sở, hệ số dùng, `status` (§2) |
+| `adjust` (`mode`, `basis`) | phiên đã điều chỉnh: mọi cột giá nhân tích hệ số của các ngày GDKHQ sau phiên đó (§3) |
+
 ## 1. Đầu vào
 
 - `sessions`: mỗi phiên `trading_date, reference_price, ceiling_price, floor_price, open, high, low, close,

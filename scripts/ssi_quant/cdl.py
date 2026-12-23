@@ -101,6 +101,10 @@ class _Bars:
 
 Rule = Callable[[_Bars, int, Callable[[str, int], float]], float]
 PATTERNS: dict[str, tuple[int, tuple[tuple[str, int], ...], Rule]] = {}
+# Candles each rule reads at bar i: the pattern itself plus any context candle
+# before it (``HAMMER`` also reads the previous low), warm-up excluded. The two
+# stateful Hikkake patterns have their own scanners below.
+CANDLES: dict[str, int] = {"CDL_HIKKAKE": 3, "CDL_HIKKAKEMOD": 4}
 
 
 def _pattern(code: str, candles: int, *uses: tuple[str, int]) -> Callable[[Rule], Rule]:
@@ -108,6 +112,7 @@ def _pattern(code: str, candles: int, *uses: tuple[str, int]) -> Callable[[Rule]
     def register(rule: Rule) -> Rule:
         periods = [SETTINGS[name][1] for name, _ in uses] or [0]
         PATTERNS[code] = (max(periods) + candles - 1, uses, rule)
+        CANDLES[code] = candles
         return rule
     return register
 

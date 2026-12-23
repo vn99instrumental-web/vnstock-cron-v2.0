@@ -7,13 +7,19 @@
 
 ## 1. Hiệp phương sai — `covariance(returns, method)`
 
+| Hàm | Định nghĩa |
+|---|---|
+| `covariance` (`method`) | ma trận hiệp phương sai theo năm của lợi suất các mã, ba cách ước lượng ở bảng dưới |
+| `correlation_matrix` | tương quan Pearson từng cặp mã (phụ trợ, đầu vào của `crisis_covariance`) |
+| `crisis_covariance` (`cov`, `corr`) | giữ biến động từng mã của `cov`, thay ma trận tương quan bằng `corr` |
+
 | `method` | Định nghĩa |
 |---|---|
 | `sample` | hiệp phương sai mẫu (chia `T − 1`) |
 | `ewma` (λ = 0,94) | `Σ λ^(T−1−t)·r_t·r_tᵀ / Σ λ^(T−1−t)` trên lợi suất **thô** (không trừ trung bình) |
 | `ledoit_wolf` | hiệp phương sai (chia `T`, đã trừ trung bình) co về `μ·I`, `μ` = phương sai trung bình; cường độ co Ledoit–Wolf (2004) |
 
-`crisis_covariance(cov, corr)`: giữ biến động từng mã, thay ma trận tương quan (golden: tương quan 60 phiên cuối).
+Golden của `crisis_covariance` dùng tương quan 60 phiên cuối.
 
 ## 2. Tối ưu danh mục (chỉ mua, tổng tỷ trọng = 1)
 

@@ -12,6 +12,7 @@
 | Spec (định nghĩa) | `foundation/quant/spec/*.md` | Công thức, tham số mặc định, đơn vị, quy ước, nguồn chuẩn công khai | Không. Viết bằng lời của dự án |
 | Golden (đáp án mẫu) | `foundation/quant/golden/vnstock_quant-<version>/` | Đầu vào cố định từ dữ liệu SSI + đáp án vnstock_quant tính trên đúng đầu vào đó | Chỉ lúc chụp (CI, trước 21/03/2027). Sau đó chỉ là file JSON |
 | Thư viện | `scripts/ssi_quant/` | Code Python chỉ dùng thư viện chuẩn, chạy trong SSI runtime | Không (bị `validate_ssi_standalone.py` chặn) |
+| Danh mục tri thức | `foundation/quant/catalog.json` | Mỗi hàm một mục: định nghĩa, tham số mặc định, đầu vào, đầu ra, mức khớp golden, nơi dùng. Sinh từ 3 lớp trên, không sửa tay (ADR-037) | Không |
 
 Vòng kiểm: **spec → code `ssi_quant` → test so với golden → mới được dùng trong điểm**.
 Golden là "đề thi có đáp án" để SSI tự chấm bài của mình mãi về sau.
@@ -63,19 +64,46 @@ foundation/quant/
   golden/
     README.md               ← định dạng, toàn vẹn, cách chụp lại
     vnstock_quant-1.3.0/    ← đáp án mẫu đóng băng
+  catalog.json              ← danh mục 434 hàm, sinh bằng `python -m scripts.ssi_quant catalog --write`
 scripts/ssi_quant/          ← thư viện: ta, candles, cdl, features, risk, fa, prices, micro, portfolio, backtest, fhsc_fields
-tests/test_ssi_quant_parity.py
+  registry.py               ← danh mục + gọi theo mã: catalog / describe / compute / compute_many
+  data.py                   ← ssi_data(): nến, VN-Index, BCTC, số cổ phiếu từ release SSI (ghi release_id)
+  __main__.py               ← CLI: list / describe / compute / catalog
+tests/test_ssi_quant_parity.py   ← so với golden
+tests/test_ssi_quant_catalog.py  ← catalog không lệch code/spec/golden; không file production nào import thư viện
+web/app/(dashboard)/thu-vien/    ← tab "Thư viện chỉ báo" (chỉ đọc catalog.json, không tính lại bằng TS)
 ```
 
 ## 5. Cách dùng
 
-- Tra công thức: mở `spec/<nhóm>.md`, tìm theo mã (ví dụ `rsi`, `RT_PRT_ROE`).
-- Kiểm code SSI: `python -m unittest tests.test_ssi_quant_parity` (15 test, so với golden, không cần mạng, ~25 giây).
+- Tra cứu: tab **Thư viện chỉ báo** trên dashboard (`/thu-vien`, tìm không dấu, lọc theo nhóm, mức khớp, nơi dùng),
+  hoặc `python -m scripts.ssi_quant list --search rsi` và `describe ta.rsi`. Spec gốc: `spec/<nhóm>.md`.
+- Tính trên dữ liệu SSI, mặc định release mới nhất (ghi `release_id` để tái lập):
+
+  ```
+  python -m scripts.ssi_quant compute ta.rsi --symbol HPG --param length=21 --last 5
+  ```
+
+  ```python
+  from scripts.ssi_quant import registry as q
+  data = q.ssi_data("HPG", as_of="2026-12-19")    # nến, VN-Index cùng ngày, BCTC cắt theo as_of
+  q.compute("ta.rsi", data, length=21)
+  q.compute("fa.RT_PRT_ROE", data, frequency="quarter")
+  q.compute_many(data, [("ta.ema", {"length": 50}), "risk.sharpe_ratio", "features.beta"])
+  # → {"ta.ema(length=50)": …, "risk.sharpe_ratio": …, "features.beta": …}
+  ```
+
+  Mã hoặc tham số sai trả `QuantError` có mã (`SSI_QUANT_UNKNOWN`, `SSI_QUANT_PARAM`, `SSI_QUANT_INPUT`,
+  `SSI_QUANT_NOT_IMPLEMENTED`) và gợi ý mã gần đúng.
+- Thêm hoặc đổi hàm: sửa code + bảng spec (+ golden nếu có), rồi `python -m scripts.ssi_quant catalog --write`;
+  CI báo lỗi nếu `catalog.json` cũ hơn code.
+- Kiểm code SSI: `python -m unittest tests.test_ssi_quant_parity tests.test_ssi_quant_catalog` (15 + 17 test, không
+  cần mạng, ~30 giây).
 - Thư viện nằm trong danh sách runtime của SSI (`scripts/validate_ssi_standalone.py`): chỉ thư viện chuẩn Python,
   cấm import vnstock.
 - Chụp lại golden (chỉ khi còn hạn tài trợ): `golden/README.md` §3.
 
-## 6. Trạng thái (2026-12-23, sau ADR-036)
+## 6. Trạng thái (2026-12-23, sau ADR-037)
 
 | Nhóm | Golden | Thư viện SSI | Khớp | Khác biệt đã biết |
 |---|---|---|---|---|
@@ -86,7 +114,7 @@ tests/test_ssi_quant_parity.py
 | Risk | 33 thước đo + phụ × 9 mã × 2 khung | `risk.py` | mọi điểm | — |
 | FA | 114 tỷ số × 100 mã × 8 biến thể (226.134 điểm) | `fa.py` | 100/114 tỷ số mọi điểm với đầu vào đầy đủ; phần số học 222.466 điểm | dòng bản tham chiếu không đọc được (tiền gửi có kỳ hạn, liên kết, tiền gửi NHNN/liên ngân hàng), thuế, số dư đầu năm (`fa.md` §6) |
 | Điều chỉnh giá | 8 đáp án | `prices.py` | 1.184/1.184 ô | — |
-| Vi cấu trúc | 9 đáp án (5 hàm) | `micro.py` | 9/9 | — |
+| Vi cấu trúc | 8 đáp án (5 hàm) | `micro.py` | 8/8 | — |
 | Danh mục, định giá | 47 đáp án (41 hàm) | `portfolio.py` | 47/47 | — |
 | Backtest | 51 đáp án | `backtest.py` | trần/sàn 139/139 sự kiện; DSR 27/27; máy chạy 12/12 lượt mọi ô; pháp y 29/30 | `avg_exit_efficiency_pct` chưa khớp; Monte Carlo chỉ tham khảo |
 
