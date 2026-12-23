@@ -4,10 +4,12 @@ import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { DEFAULT_DASHBOARD_PATH, safeNextPath } from "@/lib/default-route";
 
 function LoginForm() {
   const params = useSearchParams();
-  const next = params.get("next") || "/today";
+  // Chỉ quay về đường dẫn nội bộ (chặn open redirect qua ?next=//host).
+  const next = safeNextPath(params.get("next"));
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -85,7 +87,7 @@ export default function LoginPage() {
           <LoginForm />
         </Suspense>
         <Link
-          href="/today"
+          href={DEFAULT_DASHBOARD_PATH}
           className="mt-4 block text-center text-xs text-[var(--color-accent)] hover:underline"
         >
           ← Về trang tín hiệu

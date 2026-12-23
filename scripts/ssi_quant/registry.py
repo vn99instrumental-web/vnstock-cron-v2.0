@@ -1,4 +1,4 @@
-"""One catalogue and one call shape for every ssi_quant function (ADR-037).
+"""One catalogue and one call shape for every ssi_quant function (ADR-038).
 
     from scripts.ssi_quant import registry as q
 

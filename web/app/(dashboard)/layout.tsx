@@ -11,6 +11,7 @@ import { CalculationStatusNotice } from "@/components/calculation-status-notice"
 import { Vnstock6SourceNotice } from "@/components/vnstock6-source-notice";
 import { getDashboardDataSource } from "@/lib/data-source/source";
 import { getUser, isOwner } from "@/lib/supabase/server";
+import { DEFAULT_DASHBOARD_PATH } from "@/lib/default-route";
 
 export default async function DashboardLayout({
   children,
@@ -26,7 +27,7 @@ export default async function DashboardLayout({
       {/* Top bar */}
       <header className="sticky top-0 z-20 border-b border-[var(--color-border)] bg-[var(--color-surface)]/95 shadow-sm backdrop-blur">
         <div className="mx-auto flex max-w-[1400px] items-center gap-2 px-3 py-1.5 md:px-5">
-          <Link href="/today" className="flex shrink-0 items-center gap-1.5">
+          <Link href={DEFAULT_DASHBOARD_PATH} className="flex shrink-0 items-center gap-1.5">
             <span className="grid h-5 w-5 place-items-center rounded-md bg-[var(--color-accent)] text-[10px] font-bold text-white">V</span>
             <span className="hidden text-[13px] font-semibold sm:inline lg:hidden xl:inline">VNStock Signals</span>
           </Link>

@@ -1,4 +1,4 @@
-// Thư viện chỉ báo (ADR-037): đọc foundation/quant/catalog.json do Python sinh ra
+// Thư viện chỉ báo (ADR-038): đọc foundation/quant/catalog.json do Python sinh ra
 // (`python -m scripts.ssi_quant catalog --write`, CI kiểm không lệch code/spec/golden).
 // File này CHỈ đọc và trình bày: không tính lại công thức nào bằng TS.
 import { fetchGitHubMainJson } from "@/lib/data-source/github-serving";

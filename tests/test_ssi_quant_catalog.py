@@ -1,4 +1,4 @@
-"""The ssi_quant catalogue agrees with the code, the spec and the golden answers (ADR-037)."""
+"""The ssi_quant catalogue agrees with the code, the spec and the golden answers (ADR-038)."""
 from __future__ import annotations
 
 import gzip

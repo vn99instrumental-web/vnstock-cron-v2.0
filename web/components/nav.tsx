@@ -2,6 +2,7 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
+import { DEFAULT_DASHBOARD_PATH } from "@/lib/default-route";
 
 // shared: trang dùng chung cho cả hai engine (không gắn tiền tố /ssi), như Thư viện chỉ báo; chỉ prefetch tới
 // loading.tsx (không tải trước cả danh mục ở mọi trang). longLabel2xl: nhãn dài chỉ từ 2xl (đủ chỗ cho owner).
@@ -20,12 +21,19 @@ const LINKS: NavLink[] = [
   { href: "/config", label: "Cấu hình", short: "Cấu hình", icon: "⚙", owner: true },
 ];
 
+const DEFAULT_IS_SSI = (DEFAULT_DASHBOARD_PATH as string).startsWith("/ssi/");
+
+function onPath(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(href + "/");
+}
+
+// Trang của engine: giữ engine đang xem. Trang dùng chung (Thư viện chỉ báo): theo engine mặc định (ADR-037).
 function useDashboardHref(link: NavLink) {
   const pathname = usePathname();
   if (link.owner || link.shared) return link.href;
-  return pathname === "/ssi" || pathname.startsWith("/ssi/")
-    ? `/ssi${link.href}`
-    : link.href;
+  const onShared = LINKS.some((candidate) => candidate.shared && onPath(pathname, candidate.href));
+  const ssi = onShared ? DEFAULT_IS_SSI : onPath(pathname, "/ssi");
+  return ssi ? `/ssi${link.href}` : link.href;
 }
 
 function useActive(href: string) {

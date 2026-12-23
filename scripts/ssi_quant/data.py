@@ -1,4 +1,4 @@
-"""SSI data for ``registry.compute``: one symbol from SSI's own raw releases (ADR-037).
+"""SSI data for ``registry.compute``: one symbol from SSI's own raw releases (ADR-038).
 
     from scripts.ssi_quant import registry as q
     hpg = q.ssi_data("HPG")                      # newest published release

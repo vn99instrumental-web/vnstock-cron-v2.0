@@ -1,4 +1,4 @@
-"""Command line for the ssi_quant catalogue (ADR-037).
+"""Command line for the ssi_quant catalogue (ADR-038).
 
     python -m scripts.ssi_quant list [--group ta] [--status implemented] [--search rsi]
     python -m scripts.ssi_quant describe ta.rsi

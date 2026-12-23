@@ -919,8 +919,31 @@
 - **Không làm:** không đổi điểm, khuyến nghị, IC chính thức hay version; mọi phần đợt 2 chưa vào điểm production
   (muốn dùng: đo IC, shadow ≥ 30 phiên, một thay đổi mỗi chu kỳ).
 
+## ADR-037 — Dashboard mặc định SSI độc lập (4.19-shadow), giữ Gen 6 để đối chiếu; không nâng Supabase Pro (2026-12-23)
 
-## ADR-037 — `ssi_quant` thành thư viện gọi theo mã: registry, danh mục tri thức và tab "Thư viện chỉ báo" (2026-12-23)
+- **Bối cảnh:** E9.10 (chuyển dashboard mặc định sang SSI, n8n `engine=ssi`) chờ owner sau cổng E9.7. Cổng đang 2/10:
+  phiên 22/12 (7 lần đo) và 23/12 (6 lần đo) đều 0 lệch tín hiệu, điểm, quyết định và hiển thị ở cả 3 profile.
+  E9.30 (chặn mật khẩu bị lộ) cần gói Pro. Owner quyết 23/12: "Chuyển sang mặc định ssi 4.19 nhưng vẫn giữ gen 6 để
+  đối chiếu, ko chuyển supabase pro".
+- **Quyết định:**
+  1. Trang vào mặc định là `/ssi/today`: trang gốc `/`, sau đăng nhập khi không có `next`, logo, nút "Về trang tín
+     hiệu" và sau đăng xuất (`web/lib/default-route.ts`). Trong SSI, profile mặc định là `ssi-v4.19-shadow-independent`,
+     trùng `config/ssi_independent.json` `version`.
+  2. Gen 6 giữ nguyên: n8n vẫn `engine=both`; `/today`, `/buy`, `/phan-tich`, `/history`, `/ic` vẫn là Gen 6; parity và
+     cổng ADR-022 vẫn đếm. Nút chuyển engine đặt "SSI độc lập" trước "Thế hệ 6".
+  3. Supabase giữ gói Free. E9.30 đóng, không bật chặn mật khẩu bị lộ. Không tự đặt thiết lập thay thế trên gói Free
+     (độ dài, loại ký tự) vì áp cho mọi app trong project dùng chung; owner có thể yêu cầu sau.
+  4. Vá chuyển hướng ra ngoài qua `?next=` ở `/login` và `/auth/callback`: chỉ nhận đường dẫn nội bộ một dấu "/",
+     chặn `//host`, URL tuyệt đối, `@host` ghép sau origin, ký tự điều khiển, khoảng trắng và `\`.
+- **Khác E9.10 gốc:** phần n8n `engine=ssi` (bỏ Gen 6 khỏi lịch chạy) không làm; chỉ xét khi cổng đủ 10/10 và owner
+  quyết bỏ Gen 6.
+- **Không làm:** không đổi điểm, ngưỡng, version hay IC. Ảnh Zalo vẫn đọc feed SSI V4.17. Tab IC Gen 6 vẫn đánh dấu
+  `v6.4.18` là bản chính, theo `config/vnstock6.json`.
+- **Còn mở:** web chọn profile SSI mặc định bằng hằng số `SSI_PRIMARY_SCORING_VERSION`
+  (`web/lib/ssi-independent.ts`), cùng giá trị với config SSI. Nếu đổi config SSI thì phải đổi cả hằng số; nên chuyển
+  sang đọc `primary_version` trong serving metadata SSI ở một chu kỳ sau.
+
+## ADR-038 — `ssi_quant` thành thư viện gọi theo mã: registry, danh mục tri thức và tab "Thư viện chỉ báo" (2026-12-23)
 
 - **Bối cảnh:** sau ADR-035/036, `scripts/ssi_quant/` có 10 module khớp golden nhưng muốn dùng một chỉ báo phải biết
   module, tên hàm, thứ tự đối số và tự dựng dữ liệu SSI. Owner yêu cầu cơ chế "cần chỉ báo nào thì gọi hoặc tra trên
@@ -943,7 +966,8 @@
      raw.githubusercontent (Data Cache 5 phút; `vercel.json` không build lại khi chỉ `foundation/` đổi), không tính lại
      công thức nào bằng TS. Danh sách: tìm không dấu, lọc theo nhóm, mức khớp golden, nơi dùng (Gen 6 đang gọi, có trường
      production, chưa có); bộ lọc nằm trên URL. Chi tiết: định nghĩa, cách gọi Python/CLI, tham số, cột đầu ra, đối chiếu
-     golden, nơi dùng, link spec. Đường dẫn cố định cho cả hai engine (không gắn `/ssi`), toggle engine không tô khi ở tab.
+     golden, nơi dùng, link spec. Đường dẫn cố định cho cả hai engine (không gắn `/ssi`), toggle engine không tô khi ở tab;
+     từ tab, các mục menu khác dẫn về engine mặc định (`DEFAULT_DASHBOARD_PATH`, hiện là SSI theo ADR-037).
 - **Số liệu danh mục (23/12):** 434 mục so với 422 hàm của bản tham chiếu (thêm biến thể và hàm phụ trợ của SSI).
   Trạng thái: 419 đã có, 2 có một phần (`backtest.PROFILES`, `EXECUTION`), 7 chưa làm, 6 không cần. Mức khớp: 394 khớp
   golden mọi điểm, 18 lệch có giải thích, 7 kiểm gián tiếp, 1 chỉ tham khảo, 8 chưa có golden, 6 không áp dụng.

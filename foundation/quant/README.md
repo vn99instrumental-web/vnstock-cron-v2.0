@@ -12,7 +12,7 @@
 | Spec (định nghĩa) | `foundation/quant/spec/*.md` | Công thức, tham số mặc định, đơn vị, quy ước, nguồn chuẩn công khai | Không. Viết bằng lời của dự án |
 | Golden (đáp án mẫu) | `foundation/quant/golden/vnstock_quant-<version>/` | Đầu vào cố định từ dữ liệu SSI + đáp án vnstock_quant tính trên đúng đầu vào đó | Chỉ lúc chụp (CI, trước 21/03/2027). Sau đó chỉ là file JSON |
 | Thư viện | `scripts/ssi_quant/` | Code Python chỉ dùng thư viện chuẩn, chạy trong SSI runtime | Không (bị `validate_ssi_standalone.py` chặn) |
-| Danh mục tri thức | `foundation/quant/catalog.json` | Mỗi hàm một mục: định nghĩa, tham số mặc định, đầu vào, đầu ra, mức khớp golden, nơi dùng. Sinh từ 3 lớp trên, không sửa tay (ADR-037) | Không |
+| Danh mục tri thức | `foundation/quant/catalog.json` | Mỗi hàm một mục: định nghĩa, tham số mặc định, đầu vào, đầu ra, mức khớp golden, nơi dùng. Sinh từ 3 lớp trên, không sửa tay (ADR-038) | Không |
 
 Vòng kiểm: **spec → code `ssi_quant` → test so với golden → mới được dùng trong điểm**.
 Golden là "đề thi có đáp án" để SSI tự chấm bài của mình mãi về sau.
@@ -103,7 +103,7 @@ web/app/(dashboard)/thu-vien/    ← tab "Thư viện chỉ báo" (chỉ đọc 
   cấm import vnstock.
 - Chụp lại golden (chỉ khi còn hạn tài trợ): `golden/README.md` §3.
 
-## 6. Trạng thái (2026-12-23, sau ADR-037)
+## 6. Trạng thái (2026-12-23, sau ADR-038)
 
 | Nhóm | Golden | Thư viện SSI | Khớp | Khác biệt đã biết |
 |---|---|---|---|---|
