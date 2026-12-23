@@ -80,7 +80,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 - Gen 6 sell-word list includes accented "bán", SSI's does not; no effect on current FHSC labels, parity would flag a change.
 - ADR-023: the daily reuses only an order book observed by 14:45 (normally the 14:25 run's closing-auction book). If no in-session book exists, the wall is left unscored rather than read from a post-close book.
 - Legacy Supabase mirror: `sync_data_daily.yml` (`v4_*` tables, archived in `.github/workflows-archive/` since ADR-031) last ran 10/11/2026. No page shows it: the `v4_*` code paths in `/buy`, `/history`, `/history/[id]` and the chart API run only for source `supabase`, which `parseDashboardDataSource` no longer accepts, so every page reads GitHub serving (Gen 6 by default, SSI under `/ssi`).
-- Supabase advisor: leaked-password protection is off. It needs the Pro plan and the organization is on Free (E9.30, owner decision). The other advisor findings belong to other apps in the shared project.
+- Supabase advisor: leaked-password protection is off. It needs the Pro plan; owner decided on 23/12 to stay on Free (E9.30 closed, ADR-037). The other advisor findings belong to other apps in the shared project.
 - Repository growth: SSI raw releases add about 250 MB a week with no retention, and the largest file (`output/history/v2f_predictions_v4/2026-10.jsonl`) is 99.4 MiB against GitHub's 100 MiB limit. Owner decision pending (review 23/12).
 - n8n `gy5bMCRrABkdbjEc` keeps GitHub tokens, the Zalo bot token and the Browserless token in node parameters (legacy nodes included), and `CGhTm7NrZfXcIAPB` keeps the Zalo bot token in its send URL. Owner decision 22/12: no rotation (E9.14 closed); accepted risk.
 - FHSC statement fetches through vnstock occasionally fail with `VNSTOCK_SOURCE_NETWORK` on the first try (seen on both the old and new vnstock stacks, 22/12); the BCTC refresh keeps the previous values and `gen6_failed_bctc_retry.yml` retries.
@@ -99,7 +99,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 1. Follow the ADR-030 shadow table on `/ssi/ic`; at ≥ 30 D+5 days apply the promotion test (E9.25). Next cycle after that: the mean-reversion weight review (E9.26; forward IC5 +0.007, 2-year −0.011).
 2. Watch each session's ledger line until 10/10 (scheduled checks: 22/12 07:56Z Zalo 14:45 send, 08:05Z tape, 18:30Z daily incl. first BCTC refresh on vnstock 6.0.4; 29/12 cohort IC; 06/01 gate + newer vnstock probe).
 3. Owner action: decide whether to delete the Supabase fallback code paths and stop the stale `v4_*` mirror (since ADR-028 no page needs it while the serving IC files load).
-4. After the gate: owner decides the dashboard default (SSI) and n8n `engine=ssi` (E9.10).
+4. Dashboard default is SSI since 23/12 (ADR-037, `/ssi/today`, profile 4.19-shadow); Gen 6 stays for comparison at its old paths. After the gate reaches 10/10, owner decides whether n8n moves to `engine=ssi` (rest of E9.10).
 
 ## Verification status
 

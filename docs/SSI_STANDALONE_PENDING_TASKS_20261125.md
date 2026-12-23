@@ -16,7 +16,7 @@ Số liệu lấy từ lượt 13:25, release `20261222T062658Z-24475f18`. Lư�
 | Nhóm | Việc | Bằng chứng hiện tại | Ai làm / khi nào |
 |---|---|---|---|
 | **A. Cổng bỏ Gen 6** | E9.7: đủ 10 phiên sạch liên tiếp | 2/10: phiên 22/12 sạch (7 lần đo, 0 lệch) và 23/12 sạch (6 lần đo gồm lượt daily 18:28, release `20261223T113107Z-60358c94`, 0 lệch). Còn 8 phiên | Tự động; sớm nhất khoảng 05/01/2027 |
-| | E9.10: chuyển dashboard mặc định và n8n sang `engine=ssi` | `web/lib/data-source/source.ts` vẫn chỉ trả `vnstock6` | **Owner quyết** sau E9.7 |
+| | ~~E9.10: chuyển dashboard mặc định sang SSI~~ | Xong 23/12 (ADR-037): vào mặc định `/ssi/today`, SSI 4.19-shadow; Gen 6 giữ để đối chiếu, n8n vẫn `engine=both` | n8n `engine=ssi` chỉ xét sau cổng 10/10 |
 | **B. Dữ liệu nguồn** | ~~Tự doanh trễ 2 phiên~~ **Đóng 22/12** | Daily 22/12: `proprietary_as_of` = 21/12 ở 100/100 mã, tức trễ 1 phiên. Ghi "2 phiên" trước đây là đếm sai (21/12 thứ Hai nhận 18/12 thứ Sáu, cũng 1 phiên) | Owner đã chấp nhận trễ 1 phiên |
 | | `depth_wall` thiếu ở mã thanh khoản thấp | Lúc 13:25: BWE (22 lệnh), KDC (12), SJS (1), đều dưới ngưỡng 30 lệnh. 17/17 tín hiệu: SSI 97 = Gen 6 97. Đúng quy tắc ADR-017/020 | Không sửa; theo dõi |
 | | BCTC quý 3 của HT1 / NT2 / PC1 | Daily 22/12 vẫn quý 2. Raw FHSC của HT1 mới tới quý 2/2026, tức nguồn chưa công bố | Lượt daily tự kiểm mỗi đêm |
@@ -34,7 +34,7 @@ Số liệu lấy từ lượt 13:25, release `20261222T062658Z-24475f18`. Lư�
 | **F. Review repo 23/12 (ADR-031, ADR-032)** | ~~Lượt tape 2 ca đầu tiên trong phiên thật~~ **Xong 23/12** | Ca sáng commit 11:35 `final: false`; ca chiều nối tiếp, chốt 14:50 `final: true`: 100/100 mã đủ (22/12 cũng 100/100), 197.237 tick, 0 khoảng trống; đủ snapshot 09:22 → 14:22 | — |
 | | ~~Cảnh báo lỗi pipeline~~ **Xong 23/12** | Lỗi thật đầu tiên: `pages.yml` lúc 13:45 (GitHub báo lỗi tạm khi đọc artifact). Mở 1 issue #180, lượt 14:45 thành công tự đóng | Tự động |
 | | Sổ danh mục giấy (E9.32) | D+5 lời ròng sau phí 0,40%: v4.17 −0,54%, v4.18 −0,14%, v4.19-shadow −0,61%. Mọi dòng "chưa đủ" (cần 20 khoảng độc lập) | Đọc lại khi đủ mẫu, sớm nhất khoảng 05/2027 |
-| | Supabase chặn mật khẩu bị lộ (E9.30) | Cần gói Pro; tổ chức đang ở gói Free | **Owner quyết**: nâng gói, hoặc tăng độ dài và yêu cầu ký tự trên gói Free |
+| | ~~Supabase chặn mật khẩu bị lộ (E9.30)~~ | Owner không nâng Pro (23/12, ADR-037) | Đóng; thiết lập thay thế trên gói Free chỉ làm khi owner yêu cầu |
 | | Repo phình nhanh, dữ liệu thô SSI công khai | Dữ liệu thô SSI khoảng 250 MB/tuần, chưa có cơ chế xóa bản cũ; file lớn nhất 99,4 MiB (giới hạn 100 MiB). Điều khoản SSI về công khai lại dữ liệu: chưa tìm thấy | **Owner quyết** cách lưu trữ; hỏi SSI về điều khoản |
 | **G. Dashboard 23/12 (ADR-033)** | ~~Tab Phân tích hai engine trên production~~ **Xong 23/12** | Lượt 13:25 publish file analysis của SSI và Gen 6; Gen 6 giữ độ bền sau lượt intraday | — |
 | | ~~Trang `/vnstock6` đọc probe 09/11; lỗi #418 ở tab Mua~~ **Xong 23/12 (E9.34)** | Trang hiện cổng bỏ Gen 6 từ file sống; probe cũ vào mục lưu trữ; tab Mua 0 lỗi trang | — |
