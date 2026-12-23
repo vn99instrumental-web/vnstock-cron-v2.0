@@ -1,0 +1,74 @@
+name: vnstock_quant catalog probe
+
+# Diagnostic only. Lists what vnstock_quant offers (public API, signatures,
+# docstrings, registries in its metadata and source) next to what Gen 6 uses.
+# It computes no indicator and no ratio, so the account's vnstock_quant compute
+# quota is not spent. Read-only: nothing is committed; results go to the job
+# log, the step summary and a run artifact. The pinned stack is read from
+# gen6_e2e_production.yml, so the pins live in one place.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - claude/busy-bohr-tnzggz
+    paths:
+      - scripts/diag_vnstock_quant_catalog.py
+      - .github/workflows/vnstock_quant_catalog_probe.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vnstock-quant-catalog-probe
+  cancel-in-progress: false
+
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HOME: /home/runner
+      DO_NOT_TRACK: "1"
+      PAGER: cat
+      INDEX: https://vnstocks.com/api/packages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install the pinned Gen 6 stack
+        run: |
+          pinned=$(grep -o -E '"vnstock(-oapi|_quant)?==[0-9][0-9A-Za-z.]*"' .github/workflows/gen6_e2e_production.yml | tr -d '"' | sort -u | tr '\n' ' ')
+          test "$(wc -w <<< "$pinned")" -eq 3
+          echo "pinned: $pinned"
+          python3 -m venv ~/.venv_quant
+          ~/.venv_quant/bin/python -m pip install -q -U pip
+          # The pins are read from the production workflow; word splitting is intended.
+          ~/.venv_quant/bin/python -m pip install -q --extra-index-url "$INDEX" $pinned
+          ~/.venv_quant/bin/python -m pip index versions --extra-index-url "$INDEX" vnstock_quant 2>/dev/null | head -2 || true
+          ~/.venv_quant/bin/python -m pip freeze | grep -i -E "^(vnstock|vnai|pandas|numpy)" || true
+      - name: Verify the account tier
+        env:
+          VNSTOCK_API_KEY: ${{ secrets.VNSTOCK_API_KEY }}
+          VNSTOCK_DEVICE_ID: ${{ secrets.VNSTOCK_DEVICE_ID }}
+        run: ~/.venv_quant/bin/python scripts/verify_vnstock_account.py
+      - name: Catalog vnstock_quant
+        env:
+          VNSTOCK_API_KEY: ${{ secrets.VNSTOCK_API_KEY }}
+          VNSTOCK_DEVICE_ID: ${{ secrets.VNSTOCK_DEVICE_ID }}
+        run: |
+          mkdir -p comparison
+          ~/.venv_quant/bin/python scripts/diag_vnstock_quant_catalog.py \
+            --output-json comparison/vnstock-quant-catalog.json \
+            --output-md comparison/vnstock-quant-catalog.md
+          cat comparison/vnstock-quant-catalog.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Print the full catalog JSON
+        if: always()
+        run: test -f comparison/vnstock-quant-catalog.json && cat comparison/vnstock-quant-catalog.json || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vnstock-quant-catalog-${{ github.run_id }}
+          path: comparison/vnstock-quant-catalog.*
+          retention-days: 14
+          if-no-files-found: ignore
