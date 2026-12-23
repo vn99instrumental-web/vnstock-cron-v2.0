@@ -8,7 +8,8 @@
 #
 # Env: STOP_AT_ICT (HH:MM), MAX_MINUTES, STORE_TICKS (true|false),
 #      PUBLISH_SNAPSHOTS (true|false), SNAPSHOT_SLOTS ("09:22 10:22 ..."),
-#      BRANCH (branch to publish to).
+#      BRANCH (branch to publish to), INTERIM (true|false: end with a
+#      resumable checkpoint for a later leg instead of the session final).
 set -uo pipefail
 
 : "${STOP_AT_ICT:?}" "${MAX_MINUTES:?}" "${BRANCH:?}"
@@ -20,6 +21,7 @@ pub="${RUNNER_TEMP:-/tmp}/ssi-trade-tape-publish"
 
 extra=()
 if [ "${STORE_TICKS:-true}" != "true" ]; then extra+=(--no-ticks); fi
+if [ "${INTERIM:-false}" = "true" ]; then extra+=(--interim); fi
 python -m scripts.ssi_trade_tape collect --stop-at "$STOP_AT_ICT" --max-minutes "$MAX_MINUTES" "${extra[@]}" &
 collector=$!
 trap 'kill -TERM "$collector" 2>/dev/null' TERM INT

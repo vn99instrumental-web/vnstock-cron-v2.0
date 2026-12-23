@@ -72,6 +72,49 @@ export interface ICDashboardSnapshot {
   method?: string;
   /** ADR-030: production score vs a shadow score on the same rows (SSI only). */
   shadow?: ICShadowReport;
+  /** ADR-032: decision baskets vs the universe, net of cost (SSI only, from Python). */
+  paper_portfolio?: ICPaperPortfolioReport;
+}
+
+export interface ICPaperPortfolioRow {
+  version: string;
+  basket: string;
+  horizon: number;
+  days: number;
+  days_empty: number;
+  cold_start_days: number;
+  independent_windows: number;
+  min_independent_windows: number;
+  status: "ok" | "insufficient";
+  first_signal_date: string | null;
+  last_signal_date: string | null;
+  avg_basket_size: number | null;
+  avg_turnover: number | null;
+  basket_return_pct: number | null;
+  universe_return_pct: number | null;
+  gross_excess_pct: number | null;
+  cost_pct: number | null;
+  net_excess_pct: number | null;
+  net_t_newey_west: number | null;
+  hit_rate_net: number | null;
+}
+
+export interface ICPaperPortfolioReport {
+  schema_version: 1;
+  method: string;
+  generated_at: string;
+  primary_version: string;
+  benchmark: string;
+  costs: {
+    broker_fee_per_side_pct: number;
+    sell_tax_pct: number;
+    round_trip_pct: number;
+    notes?: string;
+    sources?: string[];
+  };
+  min_symbols_per_day: number;
+  min_independent_windows: number;
+  rows: ICPaperPortfolioRow[];
 }
 
 export interface ICShadowRow {

@@ -535,6 +535,49 @@ def select_tape(trading_date: str, not_after: datetime, root: Path = TAPE_ROOT) 
     return rows, evidence
 
 
+# ── collection legs ─────────────────────────────────────────────────────────
+# One session is collected in two GitHub Actions jobs (morning, afternoon) so
+# each job stays far below the 6-hour job limit and the morning tape is
+# committed at the lunch break. The morning leg ends with a resumable
+# checkpoint (not the session final); the afternoon leg resumes state.json.
+LEG_MAX_MINUTES = 290
+LEGS = ("morning", "afternoon")
+
+
+def _hhmm(value: str) -> tuple[int, int]:
+    text = str(value or "").strip()
+    if len(text) != 5 or text[2] != ":" or not (text[:2] + text[3:]).isdigit():
+        raise ValueError(f"TRADE_TAPE_TIME_INVALID:{text}")
+    hour, minute = int(text[:2]), int(text[3:])
+    if hour > 23 or minute > 59:
+        raise ValueError(f"TRADE_TAPE_TIME_INVALID:{text}")
+    return hour, minute
+
+
+def plan_leg(leg: str, stop_at: str, split_at: str, max_minutes: str | int, now: datetime) -> dict[str, Any]:
+    """Collection window of one leg of the session (pure; ``now`` is ICT)."""
+    if leg not in LEGS:
+        raise ValueError(f"TRADE_TAPE_LEG_INVALID:{leg}")
+    stop, split = _hhmm(stop_at), _hhmm(split_at)
+    cap = int(str(max_minutes).strip())
+    if not 1 <= cap <= 345:
+        raise ValueError(f"TRADE_TAPE_MAX_MINUTES_INVALID:{cap}")
+    two_legs = stop > split
+    if leg == "morning":
+        leg_stop, interim = min(stop, split), two_legs
+    else:
+        leg_stop, interim = stop, False
+    leg_stop_text = f"{leg_stop[0]:02d}:{leg_stop[1]:02d}"
+    current = now.astimezone(ICT)
+    plan = {"leg": leg, "stop_at": leg_stop_text, "max_minutes": min(cap, LEG_MAX_MINUTES),
+            "interim": interim, "collect": True, "reason": "collect"}
+    if leg == "afternoon" and not two_legs:
+        plan.update(collect=False, reason="single_leg_session")
+    elif (current.hour, current.minute) >= leg_stop:
+        plan.update(collect=False, reason="leg_window_passed")
+    return plan
+
+
 # ── stream loop ─────────────────────────────────────────────────────────────
 def subscribe_frames(symbols: list[str]) -> list[dict[str, Any]]:
     if len(symbols) > MAX_TOPICS_PER_CONNECTION:
@@ -552,7 +595,11 @@ def run_stream(
     connect: Callable[[str], Any], run_label: str, root: Path = TAPE_ROOT,
     clock: Callable[[], datetime] = now_ict, sleep: Callable[[float], None] = time.sleep,
     log: Callable[[dict[str, Any]], None] = lambda item: print(json.dumps(item, sort_keys=True), flush=True),
+    final: bool = True,
 ) -> dict[str, Any]:
+    """Stream until ``stop_at``. ``final=False`` ends with a resumable
+    checkpoint instead of the session final, for a collection leg that a later
+    leg of the same session resumes from ``state.json``."""
     stopping = {"flag": False}
 
     def _stop(*_args: Any) -> None:
@@ -644,7 +691,7 @@ def run_stream(
                 pass
     final_at = clock().isoformat(timespec="seconds")
     book.mark(final_at)
-    return save(book, run_label, final_at, root, final=True)
+    return save(book, run_label, final_at, root, final=final)
 
 
 def main() -> None:
@@ -654,13 +701,31 @@ def main() -> None:
     collect.add_argument("--stop-at", default="14:50", help="ICT HH:MM to stop collecting today")
     collect.add_argument("--max-minutes", type=float, default=350.0)
     collect.add_argument("--no-ticks", action="store_true", help="Keep aggregates only, not the tick file")
+    collect.add_argument("--interim", action="store_true",
+                         help="End with a resumable checkpoint, not the session final (a later leg resumes it)")
     verify = sub.add_parser("verify")
     verify.add_argument("--date", default=None)
     snapshot = sub.add_parser("snapshot", help="Freeze current aggregates as an immutable intraday snapshot")
     snapshot.add_argument("--label", required=True, help="Slot label HHMM (ICT)")
     snapshot.add_argument("--date", default=None)
     snapshot.add_argument("--dest", default=None, help="Trade-tape root to write into (a publish worktree)")
+    plan = sub.add_parser("plan", help="Collection window of one leg (morning/afternoon)")
+    plan.add_argument("--leg", required=True, choices=LEGS)
+    plan.add_argument("--stop-at", required=True, help="ICT HH:MM end of the whole session collection")
+    plan.add_argument("--split-at", required=True, help="ICT HH:MM where the morning leg hands over")
+    plan.add_argument("--max-minutes", required=True)
     args = parser.parse_args()
+
+    if args.command == "plan":
+        result = plan_leg(args.leg, args.stop_at, args.split_at, args.max_minutes, now_ict())
+        output = os.getenv("GITHUB_OUTPUT")
+        if output:
+            with open(output, "a", encoding="utf-8") as handle:
+                for key in ("collect", "stop_at", "max_minutes", "interim"):
+                    value = result[key]
+                    handle.write(f"{key}={str(value).lower() if isinstance(value, bool) else value}\n")
+        print(json.dumps(result, sort_keys=True), flush=True)
+        return
 
     if args.command == "verify":
         print(json.dumps(verify_day(args.date or now_ict().date().isoformat()), sort_keys=True))
@@ -703,14 +768,15 @@ def main() -> None:
     book.store_ticks = not args.no_ticks
     run_label = start.strftime("%H%M%S") + f"-{os.getenv('GITHUB_RUN_ID', 'local')}"
     print(json.dumps({"event": "start", "trading_date": book.trading_date, "symbols": len(book.universe),
-                      "stop_at": stop_at.isoformat(timespec="minutes"), "resumed_runs": book.health["runs"]}), flush=True)
+                      "stop_at": stop_at.isoformat(timespec="minutes"), "resumed_runs": book.health["runs"],
+                      "interim": args.interim}), flush=True)
     try:
-        summary = run_stream(book, stop_at, token_provider, connect, run_label)
+        summary = run_stream(book, stop_at, token_provider, connect, run_label, final=not args.interim)
     except StreamRefused as exc:
         save(book, run_label, now_ict().isoformat(timespec="seconds"))
         print(json.dumps({"status": "stream_refused", "reason": str(exc)}), flush=True)
         raise SystemExit(1) from None
-    print(json.dumps({"status": "done", **summary}, sort_keys=True), flush=True)
+    print(json.dumps({"status": "interim_checkpoint" if args.interim else "done", **summary}, sort_keys=True), flush=True)
 
 
 if __name__ == "__main__":

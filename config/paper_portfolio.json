@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "description": "Paper portfolio (ADR-032): equal-weight baskets vs the equal-weight universe, net of trading costs. Percent units.",
+  "costs": {
+    "broker_fee_per_side_pct": 0.15,
+    "sell_tax_pct": 0.1,
+    "notes": "Broker fee: KIS standard 0.15%/side; Vietcap 0.10-0.15%/side. Sell tax: 0.1% personal income tax on each sale. Change here if the owner's broker rate or the tax law changes.",
+    "sources": [
+      "https://kisvn.vn/en/san-pham-dich-vu/dich-vu-chung-khoan/chung-khoan-co-so/transaction-fee",
+      "https://www.vietcap.com.vn/en/user-guides/service-fees",
+      "https://en.vietstock.vn/2025/08/short-term-traders-highlight-risk-from-securities-tax-change-37-619275.htm"
+    ]
+  },
+  "horizons": [3, 5, 10],
+  "baskets": ["buy", "top_quintile"],
+  "min_symbols_per_day": 20,
+  "min_independent_windows": 20
+}
