@@ -41,8 +41,9 @@ export default async function DashboardLayout({
 
           {/* Version badge: chỉ hiện từ 2xl (1536px) và co lại trước nav khi thiếu chỗ (shrink lớn, tự rút gọn).
               Badge SSI rộng 260px; hàng đầu trang tối đa 1.400px nên owner trên SSI vẫn thiếu ~54px ở 2xl.
-              Trang nào cũng có ô chọn scoring version riêng. */}
-          <div className="hidden min-w-0 shrink-[50] 2xl:block">
+              shrink-[1000]: khi thiếu chỗ, flex chia phần co theo shrink × bề rộng; với 50 nav vẫn gánh ~4% (đo 23/12:
+              owner trên SSI ở 1600px mục Cấu hình bị cắt ~3px), với 1000 nav gánh <0,3%. Trang nào cũng có ô chọn scoring version riêng. */}
+          <div className="hidden min-w-0 shrink-[1000] 2xl:block">
             <Suspense fallback={<span className="text-xs text-[var(--color-muted)]">…</span>}>
               <VersionBadge />
             </Suspense>
