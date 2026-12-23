@@ -10,6 +10,13 @@ Code: `scripts/ssi_quant/risk.py`. Quy ước: `00-conventions.md`.
   (`SUMMARY_ORDER`); bỏ `m` thì chỉ có 21 thước đo một chuỗi.
 - Chuỗi tài sản: `W_k = Π_{j≤k}(1 + r_j)`, xuất phát từ 1 **trước** lợi suất đầu tiên.
 
+| Mã | Định nghĩa |
+|---|---|
+| `returns` (giá đóng cửa) | `C_t/C_{t−1} − 1`, bỏ phiên đầu (chuỗi ngắn hơn giá 1 phần tử) |
+| `summary` (`r`, `m` tùy chọn) | bảng 33 thước đo theo `SUMMARY_ORDER`; thiếu `m` thì 21 thước đo một chuỗi |
+| `var` (mức 0.95) | bí danh của `var_historical` |
+| `cvar` (mức 0.95) | bí danh của `cvar_historical` |
+
 ## 2. Một chuỗi
 
 | Mã | Định nghĩa |
@@ -37,7 +44,6 @@ Code: `scripts/ssi_quant/risk.py`. Quy ước: `00-conventions.md`.
 | `stability` | `r²` hồi quy của `Σ ln(1 + r)` (lũy kế) theo thời gian |
 | `amihud` (kèm `value`) | trung bình `|r_t|/value_t · 1e9` trên phiên có giá trị giao dịch |
 
-`var(r, mức)` = `var_historical`; `cvar(r, mức)` = `cvar_historical`.
 
 ## 3. So với chỉ số
 

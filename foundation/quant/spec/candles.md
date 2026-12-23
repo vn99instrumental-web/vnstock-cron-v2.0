@@ -49,6 +49,77 @@ nhất nó dùng + số nến của mẫu − 1 (riêng `3OUTSIDE` 3, `ENGULFING
 Độ xuyên mặc định: `ABANDONEDBABY`, `EVENINGSTAR`, `EVENINGDOJISTAR`, `MORNINGSTAR`, `MORNINGDOJISTAR` 0,3;
 `DARKCLOUDCOVER`, `MATHOLD` 0,5. Luật từng mẫu nằm trong docstring/thân hàm của `cdl.py` (mỗi mẫu một hàm).
 
+### 2.1 Danh mục 61 mẫu
+
+Hướng: `tăng` chỉ ra `+`, `giảm` chỉ ra `−`, `hai chiều` ra cả hai dấu (theo màu/hướng mẫu), `nhận diện` chỉ báo
+có mẫu (`+100`), không mang hướng. Số nến = số nến tạo thành mẫu, chưa tính nến bối cảnh đứng trước (ví dụ
+`HAMMER` còn so với đáy phiên trước) và thời gian khởi động. Test `tests/test_ssi_quant_catalog.py` đối chiếu cột Hướng
+với mọi tín hiệu golden, và Số nến không vượt số nến code thực đọc (`cdl.CANDLES`).
+
+| Mã | Tên | Số nến | Hướng |
+|---|---|---|---|
+| `CDL_2CROWS` | Hai con quạ | 3 | giảm |
+| `CDL_3BLACKCROWS` | Ba con quạ đen | 3 | giảm |
+| `CDL_3INSIDE` | Ba nến bên trong | 3 | hai chiều |
+| `CDL_3LINESTRIKE` | Ba nến bị đánh ngược | 4 | hai chiều |
+| `CDL_3OUTSIDE` | Ba nến bên ngoài | 3 | hai chiều |
+| `CDL_3STARSINSOUTH` | Ba sao phương nam | 3 | tăng |
+| `CDL_3WHITESOLDIERS` | Ba chàng lính trắng | 3 | tăng |
+| `CDL_ABANDONEDBABY` | Em bé bị bỏ rơi | 3 | hai chiều |
+| `CDL_ADVANCEBLOCK` | Đà tăng bị chặn | 3 | giảm |
+| `CDL_BELTHOLD` | Nến giữ đai (belt hold) | 1 | hai chiều |
+| `CDL_BREAKAWAY` | Phá vỡ (breakaway) | 5 | hai chiều |
+| `CDL_CLOSINGMARUBOZU` | Marubozu đóng cửa | 1 | hai chiều |
+| `CDL_CONCEALBABYSWALL` | Chim én con ẩn mình | 4 | tăng |
+| `CDL_COUNTERATTACK` | Phản công | 2 | hai chiều |
+| `CDL_DARKCLOUDCOVER` | Mây đen che phủ | 2 | giảm |
+| `CDL_DOJI` | Doji | 1 | nhận diện |
+| `CDL_DOJISTAR` | Sao doji | 2 | hai chiều |
+| `CDL_DRAGONFLYDOJI` | Doji chuồn chuồn | 1 | nhận diện |
+| `CDL_ENGULFING` | Nhấn chìm | 2 | hai chiều |
+| `CDL_EVENINGDOJISTAR` | Sao doji hôm | 3 | giảm |
+| `CDL_EVENINGSTAR` | Sao hôm | 3 | giảm |
+| `CDL_GAPSIDESIDEWHITE` | Hai nến trắng song song sau khoảng trống | 3 | hai chiều |
+| `CDL_GRAVESTONEDOJI` | Doji bia mộ | 1 | nhận diện |
+| `CDL_HAMMER` | Búa | 1 | tăng |
+| `CDL_HANGINGMAN` | Người treo cổ | 1 | giảm |
+| `CDL_HARAMI` | Harami (mẹ bồng con) | 2 | hai chiều |
+| `CDL_HARAMICROSS` | Harami chữ thập | 2 | hai chiều |
+| `CDL_HIGHWAVE` | Sóng cao | 1 | hai chiều |
+| `CDL_HIKKAKE` | Hikkake (bẫy phá vỡ giả) | 3 | hai chiều |
+| `CDL_HIKKAKEMOD` | Hikkake cải biên | 4 | hai chiều |
+| `CDL_HOMINGPIGEON` | Bồ câu về tổ | 2 | tăng |
+| `CDL_IDENTICAL3CROWS` | Ba con quạ giống nhau | 3 | giảm |
+| `CDL_INNECK` | Chạm cổ (in-neck) | 2 | giảm |
+| `CDL_INVERTEDHAMMER` | Búa ngược | 1 | tăng |
+| `CDL_KICKING` | Cú đá | 2 | hai chiều |
+| `CDL_KICKINGBYLENGTH` | Cú đá, hướng theo nến dài hơn | 2 | hai chiều |
+| `CDL_LADDERBOTTOM` | Đáy bậc thang | 5 | tăng |
+| `CDL_LONGLEGGEDDOJI` | Doji chân dài | 1 | nhận diện |
+| `CDL_LONGLINE` | Nến dài | 1 | hai chiều |
+| `CDL_MARUBOZU` | Marubozu (không bóng) | 1 | hai chiều |
+| `CDL_MATCHINGLOW` | Đáy trùng nhau | 2 | tăng |
+| `CDL_MATHOLD` | Giữ đà (mat hold) | 5 | tăng |
+| `CDL_MORNINGDOJISTAR` | Sao doji mai | 3 | tăng |
+| `CDL_MORNINGSTAR` | Sao mai | 3 | tăng |
+| `CDL_ONNECK` | Trên cổ (on-neck) | 2 | giảm |
+| `CDL_PIERCING` | Xuyên thấu | 2 | tăng |
+| `CDL_RICKSHAWMAN` | Người kéo xe | 1 | nhận diện |
+| `CDL_RISEFALL3METHODS` | Ba phương pháp tăng/giảm | 5 | hai chiều |
+| `CDL_SEPARATINGLINES` | Đường tách biệt | 2 | hai chiều |
+| `CDL_SHOOTINGSTAR` | Sao băng | 1 | giảm |
+| `CDL_SHORTLINE` | Nến ngắn | 1 | hai chiều |
+| `CDL_SPINNINGTOP` | Con xoay | 1 | hai chiều |
+| `CDL_STALLEDPATTERN` | Đà tăng chững lại | 3 | giảm |
+| `CDL_STICKSANDWICH` | Bánh kẹp | 3 | tăng |
+| `CDL_TAKURI` | Takuri (doji chuồn chuồn bóng dưới rất dài) | 1 | nhận diện |
+| `CDL_TASUKIGAP` | Khoảng trống Tasuki | 3 | hai chiều |
+| `CDL_THRUSTING` | Đâm lên (thrusting) | 2 | giảm |
+| `CDL_TRISTAR` | Ba sao doji | 3 | hai chiều |
+| `CDL_UNIQUE3RIVER` | Ba dòng sông đặc biệt | 3 | tăng |
+| `CDL_UPSIDEGAP2CROWS` | Hai con quạ trên khoảng trống tăng | 3 | giảm |
+| `CDL_XSIDEGAP3METHODS` | Ba phương pháp sau khoảng trống | 3 | hai chiều |
+
 ## 3. Độ phủ
 
 | Phần | Kết quả |

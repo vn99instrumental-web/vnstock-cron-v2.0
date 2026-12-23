@@ -8,6 +8,8 @@ const TABS = ["/buy", "/phan-tich", "/today", "/history", "/ic"] as const;
 export function VersionToggleV2() {
   const pathname = usePathname();
   const isSsi = pathname === "/ssi" || pathname.startsWith("/ssi/");
+  // Thư viện chỉ báo dùng chung cho hai engine: không tô engine nào.
+  const shared = pathname === "/thu-vien" || pathname.startsWith("/thu-vien/");
   const unprefixed = isSsi ? pathname.slice(4) || "/today" : pathname;
   const tab = TABS.find((candidate) =>
     unprefixed === candidate || unprefixed.startsWith(candidate + "/")
@@ -24,7 +26,7 @@ export function VersionToggleV2() {
       aria-label="Scoring versions"
     >
       {versions.map((version) => {
-        const active = (isSsi ? "ssi" : "gen6") === version.id;
+        const active = !shared && (isSsi ? "ssi" : "gen6") === version.id;
         return (
           <Link
             key={version.id}

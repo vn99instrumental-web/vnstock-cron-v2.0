@@ -942,3 +942,47 @@
 - **Còn mở:** web chọn profile SSI mặc định bằng hằng số `SSI_PRIMARY_SCORING_VERSION`
   (`web/lib/ssi-independent.ts`), cùng giá trị với config SSI. Nếu đổi config SSI thì phải đổi cả hằng số; nên chuyển
   sang đọc `primary_version` trong serving metadata SSI ở một chu kỳ sau.
+
+## ADR-038 — `ssi_quant` thành thư viện gọi theo mã: registry, danh mục tri thức và tab "Thư viện chỉ báo" (2026-12-23)
+
+- **Bối cảnh:** sau ADR-035/036, `scripts/ssi_quant/` có 10 module khớp golden nhưng muốn dùng một chỉ báo phải biết
+  module, tên hàm, thứ tự đối số và tự dựng dữ liệu SSI. Owner yêu cầu cơ chế "cần chỉ báo nào thì gọi hoặc tra trên
+  knowledge base sẵn có" (B) và một tab trên dashboard hiện tại (C), dùng lâu dài.
+- **Quyết định:**
+  1. **Registry** `scripts/ssi_quant/registry.py`: mỗi hàm một mã `nhóm.tên` (`ta.rsi`, `fa.RT_PRT_ROE`,
+     `cdl.CDL_MORNINGSTAR`…). API `catalog()`, `describe()`, `compute()`, `compute_many()`; lỗi có mã
+     (`SSI_QUANT_UNKNOWN/PARAM/INPUT/NOT_IMPLEMENTED`) và gợi ý mã gần đúng. CLI `python -m scripts.ssi_quant`
+     (`list`, `describe`, `compute`, `catalog --write|--check`).
+  2. **Danh mục tri thức** `foundation/quant/catalog.json` sinh từ ba nguồn, không sửa tay: code (tham số và mặc định đọc
+     từ chữ ký hàm, cột đầu ra và phiên đầu có giá trị đo trên chuỗi mẫu 400 phiên cố định), spec (định nghĩa, đơn vị,
+     chuẩn công khai, mức phổ biến, link mục), golden (mức khớp và nguyên nhân lệch). Không có dấu thời gian nên sinh
+     lại cho ra cùng file (giống nhau trên Python 3.11 và 3.13). `tests/test_ssi_quant_catalog.py` (17 test, trong
+     `source_boundary_ci`) báo lỗi khi file cũ hơn code, khi spec thiếu định nghĩa hay lệch mặc định với code, khi
+     golden có đáp án không thuộc hàm nào, hoặc khi file production nào import thư viện.
+  3. **Bộ nạp dữ liệu SSI** `scripts/ssi_quant/data.py` (`ssi_data(symbol, release=None, as_of=None)`): nến ngày, VN-Index
+     cùng ngày, BCTC 5 endpoint, mẫu báo cáo, số cổ phiếu; mặc định release mới nhất và luôn ghi `release_id` để tái lập.
+     `as_of` cắt BCTC theo ngày kết thúc kỳ (chưa mô phỏng độ trễ công bố).
+  4. **Tab "Thư viện chỉ báo"** (`/thu-vien`, `/thu-vien/[id]`): chỉ đọc `catalog.json` trên nhánh `main` qua
+     raw.githubusercontent (Data Cache 5 phút; `vercel.json` không build lại khi chỉ `foundation/` đổi), không tính lại
+     công thức nào bằng TS. Danh sách: tìm không dấu, lọc theo nhóm, mức khớp golden, nơi dùng (Gen 6 đang gọi, có trường
+     production, chưa có); bộ lọc nằm trên URL. Chi tiết: định nghĩa, cách gọi Python/CLI, tham số, cột đầu ra, đối chiếu
+     golden, nơi dùng, link spec. Đường dẫn cố định cho cả hai engine (không gắn `/ssi`), toggle engine không tô khi ở tab;
+     từ tab, các mục menu khác dẫn về engine mặc định (`DEFAULT_DASHBOARD_PATH`, hiện là SSI theo ADR-037).
+- **Số liệu danh mục (23/12):** 434 mục so với 422 hàm của bản tham chiếu (thêm biến thể và hàm phụ trợ của SSI).
+  Trạng thái: 419 đã có, 2 có một phần (`backtest.PROFILES`, `EXECUTION`), 7 chưa làm, 6 không cần. Mức khớp: 394 khớp
+  golden mọi điểm, 18 lệch có giải thích, 7 kiểm gián tiếp, 1 chỉ tham khảo, 8 chưa có golden, 6 không áp dụng.
+  10/10 hàm Gen 6 đang gọi từ `vnstock_quant` (EMA, RSI, ATR, OBV, 6 tỷ số FA) đã khớp golden trong SSI.
+- **Kiểm:**
+  - Python: `test_ssi_quant_parity` + `test_ssi_quant_catalog` + `test_validate_ssi_standalone` 35 test qua;
+    `validate_ssi_standalone` 38 file runtime.
+  - Ví dụ trong README chạy trên release `20261223T113107Z-60358c94`: HPG 754 phiên, ROE 2026-Q3 0,1969, Sharpe 0,205.
+  - Web (local, catalog phục vụ tại chỗ): luồng desktop 35/36 bước, bước còn lại là chờ trang stream xong, đã kiểm
+    riêng; luồng mobile 7/7; 0 lỗi console; lỗi nguồn và sai schema hiện thông báo tiếng Việt.
+  - Hiển thị: 1280/1024/390 px, sáng và tối, 0 tràn ngang.
+  - Menu owner (giả lập email dài + mục Cấu hình): vừa khung 1024–1920 px sau khi dưới 2xl giảm padding mục menu 10→8 px,
+    mục Thư viện dùng nhãn ngắn và email giới hạn 96 px. Trước đó mục mới làm thiếu 79 px ở 1024 và 63 px ở 1280.
+- **Sửa số liệu ADR-036:** vi cấu trúc có **8** đáp án (không phải 9) — đếm lại theo file golden; README, spec và test
+  đã sửa. ADR-036 giữ nguyên vì append-only.
+- **Không làm:** không đổi điểm, khuyến nghị, IC chính thức hay version; mọi mục vẫn ở giai đoạn nghiên cứu
+  (`usage.stage = research`). Còn mở: chụp golden cho 4 hàm `planned` có thể cần (`backtest.run_portfolio`, `sweep`,
+  `walk_forward`, `portfolio.fund_investor`) trước hạn tài trợ — chờ duyệt.

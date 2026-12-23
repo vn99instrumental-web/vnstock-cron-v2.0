@@ -52,6 +52,24 @@ export async function fetchGitHubLedgerBytes(path: string): Promise<Uint8Array> 
   return new Uint8Array(await response.arrayBuffer());
 }
 
+// Tri thức sinh từ code Python và được CI kiểm (vd thư viện chỉ báo): đọc ở `main` để luôn mới
+// mà không cần build lại web (vercel.json chỉ build khi `web/` hoặc `output/serving` đổi).
+function mainRawBaseUrl(): string {
+  return (process.env.GITHUB_MAIN_RAW_BASE_URL
+    ?? "https://raw.githubusercontent.com/vn99instrumental-web/vnstock-cron-v2.0/main")
+    .replace(/\/+$/, "");
+}
+
+export async function fetchGitHubMainJson<T>(path: string): Promise<T> {
+  const cleanPath = path.split("/").map(safeSegment).join("/");
+  const response = await fetch(`${mainRawBaseUrl()}/${cleanPath}`, {
+    cache: "force-cache",
+    next: { revalidate: ACTIVE_TTL_SECONDS, tags: ["github-main", `github-main-${cleanPath}`] },
+  });
+  if (!response.ok) throw new Error(`GitHub main ${cleanPath} returned HTTP ${response.status}`);
+  return await response.json() as T;
+}
+
 export function parseJsonLines(text: string): Array<Record<string, unknown>> {
   return text.split(/\r?\n/).filter(Boolean).map((line) => JSON.parse(line) as Record<string, unknown>);
 }

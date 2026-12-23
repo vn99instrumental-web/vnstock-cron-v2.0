@@ -54,8 +54,12 @@ Năm hóa: × 252 (tỷ suất) hoặc × √252 (biến động). Mọi phép c
 | `ulcer_index` | 252 | drawdown | ratio | `√(Σ dd²/w)` với `dd` theo chuỗi tài sản như trên |
 | `shock_asymmetry` | 252 | volatility | ratio | `(#{r < μ − 2σ} − #{r > μ + 2σ})/w` |
 
-Ngoài thẻ: `garman_klass` (21) `√(max(mean(½ln(H/L)² − (2ln2 − 1)ln(C/O)²), 0)·252)`;
-`rogers_satchell` (21) `√(max(mean(RS), 0)·252)`.
+Ngoài thẻ (`EXTRA`, không vào `profile`):
+
+| Đặc tính | Cửa sổ | Nhóm | Đơn vị | Định nghĩa |
+|---|---|---|---|---|
+| `garman_klass` | 21 | volatility | ratio | `√(max(mean(½ln(H/L)² − (2ln2 − 1)ln(C/O)²), 0)·252)` |
+| `rogers_satchell` | 21 | volatility | ratio | `√(max(mean(RS), 0)·252)`, `RS` như `yang_zhang` |
 
 **Percentile (profile)**: `(số giá trị lịch sử < hiện tại + ½·số bằng) / số điểm lịch sử`, so sánh bằng tuyệt đối.
 Hai giá trị bằng nhau thật (cùng tập dữ liệu) được tính là hòa.

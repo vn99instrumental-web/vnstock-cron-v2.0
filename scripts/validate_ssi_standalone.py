@@ -45,6 +45,9 @@ RUNTIME_FILES = (
     ROOT / "scripts" / "ssi_quant" / "backtest.py",
     ROOT / "scripts" / "ssi_quant" / "portfolio.py",
     ROOT / "scripts" / "ssi_quant" / "fhsc_fields.py",
+    ROOT / "scripts" / "ssi_quant" / "registry.py",
+    ROOT / "scripts" / "ssi_quant" / "data.py",
+    ROOT / "scripts" / "ssi_quant" / "__main__.py",
 )
 FORBIDDEN = (
     "import vnstock", "from vnstock", "shared_raw_collector", "shared_normalization", "output/serving/vnstock6",

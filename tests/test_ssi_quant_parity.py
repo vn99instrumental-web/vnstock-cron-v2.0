@@ -203,7 +203,7 @@ class GoldenParity(unittest.TestCase):
         self.assertEqual(sorted(differing), sorted(PROFILE_DIFFERENCES))
 
     def test_microstructure(self) -> None:
-        """Every cell of the nine micro answers on the frozen synthetic tape."""
+        """Every cell of the eight micro answers on the frozen synthetic tape."""
         golden = load("micro")
         tape = golden["inputs"]["ticks"]["values"]
         ticks = [{column: tape[column][i] for column in tape} for i in range(len(tape["price"]))]
