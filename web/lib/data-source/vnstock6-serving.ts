@@ -75,8 +75,7 @@ export async function getVnstock6DashboardManifest(): Promise<Vnstock6DashboardM
   return {
     ...manifest,
     mode: "native",
-    package_version: "6.0.0",
-    oapi_version: "0.1.1",
+    // package_version / oapi_version giữ nguyên giá trị pipeline ghi trong dashboard.json (bản cài thật), không hardcode.
     upstream: null,
     symbols,
     capabilities: Object.fromEntries(Object.keys(manifest.capabilities).map((key) => [key, "native"])),

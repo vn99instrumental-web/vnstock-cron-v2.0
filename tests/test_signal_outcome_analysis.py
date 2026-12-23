@@ -209,5 +209,21 @@ class Gen6MaterializeTests(unittest.TestCase):
         self.assertEqual(buy["industryIC"]["Tech"]["n"], 3)
 
 
+    def test_installed_version_reads_real_package_not_a_constant(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        module = importlib.import_module("materialize_vnstock6_serving")
+        seen = []
+
+        def fake_version(name):
+            seen.append(name)
+            if name == "vnstock_oapi":
+                return "0.1.5"
+            raise module.importlib_metadata.PackageNotFoundError(name)
+
+        with patch.object(module.importlib_metadata, "version", side_effect=fake_version):
+            self.assertEqual(module.installed_version("vnstock-oapi"), "0.1.5")  # dash/underscore spelling both tried
+            self.assertEqual(module.installed_version("not-installed-pkg"), "unknown")
+        self.assertEqual(seen[:2], ["vnstock-oapi", "vnstock_oapi"])
+
 if __name__ == "__main__":
     unittest.main()
