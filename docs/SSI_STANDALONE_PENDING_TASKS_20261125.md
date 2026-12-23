@@ -15,7 +15,7 @@ Số liệu lấy từ lượt 13:25, release `20261222T062658Z-24475f18`. Lư�
 
 | Nhóm | Việc | Bằng chứng hiện tại | Ai làm / khi nào |
 |---|---|---|---|
-| **A. Cổng bỏ Gen 6** | E9.7: đủ 10 phiên sạch liên tiếp | 1/10: phiên 22/12 sạch ở lượt daily sớm (5 lần đo, 0 lệch). Lượt daily 23:30 chạy code ADR-029 ở cả hai engine; Gen 6 chạy thử cùng code trên release daily cho parity 0 | Tự động; sớm nhất khoảng 05/01/2027 |
+| **A. Cổng bỏ Gen 6** | E9.7: đủ 10 phiên sạch liên tiếp | 2/10: phiên 22/12 sạch (7 lần đo, 0 lệch) và 23/12 sạch (6 lần đo gồm lượt daily 18:28, release `20261223T113107Z-60358c94`, 0 lệch). Còn 8 phiên | Tự động; sớm nhất khoảng 05/01/2027 |
 | | E9.10: chuyển dashboard mặc định và n8n sang `engine=ssi` | `web/lib/data-source/source.ts` vẫn chỉ trả `vnstock6` | **Owner quyết** sau E9.7 |
 | **B. Dữ liệu nguồn** | ~~Tự doanh trễ 2 phiên~~ **Đóng 22/12** | Daily 22/12: `proprietary_as_of` = 21/12 ở 100/100 mã, tức trễ 1 phiên. Ghi "2 phiên" trước đây là đếm sai (21/12 thứ Hai nhận 18/12 thứ Sáu, cũng 1 phiên) | Owner đã chấp nhận trễ 1 phiên |
 | | `depth_wall` thiếu ở mã thanh khoản thấp | Lúc 13:25: BWE (22 lệnh), KDC (12), SJS (1), đều dưới ngưỡng 30 lệnh. 17/17 tín hiệu: SSI 97 = Gen 6 97. Đúng quy tắc ADR-017/020 | Không sửa; theo dõi |
