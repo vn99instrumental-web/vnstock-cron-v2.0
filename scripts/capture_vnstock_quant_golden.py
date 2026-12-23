@@ -113,7 +113,8 @@ def pack(value: Any, index_dates: list[str] | None = None) -> dict[str, Any]:
             out["index"] = dates
         return out
     if isinstance(value, dict):
-        return {"type": "dict", "value": {str(key): pack(item, index_dates) if hasattr(item, "tolist") else cell(item) for key, item in value.items()}}
+        nested = (pd.Series, pd.DataFrame, dict, list, tuple)
+        return {"type": "dict", "value": {str(key): pack(item, index_dates) if isinstance(item, nested) or hasattr(item, "tolist") else cell(item) for key, item in value.items()}}
     if isinstance(value, (list, tuple)):
         return {"type": "list", "value": [cell(item) for item in value]}
     return {"type": "scalar", "value": cell(value)}
@@ -563,6 +564,23 @@ def cross_signals(close: list[float], fast: int = 20, slow: int = 50) -> dict[st
     return {"entries": entries, "exits": exits}
 
 
+def attempt_tree(function: Callable[[], Any]) -> dict[str, Any]:
+    """Like attempt, for answers made of nested dicts and lists (pack keeps one level only)."""
+    holder: dict[str, Any] = {}
+
+    def run() -> Any:
+        holder["value"] = function()
+        return None
+
+    outcome = attempt(run)
+    if outcome.get("type") == "error":
+        return outcome
+    answer = {"type": "tree", "value": tree(holder["value"])}
+    if outcome.get("warnings"):
+        answer["warnings"] = outcome["warnings"]
+    return answer
+
+
 def as_list(value: Any) -> list[Any]:
     if callable(value):
         value = value()
@@ -610,7 +628,7 @@ def capture_backtest(quant: Any, frames: dict[str, Any]) -> dict[str, Any]:
         close = [float(item) for item in frame["close"].tolist()]
         returns = [close[i] / close[i - 1] - 1 for i in range(1, len(close))]
         per: dict[str, Any] = {
-            "limit_events": {profile: attempt(lambda profile=profile: bt.detect_limit_events(data, profile=profile)) for profile in LIMIT_PROFILES},
+            "limit_events": {profile: attempt_tree(lambda profile=profile: bt.detect_limit_events(data, profile=profile)) for profile in LIMIT_PROFILES},
             "deflated_sharpe_ratio": {
                 f"trials={trials}/std={std}": attempt(lambda trials=trials, std=std: bt.deflated_sharpe_ratio(returns, periods_per_year=252.0, num_trials=trials, trial_sharpe_std=std))
                 for trials, std in DSR_TRIALS
@@ -627,10 +645,10 @@ def capture_backtest(quant: Any, frames: dict[str, Any]) -> dict[str, Any]:
             per["run"] = runs
             base = results.get("default")
             if base is not None:
-                per["analyze_trades"] = attempt(lambda: tree(bt.analyze_trades(base)))
+                per["analyze_trades"] = attempt_tree(lambda: bt.analyze_trades(base))
                 daily = [float(item) for item in as_list(getattr(base, "daily_returns", None))]
                 per["monte_carlo"] = {
-                    method: attempt(lambda method=method, extra=extra: tree(bt.monte_carlo(daily, num_paths=1000, seed=42, method=method, **extra)))
+                    method: attempt_tree(lambda method=method, extra=extra: bt.monte_carlo(daily, num_paths=1000, seed=42, method=method, **extra))
                     for method, extra in (("iid_returns", {}), ("block_bootstrap", {"block_size": 5}))
                 }
         out[symbol] = per
