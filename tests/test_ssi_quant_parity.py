@@ -185,7 +185,8 @@ class GoldenParity(unittest.TestCase):
                     cells += 1
                     if not same(row[column], expected[column][i]):
                         differing.append((symbol, row["feature"], row["window"], column))
-        self.assertEqual(cells, 2952)
+        # 36 features x 9 symbols, profile columns per row; hurst_rs included since it matched.
+        self.assertEqual(cells, 3096)
         self.assertEqual(sorted(differing), sorted(PROFILE_DIFFERENCES))
 
     def test_risk_measures(self) -> None:

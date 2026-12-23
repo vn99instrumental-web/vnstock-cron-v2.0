@@ -63,7 +63,7 @@ CARD: dict[str, tuple[int, ...]] = {
 EXTRA: dict[str, int] = {"garman_klass": 21, "rogers_satchell": 21}
 # Not yet matched to the reference (see the spec): computed with SSI's own
 # definition and excluded from the parity test.
-UNMATCHED = frozenset({"hurst_rs"})
+UNMATCHED: frozenset[str] = frozenset()
 
 
 # --------------------------------------------------------------------------- helpers
@@ -180,26 +180,27 @@ def _capture(a: Sequence[float], b: Sequence[float], up: bool) -> float | None:
 
 
 def _expected_rs(n: int) -> float:
-    """Anis-Lloyd expected R/S for block size n, with Peters' (n−0.5)/n factor."""
+    """Anis-Lloyd expected R/S for block size n with Peters' (n−0.5)/n factor, using the
+    large-n form of the Gamma ratio, 1/√(nπ/2), at every n."""
     tail = _sum(math.sqrt((n - i) / i) for i in range(1, n))
-    if n <= 340:
-        gamma = math.exp(math.lgamma((n - 1) / 2) - math.lgamma(n / 2)) / math.sqrt(math.pi)
-    else:
-        gamma = 1 / math.sqrt(n * math.pi / 2)
-    return (n - 0.5) / n * gamma * tail
+    return (n - 0.5) / n / math.sqrt(n * math.pi / 2) * tail
 
 
 def _hurst_rs(w: Sequence[float]) -> float | None:
-    """SSI definition (not yet matched): blocks of 8, 16, ... from the start of
-    the window, mean R/S per size, H = 0.5 + slope of log(R/S) − log(E[R/S])."""
+    """Anis-Lloyd corrected R/S Hurst exponent: blocks of 8, 16, ... (≤ window) aligned to the
+    end of the window (the oldest leftover returns are dropped), R/S per block with the block's
+    own mean and population σ, mean R/S per size, H = 0.5 + OLS slope of ln(R/S) − ln E[R/S]
+    on ln(size)."""
     n_total = len(w)
     xs: list[float] = []
     ys: list[float] = []
     size = 8
     while size <= n_total:
         values = []
-        for j in range(n_total // size):
-            block = w[j * size:(j + 1) * size]
+        count = n_total // size
+        offset = n_total - count * size
+        for j in range(count):
+            block = w[offset + j * size:offset + (j + 1) * size]
             m = _mean(block)
             cum, hi, lo = 0.0, -math.inf, math.inf
             for x in block:
