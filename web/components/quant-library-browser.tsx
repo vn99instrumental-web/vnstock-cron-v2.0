@@ -159,27 +159,30 @@ export function QuantLibraryBrowser({
         <CoverageTable groups={groups} group={group} onPick={setGroup} />
       </details>
 
-      <div className="card grid grid-cols-2 gap-2 p-2.5 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_auto]">
-        <label className="col-span-2 min-w-0 lg:col-span-1">
+      {/* Xếp dòng thay vì bóp cột để tên nhóm/mức khớp (lấy từ catalog, có thể dài thêm) không bị cắt:
+          < 640 px: tìm · Nhóm · Mức khớp mỗi ô một dòng, Nơi dùng chung dòng với Xóa lọc;
+          640–1023 px: tìm một dòng, các ô chọn 2 cột; ≥ 1024 px: tìm một dòng, 3 ô chọn + Xóa lọc một dòng. */}
+      <div className="card grid grid-cols-[minmax(0,1fr)_auto] gap-2 p-2.5 sm:grid-cols-2 lg:grid-cols-[repeat(3,minmax(0,1fr))_auto]">
+        <label className="col-span-2 min-w-0 lg:col-span-4">
           <span className="sr-only">Tìm hàm</span>
           <input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Tìm: rsi, động lượng, RT_PRT_ROE, sao mai…"
+            placeholder="Tìm: rsi, động lượng, RT_PRT_ROE, sao mai"
             className={`${selectClass} px-2.5`}
             autoComplete="off"
             spellCheck={false}
           />
         </label>
-        <label className="min-w-0">
+        <label className="col-span-2 min-w-0 sm:col-span-1">
           <span className="sr-only">Nhóm</span>
           <select value={group} onChange={(event) => setGroup(event.target.value)} className={selectClass}>
             <option value="">Mọi nhóm ({items.length})</option>
             {groups.map((row) => <option key={row.key} value={row.key}>{row.label} ({row.entries})</option>)}
           </select>
         </label>
-        <label className="min-w-0">
+        <label className="col-span-2 min-w-0 sm:col-span-1">
           <span className="sr-only">Mức khớp golden</span>
           <select value={parity} onChange={(event) => setParity(event.target.value)} className={selectClass}>
             <option value="">Mọi mức khớp</option>
