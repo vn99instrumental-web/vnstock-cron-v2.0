@@ -285,12 +285,39 @@ def capture_risk(quant: Any, frames: dict[str, Any], benches: dict[str, Any]) ->
     return out
 
 
+# Line names the reference package reads for some of its inputs, found from the
+# MISSING_INPUT reasons of the first capture (run 51274334898). Each one is fed
+# from the SSI canonical line of the same meaning; "*" applies to every template.
+FA_INTEROP: dict[str, dict[str, str]] = {
+    "*": {
+        "IS_NET_PROFIT_AFTER_TAX_OF_PARENT": "IS_PROFIT_AFTER_TAX_FOR_SHAREHOLDERS_OF_PARENT_COMPANY",
+        "BS_SHORT_TERM_TRADE_RECEIVABLES": "BS_TRADE_RECEIVABLES",
+        "BS_SHORT_TERM_TRADE_PAYABLES": "BS_TRADE_ACCOUNTS_PAYABLE",
+    },
+    "dn": {"BS_CASH_AND_CASH_EQUIVALENTS": "BS_CASH_AND_PRECIOUS_METALS"},
+    "ctck": {"BS_CASH_AND_CASH_EQUIVALENTS": "BS_CASH_AND_PRECIOUS_METALS", "IS_NET_REVENUE": "IS_REVENUE"},
+    "dnpnt": {"BS_CASH_AND_CASH_EQUIVALENTS": "BS_CASH_AND_PRECIOUS_METALS"},
+    "tctd": {"BS_CASH": "BS_CASH_AND_PRECIOUS_METALS", "BS_LOANS": "BS_LOANS_TO_CUSTOMERS_GROSS"},
+}
+
+
+def with_interop(rows: list[dict[str, Any]], com_type: str) -> list[dict[str, Any]]:
+    names = {**FA_INTEROP["*"], **FA_INTEROP.get(com_type, {})}
+    present = {(row["period"], row["id"]) for row in rows}
+    extra = [
+        {"period": row["period"], "id": names[row["id"]], "value": row["value"]}
+        for row in rows if row["id"] in names and (row["period"], names[row["id"]]) not in present
+    ]
+    return rows + extra
+
+
 def capture_fa(quant: Any, inputs: dict[str, Any]) -> dict[str, Any]:
     import pandas as pd
 
-    out: dict[str, Any] = {}
+    out: dict[str, Any] = {"_interop": FA_INTEROP}
     for symbol in inputs["fa_symbols"]:
-        statements = inputs["statements"].get(symbol, {})
+        com_type = inputs["com_types"][symbol]
+        statements = {kind: with_interop(rows, com_type) for kind, rows in inputs["statements"].get(symbol, {}).items()}
         frame = bars_frame(inputs["equity"][symbol])
         shares = inputs["shares"].get(symbol)
         prices = pd.DataFrame({"time": frame["time"], "close": frame["close"]})
@@ -345,7 +372,7 @@ def capture_portfolio(quant: Any, frames: dict[str, Any]) -> dict[str, Any]:
         "ex_ante_tracking_error": lambda: pm.ex_ante_tracking_error(weights, bench_w, cov),
         "concentration": lambda: pm.concentration(weights),
         "diversification_ratio_cfa": lambda: pm.diversification_ratio_cfa(returns),
-        "black_litterman": lambda: pm.black_litterman(cov, P=[[1.0] + [0.0] * (len(symbols) - 1)], Q=[0.10], market_weights=weights),
+        "black_litterman": lambda: pm.black_litterman(cov, P=[[1.0] + [0.0] * (len(symbols) - 1)], Q=[0.10], market_weights=weights, delta=2.5),
         "capital_allocation": lambda: pm.capital_allocation(0.04, 0.12, 0.20, [0.0, 0.5, 1.0, 1.5], borrow_rate=0.08),
         "portfolio_returns_none": lambda: pm.portfolio_returns(returns, weights, rebalance=None),
         "portfolio_returns_monthly": lambda: pm.portfolio_returns(returns, weights, rebalance="M"),
