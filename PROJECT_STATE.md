@@ -35,6 +35,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 - Zalo one-symbol lookup bot (n8n `CGhTm7NrZfXcIAPB`) on the SSI V4.17 feed since 22/12 14:31 ICT (test execution 5454: HPG reply matches the feed row; reads through the n8n GitHub credential).
 - Live dashboard follows each slot automatically: at 14:47 ICT the SSI 14:25 deployment was live while Gen 6 was still building (`INPUT_DRIFT`, expected); at 14:49 ICT deployment `dpl_3Hd9sNAayNYBu3JdY96Ln9Ts3Ua1` (commit `5215c4883`) put both engines on the 14:25 slot (release `20261222T072720Z-2535f89b`), parity PASS with 0 mismatches, BUY 31/60/43.
 - First automatic Zalo group send 22/12 14:45 ICT (execution 5455): fresh on the first check, slot 14:25, 31 BUY, Zalo `ok: true`.
+- Zalo incident 23/12 morning: the 22/12 slot fix was saved as a draft only, so the live version `361ba1da` still matched `snap_time` to the slot label and the 09:45 run (5462) did not send (09:25 slot, `snap_time` 09:35). Version `3bb3ec7e` (slot by raw observation time) was published at about 09:48 ICT; 10:45, 11:45, 13:45 and 14:45 sent the right slot. A manual run (5465) delayed by an n8n restart resent the 10:25 photo at 11:09. Over 31 slots 15–23/12 the V4.17 feed published 14.5–17.9 minutes after xx:25, at least 2.1 minutes before the xx:45 Zalo run.
 - ADR-025 on release 14:25 (`20261222T072720Z-2535f89b`), rebuilt with the branch code:
   - SSI changes 10/17/11 decisions (v4.17/v4.18/v4.19); the score-sum identity holds on 300/300 rows;
   - new display fields cover 100/100 (foreign room 98/100: SSI returns it blank for GVR and HT1);
@@ -90,7 +91,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 ## Next recommended work
 
-0. First two-leg tape session after the ADR-031 merge: check that the morning leg commits at about 11:35 with `final: false`, the afternoon leg resumes it, and 13:22/14:22 snapshots publish. The first real production failure should open a `pipeline-failure` issue.
+0. ~~First two-leg tape session~~ Done 23/12: morning leg committed at 11:35 with `final: false`, afternoon leg resumed and closed at 14:50 with `final: true` (100/100 symbols complete, 197,237 ticks, no gaps); 13:22/14:22 snapshots published. The first real failure (`pages.yml`, 13:45, transient GitHub artifact error) opened one alert issue (#180) that closed itself on the 14:45 success.
 1. Follow the ADR-030 shadow table on `/ssi/ic`; at ≥ 30 D+5 days apply the promotion test (E9.25). Next cycle after that: the mean-reversion weight review (E9.26; forward IC5 +0.007, 2-year −0.011).
 2. Watch each session's ledger line until 10/10 (scheduled checks: 22/12 07:56Z Zalo 14:45 send, 08:05Z tape, 18:30Z daily incl. first BCTC refresh on vnstock 6.0.4; 29/12 cohort IC; 06/01 gate + newer vnstock probe).
 3. Owner action: decide whether to delete the Supabase fallback code paths and stop the stale `v4_*` mirror (since ADR-028 no page needs it while the serving IC files load).
