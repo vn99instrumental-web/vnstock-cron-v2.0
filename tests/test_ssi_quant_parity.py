@@ -14,7 +14,7 @@ import unittest
 from datetime import date, datetime
 from pathlib import Path
 
-from scripts.ssi_quant import backtest, candles, fa, features, micro, prices, risk, ta
+from scripts.ssi_quant import backtest, candles, fa, features, micro, portfolio, prices, risk, ta
 
 ROOT = Path(__file__).resolve().parents[1]
 GOLDEN = ROOT / "foundation" / "quant" / "golden" / "vnstock_quant-1.3.0"
@@ -252,6 +252,108 @@ class GoldenParity(unittest.TestCase):
                 mine = backtest.deflated_sharpe_ratio(returns, num_trials=int(trials.split("=")[1]), trial_sharpe_std=float(std.split("=")[1]))
                 self.assertTrue(same(mine, answer["value"]), f"{symbol}/{label}")
         self.assertEqual(events, 139)
+
+    def test_portfolio_and_valuation(self) -> None:
+        """All 47 portfolio and valuation answers, built from the frozen closes as captured."""
+        golden = load("portfolio")
+        answers = golden["answers"]
+        symbols = golden["inputs"]["symbols"]
+        bars = self.inputs["bars"]
+        by_day = {symbol: {t[:10]: c for t, c in zip(bars[symbol]["time"], bars[symbol]["close"])} for symbol in symbols}
+        days = sorted(set.intersection(*(set(d for d, c in by_day[s].items() if c is not None) for s in symbols)))
+        returns = [[by_day[s][days[i]] / by_day[s][days[i - 1]] - 1 for i in range(1, len(days))][-252:] for s in symbols]
+        dates = days[1:][-252:]
+        self.assertEqual((dates[0], dates[-1]), (golden["inputs"]["first_date"], golden["inputs"]["last_date"]))
+        k, n = len(symbols), len(dates)
+        weights = [1.0 / k] * k
+        bench = [2.0 / k if i % 2 == 0 else 0.0 for i in range(k)]
+        bench = [x / sum(bench) for x in bench]
+        cov = portfolio.covariance(returns, "sample")
+        mu = [portfolio.mean(r) * 252 for r in returns]
+        last = [by_day[s][days[-1]] for s in symbols]
+        market = [portfolio.mean([r[t] for r in returns]) for t in range(n)]
+        nav, level = [], 10_000.0
+        for t in range(n):
+            level *= 1 + market[t]
+            nav.append((dates[t], level))
+        checked = []
+
+        def values(name, mine):
+            expected = answers[name]
+            expected = expected["values"] if "values" in expected else [expected["value"]]
+            mine = mine if isinstance(mine, list) else [mine]
+            self.assertEqual(differing(mine, expected), 0, name)
+            checked.append(name)
+
+        def matrix(name, mine, expected=None):
+            expected = expected or answers[name]
+            self.assertEqual(differing([x for row in mine for x in row], [expected["values"][c][i] for i in range(k) for c in symbols]), 0, name)
+            checked.append(name)
+
+        def frame(name, rows):
+            expected = answers[name]
+            for column in expected["columns"]:
+                self.assertEqual(differing([row[column] for row in rows], expected["values"][column]), 0, f"{name}/{column}")
+            checked.append(name)
+
+        matrix("covariance_sample", cov)
+        matrix("covariance_ledoit_wolf", portfolio.covariance(returns, "ledoit_wolf"))
+        matrix("covariance_ewma", portfolio.covariance(returns, "ewma", lam=0.94))
+        matrix("crisis_covariance", portfolio.crisis_covariance(cov, portfolio.correlation_matrix([r[-60:] for r in returns])))
+        values("min_variance", portfolio.min_variance(cov))
+        values("max_sharpe", portfolio.max_sharpe(mu, cov, rf=0.03))
+        values("efficient_return", portfolio.efficient_return(mu, cov, portfolio.mean(mu)))
+        values("efficient_risk", portfolio.efficient_risk(mu, cov, 0.25))
+        frame("frontier", portfolio.frontier(mu, cov, points=10))
+        values("risk_parity", portfolio.risk_parity(cov))
+        frame("risk_contribution", portfolio.risk_contribution(weights, cov))
+        frame("parametric_var", portfolio.parametric_var(weights, cov, level=0.95))
+        values("ex_ante_tracking_error", portfolio.ex_ante_tracking_error(weights, bench, cov))
+        values("concentration", list(portfolio.concentration(weights).values()))
+        values("diversification_ratio_cfa", portfolio.diversification_ratio_cfa(returns))
+        bl = portfolio.black_litterman(cov, [[1.0] + [0.0] * (k - 1)], [0.10], weights, delta=2.5)
+        expected_bl = answers["black_litterman"]["value"]
+        for key in ("prior", "posterior", "unconstrained_weights"):
+            self.assertEqual(differing(bl[key], expected_bl[key]["values"]), 0, f"black_litterman/{key}")
+        self.assertTrue(same(bl["omega"][0], expected_bl["omega"]["value"]))
+        matrix("black_litterman", bl["posterior_cov"], expected_bl["posterior_cov"])
+        frame("capital_allocation", portfolio.capital_allocation(0.04, 0.12, 0.20, [0.0, 0.5, 1.0, 1.5], borrow_rate=0.08))
+        for rebalance, name in ((None, "portfolio_returns_none"), ("M", "portfolio_returns_monthly")):
+            rows = portfolio.portfolio_returns(returns, weights, dates, rebalance=rebalance)
+            frame(name, rows)
+            self.assertEqual([row["rebalanced"] for row in rows], answers[name]["values"]["rebalanced"], name)
+        contribution = portfolio.contribution([weights] * n, returns)
+        self.assertEqual(differing([row[i] for i in range(k) for row in contribution], [x for s in symbols for x in answers["contribution"]["values"][s]]), 0)
+        checked.append("contribution")
+        values("taa_contribution", portfolio.taa_contribution(weights, bench, [r[-1] for r in returns]))
+        values("scenario_replay", portfolio.scenario_replay(weights, [r[-20:] for r in returns]))
+        values("stress", portfolio.stress(weights, [-0.1] * k))
+        values("risk_decomposition", list(portfolio.risk_decomposition(returns[0], market).values()))
+        frame("lot_round", portfolio.lot_round(weights, last, 1e9, price_unit="thousand"))
+        values("liquidity_days", portfolio.liquidity_days(weights, 1e10, [x * 1000 for x in last], [1e6] * k, participation=0.2))
+        for kind in ("geometric", "arithmetic", "harmonic"):
+            values(f"mean_return_{kind}", portfolio.mean_return(returns[0], kind))
+        values("annualize", portfolio.annualize(0.05, days=90))
+        values("hpr", list(portfolio.hpr(25.0, 28.5, income=1.2).values()))
+        values("irr", list(portfolio.irr([-100.0, 10.0, 10.0, 110.0], per_year=1).values()))
+        values("mwr", portfolio.mwr([("2024-01-02", -1e6), ("2024-12-31", 5e4), ("2025-12-31", 6e4), ("2026-12-21", 1.25e6)]))
+        values("twr", list(portfolio.twr(nav[::21]).values()))
+        frame("nav_return", portfolio.nav_return(nav[::21]))
+        report = portfolio.fund_report(nav)
+        frame("fund_report", [report["m12"], report["since_inception"]])
+        values("net_return_chain", list(portfolio.net_return_chain(0.12, expense=0.015, debt_ratio=0.2, borrow_rate=0.09, tax=0.001, inflation=0.035).values()))
+        values("val_ddm_gordon", list(portfolio.ddm(0.12, terminal_g=0.05, d0=1500.0).values()))
+        values("val_ddm_stages", list(portfolio.ddm(0.12, terminal_g=0.04, d0=1500.0, stages=[(0.15, 3), (0.08, 2)]).values()))
+        values("val_fcff", list(portfolio.fcff(0.11, [100.0, 110.0, 121.0, 130.0, 138.0], 0.04, debt=200.0, cash=50.0, shares=10.0).values()))
+        values("val_residual_income", list(portfolio.residual_income(0.12, 20000.0, [0.18, 0.17, 0.16, 0.15], 0.3, persistence=0.6).values()))
+        values("val_sum_of_parts", list(portfolio.sum_of_parts([(1000.0, 0.65), (500.0, 1.0), (300.0, 0.35)], net_debt=150.0, holding_cost=20.0, discount=0.1, shares=100.0).values()))
+        values("val_implied_return", portfolio.implied_return(30000.0, 0.06, d0=1500.0))
+        values("val_implied_growth", portfolio.implied_growth(30000.0, 0.12, d0=1500.0))
+        values("val_justified_pe_forward", portfolio.justified_pe(0.4, 0.12, 0.06, kind="forward"))
+        values("val_justified_pe_trailing", portfolio.justified_pe(0.4, 0.12, 0.06, kind="trailing"))
+        self.assertTrue(same(portfolio.pe_implied(12.0, 0.4, g=0.06)["r"], answers["val_pe_implied"]["value"]["r"]))
+        checked.append("val_pe_implied")
+        self.assertEqual(sorted(checked), sorted(answers))
 
     def test_risk_measures(self) -> None:
         golden = load("risk")
