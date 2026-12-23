@@ -30,6 +30,11 @@ Số liệu lấy từ lượt 13:25, release `20261222T062658Z-24475f18`. Lư�
 | **E. Kiểm định kỳ** | IC theo nhóm định nghĩa `ssi-signal-defs-3` đến `-5` | Cần ≥ 3 ngày đã có kết quả D+3 | Lịch kiểm 29/12 |
 | | IC nhóm Hồi quy giá và `score_trade` v4.18 đổi dấu theo giai đoạn (ADR-027) | Hồi quy giá: −0,09 ở 09–11/2026, +0,05 ở 11–12/2026 trên SSI. `score_trade` v4.18: −0,076 rồi +0,059. Chưa có cơ sở đổi trọng số | Lịch kiểm 29/12 đo tiếp |
 | | Bản vnstock mới hơn 6.0.4 / 0.1.5 / 1.3.0 | Chạy `vnstock6_upgrade_probe.yml` | Lịch kiểm 06/01 |
+| **F. Review repo 23/12 (ADR-031, ADR-032)** | Lượt tape 2 ca đầu tiên trong phiên thật | Ca sáng phải commit khoảng 11:35 với `final: false`; ca chiều nối tiếp, chụp 13:22/14:22 và ghi bản chốt | Kiểm phiên kế tiếp sau merge |
+| | Cảnh báo lỗi pipeline | `pipeline_failure_alert.yml`: lượt lỗi thật đầu tiên trên `main` phải mở issue `pipeline-failure`; lượt thành công kế tiếp đóng issue | Tự động |
+| | Sổ danh mục giấy (E9.32) | D+5 lời ròng sau phí 0,40%: v4.17 −0,54%, v4.18 −0,14%, v4.19-shadow −0,61%. Mọi dòng "chưa đủ" (cần 20 khoảng độc lập) | Đọc lại khi đủ mẫu, sớm nhất khoảng 05/2027 |
+| | Supabase chặn mật khẩu bị lộ (E9.30) | Cần gói Pro; tổ chức đang ở gói Free | **Owner quyết**: nâng gói, hoặc tăng độ dài và yêu cầu ký tự trên gói Free |
+| | Repo phình nhanh, dữ liệu thô SSI công khai | Dữ liệu thô SSI khoảng 250 MB/tuần, chưa có cơ chế xóa bản cũ; file lớn nhất 99,4 MiB (giới hạn 100 MiB). Điều khoản SSI về công khai lại dữ liệu: chưa tìm thấy | **Owner quyết** cách lưu trữ; hỏi SSI về điều khoản |
 
 ## Trạng thái 21–22/12 sáng
 
