@@ -1,0 +1,71 @@
+name: vnstock_quant spec probe
+
+# ADR-035, step 1. Read-only: licence, entitlement, fa.describe, full
+# docstrings and the official CLI's JSON descriptions, for the SSI quant
+# foundation. One tiny computation measures what a call costs against the
+# allowance; nothing else is computed. Nothing is committed: the report is
+# printed to the job log as gzip+base64 between markers and kept as a run
+# artifact. The pinned stack is read from gen6_e2e_production.yml.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vnstock-quant-spec-probe
+  cancel-in-progress: false
+
+jobs:
+  spec:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HOME: /home/runner
+      DO_NOT_TRACK: "1"
+      PAGER: cat
+      INDEX: https://vnstocks.com/api/packages
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install the pinned Gen 6 stack
+        run: |
+          pinned=$(grep -o -E '"vnstock(-oapi|_quant)?==[0-9][0-9A-Za-z.]*"' .github/workflows/gen6_e2e_production.yml | tr -d '"' | sort -u | tr '\n' ' ')
+          test "$(wc -w <<< "$pinned")" -eq 3
+          echo "pinned: $pinned"
+          python3 -m venv ~/.venv_quant
+          ~/.venv_quant/bin/python -m pip install -q -U pip
+          # The pins are read from the production workflow; word splitting is intended.
+          ~/.venv_quant/bin/python -m pip install -q --extra-index-url "$INDEX" $pinned
+          ~/.venv_quant/bin/python -m pip freeze | grep -i -E "^(vnstock|vnai|pandas|numpy)" || true
+      - name: Verify the account tier
+        env:
+          VNSTOCK_API_KEY: ${{ secrets.VNSTOCK_API_KEY }}
+          VNSTOCK_DEVICE_ID: ${{ secrets.VNSTOCK_DEVICE_ID }}
+        run: ~/.venv_quant/bin/python scripts/verify_vnstock_account.py
+      - name: Spec probe
+        env:
+          VNSTOCK_API_KEY: ${{ secrets.VNSTOCK_API_KEY }}
+          VNSTOCK_DEVICE_ID: ${{ secrets.VNSTOCK_DEVICE_ID }}
+        run: |
+          mkdir -p comparison
+          ~/.venv_quant/bin/python scripts/diag_vnstock_quant_spec.py --output comparison/vnstock-quant-spec.json
+      - name: Print the report (gzip+base64 between markers)
+        if: always()
+        run: |
+          test -f comparison/vnstock-quant-spec.json || exit 0
+          ls -la comparison/vnstock-quant-spec.json
+          echo "=====BEGIN-SPEC-B64====="
+          gzip -9 -c comparison/vnstock-quant-spec.json | base64 -w 120
+          echo "=====END-SPEC-B64====="
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vnstock-quant-spec-${{ github.run_id }}
+          path: comparison/vnstock-quant-spec.json
+          retention-days: 14
+          if-no-files-found: ignore

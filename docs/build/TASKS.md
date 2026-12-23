@@ -115,6 +115,7 @@
 | E7.6 | App-test + Visual QA | app-test, visual-qa | QA local 22/12 (bản build production, dữ liệu repo thật, Playwright 1280 px và 390 px): `/buy` và `/ssi/buy` 0 tràn ngang. Biểu đồ cần đăng nhập (`/api/chart` trả 401 cho khách, đúng thiết kế; production bật bắt buộc đăng nhập) | **DONE** | E7.3-4 |
 
 ## Cột mốc cập nhật
+- 2026-12-23 (tối): E10.1–E10.4 DONE (ADR-035). Golden `vnstock_quant` 1.3.0 đóng băng trên dữ liệu SSI; thư viện chuẩn Python `scripts/ssi_quant/` khớp golden (TA 124/125 biến thể, risk và điều chỉnh giá mọi điểm, FA 100/114 tỷ số với đầu vào đủ), khác biệt còn lại có nguyên nhân và được test đếm. Điểm production không đổi. Thêm E10.5 (hạn 14/03/2027), E10.6, E10.7.
 - 2026-12-23 (chiều, sau 13:25): E9.33 DONE trên production. E9.34 DONE: hết lỗi #418 ở tab Mua; trang Trạng thái flow hiện cổng bỏ Gen 6 thay cho probe 09/11. E9.35: Vercel chặn deploy lúc 14:43 vì chạm trần 100 lượt/ngày; tắt deploy preview cho nhánh `claude/**` (ADR-034).
 - 2026-12-23 (chiều): kiểm 10 tab dashboard. Hôm nay, Lịch sử, IC, Mua đồng bộ; tab Phân tích của cả hai engine trống. Thêm E9.33 (ADR-033): Python tính TP/SL, MFE/MAE và tương quan chỉ báo cho từng engine.
 - 2026-09-12: Khởi tạo backlog. E0.1-E0.7 DONE (push `adb5d4f`).
@@ -183,3 +184,15 @@ Chi tiết bằng chứng: `docs/INDICATOR_AUDIT_20261221.md`; backlog đầy đ
 | E9.33 | Khôi phục tab Phân tích và insight tab Mua cho SSI và Gen 6 (ADR-033) | app-test, visual-qa | File `analysis/{version}.json` của cả hai engine có TP/SL, MFE/MAE, tương quan; tab Mua Gen 6 có kỳ vọng lợi suất, IC theo ngành, độ bền giữ qua lượt intraday; Lịch sử SSI có regime. QA local 10 tab ở 1280 px và 390 px, 0 tràn ngang | **DONE** — live 23/12 lượt 13:25 (PR #179): SSI và Gen 6 đều publish file analysis; Gen 6 giữ độ bền 40/57/21 dòng sau lượt intraday | E9.31 |
 | E9.34 | Sửa lỗi hydration #418 ở tab Mua; trang "Trạng thái flow" (`/vnstock6`) hiện cổng bỏ Gen 6 | app-test, visual-qa | Dòng "cập nhật N phút trước" chỉ tính ở trình duyệt; 0 lỗi trang qua 3 lần khởi động lạnh × 4 lượt tải. `/vnstock6` đọc `comparison/gen6-retirement-gate.json` (số phiên sạch / yêu cầu lấy từ file); probe 09/11 và 2 bảng SSI v4.18 cũ vào mục lưu trữ có ghi ngày | **DONE** | E9.33 |
 | E9.35 | Giữ deploy Vercel dưới hạn mức Hobby 100 lượt/ngày (ADR-034) | — | `web/vercel.json` tắt deploy tự động cho nhánh `claude/**`; main deploy như cũ; build PR do Web quality gate kiểm. 24 giờ đến 23/12 14:43 có 100 deployment (main 49, nhánh claude 51). | **DONE** — 23/12 | — |
+
+## E10 — Nền tính toán riêng của SSI (ADR-035)
+
+| ID | Task | Skill | Definition of Done | Status | Dep |
+|---|---|---|---|---|---|
+| E10.1 | Dò danh mục `vnstock_quant` 1.3.0, quyền truy cập, giấy phép | — | Danh mục 106 TA, 36 features, 33 risk, 114 FA, 41 portfolio, 5 micro; điều khoản giấy phép đọc từ gói | **DONE** | — |
+| E10.2 | Spec bằng lời của dự án + ADR-035 | — | `foundation/quant/spec/` (quy ước, ta, candles, features, risk, fa, prices, fhsc_fields); ADR-035 | **DONE** | E10.1 |
+| E10.3 | Chụp golden trên đúng dữ liệu SSI | security-review | `foundation/quant/golden/vnstock_quant-1.3.0/` (lần chụp 3, 0 lỗi, sha256 trong manifest); `fa_closes` dựng lại từ release ghi trong manifest | **DONE** | E10.1 |
+| E10.4 | Thư viện wave 1 + test so khớp trong CI | — | `scripts/ssi_quant/` ta, candles, features, risk, fa, prices; `tests/test_ssi_quant_parity.py` 10 test trong `source_boundary_ci`, qua trên Python 3.11 và 3.13; `validate_ssi_standalone` 31 file runtime | **DONE** | E10.3 |
+| E10.5 | Rà golden còn thiếu trước hạn tài trợ | — | Trước **14/03/2027**: xác nhận không cần chụp thêm (biến thể SSI dùng mới, `as_of`, mã mới) hoặc chụp bổ sung | TODO (hạn 14/03/2027) | E10.4 |
+| E10.6 | Wave 2: 61 mẫu nến `CDL_*`, 41 hàm danh mục, 5 hàm vi cấu trúc, `hurst_rs` | — | Khớp golden hoặc khác biệt có nguyên nhân, như E10.4 | TODO (không hạn; golden đã đóng băng) | E10.4 |
+| E10.7 | Xét đổi EMA/ATR của điểm SSI sang định nghĩa thư viện (khởi tạo SMA, `TR_0` trống) | — | Đo IC trên sổ cái; shadow ≥ 30 phiên; owner duyệt; một thay đổi mỗi chu kỳ | TODO (cần duyệt) | E10.4 |
