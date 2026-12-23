@@ -17,10 +17,10 @@ export function EngineVersionBadge({ gen6, ssi }: { gen6: EngineVersion | null; 
 
   return (
     <span
-      className="inline-flex max-w-[20rem] items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-0.5 text-[11px] text-[var(--color-muted)]"
+      className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-0.5 text-[11px] text-[var(--color-muted)]"
       title={`Bản chấm điểm chính do pipeline ${engine} khai báo${active ? `: ${active.scoring}` : ""}`}
     >
-      <span className="truncate font-mono text-[var(--color-ink)]">scoring {active?.scoring ?? "—"}</span>
+      <span className="min-w-0 truncate font-mono text-[var(--color-ink)]">scoring {active?.scoring ?? "—"}</span>
       {active?.gate ? (
         <>
           <span aria-hidden>·</span>

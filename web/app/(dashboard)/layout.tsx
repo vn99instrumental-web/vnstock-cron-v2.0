@@ -28,18 +28,21 @@ export default async function DashboardLayout({
         <div className="mx-auto flex max-w-[1400px] items-center gap-2 px-3 py-1.5 md:px-5">
           <Link href="/today" className="flex shrink-0 items-center gap-1.5">
             <span className="grid h-5 w-5 place-items-center rounded-md bg-[var(--color-accent)] text-[10px] font-bold text-white">V</span>
-            <span className="hidden text-[13px] font-semibold sm:inline">VNStock Signals</span>
+            <span className="hidden text-[13px] font-semibold sm:inline lg:hidden xl:inline">VNStock Signals</span>
           </Link>
 
-          {/* Nav ngang chỉ hiện desktop; mobile dùng bottom tab bar */}
-          <div className="hidden min-w-0 flex-1 overflow-x-auto md:block">
+          {/* Nav ngang từ lg (1024px); dưới lg dùng thanh tab dưới đáy. Nav giữ bề rộng nội dung (không co trước),
+              chỉ cuộn ngang khi thật sự thiếu chỗ. Đo 23/12 ở 1600px: lề 40 + logo 130 + nav 476 (+89 mục Cấu hình
+              của owner) + cụm phải 435 → owner cần 1.186px; trước đây nav bị cắt ở laptop 1024–1366px. */}
+          <div className="hidden min-w-0 shrink overflow-x-auto lg:block">
             <Nav isOwner={owner} />
           </div>
-          <div className="flex-1 md:hidden" />
+          <div className="flex-1" />
 
-          {/* Version badge: chỉ hiện từ lg (1024px). Ở 640–1023px badge cộng nav làm đầu trang tràn ngang
-              (đo 23/12: 138px Gen 6, 222px SSI ở 640px). Trang nào cũng có ô chọn scoring version riêng. */}
-          <div className="hidden shrink-0 lg:block">
+          {/* Version badge: chỉ hiện từ 2xl (1536px) và co lại trước nav khi thiếu chỗ (shrink lớn, tự rút gọn).
+              Badge SSI rộng 260px; hàng đầu trang tối đa 1.400px nên owner trên SSI vẫn thiếu ~54px ở 2xl.
+              Trang nào cũng có ô chọn scoring version riêng. */}
+          <div className="hidden min-w-0 shrink-[50] 2xl:block">
             <Suspense fallback={<span className="text-xs text-[var(--color-muted)]">…</span>}>
               <VersionBadge />
             </Suspense>
@@ -60,7 +63,7 @@ export default async function DashboardLayout({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1400px] flex-1 px-3 py-2 pb-24 md:px-5 md:py-2 md:pb-5">
+      <main className="mx-auto w-full max-w-[1400px] flex-1 px-3 py-2 pb-24 md:px-5 md:py-2 lg:pb-5">
         {dataSource === "vnstock6" ? (
           <>
             <ConditionalGen6Notice><Vnstock6SourceNotice /></ConditionalGen6Notice>
