@@ -1,8 +1,15 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "env": {
     "VNSTOCK6_NATIVE_MODE": "1"
   },
-  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "claude/**": false
+    }
+  },
   "ignoreCommand": "git -C \"$(git rev-parse --show-toplevel)\" diff HEAD^ HEAD --quiet -- web output/serving",
-  "regions": ["hnd1"]
+  "regions": [
+    "hnd1"
+  ]
 }
