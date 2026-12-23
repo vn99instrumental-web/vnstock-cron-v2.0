@@ -14,7 +14,7 @@ import unittest
 from datetime import date, datetime
 from pathlib import Path
 
-from scripts.ssi_quant import backtest, candles, fa, features, micro, portfolio, prices, risk, ta
+from scripts.ssi_quant import backtest, candles, cdl, fa, features, micro, portfolio, prices, risk, ta
 
 ROOT = Path(__file__).resolve().parents[1]
 GOLDEN = ROOT / "foundation" / "quant" / "golden" / "vnstock_quant-1.3.0"
@@ -155,6 +155,19 @@ class GoldenParity(unittest.TestCase):
                 got = function(self.inputs["bars"][symbol])
                 for column, values in expected_columns(per[name]).items():
                     self.check("candles", symbol, f"{name}/{column}", got[column], values)
+
+    def test_candlestick_patterns(self) -> None:
+        """All 61 CDL patterns, every bar of the nine symbols (the raw scan)."""
+        golden = load("candles")
+        hits = 0
+        for symbol, per in golden.items():
+            expected = per["scan_raw"]
+            self.assertEqual(sorted(expected["columns"]), list(cdl.CODES))
+            mine = cdl.scan(self.inputs["bars"][symbol])
+            for code in cdl.CODES:
+                self.assertEqual(mine[code], [float(x) for x in expected["values"][code]], f"{symbol}/{code}")
+                hits += sum(1 for x in mine[code] if x)
+        self.assertEqual(hits, 14318)
 
     def test_features(self) -> None:
         golden = load("features")

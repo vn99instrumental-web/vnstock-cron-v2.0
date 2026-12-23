@@ -36,6 +36,7 @@ RUNTIME_FILES = (
     ROOT / "scripts" / "ssi_quant" / "__init__.py",
     ROOT / "scripts" / "ssi_quant" / "ta.py",
     ROOT / "scripts" / "ssi_quant" / "candles.py",
+    ROOT / "scripts" / "ssi_quant" / "cdl.py",
     ROOT / "scripts" / "ssi_quant" / "features.py",
     ROOT / "scripts" / "ssi_quant" / "risk.py",
     ROOT / "scripts" / "ssi_quant" / "fa.py",

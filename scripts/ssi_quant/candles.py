@@ -5,8 +5,7 @@ Definitions: ``foundation/quant/spec/candles.md``. Inputs are aligned
 dict of output name -> list aligned with the bars. Signals are floats:
 ``1.0`` bullish / present, ``-1.0`` bearish, ``0.0`` none.
 
-The 61 classic TA-Lib pattern codes (``CDL_*``) are frozen in the golden file
-but not recomputed here yet (wave 2, see the spec).
+The 61 classic pattern codes (``CDL_*``) live in ``cdl.py``.
 """
 from __future__ import annotations
 
