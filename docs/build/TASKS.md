@@ -115,6 +115,7 @@
 | E7.6 | App-test + Visual QA | app-test, visual-qa | QA local 22/12 (bản build production, dữ liệu repo thật, Playwright 1280 px và 390 px): `/buy` và `/ssi/buy` 0 tràn ngang. Biểu đồ cần đăng nhập (`/api/chart` trả 401 cho khách, đúng thiết kế; production bật bắt buộc đăng nhập) | **DONE** | E7.3-4 |
 
 ## Cột mốc cập nhật
+- 2026-12-23 (chiều): kiểm 10 tab dashboard. Hôm nay, Lịch sử, IC, Mua đồng bộ; tab Phân tích của cả hai engine trống. Thêm E9.33 (ADR-033): Python tính TP/SL, MFE/MAE và tương quan chỉ báo cho từng engine.
 - 2026-09-12: Khởi tạo backlog. E0.1-E0.7 DONE (push `adb5d4f`).
 - 2026-12-23: review repo dựa trên dữ liệu. E9.27–E9.29 và E9.31 DONE (ADR-031, ADR-032); E9.30 BLOCKED vì cần gói Supabase Pro; thêm E9.32.
 - 2026-12-22 (đêm): E9.24 DONE (ADR-030). Rà toàn bộ chỉ báo chưa vào điểm; chỉ biến động riêng 60 phiên qua cả ba lớp kiểm, chạy thử song song ở SSI, điểm thật không đổi. Thêm E9.25 (xét đưa vào điểm thật) và E9.26 (xét lại trọng số Hồi phục).
@@ -178,3 +179,4 @@ Chi tiết bằng chứng: `docs/INDICATOR_AUDIT_20261221.md`; backlog đầy đ
 | E9.30 | Supabase: chặn mật khẩu đã bị lộ (advisor) | — | Cần gói Pro (tổ chức đang ở gói Free, theo tài liệu Supabase). Trên gói Free, owner có thể tăng độ dài tối thiểu và yêu cầu đủ loại ký tự (ảnh hưởng mọi app trong project) | BLOCKED (owner: nâng gói hoặc dùng thiết lập thay thế) | — |
 | E9.31 | Sổ danh mục giấy: rổ BUY so với trung bình các mã, sau phí (ADR-032) | visual-qa | Mục `paper_portfolio` trong `ic.json` SSI và bảng trên `/ssi/ic` (1280 px, 390 px, 0 tràn trang). Phí từ `config/paper_portfolio.json`; t Newey–West; "Chưa đủ" khi < 20 khoảng độc lập. 14 test | **DONE** | E9.19 |
 | E9.32 | Đọc lại sổ danh mục giấy khi đủ mẫu | — | Khi D+5 đủ 20 khoảng độc lập (khoảng 100 phiên): nếu rổ BUY của version mặc định vẫn có lời ròng âm, đề xuất ADR đổi version mặc định, ngưỡng BUY hoặc cách chọn theo thứ hạng (mỗi chu kỳ một thay đổi) | TODO (sớm nhất khoảng 05/2027) | E9.31 |
+| E9.33 | Khôi phục tab Phân tích và insight tab Mua cho SSI và Gen 6 (ADR-033) | app-test, visual-qa | File `analysis/{version}.json` của cả hai engine có TP/SL, MFE/MAE, tương quan; tab Mua Gen 6 có kỳ vọng lợi suất, IC theo ngành, độ bền giữ qua lượt intraday; Lịch sử SSI có regime. QA local 10 tab ở 1280 px và 390 px, 0 tràn ngang | **DONE (code)** — kiểm live sau lượt chạy kế tiếp | E9.31 |

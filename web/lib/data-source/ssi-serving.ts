@@ -25,6 +25,7 @@ export const SSI_SCORING_VERSION = SSI_PRIMARY_SCORING_VERSION;
 export const SSI_SCORING_VERSIONS = SSI_VERSION_LIST;
 const SSI_HISTORY_BOOTSTRAP_ROOT = "output/serving/ssi/history-bootstrap";
 const SSI_IC_PATH = "output/serving/ssi/current/ic.json";
+const SSI_ANALYSIS_ROOT = "output/serving/ssi/current/analysis";
 const SSI_HISTORY_BOOTSTRAP_ID = /^serving-history-[0-9]{8}-[0-9a-f]{8}$/;
 
 /** Same schema check as the Gen 6 IC loader, kept local so the SSI runtime imports no Gen 6 code. */
@@ -335,7 +336,7 @@ export const ssiServing = {
       symbol: row.symbol,
       decision: row.decision,
       score_trade: row.score_trade,
-      regime: null,
+      regime: row.regime ?? null,
       signal_date: row.signal_date,
       snap_time: row.snap_time,
       scoring_version: version,
@@ -368,6 +369,28 @@ export const ssiServing = {
   },
   async analysis(version: string): Promise<GitHubAnalysisSnapshot> {
     assertSsiVersion(version);
+    // ADR-033: TP/SL, MFE/MAE and correlations are computed by the SSI Python
+    // pipeline on SSI bars; the web only displays the published snapshot.
+    try {
+      const value: unknown = JSON.parse(await fetchGitHubLedgerText(`${SSI_ANALYSIS_ROOT}/${version}.json`));
+      if (isRecord(value)
+        && value.version === version
+        && value.source === "ssi"
+        && Array.isArray(value.results)
+        && Array.isArray(value.corr)
+        && Array.isArray(value.pairs)
+        && Array.isArray(value.split)) {
+        return {
+          version,
+          results: value.results.filter(isRecord),
+          corr: value.corr.filter(isRecord),
+          pairs: value.pairs.filter(isRecord),
+          split: value.split.filter(isRecord),
+        };
+      }
+    } catch {
+      // Older deployments fall back to the returns-only view below.
+    }
     const data = await dashboard(version);
     const results = data.history
       .filter((row) => row.decision === "BUY" || row.decision === "STRONG BUY")

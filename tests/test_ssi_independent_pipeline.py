@@ -94,8 +94,10 @@ class SsiIndependentPipelineTests(unittest.TestCase):
             {"symbol": "FPT", "signal_date": "2026-12-10", "snap_time": "14:25", "decision": "BUY",
              "confidence": "HIGH", "score_trade": 80, "ret_5d": -2, "ret_10d": None},
         ]
-        self.assertEqual(module.buy_expectancy(rows)[0]["n"], 2)
-        self.assertEqual(module.buy_expectancy(rows)[0]["avg_ret_5d"], 1)
+        # ADR-033: the expectancy rule is the neutral analysis module's, shared with Gen 6.
+        from scripts.signal_outcome_analysis import buy_expectancy
+        self.assertEqual(buy_expectancy(rows)[0]["n"], 2)
+        self.assertEqual(buy_expectancy(rows)[0]["avg_ret_5d"], 1)
         self.assertEqual(module.buy_robustness(rows, "2026-12-10")[0]["buy_days_15d"], 3)
         latest = [{"symbol": "FPT", "indicator_evidence": {"industry": "Technology"}}]
         self.assertEqual(module.industry_ic(rows, latest)["Technology"]["n"], 2)
