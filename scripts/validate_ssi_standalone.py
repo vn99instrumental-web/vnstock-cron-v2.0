@@ -36,10 +36,14 @@ RUNTIME_FILES = (
     ROOT / "scripts" / "ssi_quant" / "__init__.py",
     ROOT / "scripts" / "ssi_quant" / "ta.py",
     ROOT / "scripts" / "ssi_quant" / "candles.py",
+    ROOT / "scripts" / "ssi_quant" / "cdl.py",
     ROOT / "scripts" / "ssi_quant" / "features.py",
     ROOT / "scripts" / "ssi_quant" / "risk.py",
     ROOT / "scripts" / "ssi_quant" / "fa.py",
     ROOT / "scripts" / "ssi_quant" / "prices.py",
+    ROOT / "scripts" / "ssi_quant" / "micro.py",
+    ROOT / "scripts" / "ssi_quant" / "backtest.py",
+    ROOT / "scripts" / "ssi_quant" / "portfolio.py",
     ROOT / "scripts" / "ssi_quant" / "fhsc_fields.py",
 )
 FORBIDDEN = (

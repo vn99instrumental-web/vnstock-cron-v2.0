@@ -113,7 +113,8 @@ def pack(value: Any, index_dates: list[str] | None = None) -> dict[str, Any]:
             out["index"] = dates
         return out
     if isinstance(value, dict):
-        return {"type": "dict", "value": {str(key): pack(item, index_dates) if hasattr(item, "tolist") else cell(item) for key, item in value.items()}}
+        nested = (pd.Series, pd.DataFrame, dict, list, tuple)
+        return {"type": "dict", "value": {str(key): pack(item, index_dates) if isinstance(item, nested) or hasattr(item, "tolist") else cell(item) for key, item in value.items()}}
     if isinstance(value, (list, tuple)):
         return {"type": "list", "value": [cell(item) for item in value]}
     return {"type": "scalar", "value": cell(value)}
@@ -176,6 +177,27 @@ def load_inputs() -> dict[str, Any]:
         "statements": statements, "fa_symbols": symbols,
     }
 
+
+
+def frozen_inputs(out_dir: Path) -> dict[str, Any]:
+    """The bars and index of an earlier capture, so a supplement answers on the same data.
+
+    Only the nine TA symbols' bars are frozen; groups that need other market data (fa) refuse
+    this mode."""
+    with gzip.open(out_dir / "inputs.json.gz", "rt", encoding="utf-8") as handle:
+        payload = json.load(handle)
+    equity = {}
+    for symbol, columns in payload["bars"].items():
+        equity[symbol] = [
+            {"date": date, **{column: columns[column][i] for column in ("open", "high", "low", "close", "volume")}}
+            for i, date in enumerate(columns["time"])
+        ]
+    bench = payload["benchmark"]
+    return {
+        "raw_release_id": payload["raw_release_id"], "statement_releases": payload["statement_releases"],
+        "equity": equity, "index": [{"date": date, "close": close} for date, close in zip(bench["dates"], bench["close"])],
+        "fa_symbols": payload["fa"]["symbols"], "frozen": True,
+    }
 
 def bars_frame(rows: list[dict[str, Any]]):
     import pandas as pd
@@ -504,6 +526,134 @@ def capture_prices(quant: Any) -> dict[str, Any]:
 # --------------------------------------------------------------------------- output
 
 
+
+BACKTEST_SYMBOLS = ("VNM", "HPG", "SSI")
+LIMIT_PROFILES = ("vn_hose", "vn_hnx", "vn_upcom")
+# Execution settings captured per symbol; an unknown keyword is recorded as an error answer.
+BACKTEST_CONFIGS: dict[str, dict[str, Any]] = {
+    "default": {},
+    "fee_0_15pct": {"fee": 0.0015},
+    "frictionless": {"execution": "frictionless", "profile": "frictionless"},
+    "init_cash_1e9": {"init_cash": 1_000_000_000.0},
+}
+DSR_TRIALS = ((1, 0.0), (10, 0.5), (100, 1.0))
+
+
+def tree(value: Any) -> Any:
+    """Nested dict/list answers as plain JSON with numbers at the golden precision."""
+    if isinstance(value, dict):
+        return {str(key): tree(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [tree(item) for item in value]
+    if hasattr(value, "to_dict") and hasattr(value, "columns"):
+        return pack(value)
+    return cell(value)
+
+
+def cross_signals(close: list[float], fast: int = 20, slow: int = 50) -> dict[str, list[bool]]:
+    """SSI's own fixed signals (stdlib): enter when SMA(fast) crosses above SMA(slow), exit below."""
+    def sma(n: int) -> list[float | None]:
+        return [None if i + 1 < n else sum(close[i + 1 - n:i + 1]) / n for i in range(len(close))]
+    f, sl = sma(fast), sma(slow)
+    entries, exits = [False] * len(close), [False] * len(close)
+    for i in range(1, len(close)):
+        if None in (f[i], sl[i], f[i - 1], sl[i - 1]):
+            continue
+        entries[i] = f[i - 1] <= sl[i - 1] and f[i] > sl[i]
+        exits[i] = f[i - 1] >= sl[i - 1] and f[i] < sl[i]
+    return {"entries": entries, "exits": exits}
+
+
+def attempt_tree(function: Callable[[], Any]) -> dict[str, Any]:
+    """Like attempt, for answers made of nested dicts and lists (pack keeps one level only)."""
+    holder: dict[str, Any] = {}
+
+    def run() -> Any:
+        holder["value"] = function()
+        return None
+
+    outcome = attempt(run)
+    if outcome.get("type") == "error":
+        return outcome
+    answer = {"type": "tree", "value": tree(holder["value"])}
+    if outcome.get("warnings"):
+        answer["warnings"] = outcome["warnings"]
+    return answer
+
+
+def as_list(value: Any) -> list[Any]:
+    if callable(value):
+        value = value()
+    if value is None:
+        return []
+    if hasattr(value, "tolist"):
+        return list(value.tolist())
+    return list(value)
+
+
+def backtest_answer(function: Callable[[], Any], dates: list[str]) -> tuple[dict[str, Any], Any]:
+    holder: dict[str, Any] = {}
+
+    def run() -> Any:
+        holder["result"] = function()
+        return None
+
+    outcome = attempt(run)
+    if outcome.get("type") == "error":
+        return outcome, None
+    res = holder["result"]
+    answer: dict[str, Any] = {"type": "backtest"}
+    for name, read in (
+        ("summary", lambda: tree(res.summary())),
+        ("trades", lambda: pack(res.trades_df(include_open=True))),
+        ("equity", lambda: pack(res.equity_df(), dates)),
+        ("daily_returns", lambda: [cell(item) for item in as_list(getattr(res, "daily_returns", None))]),
+    ):
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                answer[name] = read()
+        except Exception as exc:  # noqa: BLE001
+            answer[name] = {"type": "error", "error": f"{type(exc).__name__}: {exc}"[:1500], "code": getattr(exc, "code", None)}
+    if outcome.get("warnings"):
+        answer["warnings"] = outcome["warnings"]
+    return answer, res
+
+
+def capture_backtest(quant: Any, frames: dict[str, Any]) -> dict[str, Any]:
+    bt = quant.backtest
+    out: dict[str, Any] = {"configs": BACKTEST_CONFIGS, "signal_rule": "SMA20 crosses SMA50 (close); entries/exits given per bar"}
+    for symbol, frame in frames.items():
+        dates = frame["time"].dt.strftime("%Y-%m-%d").tolist()
+        data = frame.set_index("time")[["open", "high", "low", "close", "volume"]]
+        close = [float(item) for item in frame["close"].tolist()]
+        returns = [close[i] / close[i - 1] - 1 for i in range(1, len(close))]
+        per: dict[str, Any] = {
+            "limit_events": {profile: attempt_tree(lambda profile=profile: bt.detect_limit_events(data, profile=profile)) for profile in LIMIT_PROFILES},
+            "deflated_sharpe_ratio": {
+                f"trials={trials}/std={std}": attempt(lambda trials=trials, std=std: bt.deflated_sharpe_ratio(returns, periods_per_year=252.0, num_trials=trials, trial_sharpe_std=std))
+                for trials, std in DSR_TRIALS
+            },
+        }
+        if symbol in BACKTEST_SYMBOLS:
+            signals = cross_signals(close)
+            per["signals"] = signals
+            runs: dict[str, Any] = {}
+            results: dict[str, Any] = {}
+            for label, config in BACKTEST_CONFIGS.items():
+                runs[label], results[label] = backtest_answer(
+                    lambda config=config: bt.run(data, entries=signals["entries"], exits=signals["exits"], symbol=symbol, **config), dates)
+            per["run"] = runs
+            base = results.get("default")
+            if base is not None:
+                per["analyze_trades"] = attempt_tree(lambda: bt.analyze_trades(base))
+                daily = [float(item) for item in as_list(getattr(base, "daily_returns", None))]
+                per["monte_carlo"] = {
+                    method: attempt_tree(lambda method=method, extra=extra: bt.monte_carlo(daily, num_paths=1000, seed=42, method=method, **extra))
+                    for method, extra in (("iid_returns", {}), ("block_bootstrap", {"block_size": 5}))
+                }
+        out[symbol] = per
+    return out
+
 def write_gz(path: Path, payload: Any) -> dict[str, Any]:
     raw = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -530,11 +680,18 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--groups", default="inputs,ta,candles,features,risk,fa,portfolio,micro,prices")
     parser.add_argument("--output-root", type=Path, default=OUTPUT_ROOT)
+    parser.add_argument(
+        "--inputs-source", choices=("live", "frozen"), default="live",
+        help="live: newest SSI raw release; frozen: the bars of this version's inputs.json.gz (supplement)",
+    )
     args = parser.parse_args()
     groups = [item.strip() for item in args.groups.split(",") if item.strip()]
+    if args.inputs_source == "frozen" and ({"inputs", "fa"} & set(groups)):
+        parser.error("--inputs-source frozen cannot rewrite inputs or capture fa (fa needs every symbol's closes)")
 
     with contextlib.redirect_stdout(io.StringIO()):
         import vnstock_quant as quant
+        import vnstock_quant.backtest  # noqa: F401
         import vnstock_quant.fa  # noqa: F401
         import vnstock_quant.features  # noqa: F401
         import vnstock_quant.micro  # noqa: F401
@@ -546,7 +703,12 @@ def main() -> int:
     version = quant.build_info().get("version")
     out_dir = args.output_root / f"vnstock_quant-{version}"
     started = time.time()
-    inputs = load_inputs()
+    if args.inputs_source == "frozen":
+        if not (out_dir / "inputs.json.gz").exists() or not (out_dir / "manifest.json").exists():
+            raise SystemExit(f"no frozen capture under {out_dir}")
+        inputs = frozen_inputs(out_dir)
+    else:
+        inputs = load_inputs()
     symbols = [symbol for symbol in TA_SYMBOLS if symbol in inputs["equity"]]
     frames = {symbol: bars_frame(inputs["equity"][symbol]) for symbol in symbols}
     benches = {symbol: benchmark_series(inputs["index"], frames[symbol]["time"].dt.strftime("%Y-%m-%d").tolist()) for symbol in symbols}
@@ -571,6 +733,7 @@ def main() -> int:
         "portfolio": lambda: capture_portfolio(quant, frames),
         "micro": lambda: capture_micro(quant),
         "prices": lambda: capture_prices(quant),
+        "backtest": lambda: capture_backtest(quant, frames),
     }
     for group, runner in runners.items():
         if group not in groups:
@@ -595,7 +758,19 @@ def main() -> int:
         "seconds": round(time.time() - started, 1),
     }
     previous = out_dir / "manifest.json"
-    if previous.exists() and set(groups) != set(runners) | {"inputs"}:
+    if args.inputs_source == "frozen":
+        # A supplement keeps the frozen capture's identity and records itself beside it.
+        old = json.loads(previous.read_text(encoding="utf-8"))
+        old["files"] = {**old.get("files", {}), **files}
+        old["counts"] = {**old.get("counts", {}), **counts}
+        supplements = old.setdefault("supplements", {})
+        for group in files:
+            supplements[group] = {
+                "captured_at": manifest["captured_at"], "reference_version": version,
+                "entitlement_tier": manifest["entitlement_tier"], "inputs": "frozen inputs.json.gz",
+            }
+        manifest = old
+    elif previous.exists() and set(groups) != set(runners) | {"inputs"}:
         old = json.loads(previous.read_text(encoding="utf-8"))
         manifest["files"] = {**old.get("files", {}), **files}
         manifest["counts"] = {**old.get("counts", {}), **counts}

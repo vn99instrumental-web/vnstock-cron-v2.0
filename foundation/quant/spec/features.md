@@ -37,7 +37,7 @@ Năm hóa: × 252 (tỷ suất) hoặc × √252 (biến động). Mọi phép c
 | `trend_r2` | 63 | trend | ratio | `r²` của hồi quy trên |
 | `autocorrelation` | 252 | trend | ratio | tương quan Pearson giữa `r_t` và `r_{t−1}` (`w − 1` cặp trong cửa sổ `w` lợi suất) |
 | `variance_ratio` | 252 | trend | times | Lo–MacKinlay `VR(5)` trên `ℓ`: tổng chồng lấn 5 phiên, `Σ(S − 5μ)²/m / σ²(ℓ)`, `m = q(n−q+1)(1 − q/n)` |
-| `hurst_rs` | 126, 252 | trend | ratio | **định nghĩa SSI, chưa khớp bản tham chiếu** (§4) |
+| `hurst_rs` | 126, 252 | trend | ratio | số mũ Hurst R/S hiệu chỉnh Anis–Lloyd–Peters trên `ℓ` (§4) |
 | `avg_traded_value` | 21, 63 | liquidity | vnd | trung bình `value` |
 | `amihud` | 252 | liquidity | per_bn_vnd | trung bình `|r_t|/value_t · 1e9` (biến động giá trên mỗi tỷ đồng giao dịch) |
 | `zero_return_ratio` | 252 | liquidity | ratio | tỷ lệ phiên `r = 0` |
@@ -69,13 +69,20 @@ Biên độ 7% không khớp tuyệt đối vì giá trần/sàn được làm t
 | `features.limit_hit_ratio`, `floor_hit_ratio` | `|r| ≥ 0.0678` | 36/37 phiên sát biên khớp; lệch duy nhất MWG 11/03/2026 (+6,790%): SSI tính là chạm trần, bản tham chiếu không |
 | `risk.limit_hit_ratio` | `|r| ≥ 0.065` | 0 lệch |
 
-## 4. `hurst_rs` — định nghĩa SSI, chưa khớp
+## 4. `hurst_rs` — R/S hiệu chỉnh (đã khớp golden)
 
-Anis–Lloyd có hiệu chỉnh Peters: chia cửa sổ `ℓ` thành các khối 8, 16, 32, … phiên tính từ **đầu** cửa sổ;
-mỗi khối `R/S = (max − min của tổng lệch tích lũy)/σ_tổng thể`; lấy trung bình R/S theo cỡ khối;
-`H = 0.5 + hệ số góc của ln(R/S) − ln E[R/S]` theo `ln(cỡ khối)`.
-Bản tham chiếu cho kết quả khác (11.340 điểm ở cửa sổ 126, 4.536 ở 252); chưa tìm ra cách chia khối của nó.
-Không dùng `hurst_rs` trong điểm cho tới khi có quyết định riêng; test bỏ qua đặc tính này (`UNMATCHED`).
+Trên cửa sổ `w` lợi suất log `ℓ`:
+
+1. Cỡ khối `n = 8, 16, 32, …` (≤ `w`). Với mỗi cỡ: `m = ⌊w/n⌋` khối **xếp sát cuối cửa sổ** (bỏ các lợi suất
+   cũ nhất còn thừa, `w − m·n` phiên đầu).
+2. Mỗi khối: trừ trung bình của chính khối, cộng dồn, `R = max − min` của chuỗi cộng dồn; `S` = độ lệch chuẩn
+   tổng thể (chia `n`) của khối; bỏ khối có `S = 0`. Lấy trung bình `R/S` của các khối cùng cỡ.
+3. Kỳ vọng Anis–Lloyd với hệ số Peters: `E[R/S]_n = (n − ½)/n · (nπ/2)^(−½) · Σ_{i=1}^{n−1} √((n − i)/i)`
+   (dạng xấp xỉ n lớn của tỷ số Gamma, dùng cho mọi `n`).
+4. `H = 0.5 + hệ số góc OLS của [ln(R/S)_n − ln E[R/S]_n] theo ln n`. Cần ≥ 2 cỡ khối, nếu không là `None`.
+
+Khớp mọi điểm ở cả cửa sổ 126 và 252 và trong profile (sai lệch lớn nhất 4,8e-13). Vẫn chưa dùng trong điểm
+production (mọi thay đổi điểm cần đo IC và shadow ≥ 30 phiên).
 
 ## 5. Độ phủ
 
@@ -83,7 +90,7 @@ Golden: 9 mã × 756 phiên × 2 bảng (`history_card`, `history_default_window
 
 | Phần | Kết quả |
 |---|---|
-| Lịch sử: 45 cột khác nhau (thẻ 43 + mặc định 36, chung 34); bỏ 2 cột `hurst_rs` còn 43 | 42 cột khớp mọi điểm; `limit_hit_ratio_252` lệch ở MWG 198 phiên (phiên +6,790% nằm trong cửa sổ 252), các mã khác khớp |
-| Profile, 2.952 ô | Khớp trừ 3 ô: MWG `limit_hit_ratio` (giá trị và percentile), VHM `volatility_21` percentile (phiên 754 và 755 có cùng 21 lợi suất → SSI tính hòa; bản tham chiếu tính phương sai trượt nên tách được ở chữ số cuối) |
+| Lịch sử: 45 cột khác nhau (thẻ 43 + mặc định 36, chung 34) | 44/45 cột khớp mọi điểm (kể cả 2 cột `hurst_rs`); `limit_hit_ratio_252` lệch ở MWG 198 phiên (phiên +6,790% nằm trong cửa sổ 252), các mã khác khớp |
+| Profile, 3.096 ô (kể cả `hurst_rs`) | Khớp trừ 3 ô: MWG `limit_hit_ratio` (giá trị và percentile), VHM `volatility_21` percentile (phiên 754 và 755 có cùng 21 lợi suất → SSI tính hòa; bản tham chiếu tính phương sai trượt nên tách được ở chữ số cuối) |
 
 Test: `test_features`, `test_feature_profile`.

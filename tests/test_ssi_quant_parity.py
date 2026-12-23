@@ -11,10 +11,10 @@ import hashlib
 import json
 import math
 import unittest
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
-from scripts.ssi_quant import candles, fa, features, prices, risk, ta
+from scripts.ssi_quant import backtest, candles, cdl, fa, features, micro, portfolio, prices, risk, ta
 
 ROOT = Path(__file__).resolve().parents[1]
 GOLDEN = ROOT / "foundation" / "quant" / "golden" / "vnstock_quant-1.3.0"
@@ -156,6 +156,19 @@ class GoldenParity(unittest.TestCase):
                 for column, values in expected_columns(per[name]).items():
                     self.check("candles", symbol, f"{name}/{column}", got[column], values)
 
+    def test_candlestick_patterns(self) -> None:
+        """All 61 CDL patterns, every bar of the nine symbols (the raw scan)."""
+        golden = load("candles")
+        hits = 0
+        for symbol, per in golden.items():
+            expected = per["scan_raw"]
+            self.assertEqual(sorted(expected["columns"]), list(cdl.CODES))
+            mine = cdl.scan(self.inputs["bars"][symbol])
+            for code in cdl.CODES:
+                self.assertEqual(mine[code], [float(x) for x in expected["values"][code]], f"{symbol}/{code}")
+                hits += sum(1 for x in mine[code] if x)
+        self.assertEqual(hits, 14318)
+
     def test_features(self) -> None:
         golden = load("features")
         for symbol, per in golden.items():
@@ -185,8 +198,228 @@ class GoldenParity(unittest.TestCase):
                     cells += 1
                     if not same(row[column], expected[column][i]):
                         differing.append((symbol, row["feature"], row["window"], column))
-        self.assertEqual(cells, 2952)
+        # 36 features x 9 symbols, profile columns per row; hurst_rs included since it matched.
+        self.assertEqual(cells, 3096)
         self.assertEqual(sorted(differing), sorted(PROFILE_DIFFERENCES))
+
+    def test_microstructure(self) -> None:
+        """Every cell of the nine micro answers on the frozen synthetic tape."""
+        golden = load("micro")
+        tape = golden["inputs"]["ticks"]["values"]
+        ticks = [{column: tape[column][i] for column in tape} for i in range(len(tape["price"]))]
+        unsigned = [{key: value for key, value in tick.items() if key != "match_type"} for tick in ticks]
+        answers = golden["answers"]
+
+        def as_text(value):
+            return value.isoformat() if hasattr(value, "isoformat") else value
+
+        def series(name, mine):
+            expected = answers[name]["values"]
+            self.assertEqual(differing(mine, expected), 0, name)
+
+        def frame(name, rows, key="time"):
+            expected = answers[name]
+            self.assertEqual(len(rows), len(expected["index"]), name)
+            self.assertEqual([micro._time(as_text(row[key])) for row in rows], [micro._time(item) for item in expected["index"]], name)
+            for column in expected["columns"]:
+                mine = [row[column] for row in rows]
+                if column == "end_time":
+                    self.assertEqual([micro._time(as_text(x)) for x in mine], [micro._time(x) for x in expected["values"][column]], name)
+                elif column in ("complete", "oversize"):
+                    self.assertEqual(mine, expected["values"][column], f"{name}/{column}")
+                else:
+                    self.assertEqual(differing(mine, expected["values"][column]), 0, f"{name}/{column}")
+
+        series("classify_auto", micro.classify(ticks))
+        series("classify_tick_rule", micro.classify(unsigned, "tick_rule"))
+        five = micro.bars(ticks, "time", "5min")
+        frame("bars_time_5min", five)
+        by_volume = micro.bars(ticks, "volume", 50_000)
+        frame("bars_volume_50000", by_volume)
+        frame("bars_tick_100", micro.bars(ticks, "tick", 100))
+        series("cvd_day", micro.cvd(ticks))
+        series("vpin_10", micro.vpin(by_volume, 10))
+        days = micro.realized([(row["time"], row["close"]) for row in five])
+        for row in days:
+            row["day"] = datetime.combine(row["date"], datetime.min.time())
+        frame("realized_day", days, key="day")
+
+    def test_limit_events_and_deflated_sharpe(self) -> None:
+        golden = load("backtest")
+        events = 0
+        for symbol, bars in self.inputs["bars"].items():
+            per = golden[symbol]
+            for profile in backtest.PROFILES:
+                expected = per["limit_events"][profile]["value"]
+                mine = backtest.limit_events(bars, profile)
+                events += len(expected)
+                self.assertEqual([(e["bar_index"], e["date"], e["kind"]) for e in mine],
+                                 [(int(e["bar_index"]), e["date"], e["kind"]) for e in expected], f"{symbol}/{profile}")
+                for a, b in zip(mine, expected):
+                    for key in ("limit_price", "reference_price", "volume"):
+                        self.assertTrue(same(a[key], b[key]), f"{symbol}/{profile}/{a['date']}/{key}")
+            close = bars["close"]
+            returns = [close[i] / close[i - 1] - 1 for i in range(1, len(close))]
+            for label, answer in per["deflated_sharpe_ratio"].items():
+                trials, std = label.split("/")
+                mine = backtest.deflated_sharpe_ratio(returns, num_trials=int(trials.split("=")[1]), trial_sharpe_std=float(std.split("=")[1]))
+                self.assertTrue(same(mine, answer["value"]), f"{symbol}/{label}")
+        self.assertEqual(events, 139)
+
+    def test_portfolio_and_valuation(self) -> None:
+        """All 47 portfolio and valuation answers, built from the frozen closes as captured."""
+        golden = load("portfolio")
+        answers = golden["answers"]
+        symbols = golden["inputs"]["symbols"]
+        bars = self.inputs["bars"]
+        by_day = {symbol: {t[:10]: c for t, c in zip(bars[symbol]["time"], bars[symbol]["close"])} for symbol in symbols}
+        days = sorted(set.intersection(*(set(d for d, c in by_day[s].items() if c is not None) for s in symbols)))
+        returns = [[by_day[s][days[i]] / by_day[s][days[i - 1]] - 1 for i in range(1, len(days))][-252:] for s in symbols]
+        dates = days[1:][-252:]
+        self.assertEqual((dates[0], dates[-1]), (golden["inputs"]["first_date"], golden["inputs"]["last_date"]))
+        k, n = len(symbols), len(dates)
+        weights = [1.0 / k] * k
+        bench = [2.0 / k if i % 2 == 0 else 0.0 for i in range(k)]
+        bench = [x / sum(bench) for x in bench]
+        cov = portfolio.covariance(returns, "sample")
+        mu = [portfolio.mean(r) * 252 for r in returns]
+        last = [by_day[s][days[-1]] for s in symbols]
+        market = [portfolio.mean([r[t] for r in returns]) for t in range(n)]
+        nav, level = [], 10_000.0
+        for t in range(n):
+            level *= 1 + market[t]
+            nav.append((dates[t], level))
+        checked = []
+
+        def values(name, mine):
+            expected = answers[name]
+            expected = expected["values"] if "values" in expected else [expected["value"]]
+            mine = mine if isinstance(mine, list) else [mine]
+            self.assertEqual(differing(mine, expected), 0, name)
+            checked.append(name)
+
+        def matrix(name, mine, expected=None):
+            expected = expected or answers[name]
+            self.assertEqual(differing([x for row in mine for x in row], [expected["values"][c][i] for i in range(k) for c in symbols]), 0, name)
+            checked.append(name)
+
+        def frame(name, rows):
+            expected = answers[name]
+            for column in expected["columns"]:
+                self.assertEqual(differing([row[column] for row in rows], expected["values"][column]), 0, f"{name}/{column}")
+            checked.append(name)
+
+        matrix("covariance_sample", cov)
+        matrix("covariance_ledoit_wolf", portfolio.covariance(returns, "ledoit_wolf"))
+        matrix("covariance_ewma", portfolio.covariance(returns, "ewma", lam=0.94))
+        matrix("crisis_covariance", portfolio.crisis_covariance(cov, portfolio.correlation_matrix([r[-60:] for r in returns])))
+        values("min_variance", portfolio.min_variance(cov))
+        values("max_sharpe", portfolio.max_sharpe(mu, cov, rf=0.03))
+        values("efficient_return", portfolio.efficient_return(mu, cov, portfolio.mean(mu)))
+        values("efficient_risk", portfolio.efficient_risk(mu, cov, 0.25))
+        frame("frontier", portfolio.frontier(mu, cov, points=10))
+        values("risk_parity", portfolio.risk_parity(cov))
+        frame("risk_contribution", portfolio.risk_contribution(weights, cov))
+        frame("parametric_var", portfolio.parametric_var(weights, cov, level=0.95))
+        values("ex_ante_tracking_error", portfolio.ex_ante_tracking_error(weights, bench, cov))
+        values("concentration", list(portfolio.concentration(weights).values()))
+        values("diversification_ratio_cfa", portfolio.diversification_ratio_cfa(returns))
+        bl = portfolio.black_litterman(cov, [[1.0] + [0.0] * (k - 1)], [0.10], weights, delta=2.5)
+        expected_bl = answers["black_litterman"]["value"]
+        for key in ("prior", "posterior", "unconstrained_weights"):
+            self.assertEqual(differing(bl[key], expected_bl[key]["values"]), 0, f"black_litterman/{key}")
+        self.assertTrue(same(bl["omega"][0], expected_bl["omega"]["value"]))
+        matrix("black_litterman", bl["posterior_cov"], expected_bl["posterior_cov"])
+        frame("capital_allocation", portfolio.capital_allocation(0.04, 0.12, 0.20, [0.0, 0.5, 1.0, 1.5], borrow_rate=0.08))
+        for rebalance, name in ((None, "portfolio_returns_none"), ("M", "portfolio_returns_monthly")):
+            rows = portfolio.portfolio_returns(returns, weights, dates, rebalance=rebalance)
+            frame(name, rows)
+            self.assertEqual([row["rebalanced"] for row in rows], answers[name]["values"]["rebalanced"], name)
+        contribution = portfolio.contribution([weights] * n, returns)
+        self.assertEqual(differing([row[i] for i in range(k) for row in contribution], [x for s in symbols for x in answers["contribution"]["values"][s]]), 0)
+        checked.append("contribution")
+        values("taa_contribution", portfolio.taa_contribution(weights, bench, [r[-1] for r in returns]))
+        values("scenario_replay", portfolio.scenario_replay(weights, [r[-20:] for r in returns]))
+        values("stress", portfolio.stress(weights, [-0.1] * k))
+        values("risk_decomposition", list(portfolio.risk_decomposition(returns[0], market).values()))
+        frame("lot_round", portfolio.lot_round(weights, last, 1e9, price_unit="thousand"))
+        values("liquidity_days", portfolio.liquidity_days(weights, 1e10, [x * 1000 for x in last], [1e6] * k, participation=0.2))
+        for kind in ("geometric", "arithmetic", "harmonic"):
+            values(f"mean_return_{kind}", portfolio.mean_return(returns[0], kind))
+        values("annualize", portfolio.annualize(0.05, days=90))
+        values("hpr", list(portfolio.hpr(25.0, 28.5, income=1.2).values()))
+        values("irr", list(portfolio.irr([-100.0, 10.0, 10.0, 110.0], per_year=1).values()))
+        values("mwr", portfolio.mwr([("2024-01-02", -1e6), ("2024-12-31", 5e4), ("2025-12-31", 6e4), ("2026-12-21", 1.25e6)]))
+        values("twr", list(portfolio.twr(nav[::21]).values()))
+        frame("nav_return", portfolio.nav_return(nav[::21]))
+        report = portfolio.fund_report(nav)
+        frame("fund_report", [report["m12"], report["since_inception"]])
+        values("net_return_chain", list(portfolio.net_return_chain(0.12, expense=0.015, debt_ratio=0.2, borrow_rate=0.09, tax=0.001, inflation=0.035).values()))
+        values("val_ddm_gordon", list(portfolio.ddm(0.12, terminal_g=0.05, d0=1500.0).values()))
+        values("val_ddm_stages", list(portfolio.ddm(0.12, terminal_g=0.04, d0=1500.0, stages=[(0.15, 3), (0.08, 2)]).values()))
+        values("val_fcff", list(portfolio.fcff(0.11, [100.0, 110.0, 121.0, 130.0, 138.0], 0.04, debt=200.0, cash=50.0, shares=10.0).values()))
+        values("val_residual_income", list(portfolio.residual_income(0.12, 20000.0, [0.18, 0.17, 0.16, 0.15], 0.3, persistence=0.6).values()))
+        values("val_sum_of_parts", list(portfolio.sum_of_parts([(1000.0, 0.65), (500.0, 1.0), (300.0, 0.35)], net_debt=150.0, holding_cost=20.0, discount=0.1, shares=100.0).values()))
+        values("val_implied_return", portfolio.implied_return(30000.0, 0.06, d0=1500.0))
+        values("val_implied_growth", portfolio.implied_growth(30000.0, 0.12, d0=1500.0))
+        values("val_justified_pe_forward", portfolio.justified_pe(0.4, 0.12, 0.06, kind="forward"))
+        values("val_justified_pe_trailing", portfolio.justified_pe(0.4, 0.12, 0.06, kind="trailing"))
+        self.assertTrue(same(portfolio.pe_implied(12.0, 0.4, g=0.06)["r"], answers["val_pe_implied"]["value"]["r"]))
+        checked.append("val_pe_implied")
+        self.assertEqual(sorted(checked), sorted(answers))
+
+    def test_backtest_engine(self) -> None:
+        """12 frozen runs (3 symbols x 4 configs): every trade and equity cell, the daily
+        returns and every summary/forensics value except the documented UNMATCHED ones."""
+        golden = load("backtest")
+        configs = {"default": {}, "fee_0_15pct": {"fee": 0.0015}, "frictionless": {"execution": "frictionless"}, "init_cash_1e9": {"init_cash": 1e9}}
+
+        def unwrap(x):
+            if isinstance(x, dict) and x.get("type") in ("tree", "scalar") and "value" in x:
+                return unwrap(x["value"])
+            if isinstance(x, dict) and "type" not in x:
+                return {k: unwrap(v) for k, v in x.items()}
+            if isinstance(x, list):
+                return [unwrap(v) for v in x]
+            return x
+
+        def compare(mine, expected, path):
+            if isinstance(expected, dict):
+                self.assertEqual(sorted(set(mine) - {"_path"}), sorted(expected), path)
+                for key in expected:
+                    if key not in backtest.UNMATCHED:
+                        compare(mine[key], expected[key], f"{path}/{key}")
+            elif isinstance(expected, list):
+                self.assertEqual(len(mine), len(expected), path)
+                for i, (x, y) in enumerate(zip(mine, expected)):
+                    compare(x, y, f"{path}[{i}]")
+            elif isinstance(expected, bool) or isinstance(mine, bool):
+                self.assertEqual(bool(mine), bool(expected), path)
+            elif isinstance(expected, (int, float)) and isinstance(mine, (int, float)):
+                # Leftover cash after an all-in buy is a difference of two ~1e8 numbers, so
+                # float cancellation reaches ~1e-8 dong: allow 1e-6 dong absolute.
+                self.assertTrue(abs(mine - expected) <= max(1e-6, REL_TOL * max(abs(mine), abs(expected))), f"{path}: {mine!r} vs {expected!r}")
+            else:
+                self.assertTrue(same(mine, expected), f"{path}: {mine!r} vs {expected!r}")
+
+        for symbol in ("VNM", "HPG", "SSI"):
+            signals = golden[symbol]["signals"]
+            for config, kwargs in configs.items():
+                expected = golden[symbol]["run"][config]
+                result = backtest.run(self.inputs["bars"][symbol], signals["entries"], signals["exits"], symbol=symbol, **kwargs)
+                label = f"{symbol}/{config}"
+                for table in ("trades", "equity"):
+                    frame = expected[table]
+                    rows = result[table]
+                    self.assertEqual(len(rows), len(next(iter(frame["values"].values()))), f"{label}/{table}")
+                    for column in frame["columns"]:
+                        compare([row[column] for row in rows], frame["values"][column], f"{label}/{table}/{column}")
+                compare(result["daily_returns"], expected["daily_returns"], f"{label}/daily_returns")
+                summary = unwrap(expected["summary"])
+                self.assertEqual(len(result["summary"]["warnings"]), len(summary.pop("warnings")), label)
+                compare({k: v for k, v in result["summary"].items() if k != "warnings"}, summary, f"{label}/summary")
+            compare(backtest.analyze_trades(backtest.run(self.inputs["bars"][symbol], signals["entries"], signals["exits"], symbol=symbol)),
+                    unwrap(golden[symbol]["analyze_trades"]), f"{symbol}/analyze_trades")
 
     def test_risk_measures(self) -> None:
         golden = load("risk")
