@@ -63,6 +63,15 @@ function HistoryBootstrapNotice({ count }: { count: number }) {
     </div>
   );
 }
+// Giờ quan sát thị trường của lượt mới nhất (snap_time do pipeline SSI ghi), cùng cách hiển thị với tab Mua Gen 6.
+function observationLabel(rows: Array<{ signal_date: string; snap_time: string }>, signalDate: string): string {
+  const times = rows
+    .filter((row) => row.signal_date === signalDate && /^\d{2}:\d{2}$/.test(row.snap_time))
+    .map((row) => row.snap_time)
+    .sort();
+  const latest = times.at(-1);
+  return latest ? `${latest} ${signalDate}` : signalDate;
+}
 export async function SsiAlignedDashboard({
   tab,
   requestedVersion,
@@ -96,7 +105,7 @@ export async function SsiAlignedDashboard({
     ];
     return (
       <>
-        <PageHeader title="Mua" desc={`${signals.length} tín hiệu BUY/STRONG BUY · ${dashboard.signal_date}`} actions={<VersionAction tab={tab} currentVersion={currentVersion} versions={versions} dates={versionDates} />} />
+        <PageHeader title="Mua" desc={`${signals.length} tín hiệu BUY/STRONG BUY · ${observationLabel(dashboard.latest, dashboard.signal_date)}`} actions={<VersionAction tab={tab} currentVersion={currentVersion} versions={versions} dates={versionDates} />} />
         <MissingDataNotice items={missing} />
         <SourceNotice />
         <BuyBoard
