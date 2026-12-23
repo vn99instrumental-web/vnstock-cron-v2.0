@@ -12,9 +12,10 @@ export function VersionToggleV2() {
   const tab = TABS.find((candidate) =>
     unprefixed === candidate || unprefixed.startsWith(candidate + "/")
   ) ?? "/today";
+  // ADR-037: SSI độc lập là mặc định nên đứng trước; Gen 6 giữ để đối chiếu.
   const versions = [
-    { id: "gen6", href: tab, desktop: "Th\u1ebf h\u1ec7 6", mobile: "Gen 6" },
     { id: "ssi", href: `/ssi${tab}`, desktop: "SSI \u0111\u1ed9c l\u1eadp", mobile: "SSI" },
+    { id: "gen6", href: tab, desktop: "Th\u1ebf h\u1ec7 6", mobile: "Gen 6" },
   ] as const;
 
   return (
