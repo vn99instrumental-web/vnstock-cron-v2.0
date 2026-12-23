@@ -7,6 +7,7 @@ import { createCachedPublicClient } from "@/lib/supabase/cached-public";
 import { dateTimeVN, hmVN } from "@/lib/format";
 import { TODAY_COMPARE_VERSIONS } from "@/lib/today-compare";
 import { REVIEW_VERSIONS, type ReviewVersion } from "@/lib/scoring-versions";
+import { isSsiProfileName } from "@/lib/ssi-profiles";
 import { servingForSource } from "@/lib/data-source/vnstock6-serving";
 import { getDashboardDataSource } from "@/lib/data-source/source";
 import type { DashboardDataSource } from "@/lib/data-source/source";
@@ -28,17 +29,24 @@ function dateAgeTone(dateValue: string | null | undefined, okDays: number, warnD
 
 const SIGNAL_COLUMNS = "symbol, signal_date, scoring_version, decision, score_trade, snap_time, price:breakdown->>price, confidence:breakdown->>confidence, ff_intra_net:breakdown->>ff_intra_net, ff_intra_ratio:breakdown->>ff_intra_ratio, n_aligned:breakdown->>n_supergroups_aligned, ff_score:breakdown->>ff_score, fundamental_score:breakdown->>fundamental_score, entry:breakdown->>entry, stop:breakdown->>stop, tp1:breakdown->>tp1, breakdown";
 
+function todayDescription(source: DashboardDataSource): string {
+  if (source === "vnstock6") return "Tín hiệu Thế hệ 6 theo từng profile.";
+  if (source === "ssi") return "Đối chiếu tín hiệu các profile SSI độc lập.";
+  return "Đối chiếu tín hiệu theo scoring version.";
+}
+
 export async function TodayPageView({ forcedSource }: { forcedSource?: DashboardDataSource }) {
   const requestedSource = forcedSource ?? await getDashboardDataSource();
   const metadata = await getLatestVersionRuns("today-compare-metadata", requestedSource);
   if (metadata.error) {
-    return <><PageHeader title="Hôm nay" desc={requestedSource === "vnstock6" ? "Tín hiệu native v6.2." : "Đối chiếu tín hiệu v4.17–v4.19."} /><QueryErrorState hint="Không đọc được metadata scoring version từ nguồn đã chọn." /></>;
+    return <><PageHeader title="Hôm nay" desc={todayDescription(requestedSource)} /><QueryErrorState hint="Không đọc được metadata scoring version từ nguồn đã chọn." /></>;
   }
 
   const activeVersions: readonly ReviewVersion[] = metadata.source === "vnstock6"
     ? REVIEW_VERSIONS.filter((version) => version.startsWith("v6.") && metadata.byVersion[version])
     : metadata.source === "ssi"
-      ? REVIEW_VERSIONS.filter((version) => version.startsWith("ssi-") && metadata.byVersion[version])
+      // ADR-039: profile SSI theo đúng danh sách và thứ tự pipeline khai báo.
+      ? metadata.runs.map((run) => run.scoring_version).filter(isSsiProfileName)
       : TODAY_COMPARE_VERSIONS;
   const versionDates = Object.fromEntries(activeVersions.flatMap((version) => {
     const date = metadata.versionDates[version];
@@ -64,7 +72,7 @@ export async function TodayPageView({ forcedSource }: { forcedSource?: Dashboard
   }));
   const failed = signalResponses.find((response) => response.error);
   if (failed) {
-    return <><PageHeader title="Hôm nay" desc={requestedSource === "vnstock6" ? "Tín hiệu native v6.2." : "Đối chiếu tín hiệu v4.17–v4.19."} /><QueryErrorState hint={`Không đọc được tín hiệu ${failed.version} từ nguồn đã chọn.`} /></>;
+    return <><PageHeader title="Hôm nay" desc={todayDescription(requestedSource)} /><QueryErrorState hint={`Không đọc được tín hiệu ${failed.version} từ nguồn đã chọn.`} /></>;
   }
 
   const signals = signalResponses.flatMap((response) => response.data);

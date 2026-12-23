@@ -2,16 +2,11 @@ import { NextResponse } from "next/server";
 import { ssiServing } from "@/lib/data-source/ssi-serving";
 import { vnstock6Serving } from "@/lib/data-source/vnstock6-serving";
 import { isBuyDecision, ssiGen6View } from "@/lib/data-source/gen6-equivalent";
+import { pairSsiWithGen6, type SsiScoringVersion } from "@/lib/ssi-profiles";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
-
-const PROFILES = [
-  ["v6.4.17", "ssi-v4.17-independent"],
-  ["v6.4.18", "ssi-v4.18-independent"],
-  ["v6.4.19-shadow", "ssi-v4.19-shadow-independent"],
-] as const;
 
 const SIGNALS = [
   "willr_mr", "bb_mr", "overext_ema", "rs_reversal", "deep_dd", "dist_52w",
@@ -96,11 +91,17 @@ function sharedReleases(rows: Map<string, Record<string, unknown>>): string[] {
 export async function GET() {
   const failures: string[] = [];
   const profiles: Record<string, unknown> = {};
+  let unpairedSsiProfiles: SsiScoringVersion[] = [];
 
   try {
-    const gen6Metadata = await vnstock6Serving.metadata();
+    const [gen6Metadata, ssiProfiles] = await Promise.all([vnstock6Serving.metadata(), ssiServing.profiles()]);
     const gen6ServingRelease = String(gen6Metadata.release_id ?? "");
-    for (const [gen6Version, ssiVersion] of PROFILES) {
+    // ADR-039: cặp so sánh lấy từ `reference_profile` pipeline SSI ghi cho từng profile, chỉ ghép khi
+    // Gen 6 có bản đó. Profile SSI chưa có bản Gen 6 được liệt kê riêng, không tính là lệch.
+    const pairing = pairSsiWithGen6(ssiProfiles.versions, ssiProfiles.referenceProfiles, Object.keys(gen6Metadata.runs));
+    unpairedSsiProfiles = pairing.unpaired;
+    if (pairing.pairs.length === 0) failures.push("profiles:no_gen6_ssi_pair");
+    for (const [gen6Version, ssiVersion] of pairing.pairs) {
       const [gen6Snapshot, ssiSnapshot, gen6BuySnapshot, ssiBuySnapshot] = await Promise.all([
         vnstock6Serving.today(gen6Version),
         ssiServing.today(ssiVersion),
@@ -278,6 +279,7 @@ export async function GET() {
     status: failures.length ? "FAIL" : "PASS",
     contract: "vercel-dashboard-independent-sources-v3",
     profiles,
+    unpaired_ssi_profiles: unpairedSsiProfiles,
     failure_count: failures.length,
     failures: failures.slice(0, 20),
   };
