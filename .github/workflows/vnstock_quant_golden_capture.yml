@@ -1,0 +1,89 @@
+name: vnstock_quant golden capture
+
+# ADR-034, step 4. While the vnstock sponsor licence lasts (account expiry
+# 2027-03-21), run vnstock_quant through its public API on fixed SSI inputs
+# and freeze inputs and answers under foundation/quant/golden/. SSI's own
+# stdlib library (scripts/ssi_quant) is later checked against these files
+# offline, with no vnstock installed. Nothing in production reads them.
+#
+# The run commits only foundation/quant/golden/** to the working branch named
+# below; a push made with GITHUB_TOKEN starts no other workflow. The pinned
+# stack is read from gen6_e2e_production.yml.
+on:
+  push:
+    branches:
+      - claude/busy-bohr-tnzggz
+    paths:
+      - scripts/capture_vnstock_quant_golden.py
+      - scripts/ssi_quant/fhsc_fields.py
+      - .github/workflows/vnstock_quant_golden_capture.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: vnstock-quant-golden-capture
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/claude/busy-bohr-tnzggz'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      HOME: /home/runner
+      DO_NOT_TRACK: "1"
+      PAGER: cat
+      INDEX: https://vnstocks.com/api/packages
+      GROUPS: inputs,ta,candles,features,risk,fa,portfolio,micro,prices
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install the pinned Gen 6 stack
+        run: |
+          pinned=$(grep -o -E '"vnstock(-oapi|_quant)?==[0-9][0-9A-Za-z.]*"' .github/workflows/gen6_e2e_production.yml | tr -d '"' | sort -u | tr '\n' ' ')
+          test "$(wc -w <<< "$pinned")" -eq 3
+          echo "pinned: $pinned"
+          python3 -m venv ~/.venv_quant
+          ~/.venv_quant/bin/python -m pip install -q -U pip
+          # The pins are read from the production workflow; word splitting is intended.
+          ~/.venv_quant/bin/python -m pip install -q --extra-index-url "$INDEX" $pinned
+          ~/.venv_quant/bin/python -m pip freeze | grep -i -E "^(vnstock|vnai|pandas|numpy)" || true
+      - name: Verify the account tier
+        env:
+          VNSTOCK_API_KEY: ${{ secrets.VNSTOCK_API_KEY }}
+          VNSTOCK_DEVICE_ID: ${{ secrets.VNSTOCK_DEVICE_ID }}
+        run: ~/.venv_quant/bin/python scripts/verify_vnstock_account.py
+      - name: Capture golden answers
+        env:
+          VNSTOCK_API_KEY: ${{ secrets.VNSTOCK_API_KEY }}
+          VNSTOCK_DEVICE_ID: ${{ secrets.VNSTOCK_DEVICE_ID }}
+        run: ~/.venv_quant/bin/python scripts/capture_vnstock_quant_golden.py --groups "$GROUPS"
+      - name: Summary
+        if: always()
+        run: |
+          find foundation/quant/golden -type f -printf '%10s %p\n' 2>/dev/null | sort -k2 || true
+          for manifest in foundation/quant/golden/*/manifest.json; do
+            test -f "$manifest" && cat "$manifest"
+          done
+      - name: Commit the golden files to the working branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add foundation/quant/golden
+          if git diff --cached --quiet; then
+            echo "No change in the golden files."
+            exit 0
+          fi
+          git commit -m "Freeze vnstock_quant golden answers on SSI data (ADR-034)" -m "Run ${{ github.run_id }}; inputs from the SSI raw release named in manifest.json."
+          for attempt in 1 2 3 4; do
+            if git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"; then
+              exit 0
+            fi
+            sleep $((attempt * 15))
+          done
+          exit 1
