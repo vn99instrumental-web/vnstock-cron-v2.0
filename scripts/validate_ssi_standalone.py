@@ -32,6 +32,15 @@ RUNTIME_FILES = (
     ROOT / ".github" / "workflows" / "unified_raw_gen6_ssi.yml",
     ROOT / "web" / "lib" / "ssi-independent.ts",
     ROOT / "web" / "lib" / "data-source" / "ssi-serving.ts",
+    # SSI's own calculation library (ADR-035): standard library only.
+    ROOT / "scripts" / "ssi_quant" / "__init__.py",
+    ROOT / "scripts" / "ssi_quant" / "ta.py",
+    ROOT / "scripts" / "ssi_quant" / "candles.py",
+    ROOT / "scripts" / "ssi_quant" / "features.py",
+    ROOT / "scripts" / "ssi_quant" / "risk.py",
+    ROOT / "scripts" / "ssi_quant" / "fa.py",
+    ROOT / "scripts" / "ssi_quant" / "prices.py",
+    ROOT / "scripts" / "ssi_quant" / "fhsc_fields.py",
 )
 FORBIDDEN = (
     "import vnstock", "from vnstock", "shared_raw_collector", "shared_normalization", "output/serving/vnstock6",
