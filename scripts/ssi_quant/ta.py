@@ -63,6 +63,10 @@ def rolling(x: Sequence[Any], n: int, function: Callable[[list[float]], float | 
     return out
 
 
+# Relative tolerance under which two computed values count as a tie in ranks.
+TIE_TOLERANCE = 1e-12
+
+
 def sma(x: Sequence[Any], n: int) -> Series:
     return rolling(x, n, lambda w: sum(w) / n)
 
@@ -1074,7 +1078,10 @@ def _bbwp(d, length=13, lookback=252, std=2.0, **_):
             continue
         window = width[i - lookback: i]
         if all(x is not None for x in window):
-            out[i] = 100.0 * sum(x <= width[i] for x in window) / lookback
+            # Widths equal up to rounding noise count as equal, so the rank
+            # does not depend on how the platform sums floats.
+            edge = width[i] + TIE_TOLERANCE * abs(width[i])
+            out[i] = 100.0 * sum(x <= edge for x in window) / lookback
     return {f"BBWP_{length}_{lookback}": out}
 
 
