@@ -13,6 +13,19 @@ name: vnstock_quant golden capture
 # from gen6_e2e_production.yml.
 on:
   workflow_dispatch:
+    inputs:
+      groups:
+        description: "Groups to capture (comma-separated)"
+        required: true
+        default: "inputs,ta,candles,features,risk,fa,portfolio,micro,prices,backtest"
+      inputs_source:
+        description: "live = newest SSI raw release; frozen = this version's inputs.json.gz (supplement, no inputs/fa)"
+        required: true
+        type: choice
+        options:
+          - live
+          - frozen
+        default: live
 
 permissions:
   contents: write
@@ -31,7 +44,9 @@ jobs:
       DO_NOT_TRACK: "1"
       PAGER: cat
       INDEX: https://vnstocks.com/api/packages
-      GROUPS: inputs,ta,candles,features,risk,fa,portfolio,micro,prices
+      # Dispatch inputs reach the shell only through the environment.
+      GROUPS: ${{ inputs.groups }}
+      INPUTS_SOURCE: ${{ inputs.inputs_source }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -58,7 +73,7 @@ jobs:
         env:
           VNSTOCK_API_KEY: ${{ secrets.VNSTOCK_API_KEY }}
           VNSTOCK_DEVICE_ID: ${{ secrets.VNSTOCK_DEVICE_ID }}
-        run: ~/.venv_quant/bin/python scripts/capture_vnstock_quant_golden.py --groups "$GROUPS"
+        run: ~/.venv_quant/bin/python scripts/capture_vnstock_quant_golden.py --groups "$GROUPS" --inputs-source "$INPUTS_SOURCE"
       - name: Summary
         if: always()
         run: |
