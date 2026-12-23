@@ -56,6 +56,8 @@ on:
       - 'scripts/forward_ic_snapshot.py'
       - 'scripts/materialize_vnstock6_serving.py'
       - 'tests/test_forward_ic_snapshot.py'
+      - 'scripts/signal_outcome_analysis.py'
+      - 'tests/test_signal_outcome_analysis.py'
   push:
     branches: [main]
     paths:
@@ -112,6 +114,8 @@ on:
       - 'scripts/forward_ic_snapshot.py'
       - 'scripts/materialize_vnstock6_serving.py'
       - 'tests/test_forward_ic_snapshot.py'
+      - 'scripts/signal_outcome_analysis.py'
+      - 'tests/test_signal_outcome_analysis.py'
 
 permissions:
   contents: read
@@ -127,7 +131,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m unittest tests.test_n8n_schedule_contract tests.test_validate_ssi_standalone tests.test_ssi_serving_freshness tests.test_ssi_direct_collector tests.test_ssi_raw_features tests.test_ssi_independent_pipeline tests.test_ssi_v3_stream_probe tests.test_ssi_trade_tape tests.test_ssi_raw_store tests.test_ssi_shadow_depth_insider tests.test_vnstock6_serving_projection tests.test_validate_gen6_ssi_parity tests.test_gen6_retirement_gate tests.test_ic_cohorts tests.test_forward_ic_snapshot tests.test_live_index_regime tests.test_low_vol_shadow tests.test_paper_portfolio tests.test_pipeline_failure_alert -q
+      - run: python -m unittest tests.test_n8n_schedule_contract tests.test_validate_ssi_standalone tests.test_ssi_serving_freshness tests.test_ssi_direct_collector tests.test_ssi_raw_features tests.test_ssi_independent_pipeline tests.test_ssi_v3_stream_probe tests.test_ssi_trade_tape tests.test_ssi_raw_store tests.test_ssi_shadow_depth_insider tests.test_vnstock6_serving_projection tests.test_validate_gen6_ssi_parity tests.test_gen6_retirement_gate tests.test_ic_cohorts tests.test_forward_ic_snapshot tests.test_signal_outcome_analysis tests.test_live_index_regime tests.test_low_vol_shadow tests.test_paper_portfolio tests.test_pipeline_failure_alert -q
       - name: ADR-019 live regime and ADR-022 insider/depth, SSI and Gen6 copies on identical inputs
         run: |
           python -m pip install -q pandas

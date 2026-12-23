@@ -35,6 +35,8 @@ Số liệu lấy từ lượt 13:25, release `20261222T062658Z-24475f18`. Lư�
 | | Sổ danh mục giấy (E9.32) | D+5 lời ròng sau phí 0,40%: v4.17 −0,54%, v4.18 −0,14%, v4.19-shadow −0,61%. Mọi dòng "chưa đủ" (cần 20 khoảng độc lập) | Đọc lại khi đủ mẫu, sớm nhất khoảng 05/2027 |
 | | Supabase chặn mật khẩu bị lộ (E9.30) | Cần gói Pro; tổ chức đang ở gói Free | **Owner quyết**: nâng gói, hoặc tăng độ dài và yêu cầu ký tự trên gói Free |
 | | Repo phình nhanh, dữ liệu thô SSI công khai | Dữ liệu thô SSI khoảng 250 MB/tuần, chưa có cơ chế xóa bản cũ; file lớn nhất 99,4 MiB (giới hạn 100 MiB). Điều khoản SSI về công khai lại dữ liệu: chưa tìm thấy | **Owner quyết** cách lưu trữ; hỏi SSI về điều khoản |
+| **G. Dashboard 23/12 (ADR-033)** | Tab Phân tích hai engine trên production | File `analysis/{version}.json` phải xuất hiện sau lượt SSI và Gen 6 kế tiếp; tab Mua Gen 6 phải giữ độ bền sau lượt intraday | Kiểm sau lượt chạy kế tiếp |
+| | Trang so sánh `/vnstock6` đọc `output/vnstock6-preview/latest.json` dừng từ 16/12 | Chỉ trang so sánh dùng; 10 tab chính không dùng | Xử lý cùng lúc bỏ Gen 6 |
 
 ## Trạng thái 21–22/12 sáng
 

@@ -1,4 +1,4 @@
-import { AnalysisBoard, type SignalResult } from "@/components/analysis-board";
+import { AnalysisBoard, type FactorCorr, type FactorCorrSplit, type FactorPair, type SignalResult } from "@/components/analysis-board";
 import { BuyBoard, type BuySignal } from "@/components/buy-board";
 import { MissingDataNotice, MissingDataValue } from "@/components/missing-data";
 import { ScoringVersionSelect } from "@/components/scoring-version-select";
@@ -116,12 +116,23 @@ export async function SsiAlignedDashboard({
 
   if (tab === "analysis") {
     const data = await ssiServing.analysis(currentVersion);
+    const missing = [
+      ...(data.corr.length === 0 ? ["Tương quan factor"] : []),
+      ...(data.pairs.length === 0 ? ["Ma trận cặp biến"] : []),
+      ...(!data.results.some((row) => row.mfe_pct != null) ? ["MFE/MAE"] : []),
+      ...(!data.results.some((row) => row.std_outcome != null) ? ["Kết quả TP/SL chuẩn"] : []),
+    ];
     return (
       <>
         <PageHeader title="Phân tích" desc={`SSI độc lập · ${dashboard.summary.history_rows} dự báo`} actions={<VersionAction tab={tab} currentVersion={currentVersion} versions={versions} dates={versionDates} />} />
-        <MissingDataNotice items={["Tương quan factor", "Ma trận cặp biến", "MFE/MAE", "Kết quả TP/SL chuẩn"]} />
+        <MissingDataNotice items={missing} />
         <SourceNotice />
-        <AnalysisBoard results={data.results as unknown as SignalResult[]} corr={[]} pairs={[]} split={[]} />
+        <AnalysisBoard
+          results={data.results as unknown as SignalResult[]}
+          corr={data.corr as unknown as FactorCorr[]}
+          pairs={data.pairs as unknown as FactorPair[]}
+          split={data.split as unknown as FactorCorrSplit[]}
+        />
       </>
     );
   }
@@ -134,7 +145,10 @@ export async function SsiAlignedDashboard({
     return (
       <>
         <PageHeader title="Lịch sử" desc={`${data.count.toLocaleString("vi-VN")} tín hiệu · ${nativeCount.toLocaleString("vi-VN")} SSI · ${bootstrapCount.toLocaleString("vi-VN")} SSI bootstrap`} actions={<VersionAction tab={tab} currentVersion={currentVersion} versions={versions} dates={versionDates} />} />
-        <MissingDataNotice items={["Regime lịch sử SSI", "MFE/MAE cho các outcome chưa thu thập"]} />
+        <MissingDataNotice items={[
+          ...(!rows.some((row) => row.regime) ? ["Regime lịch sử SSI"] : []),
+          "MFE/MAE theo từng dòng lịch sử (xem tab Phân tích cho tín hiệu BUY)",
+        ]} />
         <HistoryBootstrapNotice count={bootstrapCount} />
         <SourceNotice />
         <SignalsTable rows={rows} showDate />

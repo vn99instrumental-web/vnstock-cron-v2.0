@@ -770,3 +770,45 @@
   Lời gộp khớp số của bản review (−0,238 / +0,075 / −0,424).
 - **Không làm trong ADR này:** không đổi version mặc định, ngưỡng BUY hay trọng số (mỗi chu kỳ một thay đổi, forward trước backtest). Cách chọn theo thứ hạng chỉ là cột tham chiếu.
 - **Tác động:** `ic.json` của SSI có thêm mục `paper_portfolio`; `/ssi/ic` có thêm một bảng. Điểm, khuyến nghị và IC chính thức giữ nguyên.
+
+## ADR-033 — Tab Phân tích: kết quả TP/SL, MFE/MAE và tương quan chỉ báo do Python tính cho cả hai engine (2026-12-23)
+
+- **Bối cảnh** (kiểm 10 tab dashboard ngày 23/12, bản build production local ghim commit `a7d78234a`, Playwright 1280 px và 390 px):
+  - Hôm nay, Lịch sử, IC, Mua của cả hai engine đều đồng bộ: cùng lượt 11:25, cùng release `20261223T042703Z-4d2b9d57`, `/api/dashboard-parity` 0 lệch.
+  - Tab Phân tích của cả hai engine trống: "Đã đủ outcome 0", thanh TP/SL toàn "chờ", MFE/MAE "—", tương quan "0 chỉ báo".
+  - Nguyên nhân Gen 6:
+    1. Sổ outcome Gen 6 (`vnstock6_native_pipeline.evaluate`) chỉ có `ret_1/3/5/10d`, thiếu `t0_close`, `mfe_pct`, `mae_pct`, nên 1.746/1.746 dòng có `std_outcome` rỗng.
+    2. Lượt intraday đọc số "cũ" từ `output/serving/current`, nhưng workflow Gen 6 không commit thư mục này. Mỗi lượt intraday vì vậy xoá tương quan và độ bền mà lượt daily vừa tính. Ví dụ: commit daily `24bc23ab4` có 112 tương quan và 60–66 dòng độ bền; lượt intraday sau đó còn 0 và 0.
+    3. Bảng kỳ vọng lợi suất và IC theo ngành ở tab Mua luôn rỗng vì dòng outcome không có `decision`.
+  - Nguyên nhân SSI: tab Phân tích được dựng bằng TS từ `history` với mọi outcome null và tương quan rỗng; Lịch sử bỏ `regime`.
+- **Quyết định:**
+  - Module trung lập `scripts/signal_outcome_analysis.py`. Hai engine gọi chung module này, nhưng mỗi engine dùng dòng và chuỗi giá của mình:
+    - SSI dùng nến của raw release hiện tại (`load_release_ohlc`, đúng nến mà `attach_outcomes` dùng). Tính 0 dòng Gen 6.
+    - Gen 6 dùng `output/ohlc/{mã}.json`, đúng nến mà `evaluate` của Gen 6 dùng.
+  - Chọn dòng: `daily_last` theo luật IC chính thức, nên tab Phân tích và tab IC đếm cùng một tập tín hiệu. Bản v4 cũ lấy BUY muộn nhất trong ngày; khác biệt này có chủ ý.
+  - Định nghĩa giữ nguyên bản v4 (migration `0034`, `v2f_step_eval_predictions.py`):
+    - giá gốc = giá đóng cửa ngày tín hiệu trên chuỗi nến của engine;
+    - chuẩn +6% / −4% và +3% / −3% trong 16 ngày lịch sau ngày tín hiệu; cùng một nến chạm cả hai thì tính SL;
+    - MFE/MAE trên 10 phiên đầu; chỉ chốt khi đủ 10 phiên;
+    - kết quả theo mức riêng (tp2 / tp1 / sl / open) từ entry, tp1, tp2, stop của chính tín hiệu;
+    - tương quan cần n ≥ 30, tách theo chất lượng hoặc trạng thái thị trường cần n ≥ 20.
+  - Biến dùng cho tương quan: 6 nhân tố lệnh trade, 6 nhân tố nắm giữ, 17 tín hiệu `s_*`, 4 biến cấp dòng và các chỉ báo không phụ thuộc mức giá. Bỏ mức giá tuyệt đối (EMA, Bollinger, Supertrend, ATR, đỉnh/đáy 52 tuần, giá sổ lệnh, VN-Index), số cổ phiếu và số tiền tuyệt đối. Chạy thử, các biến này chiếm đầu danh sách SSI với tương quan +0,43 chỉ vì phân biệt mã giá cao với mã giá thấp.
+  - Đầu ra:
+    - SSI: `output/serving/ssi/current/analysis/{version}.json`. Kỳ vọng lợi suất trong `buy` thêm MFE/MAE; Lịch sử có thêm `regime`.
+    - Gen 6: `output/serving/vnstock6/current/analysis/{version}.json`; `buy.expectancy` và `buy.industryIC` (ngành lấy từ dữ liệu cơ bản của Gen 6) được điền. Tín hiệu BUY có thêm ngành để nhóm theo ngành.
+    - Lượt intraday Gen 6 tính lại độ bền BUY từ sổ dự báo gần đây (cửa sổ 21 ngày nằm trong 2 tháng gần nhất), không còn đọc thư mục không được commit.
+  - Web chỉ đọc file do Python tính (golden rule 3). Nếu một deployment cũ chưa có file, SSI quay về cách hiển thị lợi suất như trước.
+- **Số đầu tiên** (chạy local trên release `20261223T042703Z-4d2b9d57`, chuẩn +6% / −4%):
+
+  | Engine · version | Tín hiệu BUY (ngày) | Đã đủ outcome | TP | SL | Chưa chạm |
+  |---|---|---|---|---|---|
+  | SSI v4.19-shadow | 820 | 332 | 37 | 175 | 120 |
+  | SSI v4.18 | 1.335 | 813 | 119 | 490 | 204 |
+  | SSI v4.17 | 483 | 222 | 29 | 119 | 74 |
+  | Gen 6 v6.4.19-shadow | 1.218 | 775 | 87 | 474 | 214 |
+  | Gen 6 v6.4.18 | 1.466 | 976 | 137 | 580 | 259 |
+  | Gen 6 v6.4.17 | 903 | 649 | 97 | 373 | 179 |
+
+  - Đối chiếu SSI: lợi suất 1/3/5/10 phiên khớp `attach_outcomes` ở 2.950/2.950 phép so (v4.18); 63 chênh `t0_close` chỉ do làm tròn 4 chữ số.
+  - Thời gian chạy thêm: khoảng 4 giây ở SSI, khoảng 11 giây ở Gen 6.
+- **Không làm trong ADR này:** không đổi điểm, khuyến nghị, IC chính thức hay version mặc định. Tương quan trên tab Phân tích chỉ là gợi ý mô tả; IC chính thức vẫn ở tab Chất lượng.

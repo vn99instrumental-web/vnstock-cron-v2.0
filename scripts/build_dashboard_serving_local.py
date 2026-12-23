@@ -38,6 +38,7 @@ from sync_supabase import build_run_rows, build_signal_row  # noqa: E402
 
 SERVING_ROOT = ROOT / "output" / "serving"
 CURRENT = SERVING_ROOT / "current"
+PUBLISHED_GEN6 = SERVING_ROOT / "vnstock6" / "current"
 REVIEW_CONFIG = ROOT / "config" / "scoring" / "review_versions.json"
 ICT = timezone(timedelta(hours=7))
 MAX_FILE_BYTES = 20 * 1024 * 1024
@@ -378,8 +379,12 @@ def _buy_snapshot(
     full_predictions: list[dict[str, Any]] | None = None,
     full_outcomes: list[dict[str, Any]] | None = None,
     industry_rows: list[dict[str, Any]] | None = None,
+    recent_predictions: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    old = _json(CURRENT / "buy" / f"{version}.json", {})
+    # The workflow never commits output/serving/current, so an intraday checkout
+    # has no previous Gen 6 BUY snapshot there: fall back to the published Gen 6
+    # serving, or the daily robustness rows vanish until the next full rebuild.
+    old = _json(CURRENT / "buy" / f"{version}.json", None) or _json(PUBLISHED_GEN6 / "buy" / f"{version}.json", {})
     buys = [row for row in predictions if row.get("scoring_version") == version and row.get("decision") in BUY_DECISIONS]
     if not buys:
         return old
@@ -404,7 +409,11 @@ def _buy_snapshot(
             "changePct": ((float(row.get("price")) - previous) / previous * 100) if previous and row.get("price") is not None else None,
         })
     expectancy = _buy_expectancy(version, full_outcomes or []) if recompute else old.get("expectancy", [])
-    robustness = _buy_robustness(version, full_predictions or []) if recompute else old.get("robustness", [])
+    # Robustness looks back 21 days, which the recent ledger window covers, so it
+    # is recomputed on intraday runs too and always describes the current BUY list.
+    robustness = (_buy_robustness(version, full_predictions or []) if recompute
+                  else _buy_robustness(version, recent_predictions) if recent_predictions
+                  else old.get("robustness", []))
     industry_ic = old.get("industryIC", {})
     if recompute:
         industry_ic = {
@@ -815,7 +824,7 @@ def build(versions: list[str], full: bool, dry_run: bool) -> Path:
         if dates:
             coverage[version] = {"min": min(dates), "max": max(dates)}
         _write(staging / "history" / f"{version}.json", history)
-        buy = _buy_snapshot(version, serving_predictions, recompute=full,
+        buy = _buy_snapshot(version, serving_predictions, recompute=full, recent_predictions=predictions,
                             full_predictions=full_predictions, full_outcomes=full_outcomes,
                             industry_rows=industry_rows)
         _write(staging / "buy" / f"{version}.json", buy)

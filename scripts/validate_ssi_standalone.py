@@ -16,6 +16,7 @@ RUNTIME_FILES = (
     ROOT / "scripts" / "ssi_independent_pipeline.py",
     ROOT / "scripts" / "ic_cohorts.py",
     ROOT / "scripts" / "forward_ic_snapshot.py",
+    ROOT / "scripts" / "signal_outcome_analysis.py",
     ROOT / "scripts" / "paper_portfolio.py",
     ROOT / "config" / "paper_portfolio.json",
     ROOT / "scripts" / "eval_forward_ic.py",

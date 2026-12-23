@@ -16,6 +16,7 @@ from typing import Any, Iterable
 
 from scripts.forward_ic_snapshot import MIN_DAYS as IC_MIN_DAYS, build_snapshot as forward_ic_snapshot, shadow_comparison
 from scripts.paper_portfolio import build_report as paper_portfolio_report
+from scripts.signal_outcome_analysis import BarCache, build_analysis as outcome_analysis
 from scripts.ic_cohorts import cohort_ic
 from scripts.ssi_raw_store import RAW_ROOT, RELEASE_RE, load_current_manifest
 from scripts.ssi_raw_features import (
@@ -766,26 +767,6 @@ def ic_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
     return result
 
 
-def buy_expectancy(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Completed SSI-owned outcomes grouped by the original buy decision."""
-    groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
-    for row in rows:
-        if row.get("decision") in {"BUY", "STRONG BUY"} and finite(row.get("ret_5d")) is not None:
-            groups.setdefault((str(row["decision"]), str(row.get("confidence") or "LOW")), []).append(row)
-    result = []
-    for (decision, confidence), values in sorted(groups.items()):
-        ret5 = [float(row["ret_5d"]) for row in values]
-        ret10 = [float(row["ret_10d"]) for row in values if finite(row.get("ret_10d")) is not None]
-        result.append({
-            "decision": decision, "confidence": confidence, "n": len(values),
-            "avg_ret_1d": None, "avg_ret_5d": round(sum(ret5) / len(ret5), 4),
-            "avg_ret_10d": round(sum(ret10) / len(ret10), 4) if ret10 else None,
-            "avg_mfe": None, "avg_mae": None,
-            "winrate_5d": round(100 * sum(value > 0 for value in ret5) / len(ret5), 1),
-        })
-    return result
-
-
 def buy_robustness(rows: list[dict[str, Any]], latest_date: str) -> list[dict[str, Any]]:
     """Count SSI-native BUY decisions in at most 15 observed market sessions."""
     dates = sorted({str(row["signal_date"]) for row in rows if row.get("signal_date") and row["signal_date"] <= latest_date})[-15:]
@@ -859,6 +840,10 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
     attach_outcomes(scored, ssi_ohlc)
     generated = datetime.now(timezone.utc).isoformat()
     version_payloads: dict[str, dict[str, Any]] = {}
+    # ADR-033: TP/SL, MFE/MAE and variable correlations of the daily-last BUY
+    # signals, on the same SSI release bars as the forward returns above.
+    ssi_bars = BarCache(ssi_ohlc)
+    analyses: dict[str, dict[str, Any]] = {}
 
     for version in versions:
         version_rows = [row for row in scored if row.get("scoring_version") == version]
@@ -887,7 +872,7 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
         compact_history = [
             {key: row.get(key) for key in (
                 "pred_id", "symbol", "signal_date", "snap_time", "price", "score_trade", "score_hold",
-                "decision", "confidence", "signal_coverage", "outcome_base_close", "ret_3d", "ret_5d", "ret_10d",
+                "decision", "confidence", "regime", "signal_coverage", "outcome_base_close", "ret_3d", "ret_5d", "ret_10d",
             )}
             for row in sorted(
                 version_rows,
@@ -895,6 +880,9 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
                 reverse=True,
             )
         ]
+        analyses[version] = outcome_analysis(
+            version_rows, ssi_bars, version=version, generated_at=generated, source="ssi",
+        )
         version_payloads[version] = {
             "version": version,
             "reference_profile": config["profiles"][version]["reference_profile"],
@@ -906,7 +894,7 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
             # E9.9: official Spearman IC split by definition version, regime
             # method and tape quality; cohorts under 3 matured days show no IC.
             "ic_cohorts": cohort_ic(version_rows),
-            "expectancy": buy_expectancy(version_rows),
+            "expectancy": analyses[version]["expectancy"],
             "robustness": buy_robustness(version_rows, latest_date),
             "industry_ic": industry_ic(version_rows, latest),
             "ohlc_status": {
@@ -971,6 +959,11 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
             },
         )
         _write_json(SSI_SERVING / "history" / f"{version}.json", {"version": version, "rows": payload["history"]})
+        analysis_path = SSI_SERVING / "analysis" / f"{version}.json"
+        analysis_path.parent.mkdir(parents=True, exist_ok=True)
+        analysis_path.write_text(
+            json.dumps(analyses[version], ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8",
+        )
     for symbol in sorted({row["symbol"] for row in primary["latest"]}):
         _write_json(
             SSI_SERVING / "charts" / f"{symbol}.json",

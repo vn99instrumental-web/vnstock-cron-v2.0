@@ -1,6 +1,6 @@
 # Project state - SSI standalone, Gen 6 benchmark
 
-Updated 2026-12-23 08:30 ICT after the data-backed repo review: ADR-031 (failure alerts on production workflows, trade tape in two legs, 13 unused workflows archived) and ADR-032 (paper portfolio: decision baskets vs the universe after fees and tax, on `/ssi/ic`). Production scores unchanged.
+Updated 2026-12-23 13:30 ICT after the dashboard tab check: ADR-033 restores the Analysis tab (TP/SL, MFE/MAE, indicator correlations) and the Buy insights for both engines, computed in Python per engine. Earlier the same day: ADR-031 (failure alerts on production workflows, trade tape in two legs, 13 unused workflows archived) and ADR-032 (paper portfolio: decision baskets vs the universe after fees and tax, on `/ssi/ic`). Production scores unchanged.
 
 ## Project summary
 
@@ -59,6 +59,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 ## In progress
 
+- ADR-033 Analysis tab (E9.33): `scripts/signal_outcome_analysis.py` writes `analysis/{version}.json` for SSI (on the raw release's own bars) and Gen 6 (on `output/ohlc`). Daily-last BUY rows, v4 definitions (+6%/−4% and +3%/−3% within 16 calendar days, same-bar hit counts as SL, MFE/MAE over 10 bars). Gen 6 Buy tab gains expectancy and industry IC, and its robustness now survives intraday runs. SSI History shows regime. Live check pending the next SSI and Gen 6 runs.
 - ADR-032 paper portfolio (E9.31): SSI `ic.json` carries `paper_portfolio`. It compares the BUY basket and the top score quintile with the equal-weight universe, net of a 0.40% round trip (`config/paper_portfolio.json`), with Newey–West t. Every row is "insufficient" until 20 independent windows (D+5 ≈ 100 sessions). First numbers, D+5 net: v4.17 −0.54%, v4.18 −0.14%, v4.19-shadow −0.61%. No default, threshold or weight change from it before E9.32.
 - ADR-031 (E9.27–E9.29): `pipeline_failure_alert.yml` opens one `pipeline-failure` issue per failing production workflow and cadence and closes it on the next success. The trade tape runs as a morning leg (to 11:35, resumable checkpoint) and an afternoon leg (resumes, writes the session final). The first live two-leg session is the next trading day after the merge.
 - ADR-030 shadow (E9.24): SSI records `idio_vol_60` (VNINDEX-residual volatility over the 60 sessions before the signal date) and `score_trade_lowvol` (±4 points, bands 1.5%/2.0%) with `production_effect: false`. `/ssi/ic` compares both scores on the same rows. Promotion test after ≥ 30 D+5 days (E9.25, early 02/2027): IC5 gain ≥ 0.005, better on ≥ 55% of days, `idio_vol_60` IC5 negative, v4.17 and v4.18.
@@ -103,6 +104,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 ## Recent substantial changes
 
+- 23/12 ADR-033, from the 10-tab dashboard check: Today, History, IC and Buy were in sync on both engines (11:25, same release, parity 0 mismatches); the Analysis tab was empty on both. Gen 6 outcomes lacked `t0_close`/MFE/MAE, Gen 6 intraday runs wiped daily diagnostics because they read the uncommitted `output/serving/current`, and SSI built the tab in TS with null outcomes. Both engines now publish a Python-computed analysis file.
 - 23/12 ADR-031 and ADR-032, from the data-backed repo review: production-failure alert issues; trade tape in two legs; 13 workflows with no run in 30 days archived; paper portfolio on `/ssi/ic`. Supabase leaked-password protection is blocked by the Free plan (E9.30).
 - 22/12 n8n 23:30 daily (release `20261222T163220Z-9e7a4d1d`) is the first production run with ADR-030. The SSI scoring step uses the latest main, which already included PR #176. `idio_vol_60` is present on 300/300 rows; production scores are unchanged (0/300 versus `143200Z`); pipeline and live parity PASS; Vercel READY for both publishes. Audit §15.5 and §16.6.
 - 22/12 ADR-030: indicator review (audit §16). Unused feed indicators (RSI, Stochastic, MACD, CMF, EMA gaps, OBV) duplicate the mean-reversion group or carry no signal; liquidity was strong forward but absent over 2 years. Low idiosyncratic volatility is the only candidate with 2-year IC5 −0.067 (t −3.54), low overlap with current scores and a forward gain when added (v4.18 IC5 0.049 → 0.062). It runs as an SSI shadow; Gen 6 and parity unchanged.
