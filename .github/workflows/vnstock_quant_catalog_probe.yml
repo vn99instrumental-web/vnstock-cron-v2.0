@@ -52,7 +52,30 @@ jobs:
           VNSTOCK_API_KEY: ${{ secrets.VNSTOCK_API_KEY }}
           VNSTOCK_DEVICE_ID: ${{ secrets.VNSTOCK_DEVICE_ID }}
         run: ~/.venv_quant/bin/python scripts/verify_vnstock_account.py
+      - name: Official CLI catalog (describing commands only)
+        # The package ships a `vnstock-quant` CLI (onboard, status, doctor,
+        # sources, catalog, example, tools, call, telemetry, docs). Only the
+        # commands that describe are run; `call`, `onboard` and `telemetry`
+        # are never run. Each command has no stdin and a time limit.
+        env:
+          VNSTOCK_API_KEY: ${{ secrets.VNSTOCK_API_KEY }}
+          VNSTOCK_DEVICE_ID: ${{ secrets.VNSTOCK_DEVICE_ID }}
+        run: |
+          mkdir -p comparison
+          cli=~/.venv_quant/bin/vnstock-quant
+          test -x "$cli" || cli="$HOME/.venv_quant/bin/python -m vnstock_quant"
+          out=comparison/vnstock-quant-cli.txt
+          : > "$out"
+          for args in "--help" "-v" "catalog --help" "catalog" "tools --help" "tools" "docs --help" "docs" "sources --help" "sources" "example --help" "status" "doctor --help"; do
+            {
+              echo "===== vnstock-quant $args"
+              # Word splitting of $args is intended: each entry is a fixed command.
+              timeout 120 $cli $args < /dev/null 2>&1 || echo "[exit $?]"
+            } >> "$out"
+          done
+          cat "$out"
       - name: Catalog vnstock_quant
+        if: always()
         env:
           VNSTOCK_API_KEY: ${{ secrets.VNSTOCK_API_KEY }}
           VNSTOCK_DEVICE_ID: ${{ secrets.VNSTOCK_DEVICE_ID }}
@@ -69,6 +92,6 @@ jobs:
         if: always()
         with:
           name: vnstock-quant-catalog-${{ github.run_id }}
-          path: comparison/vnstock-quant-catalog.*
+          path: comparison/vnstock-quant-*
           retention-days: 14
           if-no-files-found: ignore

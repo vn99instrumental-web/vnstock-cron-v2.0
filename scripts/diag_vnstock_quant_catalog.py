@@ -229,11 +229,27 @@ def discovery_call(name: str, obj: Any) -> dict[str, Any] | None:
     if inspect.isclass(obj) or required_parameters(obj) != 0:
         return None
     try:
-        with time_limit(CALL_TIMEOUT_SECONDS):
+        with time_limit(CALL_TIMEOUT_SECONDS), quiet_argv():
             result = obj()
-    except Exception as exc:  # noqa: BLE001
+    except BaseException as exc:  # noqa: BLE001
+        if isinstance(exc, KeyboardInterrupt):
+            raise
         return {"name": name, "error": f"{type(exc).__name__}: {_truncate(str(exc), 300)}"}
     return {"name": name, "result": summarize_value(result)}
+
+
+CLI_MODULE = re.compile(r"(^|\.)(__main__|cli|_cli|main|console|commands?)($|\.)")
+
+
+@contextmanager
+def quiet_argv() -> Iterator[None]:
+    """Some modules parse sys.argv when imported (CLI entry points); give them none."""
+    previous = sys.argv
+    sys.argv = [previous[0] if previous else "catalog-probe"]
+    try:
+        yield
+    finally:
+        sys.argv = previous
 
 
 def walk_modules(package: types.ModuleType) -> tuple[list[types.ModuleType], list[dict[str, str]]]:
@@ -243,9 +259,16 @@ def walk_modules(package: types.ModuleType) -> tuple[list[types.ModuleType], lis
     if not paths:
         return modules, errors
     for info in pkgutil.walk_packages(paths, package.__name__ + ".", onerror=lambda name: errors.append({"module": name, "error": "walk error"})):
+        relative = info.name[len(package.__name__) + 1:]
+        if CLI_MODULE.search(relative):
+            errors.append({"module": info.name, "error": "skipped: command-line module"})
+            continue
         try:
-            modules.append(importlib.import_module(info.name))
-        except Exception as exc:  # noqa: BLE001
+            with quiet_argv():
+                modules.append(importlib.import_module(info.name))
+        except BaseException as exc:  # noqa: BLE001 - SystemExit from an import must not end the probe
+            if isinstance(exc, KeyboardInterrupt):
+                raise
             errors.append({"module": info.name, "error": f"{type(exc).__name__}: {_truncate(str(exc), 300)}"})
     return modules, errors
 
@@ -454,8 +477,11 @@ def compare_usage(catalog: dict[str, Any], usage: dict[str, Any]) -> dict[str, A
 def build_catalog(package_name: str, call_discovery: bool) -> dict[str, Any]:
     catalog: dict[str, Any] = {"schema_version": 1, "package": package_name, "versions": package_versions(), "python": sys.version.split()[0]}
     try:
-        package = importlib.import_module(package_name)
-    except Exception as exc:  # noqa: BLE001
+        with quiet_argv():
+            package = importlib.import_module(package_name)
+    except BaseException as exc:  # noqa: BLE001
+        if isinstance(exc, KeyboardInterrupt):
+            raise
         catalog["import_error"] = f"{type(exc).__name__}: {exc}"
         return catalog
     modules, errors = walk_modules(package)
