@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-23T07:43:55.850999+00:00",
+  "generated_at": "2026-12-23T12:17:36.797096+00:00",
   "status": "WARN",
   "rows": 300,
   "total_serving_rows": 300,
@@ -18,7 +18,7 @@
     "atr_14": 300,
     "obv": 300,
     "position_52w": 300,
-    "s_depth_wall": 294,
+    "s_depth_wall": 300,
     "depth_average_trade_size": 0,
     "order_book_bid_price": 300,
     "order_book_bid_volume": 300,
@@ -32,18 +32,18 @@
   },
   "low_coverage": {},
   "warnings": {
-    "stale_proprietary_symbols": 100,
+    "stale_proprietary_symbols": 0,
     "missing_insider_as_of_symbols": 28,
-    "estimated_turnover_symbols": 100,
+    "estimated_turnover_symbols": 0,
     "single_input_growth_symbols": 0,
-    "missing_same_session_depth_symbols": 2,
+    "missing_same_session_depth_symbols": 0,
     "missing_cash_flow_overlay_symbols": 0,
     "missing_order_book_symbols": 0
   },
   "optional_source_coverage": {
     "ff_intra_net": 300,
     "ff_intra_ratio": 300,
-    "s_depth_wall": 294,
+    "s_depth_wall": 300,
     "depth_average_trade_size": 0,
     "order_book_bid_price": 300,
     "order_book_bid_volume": 300,
@@ -51,7 +51,7 @@
     "order_book_ask_volume": 300
   },
   "optional_indicator_coverage": {
-    "s_depth_wall": 294,
+    "s_depth_wall": 300,
     "s_cf_core": 300
   },
   "optional_metadata_coverage": {
