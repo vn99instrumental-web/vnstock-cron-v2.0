@@ -11,10 +11,10 @@ import hashlib
 import json
 import math
 import unittest
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
-from scripts.ssi_quant import candles, fa, features, prices, risk, ta
+from scripts.ssi_quant import candles, fa, features, micro, prices, risk, ta
 
 ROOT = Path(__file__).resolve().parents[1]
 GOLDEN = ROOT / "foundation" / "quant" / "golden" / "vnstock_quant-1.3.0"
@@ -188,6 +188,48 @@ class GoldenParity(unittest.TestCase):
         # 36 features x 9 symbols, profile columns per row; hurst_rs included since it matched.
         self.assertEqual(cells, 3096)
         self.assertEqual(sorted(differing), sorted(PROFILE_DIFFERENCES))
+
+    def test_microstructure(self) -> None:
+        """Every cell of the nine micro answers on the frozen synthetic tape."""
+        golden = load("micro")
+        tape = golden["inputs"]["ticks"]["values"]
+        ticks = [{column: tape[column][i] for column in tape} for i in range(len(tape["price"]))]
+        unsigned = [{key: value for key, value in tick.items() if key != "match_type"} for tick in ticks]
+        answers = golden["answers"]
+
+        def as_text(value):
+            return value.isoformat() if hasattr(value, "isoformat") else value
+
+        def series(name, mine):
+            expected = answers[name]["values"]
+            self.assertEqual(differing(mine, expected), 0, name)
+
+        def frame(name, rows, key="time"):
+            expected = answers[name]
+            self.assertEqual(len(rows), len(expected["index"]), name)
+            self.assertEqual([micro._time(as_text(row[key])) for row in rows], [micro._time(item) for item in expected["index"]], name)
+            for column in expected["columns"]:
+                mine = [row[column] for row in rows]
+                if column == "end_time":
+                    self.assertEqual([micro._time(as_text(x)) for x in mine], [micro._time(x) for x in expected["values"][column]], name)
+                elif column in ("complete", "oversize"):
+                    self.assertEqual(mine, expected["values"][column], f"{name}/{column}")
+                else:
+                    self.assertEqual(differing(mine, expected["values"][column]), 0, f"{name}/{column}")
+
+        series("classify_auto", micro.classify(ticks))
+        series("classify_tick_rule", micro.classify(unsigned, "tick_rule"))
+        five = micro.bars(ticks, "time", "5min")
+        frame("bars_time_5min", five)
+        by_volume = micro.bars(ticks, "volume", 50_000)
+        frame("bars_volume_50000", by_volume)
+        frame("bars_tick_100", micro.bars(ticks, "tick", 100))
+        series("cvd_day", micro.cvd(ticks))
+        series("vpin_10", micro.vpin(by_volume, 10))
+        days = micro.realized([(row["time"], row["close"]) for row in five])
+        for row in days:
+            row["day"] = datetime.combine(row["date"], datetime.min.time())
+        frame("realized_day", days, key="day")
 
     def test_risk_measures(self) -> None:
         golden = load("risk")
