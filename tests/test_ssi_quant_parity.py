@@ -13,7 +13,7 @@ import unittest
 from datetime import date
 from pathlib import Path
 
-from scripts.ssi_quant import candles, fa, features, risk, ta
+from scripts.ssi_quant import candles, fa, features, prices, risk, ta
 
 ROOT = Path(__file__).resolve().parents[1]
 GOLDEN = ROOT / "foundation" / "quant" / "golden" / "vnstock_quant-1.3.0"
@@ -168,6 +168,57 @@ class GoldenParity(unittest.TestCase):
                     if isinstance(answer, dict) and answer.get("type") == "scalar":
                         self.check("risk", symbol, f"{horizon}/{name}", [mine[name]], [answer["value"]])
                 self.check("risk", symbol, f"{horizon}/drawdowns", risk.drawdowns(r), answers["drawdowns"]["values"])
+
+    def test_price_adjustment(self) -> None:
+        golden = load("prices")
+        frame_rows = lambda frame: [dict(zip(frame["columns"], (frame["values"][c][i] for c in frame["columns"]))) for i in range(len(frame["index"]))]
+        sessions, events = frame_rows(golden["inputs"]["sessions"]), frame_rows(golden["inputs"]["events"])
+        cells = 0
+        for key, frame in golden["answers"].items():
+            kind, mode, basis = key.split("_")
+            mine = getattr(prices, kind)(sessions, events, mode=mode, basis=basis)
+            expected = frame_rows(frame)
+            self.assertEqual(len(mine), len(expected), key)
+            for i, (row, want) in enumerate(zip(mine, expected)):
+                for column in frame["columns"]:
+                    self.assertTrue(same(row.get(column), want[column]), f"prices {key} row {i} {column}: {row.get(column)} vs {want[column]}")
+                    cells += 1
+        self.assertEqual(cells, 1184)
+
+    def test_price_rules_beyond_golden(self) -> None:
+        """SSI's own rules where the golden case has no example."""
+        sessions = [
+            {"trading_date": "2025-01-02", "reference_price": 20000.0, "close": 20000.0},
+            {"trading_date": "2025-01-03", "reference_price": 20000.0, "close": 21000.0},
+            # Rights 1:1 at 10,000 and 1,000 cash on one day: (21000 - 1000 + 10000) / 2 = 15000.
+            {"trading_date": "2025-01-06", "reference_price": 15000.0, "close": 15200.0},
+            # Bonus 50% announced, but the exchange set 13,000: the two factors disagree.
+            {"trading_date": "2025-01-08", "reference_price": 13000.0, "close": 13100.0},
+        ]
+        events = [
+            {"event_code": "ISS", "issue_type": "rights", "exright_date": "2025-01-06", "exercise_ratio": 1.0, "value_per_share": 10000.0},
+            {"event_code": "DIV", "issue_type": None, "exright_date": "2025-01-06", "exercise_ratio": None, "value_per_share": 1000.0},
+            # Ex-right on a non-trading day moves to the next session.
+            {"event_code": "ISS", "issue_type": "bonus_share", "exright_date": "2025-01-07", "exercise_ratio": 0.5, "value_per_share": None},
+        ]
+        full = prices.factors(sessions, events, mode="full", basis="event")
+        self.assertEqual([row["date"] for row in full], ["2025-01-06", "2025-01-08"])
+        self.assertEqual(full[0]["kinds"], "cash+rights")
+        self.assertAlmostEqual(full[0]["factor"], 15000.0 / 21000.0)
+        self.assertEqual(full[0]["status"], "confirmed")
+        self.assertAlmostEqual(full[1]["factor"], 1 / 1.5)
+        self.assertEqual(full[1]["status"], "conflict")
+        self.assertAlmostEqual(prices.factors(sessions, events, mode="full", basis="exchange")[1]["factor"], 13000.0 / 15200.0)
+        # Split mode adds the cash back: (21000 + 10000) / (21000 * 2).
+        self.assertAlmostEqual(prices.factors(sessions, events, mode="split", basis="event")[0]["factor"], 31000.0 / 42000.0)
+        adjusted = prices.adjust(sessions, events, mode="full", basis="event")
+        self.assertAlmostEqual(adjusted[0]["close"], 20000.0 * (15000.0 / 21000.0) / 1.5)
+        self.assertEqual(adjusted[3]["close"], 13100.0)
+        # A rights issue without a subscription price falls back to the exchange.
+        no_price = [dict(events[0], value_per_share=None)]
+        row = prices.factors(sessions, no_price, mode="full", basis="event")[0]
+        self.assertEqual(row["status"], "exchange_only")
+        self.assertAlmostEqual(row["factor"], 15000.0 / 21000.0)
 
     def test_financial_ratios(self) -> None:
         golden, closes = load("fa"), load("fa_closes")["closes"]
