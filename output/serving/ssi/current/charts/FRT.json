@@ -1,6 +1,6 @@
 {
   "source": "SSI",
-  "raw_release_id": "20261222T163220Z-9e7a4d1d",
+  "raw_release_id": "20261223T022711Z-344b6804",
   "symbol": "FRT",
   "ohlc": [
     {
@@ -6050,14 +6050,22 @@
       "low": 140.6,
       "close": 148.0,
       "volume": 519600.0
+    },
+    {
+      "date": "2026-12-23",
+      "open": 145.2,
+      "high": 146.5,
+      "low": 145.2,
+      "close": 145.5,
+      "volume": 7900.0
     }
   ],
   "history_provenance": {
     "history_policy_version": "ssi-input-policy-1.2.0",
     "history_source": "ssi_raw",
     "history_fallback_used": false,
-    "history_primary_rows": 756,
-    "history_selected_rows": 756,
+    "history_primary_rows": 757,
+    "history_selected_rows": 757,
     "history_bootstrap_id": null
   }
 }

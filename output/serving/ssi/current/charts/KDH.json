@@ -1,6 +1,6 @@
 {
   "source": "SSI",
-  "raw_release_id": "20261222T163220Z-9e7a4d1d",
+  "raw_release_id": "20261223T022711Z-344b6804",
   "symbol": "KDH",
   "ohlc": [
     {
@@ -6050,14 +6050,22 @@
       "low": 12.0,
       "close": 12.45,
       "volume": 4717900.0
+    },
+    {
+      "date": "2026-12-23",
+      "open": 12.4,
+      "high": 12.6,
+      "low": 12.35,
+      "close": 12.6,
+      "volume": 522100.0
     }
   ],
   "history_provenance": {
     "history_policy_version": "ssi-input-policy-1.2.0",
     "history_source": "ssi_raw",
     "history_fallback_used": false,
-    "history_primary_rows": 756,
-    "history_selected_rows": 756,
+    "history_primary_rows": 757,
+    "history_selected_rows": 757,
     "history_bootstrap_id": null
   }
 }
