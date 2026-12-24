@@ -103,6 +103,54 @@ class SnapshotTests(unittest.TestCase):
             self.assertNotIn("tape_selection", empty[0])
 
 
+class SessionDateTransport:
+    """Market data whose latest session is DAY; every other endpoint empty."""
+
+    def fetch(self, endpoint, source, symbol, parameters):
+        if endpoint in {"index_ohlcv", "ohlcv"}:
+            return [{"time": day, "open": 100, "high": 101, "low": 99, "close": 100, "volume": 1000}
+                    for day in ("2026-12-18", DAY)]
+        return []
+
+
+class CollectorTapeSessionTests(unittest.TestCase):
+    """ADR-041: a release embeds the tape of the session it observes."""
+
+    def collect(self, root, created_at, cadence="daily"):
+        from scripts.ssi_direct_collector import collect_release
+        config = {"minimum_ohlcv_symbols": 1, "max_workers": 1, "universe": ["FPT"],
+                  "history_calendar_days": 30, "market_history_calendar_days": 30, "flow_history_calendar_days": 30}
+        manifest = collect_release(config, SessionDateTransport(), root / "raw", cadence=cadence,
+                                   created_at=created_at, tape_root=root / "tape")
+        rows = (root / "raw" / "releases" / manifest["release_id"] / "market" / "trade-tape.jsonl").read_text().splitlines()
+        return manifest, [json.loads(row) for row in rows]
+
+    def test_run_before_the_open_embeds_the_previous_session_final_tape(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            book = TapeBook(DAY, ["FPT"])
+            book.observe(tick(100, 100), f"{DAY}T09:15:00+07:00")
+            tape.save(book, "run1", f"{DAY}T14:50:00+07:00", root / "tape", final=True)
+            # 07:30 ICT the next calendar day, before that day's session.
+            manifest, envelopes = self.collect(root, datetime(2026, 12, 22, 0, 30, tzinfo=ICT).astimezone(ICT))
+            self.assertEqual(manifest["market_signal_date"], DAY)
+            self.assertEqual(manifest["collection_query_end_date"], "2026-12-22")
+            self.assertEqual(envelopes[0]["parameters"]["trading_date"], DAY)
+            self.assertEqual(envelopes[0]["status"], "success")
+            self.assertEqual(envelopes[0]["tape_selection"]["kind"], "session_final")
+
+    def test_run_on_the_session_day_is_unchanged(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            book = TapeBook(DAY, ["FPT"])
+            book.observe(tick(100, 100), f"{DAY}T09:15:00+07:00")
+            tape.save(book, "run1", f"{DAY}T14:50:00+07:00", root / "tape", final=True)
+            manifest, envelopes = self.collect(root, datetime(2026, 12, 21, 23, 30, tzinfo=ICT))
+            self.assertEqual(manifest["collection_query_end_date"], DAY)
+            self.assertEqual(envelopes[0]["parameters"]["trading_date"], DAY)
+            self.assertEqual(envelopes[0]["status"], "success")
+
+
 class TapeDepthTests(unittest.TestCase):
     def envelope(self, row):
         return {"status": "success", "rows": [row], "tape_selection": {

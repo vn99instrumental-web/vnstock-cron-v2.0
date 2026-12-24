@@ -1068,3 +1068,36 @@
     `validate_ssi_standalone` 40 file runtime.
 - **Không làm:** không đổi điểm, trọng số, ngưỡng, profile hay IC chính thức. Beta và biến động riêng 60 phiên chưa
   chuyển (thư viện chưa có hàm đúng định nghĩa production). Chưa xóa code cũ (E12.2).
+
+## ADR-041 — Release SSI gắn dữ liệu khớp lệnh theo ngày phiên thị trường, không theo ngày lịch (2026-12-24)
+
+- **Sự cố (24/12):** lượt daily chạy tay lúc 07:28 ICT (trước giờ mở phiên) có ngày phiên thị trường là 23/12, nhưng
+  collector xin dữ liệu khớp lệnh theo ngày lịch `query_end` = 24/12. Kết quả: 100/100 mã `empty` → `tape_missing`.
+  - SSI chấm độ sâu bằng sổ lệnh lúc 07:30 thay cho dữ liệu khớp lệnh (trái định nghĩa production của ADR-017/022).
+    Lượt này ghi đè sổ dự báo 23/12 và serving: `depth_wall` đổi ở 32 mã, `prop_5d` 34 mã; khuyến nghị đổi 6/4/5 mã
+    ở v4.19/v4.18/v4.17.
+  - Gen 6 dùng sổ lệnh lưu từ phiên trước và bị bước kiểm chất lượng của chính nó chặn (300/300 dòng sai,
+    `same_session_raw_cache`). Chặn như vậy là đúng.
+  - Không liên quan ADR-040: chạy kép trên lượt này sạch (2.203 phép so, 0 lệch).
+- **Quyết định (owner duyệt 24/12):**
+  1. Collector gọi `trade_tape_envelopes` **sau** khi đã xác định phiên thị trường, với
+     `trading_date = market_signal_date`. Lượt trong giờ và lượt 23:30 không đổi gì (ngày phiên = ngày lịch). Lượt trước
+     giờ mở phiên (daily chạy tay buổi sáng, weekly sáng Chủ nhật) nhận bản chốt phiên của phiên trước.
+  2. Khôi phục bản 23/12 về lượt chính thức 23:32 (release `20261223T163225Z-883807df`), PR #201: 120 file
+     do lượt sáng ghi được trả về đúng bản `97c6f99` (sổ dự báo 23/12, serving SSI, con trỏ raw `current.json`,
+     `calculation-status`, bản dự phòng web). Release thô `20261224T003021Z-f032474f` giữ lại làm bằng chứng
+     (kho thô chỉ ghi thêm).
+  3. Quy trình: chạy tay daily ngay chỉ trong khung 15:00–24:00 ICT; ngoài khung chờ lượt n8n. Lý do: bản ghi chính thức
+     của một phiên là lượt tối của phiên đó; chạy lại buổi sáng còn đổi số theo dữ liệu FHSC cập nhật muộn (ví dụ
+     `prop_5d`) dù dữ liệu khớp lệnh đã đúng.
+  4. Không sửa bộ kiểm của Gen 6.
+- **Bằng chứng:**
+  - Chạy lại tra dữ liệu khớp lệnh trên kho thật với mốc giờ của lượt sáng 24/12: theo ngày lịch 24/12 thì 100/100
+    `empty`; theo ngày phiên 23/12 thì 100/100 `success`, đều là `session_final`.
+  - Test mới `CollectorTapeSessionTests` (2 test): trượt trên code cũ (`'2026-12-22' != '2026-12-21'`), qua trên code mới.
+  - 297 test CI; `validate_ssi_standalone` 40 file.
+- **Phạm vi:** lượt weekly sáng Chủ nhật cũng chạy trước giờ mở phiên và cũng ghi lại sổ dự báo của thứ Sáu. Sổ 18/12,
+  11/12, 04/12 mang release weekly (`20261220T001646Z-c0e65ded`, `20261213T001652Z-e661d559`,
+  `20261206T001625Z-aedbfaf9`). Khi đó độ sâu production còn đọc sổ lệnh (dữ liệu khớp lệnh vào điểm từ 21/12), nên
+  không lệch định nghĩa. Từ weekly 27/12, nếu chưa có thay đổi này thì sẽ gặp đúng lỗi của 24/12. Còn mở (owner
+  quyết): weekly có nên ghi lại sổ dự báo của phiên thứ Sáu hay không. Đây là hành vi có từ trước, chưa đổi ở đây.

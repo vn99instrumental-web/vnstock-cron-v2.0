@@ -558,15 +558,6 @@ def collect_release(config: dict[str, Any], transport: DirectTransport, output_r
                 short = [value.get("symbol") for value in values if value.get("status") == "success" and len({str(row.get("time") or "")[:10] for row in value["rows"]}) < 252]
                 if short:
                     raise RuntimeError(f"SSI_HISTORY_INSUFFICIENT_BARS:{endpoint}:{len(short)}:{','.join(str(x) for x in short[:5])}")
-        if cadence != "history":
-            values = trade_tape_envelopes(
-                symbols, query_end, created_at, fetched_at,
-                tape_root if tape_root is not None else output_root / "trade-tape",
-            )
-            values_by_endpoint["trade_tape"] = values
-            metadata = write_jsonl(staging / ENDPOINTS["trade_tape"][1], values)
-            metadata["path"] = ENDPOINTS["trade_tape"][1]
-            datasets.append(metadata)
         by_path = {item["path"]: item for item in datasets}
         ohlcv, index = by_path[ENDPOINTS["ohlcv"][1]], by_path[ENDPOINTS["index_ohlcv"][1]]
         if ohlcv["successful"] < minimum:
@@ -582,6 +573,20 @@ def collect_release(config: dict[str, Any], transport: DirectTransport, output_r
         if index["successful"] != 1:
             raise RuntimeError("SSI_RAW_VNINDEX_MISSING")
         session = derive_market_session(values_by_endpoint, query_end_date=query_end, cadence=cadence, collected_at=created_at, minimum_symbols=minimum)
+        if cadence != "history":
+            # ADR-041: the tape belongs to the market session this release
+            # observes, not to the calendar day of collection. A run before the
+            # open (a daily dispatched in the morning, the Sunday weekly)
+            # observes the previous session and must embed that session's tape;
+            # asking for today's date found none and scored depth from the book.
+            values = trade_tape_envelopes(
+                symbols, date.fromisoformat(session["market_signal_date"]), created_at, fetched_at,
+                tape_root if tape_root is not None else output_root / "trade-tape",
+            )
+            values_by_endpoint["trade_tape"] = values
+            metadata = write_jsonl(staging / ENDPOINTS["trade_tape"][1], values)
+            metadata["path"] = ENDPOINTS["trade_tape"][1]
+            datasets.append(metadata)
         history_coverage = sum(
             value.get("status") == "success" and len({str(row.get("time") or "")[:10] for row in value["rows"]}) >= 252
             for value in values_by_endpoint["ohlcv"]
