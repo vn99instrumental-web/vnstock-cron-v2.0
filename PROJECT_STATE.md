@@ -114,7 +114,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 - E13 (ADR-043–049):
   - Watch the 23:30 daily of 24/12 under ADR-043 (the 13:25 intraday run and the 17:00 manual daily passed). The expected guard reason is `same_day_recollection`.
   - Check the first intraday run of 25/12 under ADR-048: order books and 5-minute bars are collected only in intraday runs.
-  - Owner decision: upgrade the web app to Next 16 (removes the cause of the hang; major version, needs its own QA).
+  - Owner decision (E13.9): upgrade the web app to Next 16. Trial on a scratch copy with 16.5.3 on 24/12: it builds with `--webpack` and 0 of 82 page changes hang without the heartbeat. Four changes needed: second argument of `revalidateTag`, ESLint config, `middleware.ts` → `proxy.ts`, and Turbopack cannot read `output/industry_map.json` outside `web/`.
   - At 15/01/2027 (every profile ≥ 30 D+5 IC days), review the default profile on `/ssi/ic` with IC and the top-20% basket (ADR-047). The statistical review is due around 23/04/2027.
   - Decide on the curve shadow only after ≥ 30 forward sessions.
   - Candidate next change: a phase-adjusted `vol_ratio_h`.
@@ -130,6 +130,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 ## Verification status
 
 - Local (ADR-049 branch, 24/12): web tests 29/29 (8 new), eslint, `tsc` and `next build` clean. Old and new builds side by side: 319 blocks and the first 200 rows of each SSI version identical. Form, URL and list agree after filter, clear, menu, Back, Forward and reload (51 steps per engine, plus 17 on a 4× slower phone over 4G). Login flow against a local mock: 3 of 3 saved links return to the exact page (0 of 3 before); external `next` values fall back to the default page. 1280/1024/390 px light and dark: 0 page overflow, no control under 40 px.
+- Production (ADR-049, 24/12): PR #209 merged as `a47d2b0e9`; Vercel `dpl_EgGu5wqc7iUoR7fw3MQwxqbJsUD9` READY at 18:00 ICT. Checked while logged out: 6 of 6 login redirects carry the expected `next` (signal link with its date, History filters, `_rsc` dropped, Vietnamese text, over-long query), `/api/dashboard-parity` PASS with 0 failures, 0 runtime errors. Pages behind the login were checked only on the local production build with the same data.
 - Production (ADR-048, 24/12): manual daily release `20261224T095930Z-9f6ff6ca`, 1,302 envelopes with 0 errors. 1,202 carry their own provider time (0.06 to 31.8 minutes after the start); the 100 trade-tape envelopes keep the start time by design. Both engines published it; daily parity PASS with 0 mismatches; library vs old formulas 2,203 comparisons, 0 mismatches.
 - Local (ADR-046 branch, 24/12): web tests 21/21 (13 new), eslint, `tsc` and `next build` clean. Old and new builds compared block by block: 783 blocks, the only difference is the 180 ms fade-in wrapper missing on 3 detail pages. Failure cases on the real server: newer bundle on `main` with 25 concurrent visits → 1 download; 500, bad schema, truncated JSON, a hanging connection and an older pointer all keep the deployed copy. A build with the bundle deep-frozen served 22 paths twice with 0 errors. User flow at 1280 and 390 px: all steps pass, 0 JS errors.
 - Local (ADR-042 branch, 24/12): `StrategyParity` 5 tests OK and fail on deliberate mistakes (wrong `min_trades`, window, fee: 58/50/4,572 differing points); full parity + catalog + feature-engine suites OK; `catalog --check` up to date.
@@ -144,7 +145,7 @@ Scores 100 VN stocks five times per trading day on three profiles (v4.17, v4.18 
 
 ## Recent substantial changes
 
-- 24/12 ADR-048–049 (E13.7–E13.8): per-symbol fetch time in the raw store (PR #208); SSI History filter, login redirect, lighter Gen 6 Today and the page-change fix. Package B (splitting the data file) dropped: since ADR-046 the server reuses one bundle.
+- 24/12 ADR-048–049 (E13.7–E13.8): per-symbol fetch time in the raw store (PR #208); SSI History filter, login redirect, lighter Gen 6 Today and the page-change fix (PR #209). Package B (splitting the data file) dropped: since ADR-046 the server reuses one bundle.
 - 24/12 ADR-046–047 (E13.6): faster SSI pages, real 404 status, and a record of the 126 old labels. Recomputing them would take 58 of 536 rows out of the v4.17 BUY basket and 25 of 1,406 out of v4.18; IC and the top-20% basket do not change.
 - 24/12 ADR-043–045 (E13, review of the intraday/daily/weekly flows):
   - PR #204: closed sessions stay final; Gen 6 gate option C.
