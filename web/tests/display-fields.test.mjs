@@ -1,12 +1,12 @@
-// ADR-046: bỏ bớt trường trước khi gửi xuống trình duyệt không được làm đổi bất cứ điều gì trên màn hình.
-// Kiểm trên toàn bộ dòng SSI đang commit: phần diễn giải 6 nhóm trước và sau khi lọc phải giống hệt nhau.
+// ADR-046, ADR-049: bỏ bớt trường trước khi gửi xuống trình duyệt không được làm đổi bất cứ điều gì trên màn hình.
+// Kiểm trên toàn bộ dòng SSI và Gen 6 đang commit: phần diễn giải 6 nhóm trước và sau khi lọc phải giống hệt nhau.
 // (Trường mới mà bảng đọc nhưng chưa khai báo thì `npm run typecheck` chặn.)
 // Chạy: npm test.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { analysisResult, buyBreakdown, todayBreakdown } from "../lib/display-fields.ts";
+import { analysisResult, buyBreakdown, todayBreakdown, todaySignal } from "../lib/display-fields.ts";
 import { factorGroupViews } from "../lib/interpret.ts";
 
 const readJson = (relative) => JSON.parse(readFileSync(new URL(relative, import.meta.url), "utf8"));
@@ -28,6 +28,25 @@ test("6 nhóm yếu tố của mọi mã giữ nguyên sau khi lọc, ở cả b
     assert.deepEqual(factorGroupViews(todayBreakdown(row)), expected, `Hôm nay: ${row.symbol} ${row.scoring_version}`);
     assert.deepEqual(factorGroupViews(buyBreakdown(row)), expected, `Mua: ${row.symbol} ${row.scoring_version}`);
   }
+});
+
+test("bảng Hôm nay Gen 6: diễn giải giữ nguyên, lớp ngoài chỉ còn trường bảng đọc", () => {
+  const folder = "../../output/serving/vnstock6/current/today/";
+  const signals = readdirSync(new URL(folder, import.meta.url)).filter((name) => name.endsWith(".json"))
+    .flatMap((name) => readJson(folder + name).signals);
+  assert.ok(signals.length > 0);
+  for (const signal of signals) {
+    const kept = todaySignal(signal), label = `${signal.symbol} ${signal.scoring_version}`;
+    const { breakdown, ...outer } = kept;
+    assert.deepEqual(factorGroupViews(breakdown), factorGroupViews(signal.breakdown), label);
+    for (const [key, value] of Object.entries(breakdown)) {
+      if (key !== "signal_definitions") assert.deepEqual(value, signal.breakdown[key], `${label} ${key}`);
+    }
+    for (const [key, value] of Object.entries(outer)) assert.equal(value, signal[key], `${label} ${key}`);
+    for (const key of ["symbol", "scoring_version", "signal_date", "decision", "score_trade", "snap_time", "price"]) assert.ok(key in outer, key);
+    for (const key of ["factor_status", "changePct", "calculation_engine"]) assert.ok(!(key in outer), key);
+  }
+  assert.equal(todaySignal({ symbol: "ACB", breakdown: null }).breakdown, null);
 });
 
 test("không gửi khối dữ liệu lồng nhau; định nghĩa chỉ báo chỉ còn phần bảng cần", () => {
