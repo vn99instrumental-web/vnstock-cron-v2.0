@@ -5,7 +5,7 @@ export function FactorMemberEvidence({ member }: { member: GroupMemberView }) {
   if (!member.details?.length && !member.method) return null;
 
   return (
-    <div className="ml-[3.25rem] mt-1.5 rounded border border-[var(--color-border)]/70 bg-black/[0.018] px-2 py-1.5 dark:bg-white/[0.025]">
+    <div className="ml-[4.125rem] mt-1.5 rounded border border-[var(--color-border)]/70 bg-black/[0.018] px-2 py-1.5 dark:bg-white/[0.025]">
       {member.details?.length ? (
         <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-2">
           {member.details.map((detail) => (
