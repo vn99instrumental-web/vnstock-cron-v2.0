@@ -1,11 +1,12 @@
-// ADR-046: các trang SSI chỉ gửi xuống trình duyệt những trường màn hình thật sự đọc. Trước đây mỗi mã
-// mang theo cả dòng gốc (278 trường, có bản sao lồng nhau và mã nguồn gốc dữ liệu), nên riêng bảng Hôm nay
-// nặng 5,4 MB.
+// ADR-046, ADR-049: chỉ gửi xuống trình duyệt những trường màn hình thật sự đọc. Trước đây mỗi mã mang theo
+// cả dòng gốc (278 trường ở SSI, 259 ở Gen 6, có bản sao lồng nhau và mã nguồn gốc dữ liệu), nên riêng bảng
+// Hôm nay nặng 5,4 MB (SSI) và 3,6 MB (Gen 6).
 //
 // Danh sách dưới đây cũng là kiểu dữ liệu của bảng: đọc một trường chưa khai báo ở đây thì `npm run typecheck`
 // báo lỗi, nên không thể quên. Dữ liệu trên máy chủ (API đối chiếu, sổ cái) vẫn giữ đủ trường.
 // Không import lúc chạy để test chạy thẳng bằng Node (`npm test`).
 import type { SignalResult } from "@/components/analysis-board";
+import type { TodaySignal } from "@/components/today-board";
 
 type Fields<Name extends string> = Partial<Record<Name, unknown>>;
 
@@ -57,6 +58,13 @@ const TODAY_FIELDS = [
   "revenue_ttm", "net_profit_ttm", "total_assets_latest", "equity_parent_latest",
 ] as const;
 
+/** Lớp ngoài của mỗi dòng bảng Hôm nay: đúng các trường của `TodaySignal`, thiếu hay thừa đều báo lỗi. */
+const TODAY_SIGNAL_FIELDS: Record<keyof TodaySignal, true> = {
+  symbol: true, scoring_version: true, signal_date: true, decision: true, score_trade: true, snap_time: true,
+  price: true, confidence: true, ff_intra_net: true, ff_intra_ratio: true, n_aligned: true, ff_score: true,
+  fundamental_score: true, entry: true, stop: true, tp1: true, breakdown: true,
+};
+
 /** Bảng Mua (`components/buy-board.tsx`). */
 const BUY_FIELDS = [
   ...FACTOR_FIELDS,
@@ -91,6 +99,11 @@ export function todayBreakdown(row: Row): TodayBreakdown {
   if (!definitions || typeof definitions !== "object") return kept;
   // Bảng chỉ hỏi P/E, P/B có nằm trong điểm Cơ bản không, không cần định nghĩa của 16 chỉ báo còn lại.
   return { ...kept, signal_definitions: pick(definitions as Row, ["fund_core"]) };
+}
+
+export function todaySignal(row: TodaySignal): TodaySignal {
+  const kept = pick({ ...row }, Object.keys(TODAY_SIGNAL_FIELDS) as Array<keyof TodaySignal>) as TodaySignal;
+  return { ...kept, breakdown: row.breakdown && todayBreakdown(row.breakdown) };
 }
 
 export function buyBreakdown(row: Row): BuyBreakdown {

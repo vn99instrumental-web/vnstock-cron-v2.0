@@ -1,5 +1,6 @@
 import { AnalysisBoard, type FactorCorr, type FactorCorrSplit, type FactorPair, type SignalResult } from "@/components/analysis-board";
 import { BuyBoard, type BuySignal } from "@/components/buy-board";
+import { HistoryFilters, HistoryPager } from "@/components/history-filters";
 import { MissingDataNotice, MissingDataValue } from "@/components/missing-data";
 import { ScoringVersionSelect } from "@/components/scoring-version-select";
 import { SignalsTable, type SignalRow } from "@/components/signals-table";
@@ -10,10 +11,11 @@ import { SsiVersionReview } from "@/components/ssi-version-review";
 import { SsiShadowIc } from "@/components/ssi-shadow-ic";
 import { IcSnapshotView } from "@/components/ic-snapshot-view";
 import type { MargRow } from "@/components/factor-ic-table";
-import { InsightStrip, PageHeader } from "@/components/ui";
+import { EmptyState, InsightStrip, PageHeader } from "@/components/ui";
 import { getCompanyName } from "@/lib/company-names";
 import { analysisResult, buyBreakdown } from "@/lib/display-fields";
 import { ssiServing } from "@/lib/data-source/ssi-serving";
+import { historyPage, parseHistoryQuery, type HistorySearchParams } from "@/lib/history-query";
 import { getSsiIndependentDashboard } from "@/lib/ssi-independent";
 import { availableReviewVersions } from "@/lib/scoring-versions";
 
@@ -78,9 +80,12 @@ function observationLabel(rows: Array<{ signal_date: string; snap_time: string }
 export async function SsiAlignedDashboard({
   tab,
   requestedVersion,
+  historyParams = {},
 }: {
   tab: SsiAlignedTab;
   requestedVersion?: string;
+  /** Tham số lọc trên URL; chỉ tab Lịch sử dùng. */
+  historyParams?: HistorySearchParams;
 }) {
   const [metadata, profiles] = await Promise.all([ssiServing.metadata(), ssiServing.profiles()]);
   const versions = Object.keys(metadata.runs);
@@ -159,17 +164,24 @@ export async function SsiAlignedDashboard({
     const data = await ssiServing.history(currentVersion);
     const nativeCount = data.source_counts?.ssi_native ?? data.count;
     const bootstrapCount = data.source_counts?.ssi_history_bootstrap ?? 0;
-    const rows = (data.rows as unknown as SignalRow[]).slice(0, 200).map((row) => ({ ...row, companyName: getCompanyName(row.symbol) }));
+    const query = parseHistoryQuery(historyParams);
+    const { rows, total, page, totalPages } = historyPage(data.rows as unknown as SignalRow[], query);
     return (
       <>
-        <PageHeader title="Lịch sử" desc={`${data.count.toLocaleString("vi-VN")} tín hiệu · ${nativeCount.toLocaleString("vi-VN")} SSI · ${bootstrapCount.toLocaleString("vi-VN")} SSI bootstrap`} actions={<VersionAction tab={tab} currentVersion={currentVersion} versions={versions} dates={versionDates} />} />
+        <PageHeader title="Lịch sử" desc={`${data.count.toLocaleString("vi-VN")} tín hiệu · ${nativeCount.toLocaleString("vi-VN")} SSI · ${bootstrapCount.toLocaleString("vi-VN")} SSI bootstrap`} />
         <MissingDataNotice items={[
-          ...(!rows.some((row) => row.regime) ? ["Regime lịch sử SSI"] : []),
+          ...(!data.rows.some((row) => row.regime) ? ["Regime lịch sử SSI"] : []),
           "MFE/MAE theo từng dòng lịch sử (xem tab Phân tích cho tín hiệu BUY)",
         ]} />
         <HistoryBootstrapNotice count={bootstrapCount} />
         <SourceNotice />
-        <SignalsTable rows={rows} showDate />
+        <HistoryFilters path={ROUTES.history} query={query} currentVersion={currentVersion} versions={versions} dates={versionDates} />
+        {rows.length ? (
+          <>
+            <SignalsTable rows={rows.map((row) => ({ ...row, companyName: getCompanyName(row.symbol) }))} showDate />
+            <HistoryPager path={ROUTES.history} query={query} currentVersion={currentVersion} total={total} page={page} totalPages={totalPages} />
+          </>
+        ) : <EmptyState title="Không có tín hiệu khớp" hint="Bỏ bớt điều kiện, hoặc kiểm tra lại mã và ngày giao dịch." />}
       </>
     );
   }

@@ -1336,3 +1336,36 @@
   - Chấm lại 9 lượt 09:25, 10:25, 13:25 của ba phiên 22–24/12 theo giờ riêng của từng mã (ước lượng từ thứ tự thu): mỗi bản có 33/900 dòng đổi điểm, đều tăng, từ +1,7 đến +8,2 điểm. 27 dòng nằm ở một lượt (22/12, 09:25).
   - Khuyến nghị đổi ở 3/900 dòng của v4.19, 3/900 của v4.18, 7/900 của v4.17. Bản chốt cuối ngày không bị, vì mọi mã cùng giờ 15:00.
   - Sửa chỗ này là đổi cách chấm: phải chạy thử ≥ 30 phiên và được duyệt riêng. Từ nay kho số có giờ thật để đo, không phải ước lượng nữa.
+
+## ADR-049 — Web: lọc Lịch sử SSI, đăng nhập xong về đúng link, Hôm nay Gen 6 nhẹ hơn, chuyển trang không còn đứng im (2026-12-24)
+
+- **Trạng thái:** ACCEPTED. Owner duyệt 24/12 (phần việc còn lại sau báo cáo QA SSI). Chỉ đổi web; điểm, nhãn và dữ liệu không đổi.
+- **Quyết định:**
+  1. **Đăng nhập giữ nguyên link.** `?next=` mang cả phần sau dấu `?`. Trước đây link tín hiệu đã lưu mở ra trang 404 sau khi đăng nhập, vì mất `?date=`. Phía đọc vẫn chỉ nhận đường dẫn nội bộ (`safeNextPath`).
+  2. **Lịch sử SSI lọc theo bản, ngày, mã, quyết định trên toàn bộ sổ**, 50 dòng một trang. Trước đây chỉ xem được 200 dòng mới nhất trong 2.900 dòng. Hai engine dùng chung form (`components/history-filters.tsx`) và phép lọc (`lib/history-query.ts`).
+  3. **Hôm nay Gen 6 chỉ gửi trường màn hình đọc**, theo cách của ADR-046.
+  4. **Thêm nhịp giữ cho chuyển trang** (`components/navigation-heartbeat.tsx`), lý do ở phần dưới.
+  5. **Không làm gói B** (tách nhỏ file dữ liệu). Từ ADR-046 máy chủ giữ sẵn một bản dùng chung và chỉ tải lại khi main có bản mới, nên tách file không còn lợi ích đáng kể.
+- **Lỗi đứng im khi chuyển trang** (có từ trước, lộ ra khi thử bộ lọc):
+  - Hiện tượng: bấm chuyển trang, dữ liệu đã về nhưng trang không đổi, tới khi người dùng làm thêm một thao tác khác.
+  - Nguyên nhân: bản React đi kèm Next 15 bỏ mất tín hiệu "dữ liệu đã về" nếu nó đến đúng lúc React đang vẽ (`pingSuspendedRoot`). Có ở Next 15.4.10 đến 15.5.31, đã sửa ở bản đi kèm Next 16.5.3. Sửa đúng một dòng đó trên bản sao của app cũ: 0/38 lần kẹt.
+  - Cách chặn: React thử lại phần đang chờ mỗi khi trang có cập nhật mới. Component trên tạo cập nhật đó 10 lần mỗi giây, trong 30 giây sau mỗi lần bấm, chọn hoặc Back.
+
+  | Thao tác (bản build production chạy local, cùng dữ liệu) | Kẹt trước | Kẹt sau |
+  |---|---|---|
+  | Lọc hoặc đổi bản ở Lịch sử | 36/36 | 0/38 |
+  | Lịch sử đang có `?…`, bấm lại chính tab đó | 14/20 | 0/60 |
+  | Vừa mở Hôm nay, bấm ngay sang Lịch sử | 6/14 | 0/14 |
+  | Mọi lối chuyển trang đã thử trên bản cuối | — | 0/350 |
+
+  - Chi phí: khoảng 1% thời gian máy trên điện thoại chậm 4 lần; khi máy chủ trả lời chậm 3 giây, mức bận không khác bản cũ.
+- **Phương án đã cân nhắc cho lỗi đứng im:**
+  - Để trình duyệt tải lại trang ở từng nút: đã thử, bỏ. Phải sửa từng nút nên dễ sót, và mỗi lần sang trang tải 466–531 KB thay vì 64–66 KB.
+  - Vá file React khi cài đặt: đúng gốc nhưng sửa mã thư viện, dễ mất tác dụng khi nâng bản.
+  - Nâng Next 16: đúng gốc, là hướng lâu dài. Bản lớn, cần duyệt và QA riêng. **Nâng xong thì gỡ component này.**
+- **Kiểm chứng** (bản cũ và bản mới chạy song song, cùng dữ liệu):
+  - Lịch sử: 60 bộ lọc, 112 trang, 16.044 ô trên màn hình khớp sổ gốc tính lại độc lập; 200 dòng đầu mỗi bản giống hệt trước.
+  - Hôm nay Gen 6: 308/308 khối (mọi mã, mọi bản, mọi kiểu sắp xếp) giống hệt. HTML 3,59 → 1,37 MB. Lịch sử SSI 1,14 → 0,31 MB.
+  - Đăng nhập: link tín hiệu của hai engine và link bộ lọc đều về đúng trang; 5 dạng link dẫn ra trang ngoài đều bị chặn.
+  - Ô nhập, URL và danh sách luôn khớp sau Lọc, Xóa lọc, menu, Back, Forward, tải lại trang.
+- **Còn lại:** hiếm khi React báo lỗi #418 lúc mở trang trên mạng 4G (bản cũ 1/62 lần, bản mới cũng có); trang tự vẽ lại và hiện đúng. Kiểm lại sau khi nâng Next 16.

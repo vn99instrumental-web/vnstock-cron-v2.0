@@ -3,6 +3,7 @@
 // còn route public vẫn render bình thường.
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { returnPath } from "@/lib/default-route";
 
 type CookieToSet = { name: string; value: string; options: CookieOptions };
 
@@ -16,9 +17,11 @@ function isProtected(pathname: string): boolean {
 }
 
 function redirectToLogin(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
   const url = request.nextUrl.clone();
   url.pathname = "/login";
-  url.searchParams.set("next", request.nextUrl.pathname);
+  url.search = "";
+  url.searchParams.set("next", returnPath(pathname, search));
   return NextResponse.redirect(url);
 }
 

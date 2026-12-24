@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Nav, MobileNav } from "@/components/nav";
+import { NavigationHeartbeat } from "@/components/navigation-heartbeat";
 import { VersionBadge } from "@/components/version-badge";
 import { SignOutButton } from "@/components/sign-out-button";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -76,6 +77,7 @@ export default async function DashboardLayout({
         {children}
       </main>
       <MobileNav isOwner={owner} />
+      <NavigationHeartbeat />
     </div>
   );
 }
