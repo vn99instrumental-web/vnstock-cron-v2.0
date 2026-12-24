@@ -804,7 +804,7 @@ def capture_strategy(quant: Any, frames: dict[str, Any]) -> dict[str, Any]:
         per["sweep"] = {
             "signals": attempt_tree(lambda: bt.sweep(ohlcv, tasks, symbol=symbol)),
             "signals_min_trades_5": attempt_tree(lambda: bt.sweep(ohlcv, tasks, symbol=symbol, min_trades=5)),
-            "signals_metric_net_profit": attempt_tree(lambda: bt.sweep(ohlcv, tasks, symbol=symbol, metric="net_profit")),
+            "signals_metric_total_return_pct": attempt_tree(lambda: bt.sweep(ohlcv, tasks, symbol=symbol, metric="total_return_pct")),
             "signals_and_dsl": attempt_tree(lambda: bt.sweep(ohlcv, tasks + dsl_tasks, symbol=symbol)),
             "stops": attempt_tree(lambda: bt.sweep(ohlcv, stop_tasks, symbol=symbol)),
         }
