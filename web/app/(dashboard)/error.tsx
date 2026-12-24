@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useTransition } from "react";
 
 // Error boundary cho các trang dashboard: thay màn hình trắng "Application error"
-// bằng thông báo đọc được + nút thử lại. Với lỗi phía client, error.message là lỗi thật.
+// bằng thông báo đọc được + nút thử lại. Lỗi phía client: error.message là lỗi thật. Lỗi phía máy chủ:
+// React giấu nội dung và chỉ gửi digest, dùng để tìm đúng dòng trong log Vercel.
 export default function DashboardError({
   error,
   reset,
@@ -43,6 +44,7 @@ export default function DashboardError({
           {retrying ? "Đang tải lại…" : "↻ Thử lại"}
         </button>
         <button
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- tải lại cả trang là chủ ý: xóa sạch trạng thái lỗi trong trình duyệt
           onClick={() => { if (typeof window !== "undefined") window.location.href = "/buy"; }}
           className="min-h-[40px] rounded-md border border-[var(--color-border)] px-4 py-2 text-sm font-medium active:bg-black/5 dark:active:bg-white/5"
         >
@@ -53,8 +55,9 @@ export default function DashboardError({
       <details className="mt-5 text-left">
         <summary className="cursor-pointer select-none text-xs text-[var(--color-muted)]">Chi tiết lỗi (để gửi lại)</summary>
         <pre className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap break-words rounded-md border border-[var(--color-border)] bg-black/[0.03] p-2 text-left text-[11px] dark:bg-white/[0.05]">
-{String(error?.message || "(không có message)")}
-{error?.digest ? `\n\ndigest: ${error.digest}` : ""}
+{error?.digest
+  ? `Máy chủ không dựng được trang này. Mã tra cứu: ${error.digest}`
+  : String(error?.message || "(không có message)")}
         </pre>
       </details>
     </div>

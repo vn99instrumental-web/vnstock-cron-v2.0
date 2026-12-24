@@ -100,7 +100,12 @@ export function QuantLibraryBrowser({
   const deferredQuery = useDeferredValue(query);
   const [limit, setLimit] = useState(PAGE_SIZE);
   // Đổi bộ lọc thì quay về trang đầu.
-  useEffect(() => { setLimit(PAGE_SIZE); }, [deferredQuery, group, parity, use]);
+  const filterKey = JSON.stringify([deferredQuery, group, parity, use]);
+  const [limitFor, setLimitFor] = useState(filterKey);
+  if (limitFor !== filterKey) {
+    setLimitFor(filterKey);
+    setLimit(PAGE_SIZE);
+  }
 
   const haystacks = useMemo(
     () => items.map((item) => foldText([item.id, item.title ?? "", item.category, item.summary, item.groupLabel].join(" "))),

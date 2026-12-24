@@ -72,7 +72,7 @@ web/                                           # Next.js app
   app/(dashboard)/history/[id]                   # trang chi tiết, ngoài (tabs) để trả đúng mã 404 (ADR-046)
   app/api/promote/route.ts                     # server-only: commit active.json
   lib/supabase/{server,client}.ts · lib/scoring/simulate.ts
-  components/ · middleware.ts
+  components/ · proxy.ts                         # proxy.ts: cổng đăng nhập (trước Next 16 là middleware.ts)
 ```
 
 ## 7. Env vars

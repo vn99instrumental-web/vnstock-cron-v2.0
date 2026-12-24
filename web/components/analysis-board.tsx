@@ -106,6 +106,19 @@ function HitBar({ tp, open, sl, pending }: { tp: number; open: number; sl: numbe
   );
 }
 
+function TabButton({ active, onClick, label }: { active: boolean; onClick: () => void; label: string }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`rounded-md px-3 py-1.5 text-sm font-medium ${
+        active ? "bg-[var(--color-accent)] text-white" : "text-[var(--color-muted)] hover:bg-black/5 dark:hover:bg-white/5"
+      }`}
+    >
+      {label}
+    </button>
+  );
+}
+
 export function AnalysisBoard({
   results, corr, pairs = [], split = [],
 }: {
@@ -282,17 +295,6 @@ export function AnalysisBoard({
     [dailyResults, activeSym],
   );
 
-  const TabBtn = ({ k, label }: { k: "overall" | "symbol"; label: string }) => (
-    <button
-      onClick={() => setTab(k)}
-      className={`rounded-md px-3 py-1.5 text-sm font-medium ${
-        tab === k ? "bg-[var(--color-accent)] text-white" : "text-[var(--color-muted)] hover:bg-black/5 dark:hover:bg-white/5"
-      }`}
-    >
-      {label}
-    </button>
-  );
-
   return (
     <div className="flex flex-col gap-3">
       <InsightStrip metrics={[
@@ -343,8 +345,8 @@ export function AnalysisBoard({
 
         <div aria-hidden="true" className="hidden h-6 w-px shrink-0 bg-[var(--color-border)] xl:block" />
         <div className="inline-flex shrink-0 items-center rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] p-0.5">
-          <TabBtn k="overall" label="Góc tổng thể" />
-          <TabBtn k="symbol" label="Từng mã" />
+          <TabButton active={tab === "overall"} onClick={() => setTab("overall")} label="Góc tổng thể" />
+          <TabButton active={tab === "symbol"} onClick={() => setTab("symbol")} label="Từng mã" />
         </div>
 
         <div aria-hidden="true" className="hidden h-6 w-px shrink-0 bg-[var(--color-border)] xl:block" />
