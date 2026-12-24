@@ -1,16 +1,15 @@
 // ADR-046, ADR-049: bỏ bớt trường trước khi gửi xuống trình duyệt không được làm đổi bất cứ điều gì trên màn hình.
-// Kiểm trên toàn bộ dòng SSI và Gen 6 đang commit: phần diễn giải 6 nhóm trước và sau khi lọc phải giống hệt nhau.
+// Kiểm trên toàn bộ dòng của màn hình SSI và Gen 6 mới nhất: phần diễn giải 6 nhóm trước và sau khi lọc phải giống hệt nhau.
 // (Trường mới mà bảng đọc nhưng chưa khai báo thì `npm run typecheck` chặn.)
 // Chạy: npm test.
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { analysisResult, buyBreakdown, todayBreakdown, todaySignal } from "../lib/display-fields.ts";
 import { factorGroupViews } from "../lib/interpret.ts";
+import { readScreen } from "./screens.mjs";
 
-const readJson = (relative) => JSON.parse(readFileSync(new URL(relative, import.meta.url), "utf8"));
-const bundle = readJson("../data/ssi-independent-dashboard.json");
+const bundle = readScreen("ssi/current/dashboard.json");
 
 const prefixed = (values, name) => Object.fromEntries(Object.entries(values).map(([key, value]) => [name(key), value]));
 /** Dòng đầy đủ như lớp serving SSI dựng trên máy chủ. */
@@ -31,9 +30,8 @@ test("6 nhóm yếu tố của mọi mã giữ nguyên sau khi lọc, ở cả b
 });
 
 test("bảng Hôm nay Gen 6: diễn giải giữ nguyên, lớp ngoài chỉ còn trường bảng đọc", () => {
-  const folder = "../../output/serving/vnstock6/current/today/";
-  const signals = readdirSync(new URL(folder, import.meta.url)).filter((name) => name.endsWith(".json"))
-    .flatMap((name) => readJson(folder + name).signals);
+  const signals = Object.keys(readScreen("vnstock6/current/metadata.json").runs)
+    .flatMap((version) => readScreen(`vnstock6/current/today/${version}.json`).signals);
   assert.ok(signals.length > 0);
   for (const signal of signals) {
     const kept = todaySignal(signal), label = `${signal.symbol} ${signal.scoring_version}`;
@@ -66,7 +64,7 @@ test("giữ null, không tự tạo trường vắng mặt: bảng hiện hai tr
 });
 
 test("tab Phân tích chỉ nhận trường bảng đọc, giá trị giữ nguyên", () => {
-  const { results } = readJson(`../../output/serving/ssi/current/analysis/${bundle.primary_version}.json`);
+  const { results } = readScreen(`ssi/current/analysis/${bundle.primary_version}.json`);
   assert.ok(results.length > 0);
   for (const row of results) {
     const kept = analysisResult(row);

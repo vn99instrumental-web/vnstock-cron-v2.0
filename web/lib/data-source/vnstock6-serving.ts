@@ -1,4 +1,4 @@
-import { fetchGitHubLedgerText, githubServing } from "@/lib/data-source/github-serving";
+import { fetchGitHubLedgerText, fetchPackedJson, githubServing } from "@/lib/data-source/github-serving";
 import type { DashboardDataSource } from "@/lib/data-source/source";
 import { ssiServing } from "@/lib/data-source/ssi-serving";
 
@@ -97,10 +97,13 @@ async function bridgeContext() {
   return { manifest, allowed: new Set(manifest.symbols) };
 }
 
+const NATIVE_ROOT = "output/serving/vnstock6/current";
+
 async function fetchNative<T>(path: string): Promise<T> {
-  const text = await fetchGitHubLedgerText(`output/serving/vnstock6/current/${path}`);
-  return JSON.parse(text) as T;
+  return JSON.parse(await fetchGitHubLedgerText(`${NATIVE_ROOT}/${path}`)) as T;
 }
+
+type HistorySnapshot = Awaited<ReturnType<typeof githubServing.history>>;
 
 export const vnstock6Serving = {
   metadata: async () => {
@@ -129,7 +132,7 @@ export const vnstock6Serving = {
   },
   history: async (version: string) => {
     const manifest = await getVnstock6DashboardManifest();
-    if (manifest.mode === "native") return fetchNative<Awaited<ReturnType<typeof githubServing.history>>>(`history/${version}.json`);
+    if (manifest.mode === "native") return await fetchPackedJson(`${NATIVE_ROOT}/history/${version}.json`) as HistorySnapshot;
     const [{ allowed }, snapshot] = await Promise.all([bridgeContext(), githubServing.history(version)]);
     const rows = filterSymbolRows(snapshot.rows, allowed);
     return { ...snapshot, rows, count: rows.length };

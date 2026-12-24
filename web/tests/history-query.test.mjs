@@ -1,12 +1,13 @@
-// Bộ lọc tab Lịch sử SSI (ADR-049): lọc trên toàn bộ sổ SSI đang commit phải đủ và đúng dòng, không cắt bớt.
+// Bộ lọc tab Lịch sử SSI (ADR-049): lọc trên toàn bộ lịch sử SSI mới nhất phải đủ và đúng dòng, không cắt bớt.
 // Chạy: npm test.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { HISTORY_PAGE_SIZE, historyHref, historyPage, parseHistoryQuery } from "../lib/history-query.ts";
+import { readScreen } from "./screens.mjs";
 
-const bundle = JSON.parse(readFileSync(new URL("../data/ssi-independent-dashboard.json", import.meta.url), "utf8"));
+const { primary_version: primary, scoring_versions: versions } = readScreen("ssi/current/metadata.json");
+const historyOf = (version) => readScreen(`ssi/current/history/${version}.json`).rows;
 const everything = parseHistoryQuery({});
 
 /** Mọi dòng khớp, gom từ tất cả các trang. */
@@ -27,8 +28,8 @@ test("đọc URL: chuẩn hóa mã, bỏ qua giá trị sai dạng, tham số l�
 });
 
 test("mỗi mã, mỗi ngày, mỗi khuyến nghị đều tìm lại đủ dòng trong sổ của mọi bản", () => {
-  for (const version of bundle.scoring_versions) {
-    const { history } = bundle.versions[version];
+  for (const version of versions) {
+    const history = historyOf(version);
     assert.ok(history.length > 200, "sổ phải dài hơn 200 dòng mà tab từng hiện");
     assert.deepEqual(allPages(history, everything), history);
     for (const [field, query] of [["symbol", "symbol"], ["signal_date", "date"], ["decision", "decision"]]) {
@@ -41,7 +42,7 @@ test("mỗi mã, mỗi ngày, mỗi khuyến nghị đều tìm lại đủ dòn
 });
 
 test("ghép điều kiện; không khớp thì rỗng; trang vượt quá trả trang cuối", () => {
-  const { history } = bundle.versions[bundle.primary_version];
+  const history = historyOf(primary);
   const row = history.at(-1);
   const one = historyPage(history, { date: row.signal_date, symbol: row.symbol, decision: row.decision, page: 1 });
   assert.deepEqual(one.rows, history.filter((item) => item.signal_date === row.signal_date && item.symbol === row.symbol));
@@ -53,9 +54,9 @@ test("ghép điều kiện; không khớp thì rỗng; trang vượt quá trả 
 
 test("link sang trang giữ nguyên bản chấm điểm và bộ lọc", () => {
   const query = { date: "2026-12-24", symbol: "FPT", decision: "STRONG BUY", page: 1 };
-  const url = new URL(historyHref("/ssi/history", bundle.primary_version, query, 4), "http://x");
+  const url = new URL(historyHref("/ssi/history", primary, query, 4), "http://x");
   assert.equal(url.pathname, "/ssi/history");
-  assert.equal(url.searchParams.get("version"), bundle.primary_version);
+  assert.equal(url.searchParams.get("version"), primary);
   assert.deepEqual(parseHistoryQuery(Object.fromEntries(url.searchParams)), { ...query, page: 4 });
   assert.equal(historyHref("/ssi/history", "v", everything, 1), "/ssi/history?version=v");
 });

@@ -1,6 +1,6 @@
 # GitHub serving cho dashboard
 
-## Nhánh màn hình (ADR-054, đang chạy song song)
+## Nhánh màn hình (ADR-054, ADR-055)
 
 | Nhánh | Nội dung | Ai ghi |
 |---|---|---|
@@ -8,7 +8,7 @@
 | `serving-gen6` | `output/serving/vnstock6/` bản mới nhất, kèm bản nén của các file Lịch sử | `gen6_e2e_production.yml` |
 
 - Mỗi nhánh chỉ có một commit. Lượt chạy sau thay cả nhánh, cùng một lần đẩy với sổ cái trên `main`.
-- Dashboard **vẫn đọc `main`** cho tới giai đoạn 2. Khi đó hai nhánh này là nơi duy nhất giữ màn hình.
+- Dashboard đọc màn hình ở hai nhánh này (ADR-055); sổ cái và các file còn lại ở `main`. `main` tạm thời vẫn nhận một bản màn hình giống hệt, cho tới bước cuối của gói 2.
 - Lấy một file về xem: `git fetch --depth=1 origin serving-ssi && git show FETCH_HEAD:output/serving/ssi/current/metadata.json`.
 - Lỡ xóa nhánh thì không mất dữ liệu: lượt chạy kế tiếp tạo lại từ sổ cái.
 

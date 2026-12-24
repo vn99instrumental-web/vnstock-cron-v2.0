@@ -1,5 +1,5 @@
 // ADR-039: web không ghi cứng tên profile SSI. Danh sách profile và bản chính do pipeline SSI khai báo
-// (`primary_version`, `scoring_versions` trong web/data/ssi-independent-dashboard.json, lấy từ
+// (`primary_version`, `scoring_versions` trong output/serving/ssi/current/dashboard.json, lấy từ
 // config/ssi_independent.json). File này chỉ kiểm hình dạng tên và sinh nhãn hiển thị.
 // Không import gì để test chạy thẳng bằng Node (`npm test`).
 

@@ -1,10 +1,17 @@
 import { cache } from "react";
 
-import { createPoller, isCommit, lsRefsRequest, parseLsRefs, processWide } from "@/lib/data-source/branch-heads";
+import {
+  branchOf,
+  createPoller,
+  isCommit,
+  LEDGER_BRANCH,
+  lsRefsRequest,
+  parseLsRefs,
+  processWide,
+  SCREEN_BRANCHES,
+} from "@/lib/data-source/branch-heads";
 
 const REPOSITORY = "vn99instrumental-web/vnstock-cron-v2.0";
-// ADR-052: nhánh pipeline ghi số. Web đọc file ở commit mới nhất của nhánh này, không ở commit đã dựng web.
-const DATA_BRANCH = "main";
 // ADR-053: sổ và bản hiển thị v2/v4 đã rời bản hiện tại của `main`. Chúng ngừng ghi từ 11/2026 nên đọc ở đúng commit
 // lưu trữ này, commit cuối còn đủ; nó nằm trong lịch sử `main` nên không mất.
 export const LEGACY_ARCHIVE_REF = "bab9295113e108a9b778c58c8a04b21883f4ddee";
@@ -12,6 +19,7 @@ const ACTIVE_TTL_SECONDS = 5 * 60;
 // File ở một commit không bao giờ đổi; bản mới nằm ở commit khác, tức địa chỉ khác.
 const COMMIT_TTL_SECONDS = 30 * 24 * 60 * 60;
 const HEAD_CHECK_MS = 15_000;
+const HEAD_REMEMBERED_SECONDS = 15 * 60;
 // Mọi lượt xem chờ chung một lần hỏi, nên kết nối treo phải có điểm dừng. Bình thường GitHub trả lời trong ~0,2 giây.
 const HEAD_TIMEOUT_MS = 3_000;
 
@@ -20,40 +28,52 @@ function baseUrl(): string {
     .replace(/\/+$/, "");
 }
 
+/** ADR-052: hỏi commit mới nhất của mọi nhánh dashboard đọc, trong một câu trả lời, nên các nhánh luôn cùng thời điểm. */
+async function askHeads(caching: Pick<RequestInit, "cache" | "next">): Promise<Map<string, string>> {
+  const response = await fetch(`https://github.com/${REPOSITORY}.git/git-upload-pack`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-git-upload-pack-request",
+      Accept: "application/x-git-upload-pack-result",
+      "Git-Protocol": "version=2",
+    },
+    body: lsRefsRequest([LEDGER_BRANCH, ...SCREEN_BRANCHES.map(({ branch }) => branch)]),
+    signal: AbortSignal.timeout(HEAD_TIMEOUT_MS),
+    ...caching,
+  });
+  if (!response.ok) throw new Error(`GitHub branch lookup returned HTTP ${response.status}`);
+  const heads = parseLsRefs(await response.text());
+  if (!heads.has(LEDGER_BRANCH)) throw new Error(`GitHub did not list branch ${LEDGER_BRANCH}`);
+  return heads;
+}
+
 // Tạo ở lượt xem đầu tiên, không tạo lúc nạp module: có component trình duyệt nạp module này gián tiếp, và đoạn
 // không dùng tới chỉ được bỏ khỏi gói gửi xuống trình duyệt khi việc nạp module không chạy gì.
 const loadHeads = () => processWide("branch-heads", () => createPoller({
-  read: async () => {
-    const response = await fetch(`https://github.com/${REPOSITORY}.git/git-upload-pack`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-git-upload-pack-request",
-        Accept: "application/x-git-upload-pack-result",
-        "Git-Protocol": "version=2",
-      },
-      body: lsRefsRequest([DATA_BRANCH]),
-      cache: "no-store",
-      signal: AbortSignal.timeout(HEAD_TIMEOUT_MS),
-    });
-    if (!response.ok) throw new Error(`GitHub branch lookup returned HTTP ${response.status}`);
-    const heads = parseLsRefs(await response.text());
-    if (!heads.has(DATA_BRANCH)) throw new Error(`GitHub did not list branch ${DATA_BRANCH}`);
-    return heads;
-  },
+  read: () => askHeads({ cache: "no-store" }),
+  // Next giữ câu trả lời này ngoài tiến trình. Máy chủ vừa bật đúng lúc GitHub hỏng vẫn biết commit gần nhất, và
+  // file ở commit đó cũng đang được giữ, nên trang hiện số của lượt gần nhất thay vì báo lỗi.
+  remembered: () => askHeads({ cache: "force-cache", next: { revalidate: HEAD_REMEMBERED_SECONDS } }),
   onError: (error) => console.warn("[data] không hỏi được commit mới nhất, dùng tiếp bản đang có:", String(error)),
   checkEveryMs: HEAD_CHECK_MS,
 }))();
 
 /**
- * Commit mới nhất của nhánh dữ liệu, chung cho cả tiến trình máy chủ. Chưa hỏi được GitHub lần nào thì trả
- * tên nhánh: vẫn đọc được số, chỉ chậm hơn tối đa 5 phút vì CDN giữ bản cũ theo tên nhánh.
+ * Commit để đọc `path`: commit mới nhất của nhánh giữ file đó. Chưa biết commit thì trả tên nhánh: vẫn đọc được
+ * số, chỉ chậm hơn tối đa 5 phút vì CDN giữ bản cũ theo tên nhánh.
  */
-export async function latestPublishedRef(): Promise<string> {
-  return (await loadHeads())?.get(DATA_BRANCH) ?? DATA_BRANCH;
+function refIn(heads: Map<string, string> | null, path: string): string {
+  const branch = branchOf(path);
+  return heads?.get(branch) ?? branch;
 }
 
-/** Như trên, nhưng cả trang dùng đúng một commit kể cả khi pipeline vừa xuất bản lúc trang đang dựng. */
-export const publishedRef = /* @__PURE__ */ cache(latestPublishedRef);
+/** Commit mới nhất có `path`, chung cho cả tiến trình máy chủ. */
+export async function latestRef(path: string): Promise<string> {
+  return refIn(await loadHeads(), path);
+}
+
+/** Như trên, nhưng cả trang dùng đúng một câu trả lời kể cả khi pipeline vừa xuất bản lúc trang đang dựng. */
+const pageHeads = /* @__PURE__ */ cache(loadHeads);
 
 function safeSegment(value: string): string {
   if (!/^[A-Za-z0-9._-]+$/.test(value)) throw new Error("Invalid GitHub serving path segment");
@@ -80,13 +100,14 @@ export function repositoryFileUrl(ref: string, path: string): string {
   return `https://raw.githubusercontent.com/${REPOSITORY}/${ref}/${path.split("/").map(safeSegment).join("/")}`;
 }
 
-async function fetchRepositoryFile(path: string, ref?: string): Promise<Response> {
-  const commit = ref ?? await publishedRef();
+async function fetchRepositoryFile(path: string, ref?: string, timeoutMs?: number): Promise<Response> {
+  const commit = ref ?? refIn(await pageHeads(), path);
   const response = await fetch(repositoryFileUrl(commit, path), {
     cache: "force-cache",
     next: isCommit(commit)
       ? { revalidate: COMMIT_TTL_SECONDS }
       : { revalidate: ACTIVE_TTL_SECONDS, tags: ["dashboard-data", "github-ledger"] },
+    ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
   });
   if (response.status === 404) throw new GitHubFileNotFoundError(`GitHub ledger ${path} does not exist`);
   if (!response.ok) throw new Error(`GitHub ledger ${path} returned HTTP ${response.status}`);
@@ -100,6 +121,16 @@ export async function fetchGitHubLedgerText(path: string, ref?: string): Promise
 
 export async function fetchGitHubLedgerBytes(path: string, ref?: string): Promise<Uint8Array> {
   return new Uint8Array(await (await fetchRepositoryFile(path, ref)).arrayBuffer());
+}
+
+/**
+ * Đọc file JSON lớn qua bản nén mà pipeline ghi cạnh nó (`<path>.gz`): cache của Next từ chối mục trên 2 MB, nên
+ * bản không nén phải tải lại từ GitHub ở mỗi lượt xem.
+ */
+export async function fetchPackedJson(path: string, ref?: string, timeoutMs?: number): Promise<unknown> {
+  const { body } = await fetchRepositoryFile(`${path}.gz`, ref, timeoutMs);
+  if (!body) throw new Error(`GitHub ledger ${path}.gz is empty`);
+  return new Response(body.pipeThrough(new DecompressionStream("gzip"))).json();
 }
 
 export function parseJsonLines(text: string): Array<Record<string, unknown>> {
