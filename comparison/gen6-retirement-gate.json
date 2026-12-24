@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-23T17:19:38.517682+00:00",
+  "generated_at": "2026-12-24T02:45:29.845774+00:00",
   "adr": "ADR-022",
   "rule": "10 consecutive sessions, every measurement 0 mismatches on the production basis, end-of-day run measured",
   "required_clean_sessions": 10,
@@ -8,7 +8,7 @@
   "remaining_sessions": 8,
   "ready": false,
   "streak_started": "2026-12-22",
-  "session_in_progress": null,
+  "session_in_progress": "2026-12-24",
   "last_breaking_session": {
     "market_signal_date": "2026-12-21",
     "status": "mismatch",
@@ -25,7 +25,7 @@
     }
   },
   "unattributed_measurements": 0,
-  "measurement_count": 16,
+  "measurement_count": 17,
   "sessions": [
     {
       "market_signal_date": "2026-12-21",
@@ -63,6 +63,20 @@
       "measurements": 7,
       "cadences": [
         "daily",
+        "intraday"
+      ],
+      "mismatches": {
+        "signal": 0,
+        "score": 0,
+        "decision": 0,
+        "display": 0
+      }
+    },
+    {
+      "market_signal_date": "2026-12-24",
+      "status": "no_daily",
+      "measurements": 1,
+      "cadences": [
         "intraday"
       ],
       "mismatches": {

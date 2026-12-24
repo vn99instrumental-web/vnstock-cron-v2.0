@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-23T17:18:27.355425+00:00",
-  "raw_release_id": "20261223T163225Z-883807df",
+  "generated_at": "2026-12-24T02:45:03.929152+00:00",
+  "raw_release_id": "20261224T022711Z-5480b1fa",
   "input_layer": "shared_provider_raw",
-  "raw_cadence": "daily",
+  "raw_cadence": "intraday",
   "scoring_version": "v6.4.18",
   "scoring_versions": [
     "v6.4.19-shadow",
@@ -14,7 +14,7 @@
   "sources": {
     "reference": "SSI",
     "market_counts": {
-      "SSI": 100
+      "SSI": 98
     },
     "fundamental": "FHSC"
   },
@@ -23,33 +23,47 @@
   "fundamental_cache_symbols": 100,
   "cash_flow_overlay_symbols": 0,
   "slow_market_cache_symbols": 100,
-  "slow_market_refreshed": true,
-  "market_factor_date": "2026-12-23",
+  "slow_market_refreshed": false,
+  "market_factor_date": "2026-12-24",
   "fundamental_stale_cache_used": 0,
   "fundamental_symbols_refreshed": 0,
   "market_indicator_coverage": {
-    "s_ff_net": 100,
-    "s_of_phasefix": 100,
-    "s_prop_5d": 100,
-    "s_insider": 100,
-    "s_depth_wall": 100,
-    "s_cf_core": 100
+    "s_ff_net": 98,
+    "s_of_phasefix": 98,
+    "s_prop_5d": 98,
+    "s_insider": 98,
+    "s_depth_wall": 63,
+    "s_cf_core": 98
   },
   "session_stats_probe": {
     "status": "raw_release",
-    "release_id": "20261223T163225Z-883807df"
+    "release_id": "20261224T022711Z-5480b1fa"
   },
   "depth_input_coverage": 0,
-  "successful_symbols": 100,
-  "prediction_rows": 300,
+  "successful_symbols": 98,
+  "prediction_rows": 294,
   "vnindex_rows": 757,
-  "failed_symbols": [],
-  "records_added": 300,
-  "daily_close": {
-    "status": "finalized",
-    "expected_date": "2026-12-24",
-    "market_date": "2026-12-23",
-    "raw_release_id": "20261223T163225Z-883807df",
-    "checked_at": "2026-12-23T17:18:27.355783+00:00"
-  }
+  "failed_symbols": [
+    {
+      "symbol": "SIP",
+      "attempts": [
+        {
+          "source": "SSI",
+          "type": "ValueError",
+          "code": null
+        }
+      ]
+    },
+    {
+      "symbol": "SJS",
+      "attempts": [
+        {
+          "source": "SSI",
+          "type": "ValueError",
+          "code": null
+        }
+      ]
+    }
+  ],
+  "records_added": 294
 }
