@@ -201,6 +201,11 @@ jobs:
           git add -- output/history/ssi-independent output/serving/ssi web/data/ssi-independent-dashboard.json output/calculation-status/ssi.json output/calculation-status/pair.json
           git diff --cached --quiet && exit 0
           git commit -m "data: publish SSI standalone scores from $RAW_RELEASE_ID"
+          # ADR-054, trial phase: the same screens also go to the serving-ssi branch,
+          # which keeps only the latest version. The dashboard still reads main, so a
+          # failure here falls back to publishing main exactly as before.
+          if python -m scripts.serving_branch publish ssi --attempts 3 --message "SSI screens from $RAW_RELEASE_ID"; then exit 0; fi
+          echo "::warning::serving-ssi was not updated; publishing main only"
           for attempt in 1 2 3 4 5; do
             if git pull --rebase --autostash origin main && git push; then exit 0; fi
             git rebase --abort 2>/dev/null || true

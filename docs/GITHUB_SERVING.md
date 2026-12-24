@@ -1,5 +1,19 @@
 # GitHub serving cho dashboard
 
+## Nhánh màn hình (ADR-054, đang chạy song song)
+
+| Nhánh | Nội dung | Ai ghi |
+|---|---|---|
+| `serving-ssi` | `output/serving/ssi/current/` bản mới nhất, kèm `dashboard.json.gz` | `ssi_e2e_production.yml` |
+| `serving-gen6` | `output/serving/vnstock6/` bản mới nhất, kèm bản nén của các file Lịch sử | `gen6_e2e_production.yml` |
+
+- Mỗi nhánh chỉ có một commit. Lượt chạy sau thay cả nhánh, cùng một lần đẩy với sổ cái trên `main`.
+- Dashboard **vẫn đọc `main`** cho tới giai đoạn 2. Khi đó hai nhánh này là nơi duy nhất giữ màn hình.
+- Lấy một file về xem: `git fetch --depth=1 origin serving-ssi && git show FETCH_HEAD:output/serving/ssi/current/metadata.json`.
+- Lỡ xóa nhánh thì không mất dữ liệu: lượt chạy kế tiếp tạo lại từ sổ cái.
+
+## Đường cũ v2/v4
+
 > **Đường cũ, không còn chạy.** Tài liệu này mô tả màn hình v2/v4 đọc từ `output/serving/current`, lần dựng cuối 10/11/2026. Dashboard hiện đọc `output/serving/ssi/current` và `output/serving/vnstock6/current` (ADR-052). Thư mục cũ đã rời bản hiện tại của `main`, còn ở commit `bab9295113e108a9b778c58c8a04b21883f4ddee` ([DATA_RETENTION.md](DATA_RETENTION.md), ADR-053).
 
 Kiến trúc này giữ Supabase cho Auth và nguồn dữ liệu vận hành. GitHub chỉ chứa snapshot JSON đọc nhanh; mọi lỗi hoặc release thiếu file đều tự fallback về Supabase. Các workflow run/scoring hiện tại không bị thay đổi.
