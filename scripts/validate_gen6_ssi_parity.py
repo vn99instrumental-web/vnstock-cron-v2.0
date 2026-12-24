@@ -215,6 +215,35 @@ def validate(
     expected_observed = str(session["market_observed_at"])
     failures: list[str] = []
     versions: dict[str, Any] = {}
+    report_path = report_path or root / "comparison" / "gen6-ssi-parity.json"
+
+    # ADR-043: an engine may keep a closed session's official version and not
+    # publish this release. Its dashboard then carries no row of the release at
+    # all; that is a publication difference, not a calculation mismatch.
+    not_comparable = []
+    for engine, today_root, names, release_of in (
+        ("SSI", ssi_today_root, VERSION_MAP.values(), lambda row: row.get("raw_release_id")),
+        ("GEN6", gen6_today_root, VERSION_MAP.keys(), lambda row: (row.get("breakdown") or {}).get("raw_release_id")),
+    ):
+        carried = [
+            release_of(row) == raw_release_id
+            for name in names
+            for row in read(today_root / f"{name}.json").get("signals", [])
+            if isinstance(row, dict)
+        ]
+        if carried and not any(carried):
+            not_comparable.append(f"{engine}_SERVING_FROM_OTHER_RELEASE")
+    if not_comparable:
+        report = {
+            "schema_version": 2, "generated_at": datetime.now(timezone.utc).isoformat(),
+            "status": "NOT_COMPARABLE", "reasons": not_comparable, "raw_release_id": raw_release_id,
+            "market_signal_date": expected_date, "market_snap_time": expected_snap,
+            "market_observed_at": expected_observed, "signal_contract_version": CONTRACT,
+            "versions": {}, "failures": [], "failure_count": 0,
+        }
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        return report
 
     for gen6_version, ssi_version in VERSION_MAP.items():
         gen6_payload = read(gen6_today_root / f"{gen6_version}.json")
@@ -406,7 +435,6 @@ def validate(
         "minimum_coverage": minimum_coverage,
         "versions": versions, "failures": failures[:100], "failure_count": len(failures),
     }
-    report_path = report_path or root / "comparison" / "gen6-ssi-parity.json"
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     if failures:
@@ -418,6 +446,7 @@ def summarize(report: dict[str, Any]) -> dict[str, Any]:
     """Compact, log-safe parity summary: counts only, no raw provider rows."""
     return {
         "status": report.get("status"), "raw_release_id": report.get("raw_release_id"),
+        "reasons": report.get("reasons") or [],
         "market_signal_date": report.get("market_signal_date"),
         "market_snap_time": report.get("market_snap_time"),
         "failure_count": report.get("failure_count", 0),

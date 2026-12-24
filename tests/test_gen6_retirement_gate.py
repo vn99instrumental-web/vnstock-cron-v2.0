@@ -81,10 +81,38 @@ class GateTests(unittest.TestCase):
         self.assertEqual(summary["consecutive_clean_sessions"], 3)
         self.assertEqual(summary["session_in_progress"], days[3])
 
-    def test_past_session_without_end_of_day_measurement_breaks(self):
+    def test_past_session_without_end_of_day_measurement_neither_counts_nor_breaks(self):
+        # ADR-043 option C: the daily run of days[1] failed; its intraday runs were clean.
         days = trading_days(4)
         entries = [entry(days[0]), entry(days[1], cadence="intraday"), entry(days[2]), entry(days[3])]
-        self.assertEqual(gate.gate_summary(entries)["consecutive_clean_sessions"], 2)
+        summary = gate.gate_summary(entries)
+        self.assertEqual(summary["consecutive_clean_sessions"], 3)
+        self.assertEqual(summary["skipped_sessions_without_daily"], [days[1]])
+        self.assertIsNone(summary["last_breaking_session"])
+        self.assertEqual(summary["streak_started"], days[0])
+
+    def test_skipped_session_with_a_mismatch_still_breaks(self):
+        days = trading_days(4)
+        entries = [entry(days[0]), entry(days[1], cadence="intraday", mismatches=1), entry(days[2]), entry(days[3])]
+        summary = gate.gate_summary(entries)
+        self.assertEqual(summary["consecutive_clean_sessions"], 2)
+        self.assertEqual(summary["last_breaking_session"]["market_signal_date"], days[1])
+
+    def test_ten_counted_sessions_are_needed_even_with_skips(self):
+        days = trading_days(12)
+        entries = [entry(day, cadence="intraday" if index in (3, 7) else "daily") for index, day in enumerate(days)]
+        summary = gate.gate_summary(entries)
+        self.assertEqual(summary["consecutive_clean_sessions"], 10)
+        self.assertTrue(summary["ready"])
+        self.assertEqual(summary["skipped_sessions_without_daily"], [days[3], days[7]])
+
+    def test_not_comparable_report_is_not_a_measurement(self):
+        not_comparable = {"status": "NOT_COMPARABLE", "raw_release_id": RELEASE,
+                          "reasons": ["SSI_SERVING_FROM_OTHER_RELEASE"]}
+        self.assertTrue(gate.is_not_comparable(not_comparable, RELEASE))
+        self.assertFalse(gate.is_not_comparable({**not_comparable, "raw_release_id": "20261221T163159Z-29439aa2"}, RELEASE))
+        self.assertFalse(gate.is_not_comparable(report("2026-12-22"), RELEASE))
+        self.assertFalse(gate.is_not_comparable(None, RELEASE))
 
     def test_legacy_basis_and_unmeasured_sessions_do_not_count(self):
         legacy = entry("2026-12-21", bases=("ssi_legacy_definitions",))

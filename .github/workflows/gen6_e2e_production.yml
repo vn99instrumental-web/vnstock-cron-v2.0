@@ -23,6 +23,10 @@ on:
         description: Commit Gen6 storage to main and revalidate; false is a dry run on the dispatched ref
         type: boolean
         default: true
+      rewrite_final_session:
+        description: Owner-requested rewrite of a closed session by a later collection (ADR-043); leave off
+        type: boolean
+        default: false
 
 concurrency:
   group: gen6-e2e-production
@@ -58,15 +62,33 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Keep a closed session final like SSI (ADR-043)
+        # Same rule as SSI, applied to Gen 6's own serving: a later collection of
+        # a closed session (Sunday weekly, holiday, next-morning re-run) does not
+        # rewrite it. Native runs have no shared observation to compare.
+        id: freshness
+        env:
+          REWRITE_FINAL_SESSION: ${{ inputs.rewrite_final_session }}
+        run: |
+          if [ -z "$SHARED_RAW_RELEASE_ID" ]; then
+            echo "Gen6 native collection: no shared observation to compare"
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          rewrite=()
+          if [ "$REWRITE_FINAL_SESSION" = "true" ]; then rewrite=(--allow-final-session-rewrite); fi
+          python -m scripts.gen6_serving_freshness --raw-release-id "$SHARED_RAW_RELEASE_ID" "${rewrite[@]}"
       - uses: actions/cache@v4
         with:
           path: /home/runner/.venv_6x
           key: vnstock-gen6-6.0.4-oapi0.1.5-quant1.3.0-${{ runner.os }}-python311
       - name: Ensure vnstock Gen6 environment
+        if: steps.freshness.outputs.publish == 'true'
         run: |
           test -x ~/.venv_6x/bin/python || python3 -m venv ~/.venv_6x
           ~/.venv_6x/bin/python -m pip install -U --extra-index-url https://vnstocks.com/api/packages "vnstock==6.0.4" "vnstock-oapi==0.1.5" "vnstock_quant==1.3.0"
       - name: Verify Gen6 raw adapter and VNINDEX unit contract
+        if: steps.freshness.outputs.publish == 'true'
         # ADR-019 addendum A: SSI raw VNINDEX is in points and stays in points;
         # only equity OHLC is converted VND -> kVND. ADR-025: SSI and Gen6
         # restored v4 definitions agree on identical inputs. Offline unit tests only.
@@ -84,7 +106,7 @@ jobs:
         # their previous BCTC; the step is cut at 210 minutes.
         # Either way Gen6 still scores and publishes inside the 240-minute job,
         # and BCTC never reaches the 09:05 trading session.
-        if: (inputs.cadence == 'daily' || inputs.cadence == 'weekly') && inputs.publish
+        if: (inputs.cadence == 'daily' || inputs.cadence == 'weekly') && inputs.publish && steps.freshness.outputs.publish == 'true'
         continue-on-error: true
         timeout-minutes: 210
         env:
@@ -105,6 +127,7 @@ jobs:
           fi
           ~/.venv_6x/bin/python scripts/validate_vnstock6_fundamentals.py
       - name: Collect and calculate Gen6 through vnstock
+        if: steps.freshness.outputs.publish == 'true'
         env:
           VNSTOCK_API_KEY: ${{ secrets.VNSTOCK_API_KEY }}
           VNSTOCK_DEVICE_ID: ${{ secrets.VNSTOCK_DEVICE_ID }}
@@ -152,14 +175,14 @@ jobs:
       - name: Measure same-observation Gen6/SSI parity
         # Read-only: compares both engines' calculations on the one shared
         # release. It never gates Gen6 or SSI publication.
-        if: inputs.raw_release_id != ''
+        if: inputs.raw_release_id != '' && steps.freshness.outputs.publish == 'true'
         continue-on-error: true
         run: |
           ~/.venv_6x/bin/python -m scripts.validate_gen6_ssi_parity --raw-release-id "$SHARED_RAW_RELEASE_ID" --report-path "comparison/gen6-ssi-shared-$RUN_CADENCE.json"
       - name: Record parity in the Gen 6 retirement ledger
         # ADR-022: one append-only line per measurement; the gate summary
         # (10 clean sessions) only reports and never switches anything.
-        if: inputs.raw_release_id != ''
+        if: inputs.raw_release_id != '' && steps.freshness.outputs.publish == 'true'
         continue-on-error: true
         run: |
           ~/.venv_6x/bin/python -m scripts.gen6_retirement_gate record \
@@ -168,9 +191,11 @@ jobs:
             --run-id "${{ github.run_id }}" \
             --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
       - name: Monitor independent Gen6/SSI drift
+        if: steps.freshness.outputs.publish == 'true'
         continue-on-error: true
         run: ~/.venv_6x/bin/python -m scripts.monitor_gen6_ssi_drift
       - name: Record Gen6 independent run health
+        if: steps.freshness.outputs.publish == 'true'
         run: |
           # Shared-raw runs record the SSI raw release they calculated from;
           # native runs keep the Gen6 serving release id.
@@ -202,7 +227,7 @@ jobs:
             output/history/vnstock6/predictions/
             output/history/vnstock6/parity/
       - name: Publish only Gen6 storage
-        if: inputs.publish
+        if: inputs.publish && steps.freshness.outputs.publish == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -220,7 +245,7 @@ jobs:
           done
           exit 1
       - name: Revalidate Gen6 dashboard
-        if: inputs.publish
+        if: inputs.publish && steps.freshness.outputs.publish == 'true'
         env:
           DASHBOARD_REVALIDATE_SECRET: ${{ secrets.DASHBOARD_REVALIDATE_SECRET }}
         run: |

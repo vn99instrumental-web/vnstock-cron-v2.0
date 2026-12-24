@@ -15,6 +15,10 @@ on:
         required: false
         type: string
         default: ""
+      rewrite_final_session:
+        description: Owner-requested rewrite of a closed session by a later collection (ADR-043); leave off
+        type: boolean
+        default: false
 
 concurrency:
   group: ssi-e2e-production
@@ -102,11 +106,17 @@ jobs:
           path: ${{ runner.temp }}/ssi-raw-release.txt
           retention-days: 7
       - name: Enforce monotonic SSI serving observation
+        # ADR-043: one official version per market session. A later collection of
+        # a closed session (Sunday weekly, holiday, next-morning re-run) keeps its
+        # raw release above but does not rewrite the ledger or the serving.
         id: freshness
         env:
           RAW_RELEASE_ID: ${{ steps.raw.outputs.release_id }}
+          REWRITE_FINAL_SESSION: ${{ inputs.rewrite_final_session }}
         run: |
-          python -m scripts.ssi_serving_freshness --raw-release-id "$RAW_RELEASE_ID"
+          rewrite=()
+          if [ "$REWRITE_FINAL_SESSION" = "true" ]; then rewrite=(--allow-final-session-rewrite); fi
+          python -m scripts.ssi_serving_freshness --raw-release-id "$RAW_RELEASE_ID" "${rewrite[@]}"
       - name: Calculate and validate SSI independently
         if: steps.freshness.outputs.publish == 'true'
         env:

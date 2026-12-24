@@ -27,6 +27,10 @@ on:
         type: choice
         options: [both, gen6, ssi]
         default: both
+      rewrite_final_session:
+        description: Owner-requested rewrite of a closed session by a later collection (ADR-043); leave off
+        type: boolean
+        default: false
 
 concurrency:
   group: independent-gen6-ssi-${{ inputs.cadence }}
@@ -47,11 +51,13 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       CADENCE: ${{ inputs.cadence }}
       RAW_RELEASE_ID: ${{ inputs.raw_release_id }}
+      REWRITE_FINAL_SESSION: ${{ inputs.rewrite_final_session }}
     steps:
       - name: Dispatch and observe direct SSI and Finhay
         id: observe
         run: |
           args=(-f "cadence=$CADENCE")
+          if [ "$REWRITE_FINAL_SESSION" = "true" ]; then args+=(-f "rewrite_final_session=true"); fi
           title="SSI $CADENCE collect"
           if [ -n "$RAW_RELEASE_ID" ]; then
             [[ "$RAW_RELEASE_ID" =~ ^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$ ]]
@@ -101,10 +107,12 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       CADENCE: ${{ inputs.cadence }}
       SHARED_RAW_RELEASE_ID: ${{ needs.ssi.outputs.raw_release_id || inputs.raw_release_id }}
+      REWRITE_FINAL_SESSION: ${{ inputs.rewrite_final_session }}
     steps:
       - name: Dispatch and observe Gen 6 on the same observation
         run: |
           args=(-f "cadence=$CADENCE")
+          if [ "$REWRITE_FINAL_SESSION" = "true" ]; then args+=(-f "rewrite_final_session=true"); fi
           title="Gen6 $CADENCE native"
           if [ -n "$SHARED_RAW_RELEASE_ID" ]; then
             [[ "$SHARED_RAW_RELEASE_ID" =~ ^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$ ]]

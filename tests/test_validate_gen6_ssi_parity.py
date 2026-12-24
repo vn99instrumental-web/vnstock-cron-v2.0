@@ -52,6 +52,30 @@ class ValidateGen6SsiParityTests(unittest.TestCase):
         self.assertEqual(report["signal_count"], 17)
         self.assertTrue(all(value["symbols_equal"] for value in report["versions"].values()))
 
+    def test_engine_that_kept_another_release_is_not_comparable(self):
+        # ADR-043: SSI kept Friday's official release; Gen 6 published the weekly.
+        release_id = "20261129T001625Z-5435e39f"
+        gen6, ssi = self.payloads(release_id)
+        ssi["signals"][0]["raw_release_id"] = "20261127T163200Z-0a0b0c0d"
+        written = []
+
+        def fake_read(path: Path):
+            return ssi if path.name.startswith("ssi-") else gen6
+
+        with patch.object(validator, "verify_release", return_value={"universe": ["FPT"]}), patch.object(
+            validator, "resolve_market_session", return_value={
+                "market_signal_date": "2026-11-27", "market_snap_time": "15:00",
+                "market_observed_at": "2026-11-27T15:00:00+07:00",
+            }
+        ), patch.object(validator, "read", side_effect=fake_read), patch.object(
+            Path, "mkdir"
+        ), patch.object(Path, "write_text", side_effect=lambda text, **_: written.append(text)):
+            report = validator.validate(release_id, root=Path("repo"))
+        self.assertEqual(report["status"], "NOT_COMPARABLE")
+        self.assertEqual(report["reasons"], ["SSI_SERVING_FROM_OTHER_RELEASE"])
+        self.assertEqual(report["failure_count"], 0)
+        self.assertEqual(len(written), 1)
+
     def test_rejects_noncanonical_rows_in_dashboard_today_payload(self):
         release_id = "20261129T001625Z-5435e39f"
         gen6, ssi = self.payloads(release_id)
