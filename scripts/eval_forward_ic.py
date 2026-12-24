@@ -25,8 +25,10 @@ def _f(x):
     except (TypeError, ValueError): return None
 
 def _load(glob_pat):
+    # Doc theo ten file (thang tang dan): mot du bao co the nam o hai file thang,
+    # nguoi goi giu dong doc sau cung nen ban cham moi nhat phai den sau.
     rows = []
-    for fp in glob.glob(glob_pat):
+    for fp in sorted(glob.glob(glob_pat)):
         for ln in open(fp, encoding="utf-8"):
             ln = ln.strip()
             if ln:
