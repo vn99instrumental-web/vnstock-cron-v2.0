@@ -1,15 +1,16 @@
 from __future__ import annotations
 
 import io
+import json
 import tempfile
 import unittest
 from unittest import mock
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.error import HTTPError
 
 from scripts.ssi_direct_collector import (
-    DirectTransport, JsonClient, SsiClient, SsiV2Client, _specs, collect_release,
+    DirectTransport, JsonClient, SsiClient, SsiV2Client, _envelope, _specs, collect_release,
     extract_rows, normalize_row,
 )
 
@@ -306,9 +307,8 @@ class FhscInsiderPagingTests(unittest.TestCase):
         self.assertTrue(transport.pagination_for("insider_deal", "MBB")["truncated"])
 
     def test_confirmed_empty_insider_is_recorded_in_envelope(self):
-        from scripts.ssi_direct_collector import _envelope
         transport = DirectTransport({}, ssi=FakeSsi(), fhsc=PagedInsiderFhsc(0))
-        envelope = _envelope(transport, "insider_deal", "FHSC", "BID", {}, "2026-12-21T00:00:00+00:00")
+        envelope = _envelope(transport, "insider_deal", "FHSC", "BID", {})
         self.assertEqual(envelope["status"], "empty")
         self.assertTrue(envelope["provider_pagination"]["verified_empty"])
         self.assertEqual(envelope["provider_pagination"]["total_pages"], 0)
@@ -319,6 +319,96 @@ class FhscInsiderPagingTests(unittest.TestCase):
         transport.fetch("proprietary_flow", "FHSC", "FPT", {"start": "2026-11-01", "end": "2026-12-01"})
         self.assertEqual(fhsc.calls[0][2], {"from": "2026-11-01", "to": "2026-12-01", "resolution": "1D"})
         self.assertIsNone(transport.pagination_for("proprietary_flow", "FPT"))
+
+
+class StepClock(datetime):
+    """``datetime`` whose ``now`` moves one minute on every call."""
+
+    current = datetime(2026, 12, 24, 6, 27, tzinfo=timezone.utc)
+
+    @classmethod
+    def now(cls, tz=None):
+        cls.current += timedelta(minutes=1)
+        return cls.current
+
+
+class FetchTimeTests(unittest.TestCase):
+    """ADR-048: ``fetched_at`` is when the provider answered for that symbol.
+
+    On 24/12/2026 all 100 symbols of the 13:25 run carried 06:27:24Z, the start
+    of the run, while 39 of them had a last bar at 13:30 and 58 at 13:35."""
+
+    START = datetime(2026, 12, 24, 6, 27, tzinfo=timezone.utc)
+
+    def setUp(self):
+        StepClock.current = self.START
+        patcher = mock.patch("scripts.ssi_direct_collector.datetime", StepClock)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def minute(self, envelope):
+        return (datetime.fromisoformat(envelope["fetched_at"]) - self.START).total_seconds() / 60
+
+    def test_a_shared_response_keeps_the_time_it_was_received(self):
+        transport = DirectTransport({}, ssi=FakeSsi(), fhsc=FakeFhsc())
+        params = {"start": "2026-11-01", "end": "2026-12-24", "interval": "1D"}
+        foreign = _envelope(transport, "foreign_flow", "SSI", "FPT", params)
+        other = _envelope(transport, "foreign_flow", "SSI", "VCB", params)
+        # session_stats reads FPT's foreign_flow response again, minutes later.
+        stats = _envelope(transport, "session_stats", "SSI", "FPT", params)
+        self.assertLess(self.minute(foreign), self.minute(other))
+        self.assertEqual(stats["fetched_at"], foreign["fetched_at"])
+        self.assertEqual(foreign["fetched_at"], transport.received_at_for("foreign_flow", "FPT").isoformat())
+
+    def test_a_paged_answer_is_dated_by_its_last_page(self):
+        transport = DirectTransport({}, ssi=FakeSsi(), fhsc=PagedInsiderFhsc(45))
+        envelope = _envelope(transport, "insider_deal", "FHSC", "MBB", {})
+        self.assertEqual(envelope["provider_pagination"]["pages_fetched"], 3)
+        self.assertEqual(self.minute(envelope), 3)
+
+    def test_a_failed_request_is_dated_when_it_failed(self):
+        fhsc = FakeFhsc()
+        transport = DirectTransport({}, ssi=FakeSsi(), fhsc=fhsc)
+        good = _envelope(transport, "order_book", "FHSC", "FPT", {})
+        with mock.patch.object(transport, "_cached", side_effect=RuntimeError("PROVIDER_HTTP_503")):
+            failed = _envelope(transport, "order_book", "FHSC", "FPT", {})
+        self.assertEqual(failed["status"], "error")
+        self.assertGreater(self.minute(failed), self.minute(good))
+
+
+class ReleaseFetchTimeTests(unittest.TestCase):
+    def test_release_keeps_its_start_and_every_symbol_its_own_time(self):
+        class Transport:
+            """Two symbols; FPT is answered at 06:29, VCB at 06:36."""
+            answered = {"FPT": "2026-12-24T06:29:00+00:00", "VCB": "2026-12-24T06:36:00+00:00"}
+
+            def fetch(self, endpoint, source, symbol, parameters):
+                if endpoint == "reference":
+                    return [{"symbol": "FPT"}, {"symbol": "VCB"}]
+                return [{"time": "2026-12-24", "open": 1, "high": 1, "low": 1, "close": 1, "volume": 1}]
+
+            def received_at_for(self, endpoint, symbol):
+                return datetime.fromisoformat(self.answered.get(symbol, "2026-12-24T06:28:00+00:00"))
+
+        started = datetime(2026, 12, 24, 6, 27, 24, tzinfo=timezone.utc)
+        config = {"market_history_calendar_days": 90, "flow_history_calendar_days": 45,
+                  "minimum_ohlcv_symbols": 2, "max_workers": 2, "universe": ["FPT", "VCB"]}
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            manifest = collect_release(config, Transport(), root, cadence="intraday",
+                                       signal_date=date(2026, 12, 24), created_at=started)
+            release = root / "releases" / manifest["release_id"]
+
+            def read(name):
+                return [json.loads(line) for line in (release / name).read_text().splitlines()]
+
+            for name in ("market/equity-ohlcv.jsonl", "market/order-book.jsonl"):
+                self.assertEqual({row["symbol"]: row["fetched_at"] for row in read(name)}, Transport.answered)
+            # The release keeps its start, and so does the embedded tape: that is
+            # the cut-off its snapshot was selected by.
+            self.assertEqual(manifest["created_at"], started.isoformat())
+            self.assertEqual(manifest["collected_at"], started.isoformat())
+            self.assertEqual({row["fetched_at"] for row in read("market/trade-tape.jsonl")}, {started.isoformat()})
 
 
 if __name__ == "__main__":
