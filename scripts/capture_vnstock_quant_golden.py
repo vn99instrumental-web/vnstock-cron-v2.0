@@ -876,6 +876,32 @@ def capture_strategy(quant: Any, frames: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def capture_strategy_runs(quant: Any, frames: dict[str, Any]) -> dict[str, Any]:
+    """Full single runs (trades, equity, summary) of every sweep task, so a sweep row
+    that differs can be traced to the trade that differs. About 21 uses."""
+    bt = quant.backtest
+    out: dict[str, Any] = {}
+    for symbol in STRATEGY_SYMBOLS:
+        if symbol not in frames:
+            continue
+        frame = frames[symbol].set_index("time")[["open", "high", "low", "close", "volume"]]
+        dates = frame.index.strftime("%Y-%m-%d").tolist()
+        close = [float(item) for item in frame["close"].tolist()]
+        tasks = signal_tasks(close)
+        base = tasks[2]
+        stops = {"sma_20_50_sl7": {"stop_loss_pct": 0.07}, "sma_20_50_tp15": {"take_profit_pct": 0.15},
+                 "sma_20_50_hold20": {"max_holding_bars": 20}}
+        per: dict[str, Any] = {}
+        for task in tasks:
+            per[task["param_id"]], _ = backtest_answer(
+                lambda task=task: bt.run(frame, entries=task["entries"], exits=task["exits"], symbol=symbol), dates)
+        for name, extra in stops.items():
+            per[name], _ = backtest_answer(
+                lambda extra=extra: bt.run(frame, entries=base["entries"], exits=base["exits"], symbol=symbol, **extra), dates)
+        out[symbol] = per
+    return out
+
+
 def write_gz(path: Path, payload: Any) -> dict[str, Any]:
     raw = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -957,6 +983,7 @@ def main() -> int:
         "prices": lambda: capture_prices(quant),
         "backtest": lambda: capture_backtest(quant, frames),
         "strategy": lambda: capture_strategy(quant, frames),
+        "strategy_runs": lambda: capture_strategy_runs(quant, frames),
     }
     for group, runner in runners.items():
         if group not in groups:
