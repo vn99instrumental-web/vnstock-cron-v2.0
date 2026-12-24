@@ -1481,3 +1481,42 @@
   - Bản web cũ có thể đọc số do pipeline mới ghi trong 1–3 phút chờ dựng web. PR đổi cấu trúc file phải để web đọc được cả hai cấu trúc.
   - Lùi bản web trên Vercel không còn lùi số. Muốn lùi số thì revert commit số; web theo ngay.
 - **Quay lại nếu có sự cố:** revert commit này; lượt xuất bản kế tiếp lại dựng web như trước.
+
+## ADR-053 — Dữ liệu v2/v4 cũ rời bản hiện tại, còn nguyên trong lịch sử Git (gói 2, bước 4) (2026-12-24)
+
+- **Trạng thái:** ACCEPTED. Owner duyệt gói 2 ngày 24/12 với điều kiện giữ đủ dữ liệu quá khứ và hiện tại (ADR-051). Không đổi điểm, nhãn hay số trên web.
+- **Vấn đề:** 972 file, 798 MiB trong bản hiện tại là của các bản đã ngừng. Mỗi lần tải đầy đủ repo vẫn kéo theo chúng: 95,6 trên 182,7 MiB nén.
+
+  | Khu | File | Dung lượng | Lần ghi cuối |
+  |---|---|---|---|
+  | Sổ tín hiệu `v2f_predictions`, `_v3`, `_v4` | 21 | 340,4 MiB | 10/11/2026 (`_v3`: 18/08) |
+  | Sổ kết quả `v2f_outcomes*` (9 thư mục) | 31 | 147,0 MiB | 10/11/2026 (`_v3*`: 17/08) |
+  | Sổ `predictions`, `predictions_v2`, `performance` | 6 | 9,4 MiB | 24/07/2026 |
+  | Màn hình v2/v4: `output/serving/current`, `latest.json` | 731 | 98,0 MiB | 10/11/2026 |
+  | Kho số gốc đầu tiên: `output/shared-raw` | 183 | 203,3 MiB | 01/12/2026 |
+
+- **Quyết định:**
+  1. Gỡ các khu trên khỏi bản hiện tại của `main`. Không viết lại lịch sử Git, nên không file nào bị xóa.
+  2. **Bản lưu trữ là commit `bab9295113e108a9b778c58c8a04b21883f4ddee`**, commit cuối còn đủ, nằm trong lịch sử `main`. ADR-051 dự kiến gắn nhãn; phiên làm việc này không có quyền đẩy nhãn lên GitHub (trả lời 403), và địa chỉ commit làm được đúng việc của nhãn. Owner có thể tự gắn nhãn vào commit này để dễ nhớ.
+  3. Trang chi tiết tín hiệu v2/v4 đọc sổ ở commit lưu trữ (`LEGACY_ARCHIVE_REF`).
+  4. Trình dựng màn hình Gen 6 chạy được khi không có `output/serving/current`. Trước đây nó dừng, dù thư mục đó không chứa bản Gen 6 nào.
+  5. Hai workflow chạy tay chỉ tính lại được từ `output/shared-raw` chuyển vào `.github/workflows-archive/`. Lần chạy cuối của cả hai là 27/11.
+  6. `.gitignore` chặn commit lại các khu này do nhầm; test chặn workflow đang dùng gọi tới chúng.
+- **Lỗi có sẵn, sửa kèm:** trang chi tiết tín hiệu v2/v4 luôn trả 404, vì mã tín hiệu có dấu `:` mà Next đưa tham số ở dạng mã hóa. Nay mở được.
+- **Ở lại `main` với đủ mọi ngày:** sổ SSI, sổ Gen 6, số gốc SSI, `output/ohlc`, `output/serving/ssi/history-bootstrap`, các file màn hình đang dùng.
+- **Đã kiểm:**
+
+  | Phép thử | Kết quả |
+  |---|---|
+  | Tải lại từng file bị gỡ từ GitHub ở commit lưu trữ | 972/972 giống từng byte, 798,1 MiB |
+  | Dựng màn hình Gen 6 trong phiên, có và không có dữ liệu cũ | 316/316 file, 0 giá trị khác ngoài giờ tạo |
+  | Dựng màn hình Gen 6 cuối ngày, có và không có dữ liệu cũ | 316/316 file, 0 giá trị khác ngoài giờ tạo |
+  | Test Python, có và không có dữ liệu cũ | 492 test cùng kết quả ở hai bên; 4 file test cần gói `vnstock_quant` thì chạy trong lượt Gen 6 |
+  | Web cũ và web mới trên cùng số | 71 trang và 602 lời gọi biểu đồ giống hệt |
+  | Mở 17 tín hiệu cũ của sáu bản v2.3 và v4.x | Nội dung giống hệt khi sổ còn ở bản hiện tại |
+
+- **Lấy lại một thư mục cũ:** hai lệnh ở `docs/DATA_RETENTION.md`; đã chạy thử, khoảng 6 giây cho sổ v2.3.
+- **Đánh đổi:**
+  - Script phân tích v2/v4 phải lấy lại sổ trước khi chạy.
+  - Tải cả lịch sử repo vẫn nặng như trước. Muốn nhẹ hơn phải viết lại lịch sử, tức là mất dữ liệu, nên không làm.
+- **Quay lại nếu có sự cố:** revert commit này; mọi file trở về đúng chỗ cũ.

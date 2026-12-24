@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Publish dashboard snapshots from the Git ledger without reading Supabase.
 
-The committed ``output/serving/current`` release is used only as an incremental
-baseline for derived datasets that do not change during an intraday run.  New
-runs, signals, history, charts and locally available outcomes always come from
-the ledger in this checkout.  ``--full`` additionally recomputes forward IC
+A previous ``output/serving/current`` release, when there is one, is used only as
+an incremental baseline for derived datasets that do not change during an intraday
+run.  New runs, signals, history, charts and locally available outcomes always come
+from the ledger in this checkout.  ``--full`` additionally recomputes forward IC
 and BUY expectancy from the complete local ledger.
 """
 from __future__ import annotations
@@ -787,14 +787,17 @@ def _refresh_ic(staging: Path, release_id: str, generated_at: str,
 
 
 def build(versions: list[str], full: bool, dry_run: bool) -> Path:
-    if not CURRENT.exists():
-        raise RuntimeError("Missing bootstrap output/serving/current release")
     now = datetime.now(timezone.utc)
     release_id, generated_at = now.strftime("%Y%m%dT%H%M%SZ"), now.isoformat()
     staging = SERVING_ROOT / f".staging-{release_id}"
     if staging.exists():
         shutil.rmtree(staging)
-    shutil.copytree(CURRENT, staging)
+    # ADR-053: the v2/v4 release that seeded this folder left the repository. It held
+    # no Gen 6 version, so a run that starts without it builds the same Gen 6 files.
+    if CURRENT.exists():
+        shutil.copytree(CURRENT, staging)
+    else:
+        staging.mkdir(parents=True)
 
     predictions = _recent_predictions(set(versions))
     outcomes = _recent_outcomes(set(versions))

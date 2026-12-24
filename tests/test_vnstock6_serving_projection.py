@@ -8,6 +8,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import build_dashboard_serving_local as serving_local
 import eval_forward_ic
 from build_dashboard_serving_local import _buy_robustness, _full_ledger, _latest_day_rows, _latest_runs, _today_signal
 from sync_supabase import build_run_rows
@@ -195,6 +196,32 @@ class ServingProjectionTests(unittest.TestCase):
                 with mock.patch.object(eval_forward_ic.glob, "glob", return_value=listed):
                     rows = _full_ledger([str(root / "*.jsonl")], {"v6.4.18"}, outcomes=True)
                 self.assertEqual([(item["n_bars"], item["ret_10d"]) for item in rows], [(20, 2.05)])
+
+    def test_builds_from_the_ledger_alone_when_no_previous_release_exists(self):
+        # ADR-053: output/serving/current left the repository, so every production
+        # checkout starts without it. A second run, which finds the first one's
+        # release, has to publish the same signals, history and charts.
+        rows = self._batch("14:25", release="20261222T072720Z-2535f89b", day="2026-12-22", symbols=("FPT", "BSI"))
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            ledger = root / "output" / "history" / "vnstock6" / "predictions" / "2026-12.jsonl"
+            ledger.parent.mkdir(parents=True)
+            ledger.write_text("".join(json.dumps({**row, "pred_id": row["symbol"]}) + "\n" for row in rows), encoding="utf-8")
+            serving = root / "output" / "serving"
+            with mock.patch.multiple(serving_local, ROOT=root, SERVING_ROOT=serving, CURRENT=serving / "current",
+                                     PUBLISHED_GEN6=serving / "vnstock6" / "current"):
+                published = []
+                for _ in range(2):
+                    current = serving_local.build(["v6.4.18"], False, False)
+                    published.append({
+                        path.relative_to(current).as_posix(): json.loads(path.read_text(encoding="utf-8"))
+                        for path in current.rglob("*.json") if path.name not in ("manifest.json", "metadata.json")
+                    })
+        first, second = published
+        self.assertEqual({row["symbol"] for row in first["today/v6.4.18.json"]["signals"]}, {"FPT", "BSI"})
+        self.assertEqual(first["history/v6.4.18.json"]["count"], 2)
+        self.assertIn("charts/v6.4.18/FPT.json", first)
+        self.assertEqual(first, second)
 
     def test_later_release_does_not_beat_a_newer_observation(self):
         newer = self._batch("15:00", release="20261222T114711Z-6086b1c3", day="2026-12-22")

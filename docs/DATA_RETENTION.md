@@ -4,6 +4,26 @@
 
 Giữ dữ liệu đủ dài để so sánh các scoring version đang được review, đồng thời tránh để Supabase Free tăng dung lượng không kiểm soát.
 
+## Dữ liệu trong Git: phần đang dùng và phần lưu trữ (ADR-053)
+
+Không có dữ liệu nào bị xóa khỏi Git. Từ 24/12/2026 bản hiện tại của `main` chỉ mang phần đang dùng:
+
+| Ở đâu | Gồm những gì |
+|---|---|
+| Bản hiện tại của `main`, đủ mọi ngày | Sổ SSI (`output/history/ssi-independent`), sổ Gen 6 (`output/history/vnstock6`), số gốc SSI (`output/ssi/raw`), giá `output/ohlc`, các file màn hình |
+| Commit lưu trữ `bab9295113e108a9b778c58c8a04b21883f4ddee`, nằm trong lịch sử `main` | Sổ v2/v4 (`v2f_predictions*`, `v2f_outcomes*`, `predictions*`), màn hình v2/v4 (`output/serving/current`), kho `output/shared-raw`: 972 file, 798 MiB, lần ghi cuối từ 06/06 đến 01/12/2026 |
+
+Lấy lại một thư mục cũ, ví dụ sổ v4, vào bản làm việc trên máy (thay tên thư mục ở cuối dòng thứ hai nếu cần thư mục khác):
+
+```bash
+git fetch --depth=1 origin bab9295113e108a9b778c58c8a04b21883f4ddee
+git restore --source=bab9295113e108a9b778c58c8a04b21883f4ddee --worktree -- output/history/v2f_predictions_v4
+```
+
+- Các thư mục này nằm trong `.gitignore`, nên lấy về để phân tích thì không bị commit lại do nhầm.
+- Script phân tích v2/v4 (`scripts/diag_*.py`, `eval_forward_ic.py`, `analyze_marginal_ic.py`, `sync_supabase.py`, `export_*_to_supabase.py`, `backtest/`) cần lấy lại sổ trước khi chạy.
+- Commit lưu trữ mất nếu có người viết lại lịch sử `main`. Không làm việc đó.
+
 ## Phạm vi dữ liệu nóng
 
 - Scoring version được giữ trên dashboard: `v4.19-shadow`, `v4.18`, `v4.17`, `v4.8`, `v4.1`, `v2.3`.
@@ -45,7 +65,7 @@ Chưa cần tách project ngay. Bắt đầu chuẩn bị phương án tách khi
 ## Nguyên tắc an toàn
 
 - Mỗi lần xuất OHLC chỉ xóa nến cũ hơn 900 ngày; mỗi lần xuất IC ngành chỉ giữ snapshot `ready` mới nhất. Mọi lệnh xóa đều có filter bắt buộc.
-- Không xóa ledger lịch sử trong Git; đây vẫn là nguồn khôi phục lossless.
+- Không xóa ledger lịch sử trong Git; đây vẫn là nguồn khôi phục lossless. Gỡ khỏi bản hiện tại thì được, miễn là không viết lại lịch sử và ghi rõ commit còn đủ (ADR-053).
 - Không đụng tới bảng của ứng dụng khác trong Supabase project dùng chung.
 - Nếu database tiến gần giới hạn gói Free, ưu tiên tách dashboard sang Supabase project riêng trước khi xóa lịch sử có giá trị.
 

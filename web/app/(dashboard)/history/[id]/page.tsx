@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { PageHeader, Card, DecisionBadge } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { fmtNum, fmtPct, signClass, snapHM } from "@/lib/format";
-import { fetchGitHubLedgerText, GitHubFileNotFoundError, parseJsonLines } from "@/lib/data-source/github-serving";
+import { fetchGitHubLedgerText, GitHubFileNotFoundError, LEGACY_ARCHIVE_REF, parseJsonLines } from "@/lib/data-source/github-serving";
 import { getDashboardDataSource } from "@/lib/data-source/source";
 import { getVnstock6DashboardManifest } from "@/lib/data-source/vnstock6-serving";
 import { REVIEW_VERSIONS } from "@/lib/scoring-versions";
@@ -48,6 +48,17 @@ function KV({ obj, keys }: { obj: Record<string, unknown>; keys: string[] }) {
     </div>
   );
 }
+
+/** Mã tín hiệu v2/v4 mang giờ chụp ("09:26"), mà Next đưa tham số đường dẫn ở dạng đã mã hóa ("09%3A26"). */
+function legacyPredId(id: string): string {
+  try {
+    return decodeURIComponent(id);
+  } catch {
+    return id;
+  }
+}
+
+/** Tín hiệu v2/v4 cũ: sổ của chúng ngừng ghi từ 11/2026 và được đọc ở commit lưu trữ (ADR-053). */
 async function findGitHubSignal(predId: string) {
   const date = predId.match(/\d{4}-\d{2}-\d{2}/)?.[0];
   if (!date) return null;
@@ -55,7 +66,7 @@ async function findGitHubSignal(predId: string) {
     const directory = version === "v2.3" ? "v2f_predictions" : "v2f_predictions_v4";
     const partition = version === "v2.3" ? date.slice(0, 7) : date;
     try {
-      const text = await fetchGitHubLedgerText(`output/history/${directory}/${partition}.jsonl`);
+      const text = await fetchGitHubLedgerText(`output/history/${directory}/${partition}.jsonl`, LEGACY_ARCHIVE_REF);
       const row = parseJsonLines(text).find((item) => item.pred_id === predId && item.scoring_version === version);
       if (row) return row;
     } catch {
@@ -135,7 +146,7 @@ async function findEngineSignal(predId: string, date: string): Promise<{ engine:
 async function findGitHubOutcome(predId: string, version: string, signalDate: string) {
   const directory = version === "v2.3" ? "v2f_outcomes" : "v2f_outcomes_v4";
   try {
-    const text = await fetchGitHubLedgerText(`output/history/${directory}/${signalDate.slice(0, 7)}.jsonl`);
+    const text = await fetchGitHubLedgerText(`output/history/${directory}/${signalDate.slice(0, 7)}.jsonl`, LEGACY_ARCHIVE_REF);
     return parseJsonLines(text).find((item) => item.pred_id === predId && (item.lens ?? "trade") === "trade") ?? null;
   } catch {
     return null;
@@ -184,7 +195,7 @@ export default async function SignalDetailPage({
       };
     }
   } else if (source !== "supabase") {
-    const predId = id;
+    const predId = legacyPredId(id);
     let prediction = await findGitHubSignal(predId);
     if (prediction && source === "vnstock6") {
       const manifest = await getVnstock6DashboardManifest();
