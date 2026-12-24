@@ -1410,5 +1410,5 @@
 - **Kết quả trên production** (24/12, PR #211, `dpl_DvtbE6bF9kHUfpiaNeUgq5hmzLAU` READY lúc 19:07 ICT; kiểm khi chưa đăng nhập):
   - 42 lượt hỏi liên tục trong lúc đổi bản: không lượt nào lỗi. 38 loại yêu cầu giữ nguyên mã trả về và nơi chuyển tới. Parity PASS, 0 lỗi máy chủ.
   - Cổng đăng nhập khi máy chủ đang ấm, đo từ Mỹ: trung vị 276 → 293 ms (50 và 85 lượt). Ở cả hai bản, 33–42% số lượt mất khoảng 680 ms; có sẵn từ trước, chưa tìm nguyên nhân.
-  - Lần mở đầu tiên sau khi để lâu: chưa đo.
+  - Lần mở đầu tiên sau khoảng 25 phút không ai dùng: cổng đăng nhập 1.242 ms (bản cũ 1.159 và 1.408 ms), trang `/login` 719 ms (859 và 860), `/api/data-source` 869 ms (1.024 và 1.020). Bản mới chỉ có một mẫu, nên chỉ kết luận là không thấy chậm hơn.
   - Tab mở từ trước khi đổi bản tự tải lại cả trang sang bản mới ở lần bấm đầu (6/6 ca thử trên máy). Khi đó máy chủ ghi `The router state header was sent but could not be parsed`; bỏ qua được.
