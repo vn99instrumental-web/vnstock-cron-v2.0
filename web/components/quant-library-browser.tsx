@@ -14,7 +14,7 @@ const PAGE_SIZE = 60;
 // Nhãn ngắn để vừa ô chọn từ 390 px trở lên (đo cả số đếm kèm theo: ≤ 121 px ở cỡ chữ 13 px).
 const USE_LABELS: Record<Exclude<UseFilter, "">, string> = {
   gen6: "Gen 6 đang gọi",
-  production: "Trong điểm SSI",
+  production: "SSI đang dùng",
   missing: "Chưa có ở SSI",
 };
 
@@ -247,7 +247,7 @@ export function QuantLibraryBrowser({
                 <div className="flex flex-wrap items-center gap-1 lg:justify-end">
                   {item.status !== "implemented" ? <StatusBadge status={item.status} label={statusLabels[item.status] ?? item.status} /> : null}
                   {item.gen6 ? <UsageBadge kind="gen6" /> : null}
-                  {item.production ? <UsageBadge kind="production" /> : null}
+                  {item.ssi ? <UsageBadge kind="ssi" /> : item.production ? <UsageBadge kind="production" /> : null}
                   <span className="hidden lg:inline-flex"><ParityBadge status={item.parity} label={parityLabels[item.parity] ?? item.parity} /></span>
                 </div>
               </Link>

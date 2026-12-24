@@ -18,6 +18,7 @@ from scripts.forward_ic_snapshot import MIN_DAYS as IC_MIN_DAYS, build_snapshot 
 from scripts.paper_portfolio import build_report as paper_portfolio_report
 from scripts.signal_outcome_analysis import BarCache, build_analysis as outcome_analysis
 from scripts.ic_cohorts import cohort_ic
+from scripts import ssi_feature_engine as feature_engine
 from scripts.ssi_raw_store import RAW_ROOT, RELEASE_RE, load_current_manifest
 from scripts.ssi_raw_features import (
     FORMULA_VERSION, IDIO_VOL_FIELDS, INSIDER_WINDOW_FIELDS, LIVE_INDEX_FIELDS, LIVE_REGIME_FALLBACK_METHOD,
@@ -666,6 +667,10 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
         "factor_contributions": trade["contributions"], "hold_factor_contributions": hold["contributions"],
         "n_supergroups_aligned": trade["n_aligned"], "confluence_bonus": trade["confluence_bonus"],
         "legacy_signals": old_signals, **legacy,
+        # ADR-040: dual-run result of this row's library indicators, and the
+        # library-only shadow inputs measured forward (never scored).
+        "quant_parity": _compact_parity(row.get("quant_parity")),
+        "shadow_features": dict(row.get("shadow_features") or {}),
         "low_vol_points": low_vol, "score_trade_lowvol": shadow_final["score"],
         "decision_lowvol": shadow_final["decision"],
         "_lowvol_delta": round(shadow_final["score"] - final["score"], 2),
@@ -684,6 +689,26 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
             "gen6_scores_consumed": False, "gen6_signals_consumed": False,
         },
     }
+
+def _compact_parity(record: dict[str, Any] | None) -> dict[str, Any] | None:
+    if not record:
+        return None
+    return {key: record.get(key) for key in ("spec_version", "mode", "checked", "mismatched")}
+
+
+def report_quant_parity(summary: dict[str, Any]) -> str | None:
+    """A GitHub Actions error line when the dual run disagrees (ADR-040).
+
+    The run still publishes: mismatched fields already kept their old value."""
+    if summary.get("status") == "clean":
+        return None
+    fields = ", ".join(f"{name}×{count}" for name, count in (summary.get("mismatched_by_field") or {}).items())
+    return (
+        "::error title=SSI quant parity (ADR-040)::"
+        f"{summary.get('mismatched')} lệch / {summary.get('checked')} lần đối chiếu, "
+        f"{summary.get('library_errors')} lỗi thư viện; đã dùng số code cũ. {fields}"
+    )
+
 
 def load_input_rows(
     config: dict[str, Any], required_raw_release_id: str | None = None,
@@ -924,9 +949,12 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
         "history": primary["history"],
         "ic": primary["ic"],
         "versions": version_payloads,
+        # ADR-040: library vs old code on this release's features.
+        "quant_parity": feature_engine.summarize(input_rows, input_rows[0].get("vnindex_quant_parity")),
     }
     _write_json(SSI_SERVING / "dashboard.json", dashboard)
     _write_json(SSI_SERVING / "metadata.json", {
+        "quant_parity": dashboard["quant_parity"],
         "schema_version": dashboard["schema_version"],
         "version": dashboard["version"],
         "primary_version": dashboard["primary_version"],
@@ -983,7 +1011,14 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
     # ADR-030: production score vs the low-volatility shadow on the same rows.
     shadow_rows = shadow_comparison(
         scored, versions=versions, baseline="score_trade", candidate="score_trade_lowvol",
-        inputs={"idio_vol_60": lambda row: finite((row.get("indicator_evidence") or {}).get("idio_vol_60"))},
+        inputs={
+            "idio_vol_60": lambda row: finite((row.get("indicator_evidence") or {}).get("idio_vol_60")),
+            # ADR-040: every shadow field of config/ssi_features.json is measured here.
+            **{
+                f"shadow:{name}": (lambda row, name=name: finite((row.get("shadow_features") or {}).get(name)))
+                for name in feature_engine.load_spec_shadow_fields()
+            },
+        },
         horizons=(3, 5, 10),
     )
     # ADR-032: do the decisions beat the universe after fees and tax? Read-only.
@@ -1028,6 +1063,9 @@ def main() -> int:
     parser.add_argument("--raw-release-id")
     args = parser.parse_args()
     dashboard = build(args.raw_release_id)
+    annotation = report_quant_parity(dashboard.get("quant_parity") or {})
+    if annotation:
+        print(annotation)
     print(json.dumps({"version": dashboard["version"], "scoring_versions": dashboard["scoring_versions"], "signal_date": dashboard["signal_date"], **dashboard["summary"]}, ensure_ascii=False, sort_keys=True))
     return 0
 

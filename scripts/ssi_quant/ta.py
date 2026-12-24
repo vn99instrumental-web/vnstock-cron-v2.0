@@ -101,6 +101,12 @@ def ema(x: Sequence[Any], n: int, *, alpha: float | None = None, seed: str = "sm
     return out
 
 
+def _seed(value: Any) -> str:
+    if value not in ("sma", "first"):
+        raise ValueError(f"SSI_QUANT_EMA_SEED:{value}")
+    return str(value)
+
+
 def rma(x: Sequence[Any], n: int) -> Series:
     """Wilder average (alpha = 1/n), seeded with the SMA of the first n values."""
     return ema(x, n, alpha=1.0 / n)
@@ -210,8 +216,10 @@ def _sma(d, length=14, **_):
 
 
 @indicator("ema")
-def _ema(d, length=14, **_):
-    return {f"EMA_{length}": ema(d["close"], length)}
+def _ema(d, length=14, seed="sma", **_):
+    """``seed="sma"`` (TA-Lib, default) or ``"first"`` (SSI production since
+    E12: starts at the first close, as pandas ``ewm(adjust=False)``)."""
+    return {f"EMA_{length}": ema(d["close"], length, seed=_seed(seed))}
 
 
 @indicator("wma")
@@ -348,9 +356,45 @@ def _dm_ind(d, length=14, **_):
     }
 
 
+def _adx_rma(d, n):
+    """SSI production ADX (before E12 in scripts/ssi_raw_features.py): the first
+    bar counts (true range H−L, no directional move), TR and ±DM are Wilder
+    averages seeded with their first ``n`` values, DX starts on bar ``n``
+    (an empty average range gives DX 0) and ADX is the Wilder average of DX."""
+    high, low, close = d["high"], d["low"], d["close"]
+    size = len(close)
+    tr = true_range(high, low, close, first=True)
+    plus: Series = [0.0 if size else None] + [None] * max(size - 1, 0)
+    minus: Series = list(plus)
+    for i in range(1, size):
+        up, down = high[i] - high[i - 1], low[i - 1] - low[i]
+        plus[i] = up if up > down and up > 0 else 0.0
+        minus[i] = down if down > up and down > 0 else 0.0
+    atr_, plus_avg, minus_avg = rma(tr, n), rma(plus, n), rma(minus, n)
+    dip: Series = [None] * size
+    dim: Series = [None] * size
+    dx: Series = [None] * size
+    for i in range(n - 1, size):
+        if not atr_[i]:
+            dx[i] = 0.0
+            continue
+        dip[i] = 100 * float(plus_avg[i] or 0) / atr_[i]
+        dim[i] = 100 * float(minus_avg[i] or 0) / atr_[i]
+        total = dip[i] + dim[i]
+        dx[i] = 100 * abs(dip[i] - dim[i]) / total if total else 0.0
+    adx = rma(dx, n)
+    adxr = [None if i < n - 1 or adx[i] is None or adx[i - n + 1] is None else (adx[i] + adx[i - n + 1]) / 2 for i in range(size)]
+    return {f"ADX_{n}": adx, f"ADXR_{n}": adxr, f"DMP_{n}": dip, f"DMN_{n}": dim}
+
+
 @indicator("adx")
-def _adx(d, length=14, **_):
+def _adx(d, length=14, method="talib", **_):
+    """``method="talib"`` (default) or ``"rma"`` (SSI production, ``_adx_rma``)."""
     n = length
+    if method == "rma":
+        return _adx_rma(d, n)
+    if method != "talib":
+        raise ValueError(f"SSI_QUANT_ADX_METHOD:{method}")
     plus, minus = _dm(d["high"], d["low"])
     tr = true_range(d["high"], d["low"], d["close"])
     sp = _wilder_sum(plus, n, n - 1, n - 1)
@@ -416,28 +460,32 @@ def _envelopes(d, length=14, deviation=0.1, **_):
 
 
 @indicator("rsi")
-def _rsi(d, length=14, **_):
-    return {f"RSI_{length}": rsi(d["close"], length)}
+def _rsi(d, length=14, flat_value=0.0, **_):
+    """``flat_value``: RSI when the average gain and loss are both 0 (default 0;
+    SSI production uses 100, any zero average loss reads 100)."""
+    return {f"RSI_{length}": rsi(d["close"], length, flat_value=flat_value)}
 
 
-def rsi(x: Sequence[Any], n: int) -> Series:
+def rsi(x: Sequence[Any], n: int, *, flat_value: float | None = 0.0) -> Series:
     change = diff(x)
     gain = [None if c is None else max(c, 0.0) for c in change]
     loss = [None if c is None else max(-c, 0.0) for c in change]
     avg_gain, avg_loss = rma(gain, n), rma(loss, n)
 
-    def value(g: float, l: float) -> float:
+    def value(g: float, l: float) -> float | None:
         if l == 0:
-            return 100.0 if g else 0.0
+            return 100.0 if g else flat_value
         return 100.0 - 100.0 / (1.0 + g / l)
     return _op(value, avg_gain, avg_loss)
 
 
 @indicator("stoch")
-def _stoch(data, /, k=14, d=3, smooth_k=3, **_):
+def _stoch(data, /, k=14, d=3, smooth_k=3, flat_value=0.0, **_):
+    """``flat_value``: raw %K when the window's high equals its low (default 0;
+    SSI production leaves it empty, ``None``)."""
     d_len, d = d, data
     hh, ll = highest(d["high"], k), lowest(d["low"], k)
-    raw = _op(lambda c, h, l: 100.0 * (c - l) / (h - l) if h != l else 0.0, d["close"], hh, ll)
+    raw = _op(lambda c, h, l: 100.0 * (c - l) / (h - l) if h != l else flat_value, d["close"], hh, ll)
     slow_k = sma(raw, smooth_k)
     slow_d = sma(slow_k, d_len)
     tag = f"{k}_{d_len}_{smooth_k}"
@@ -485,9 +533,11 @@ def _cci(d, length=14, c=0.015, **_):
 
 
 @indicator("willr")
-def _willr(d, length=14, **_):
+def _willr(d, length=14, flat_value=0.0, **_):
+    """``flat_value``: %R when the window's high equals its low (default 0; SSI
+    production leaves it empty, ``None``)."""
     hh, ll = highest(d["high"], length), lowest(d["low"], length)
-    return {f"WILLR_{length}": _op(lambda c, h, l: -100.0 * (h - c) / (h - l) if h != l else 0.0, d["close"], hh, ll)}
+    return {f"WILLR_{length}": _op(lambda c, h, l: -100.0 * (h - c) / (h - l) if h != l else flat_value, d["close"], hh, ll)}
 
 
 @indicator("cmo")
@@ -513,8 +563,12 @@ def _uo(d, fast=7, medium=14, slow=28, **_):
 
 
 @indicator("macd")
-def _macd(d, fast=12, slow=26, signal=9, **_):
-    # TA-Lib MACD starts the fast average on the slow one's first bar.
+def _macd(d, fast=12, slow=26, signal=9, seed="sma", **_):
+    """``seed="sma"`` (TA-Lib, default): the fast average starts on the slow
+    one's first bar. ``seed="first"`` (SSI production since E12): all three
+    averages start at their first value, the line is defined from bar 1."""
+    if _seed(seed) == "first":
+        return _oscillator(d["close"], fast, slow, signal, "MACD", percent=False, seed="first")
     return _oscillator(d["close"], fast, slow, signal, "MACD", percent=False, align=True)
 
 
@@ -528,15 +582,15 @@ def _pvo(d, fast=12, slow=26, signal=9, **_):
     return _oscillator(d["volume"], fast, slow, signal, "PVO", percent=True)
 
 
-def _oscillator(x, fast, slow, signal, prefix, *, percent, align=False):
-    s = ema(x, slow)
+def _oscillator(x, fast, slow, signal, prefix, *, percent, align=False, seed="sma"):
+    s = ema(x, slow, seed=seed)
     if align:
         start = slow - fast
-        f = [None] * start + ema(list(x[start:]), fast)
+        f = [None] * start + ema(list(x[start:]), fast, seed=seed)
     else:
-        f = ema(x, fast)
+        f = ema(x, fast, seed=seed)
     line = _op((lambda a, b: 100.0 * (a - b) / b if b else None) if percent else (lambda a, b: a - b), f, s)
-    sig = ema(line, signal)
+    sig = ema(line, signal, seed=seed)
     hist = _op(lambda a, b: a - b, line, sig)
     tag = f"{fast}_{slow}_{signal}"
     return {f"{prefix}_{tag}": line, f"{prefix}h_{tag}": hist, f"{prefix}s_{tag}": sig}
@@ -581,13 +635,15 @@ def _tr(d, **_):
     return {"TRUERANGE_1": true_range(d["high"], d["low"], d["close"])}
 
 
-def atr(high, low, close, n):
-    return rma(true_range(high, low, close), n)
+def atr(high, low, close, n, *, first_tr: bool = False):
+    return rma(true_range(high, low, close, first=first_tr), n)
 
 
 @indicator("atr")
-def _atr(d, length=14, **_):
-    return {f"ATRr_{length}": atr(d["high"], d["low"], d["close"], length)}
+def _atr(d, length=14, first_tr=False, **_):
+    """``first_tr``: count the first bar's true range as H−L (SSI production);
+    default False leaves it out (TA-Lib)."""
+    return {f"ATRr_{length}": atr(d["high"], d["low"], d["close"], length, first_tr=bool(first_tr))}
 
 
 @indicator("natr")
@@ -701,9 +757,15 @@ def _adosc(d, fast=3, slow=10, **_):
 
 
 @indicator("cmf")
-def _cmf(d, length=20, **_):
+def _cmf(d, length=20, min_periods=None, **_):
+    """``min_periods`` (default = ``length``): fewest bars for a value; SSI
+    production uses 1, a series shorter than the window sums all its bars."""
     mfv = [m * v for m, v in zip(_mfm(d["high"], d["low"], d["close"]), d["volume"])]
-    return {f"CMF_{length}": _op(_div, rolling(mfv, length, sum), rolling(d["volume"], length, sum))}
+    least = length if min_periods is None else max(1, min(int(min_periods), length))
+    flow, volume = rolling(mfv, length, sum), rolling(d["volume"], length, sum)
+    for index in range(least - 1, min(length - 1, len(mfv))):
+        flow[index], volume[index] = sum(mfv[: index + 1]), sum(d["volume"][: index + 1])
+    return {f"CMF_{length}": _op(_div, flow, volume)}
 
 
 @indicator("mfi")

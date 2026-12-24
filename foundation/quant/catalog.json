@@ -13,9 +13,10 @@
    "portfolio": "2026-12-23T10:47:51Z"
   }
  },
- "rule": "Thư viện dùng cho nghiên cứu và đo IC. Đưa vào điểm production cần IC, shadow ≥ 30 phiên và chủ dự án duyệt (ADR-035).",
+ "rule": "Production SSI gọi thư viện qua config/ssi_features.json (ADR-040). Chỉ báo mới thêm một dòng stage shadow: tính và đo IC, chưa vào điểm; vào điểm cần ≥ 30 phiên và chủ dự án duyệt.",
  "library_importers": [
-  "scripts/capture_vnstock_quant_golden.py"
+  "scripts/capture_vnstock_quant_golden.py",
+  "scripts/ssi_feature_engine.py"
  ],
  "labels": {
   "status": {
@@ -33,9 +34,9 @@
    "not_applicable": "Không áp dụng"
   },
   "stage": {
-   "research": "Nghiên cứu (chưa vào điểm)",
-   "shadow": "Đang shadow",
-   "production": "Đang dùng trong điểm"
+   "research": "Nghiên cứu (production chưa gọi)",
+   "shadow": "Đang shadow (tính, đo forward, chưa vào điểm)",
+   "production": "Production SSI đang gọi"
   },
   "confidence": {
    "A": "TA-Lib hoặc chuẩn phổ biến",
@@ -441,6 +442,10 @@
     {
      "name": "length",
      "default": 14
+    },
+    {
+     "name": "method",
+     "default": "talib"
     }
    ],
    "returns": "series",
@@ -471,12 +476,13 @@
     ]
    },
    "usage": {
-    "stage": "research",
+    "stage": "production",
     "production_fields": [
      {
       "field": "adx",
-      "file": "scripts/ssi_raw_features.py",
-      "note": "chưa đo"
+      "file": "config/ssi_features.json",
+      "stage": "production",
+      "note": "vào tín hiệu chấm điểm; tham số length=14, method=\"rma\""
      }
     ]
    }
@@ -745,6 +751,10 @@
     {
      "name": "length",
      "default": 14
+    },
+    {
+     "name": "first_tr",
+     "default": false
     }
    ],
    "returns": "series",
@@ -763,13 +773,14 @@
     ]
    },
    "usage": {
-    "stage": "research",
+    "stage": "production",
     "gen6": "Gen 6 đang gọi hàm này từ vnstock_quant (scripts/vnstock6_quant.py).",
     "production_fields": [
      {
       "field": "atr_14",
-      "file": "scripts/ssi_raw_features.py",
-      "note": "E10.7: lệch ≤ 7e−13"
+      "file": "config/ssi_features.json",
+      "stage": "production",
+      "note": "vào mức dừng lỗ, chốt lời; tham số length=14, first_tr=true"
      }
     ]
    }
@@ -829,22 +840,25 @@
     ]
    },
    "usage": {
-    "stage": "research",
+    "stage": "production",
     "production_fields": [
      {
       "field": "bb_mid",
-      "file": "scripts/ssi_raw_features.py",
-      "note": "chưa đo"
+      "file": "config/ssi_features.json",
+      "stage": "production",
+      "note": "vào tín hiệu chấm điểm; tham số length=20, std=2.0"
      },
      {
       "field": "bb_lower",
-      "file": "scripts/ssi_raw_features.py",
-      "note": "chưa đo"
+      "file": "config/ssi_features.json",
+      "stage": "production",
+      "note": "vào tín hiệu chấm điểm; tham số length=20, std=2.0"
      },
      {
       "field": "bb_upper",
-      "file": "scripts/ssi_raw_features.py",
-      "note": "chưa đo"
+      "file": "config/ssi_features.json",
+      "stage": "production",
+      "note": "vào tín hiệu chấm điểm; tham số length=20, std=2.0"
      }
     ]
    }
@@ -1233,6 +1247,10 @@
     {
      "name": "length",
      "default": 20
+    },
+    {
+     "name": "min_periods",
+     "default": null
     }
    ],
    "returns": "series",
@@ -1251,12 +1269,13 @@
     ]
    },
    "usage": {
-    "stage": "research",
+    "stage": "production",
     "production_fields": [
      {
       "field": "cmf",
-      "file": "scripts/ssi_raw_features.py",
-      "note": "chưa đo"
+      "file": "config/ssi_features.json",
+      "stage": "production",
+      "note": "chỉ hiển thị, không vào điểm; tham số length=20, min_periods=1"
      }
     ]
    }
@@ -1654,6 +1673,10 @@
     {
      "name": "length",
      "default": 14
+    },
+    {
+     "name": "seed",
+     "default": "sma"
     }
    ],
    "returns": "series",
@@ -1672,23 +1695,44 @@
     ]
    },
    "usage": {
-    "stage": "research",
+    "stage": "production",
     "gen6": "Gen 6 đang gọi hàm này từ vnstock_quant (scripts/vnstock6_quant.py).",
     "production_fields": [
      {
       "field": "ema20",
-      "file": "scripts/ssi_raw_features.py",
-      "note": "E10.7: lệch ≤ 7e−13"
+      "file": "config/ssi_features.json",
+      "stage": "production",
+      "note": "chỉ hiển thị, không vào điểm; tham số length=20, seed=\"first\""
      },
      {
       "field": "ema50",
-      "file": "scripts/ssi_raw_features.py",
-      "note": "E10.7: lệch ≤ 7e−13"
+      "file": "config/ssi_features.json",
+      "stage": "production",
+      "note": "chỉ hiển thị, không vào điểm; tham số length=50, seed=\"first\""
      },
      {
       "field": "ema200",
-      "file": "scripts/ssi_raw_features.py",
-      "note": "E10.7: lệch ≤ 6,83e−4 giá (khởi tạo khác)"
+      "file": "config/ssi_features.json",
+      "stage": "production",
+      "note": "vào tín hiệu chấm điểm; tham số length=200, seed=\"first\""
+     },
+     {
+      "field": "vnindex_ema20",
+      "file": "config/ssi_features.json",
+      "stage": "production",
+      "note": "vào xu hướng thị trường dự phòng; tham số length=20, seed=\"first\""
+     },
+     {
+      "field": "vnindex_ema50",
+      "file": "config/ssi_features.json",
+      "stage": "production",
+      "note": "vào xu hướng thị trường dự phòng; tham số length=50, seed=\"first\""
+     },
+     {
+      "field": "vnindex_ema200",
+      "file": "config/ssi_features.json",
+      "stage": "production",
+      "note": "vào xu hướng thị trường dự phòng; tham số length=200, seed=\"first\""
      }
     ]
    }
@@ -2636,6 +2680,10 @@
     {
      "name": "signal",
      "default": 9
+    },
+    {
+     "name": "seed",
+     "default": "sma"
     }
    ],
    "returns": "series",
@@ -2662,17 +2710,19 @@
     ]
    },
    "usage": {
-    "stage": "research",
+    "stage": "production",
     "production_fields": [
      {
       "field": "macd",
-      "file": "scripts/ssi_raw_features.py",
-      "note": "E10.7: lệch ≤ 7e−13"
+      "file": "config/ssi_features.json",
+      "stage": "production",
+      "note": "chỉ hiển thị, không vào điểm; tham số fast=12, slow=26, signal=9, seed=\"first\""
      },
      {
       "field": "macd_signal",
-      "file": "scripts/ssi_raw_features.py",
-      "note": "E10.7: lệch ≤ 7e−13"
+      "file": "config/ssi_features.json",
+      "stage": "production",
+      "note": "chỉ hiển thị, không vào điểm; tham số fast=12, slow=26, signal=9, seed=\"first\""
      }
     ]
    }
@@ -3027,13 +3077,14 @@
     ]
    },
    "usage": {
-    "stage": "research",
+    "stage": "production",
     "gen6": "Gen 6 đang gọi hàm này từ vnstock_quant (scripts/vnstock6_quant.py).",
     "production_fields": [
      {
       "field": "obv",
-      "file": "scripts/ssi_raw_features.py",
-      "note": "E10.7: lệch ≤ 7e−13"
+      "file": "config/ssi_features.json",
+      "stage": "production",
+      "note": "chỉ hiển thị, không vào điểm; tham số mặc định"
      }
     ]
    }
@@ -3674,6 +3725,10 @@
     {
      "name": "length",
      "default": 14
+    },
+    {
+     "name": "flat_value",
+     "default": 0.0
     }
    ],
    "returns": "series",
@@ -3692,13 +3747,14 @@
     ]
    },
    "usage": {
-    "stage": "research",
+    "stage": "production",
     "gen6": "Gen 6 đang gọi hàm này từ vnstock_quant (scripts/vnstock6_quant.py).",
     "production_fields": [
      {
       "field": "rsi_14",
-      "file": "scripts/ssi_raw_features.py",
-      "note": "E10.7: lệch ≤ 7e−13"
+      "file": "config/ssi_features.json",
+      "stage": "production",
+      "note": "chỉ hiển thị, không vào điểm; tham số length=14, flat_value=100.0"
      }
     ]
    }
@@ -4110,6 +4166,10 @@
     {
      "name": "smooth_k",
      "default": 3
+    },
+    {
+     "name": "flat_value",
+     "default": 0.0
     }
    ],
    "returns": "series",
@@ -4136,12 +4196,13 @@
     ]
    },
    "usage": {
-    "stage": "research",
+    "stage": "production",
     "production_fields": [
      {
       "field": "stoch_k",
-      "file": "scripts/ssi_raw_features.py",
-      "note": "chưa đo"
+      "file": "config/ssi_features.json",
+      "stage": "production",
+      "note": "chỉ hiển thị, không vào điểm; tham số k=14, smooth_k=1, flat_value=null"
      }
     ]
    }
@@ -4287,12 +4348,13 @@
     ]
    },
    "usage": {
-    "stage": "research",
+    "stage": "production",
     "production_fields": [
      {
       "field": "supertrend",
-      "file": "scripts/ssi_raw_features.py",
-      "note": "chưa đo"
+      "file": "config/ssi_features.json",
+      "stage": "production",
+      "note": "vào tín hiệu chấm điểm; tham số length=10, multiplier=3.0"
      }
     ]
    }
@@ -4909,6 +4971,10 @@
     {
      "name": "length",
      "default": 14
+    },
+    {
+     "name": "flat_value",
+     "default": 0.0
     }
    ],
    "returns": "series",
@@ -4927,12 +4993,13 @@
     ]
    },
    "usage": {
-    "stage": "research",
+    "stage": "production",
     "production_fields": [
      {
       "field": "willr_14",
-      "file": "scripts/ssi_raw_features.py",
-      "note": "chưa đo"
+      "file": "config/ssi_features.json",
+      "stage": "production",
+      "note": "vào tín hiệu chấm điểm; tham số length=14, flat_value=null"
      }
     ]
    }
@@ -8160,7 +8227,8 @@
      {
       "field": "beta_60",
       "file": "scripts/ssi_raw_features.py",
-      "note": "chưa đo; production dùng cửa sổ 60"
+      "stage": "own_code",
+      "note": "shadow ADR-030, code riêng, chưa đo khớp; production dùng cửa sổ 60"
      }
     ]
    }
@@ -8561,7 +8629,8 @@
      {
       "field": "idio_vol_60",
       "file": "scripts/ssi_raw_features.py",
-      "note": "chưa đo; production dùng cửa sổ 60"
+      "stage": "own_code",
+      "note": "shadow ADR-030, code riêng, chưa đo khớp; production dùng cửa sổ 60"
      }
     ]
    }
@@ -13207,8 +13276,16 @@
     ]
    },
    "usage": {
-    "stage": "research",
-    "gen6": "Gen 6 đang gọi hàm này từ vnstock_quant (scripts/vnstock6_quant.py)."
+    "stage": "production",
+    "gen6": "Gen 6 đang gọi hàm này từ vnstock_quant (scripts/vnstock6_quant.py).",
+    "production_fields": [
+     {
+      "field": "ratio_debt_equity",
+      "file": "config/ssi_features.json",
+      "stage": "production",
+      "note": "vào tín hiệu chấm điểm; tham số mặc định"
+     }
+    ]
    }
   },
   {
@@ -13721,8 +13798,16 @@
     ]
    },
    "usage": {
-    "stage": "research",
-    "gen6": "Gen 6 đang gọi hàm này từ vnstock_quant (scripts/vnstock6_quant.py)."
+    "stage": "production",
+    "gen6": "Gen 6 đang gọi hàm này từ vnstock_quant (scripts/vnstock6_quant.py).",
+    "production_fields": [
+     {
+      "field": "ratio_current",
+      "file": "config/ssi_features.json",
+      "stage": "production",
+      "note": "vào tín hiệu chấm điểm; tham số mặc định"
+     }
+    ]
    }
   },
   {
@@ -13976,8 +14061,16 @@
     ]
    },
    "usage": {
-    "stage": "research",
-    "gen6": "Gen 6 đang gọi hàm này từ vnstock_quant (scripts/vnstock6_quant.py)."
+    "stage": "production",
+    "gen6": "Gen 6 đang gọi hàm này từ vnstock_quant (scripts/vnstock6_quant.py).",
+    "production_fields": [
+     {
+      "field": "ratio_gross_margin",
+      "file": "config/ssi_features.json",
+      "stage": "production",
+      "note": "vào tín hiệu chấm điểm; tham số mặc định"
+     }
+    ]
    }
   },
   {
@@ -14019,8 +14112,16 @@
     ]
    },
    "usage": {
-    "stage": "research",
-    "gen6": "Gen 6 đang gọi hàm này từ vnstock_quant (scripts/vnstock6_quant.py)."
+    "stage": "production",
+    "gen6": "Gen 6 đang gọi hàm này từ vnstock_quant (scripts/vnstock6_quant.py).",
+    "production_fields": [
+     {
+      "field": "ratio_net_margin",
+      "file": "config/ssi_features.json",
+      "stage": "production",
+      "note": "vào tín hiệu chấm điểm; tham số mặc định"
+     }
+    ]
    }
   },
   {
@@ -14108,8 +14209,16 @@
     ]
    },
    "usage": {
-    "stage": "research",
-    "gen6": "Gen 6 đang gọi hàm này từ vnstock_quant (scripts/vnstock6_quant.py)."
+    "stage": "production",
+    "gen6": "Gen 6 đang gọi hàm này từ vnstock_quant (scripts/vnstock6_quant.py).",
+    "production_fields": [
+     {
+      "field": "ratio_roa",
+      "file": "config/ssi_features.json",
+      "stage": "production",
+      "note": "vào tín hiệu chấm điểm; tham số mặc định"
+     }
+    ]
    }
   },
   {
@@ -14196,8 +14305,16 @@
     ]
    },
    "usage": {
-    "stage": "research",
-    "gen6": "Gen 6 đang gọi hàm này từ vnstock_quant (scripts/vnstock6_quant.py)."
+    "stage": "production",
+    "gen6": "Gen 6 đang gọi hàm này từ vnstock_quant (scripts/vnstock6_quant.py).",
+    "production_fields": [
+     {
+      "field": "ratio_roe",
+      "file": "config/ssi_features.json",
+      "stage": "production",
+      "note": "vào tín hiệu chấm điểm; tham số mặc định"
+     }
+    ]
    }
   },
   {

@@ -1012,3 +1012,59 @@
 - **Không làm:** không đổi điểm, ngưỡng, IC, version hay pipeline Python. Danh sách bản Gen 6 và bản lịch sử trong
   `web/lib/scoring-versions.ts` vẫn cố định (Gen 6 sẽ bỏ sau cổng 10/10). `scripts/validate_gen6_ssi_parity.py` vẫn có bảng
   ghép Gen 6 ↔ SSI riêng; khi đổi profile SSI thì đổi cùng PR scorer.
+
+## ADR-040 — Production SSI gọi `ssi_quant` qua file khai báo `config/ssi_features.json`, chạy kép 10 phiên, giữ nguyên số (2026-12-24)
+
+- **Bối cảnh:** sau ADR-038, `ssi_quant` khớp golden và gọi được theo mã, nhưng production SSI
+  (`scripts/ssi_raw_features.py`) vẫn tự tính mọi chỉ báo bằng code riêng. Gen 6 thì gọi `vnstock_quant`. Owner muốn SSI
+  có luồng tương tự: production gọi thư viện của chính SSI, và thêm chỉ báo mới chỉ bằng một dòng khai báo. Owner chốt
+  3 điều: (A) giữ nguyên số — không đổi điểm, không cần shadow 30 phiên, không reset bucket IC; (A) chuyển đủ bộ chỉ
+  báo kỹ thuật + 6 tỷ số FA, kèm cơ chế gọi; (A) chạy kép 10 phiên trước khi bỏ code cũ.
+- **Đo trước khi làm (30 phiên × 100 mã = 3.000 lần, release 23/12):** mặc định thư viện (chuẩn TA-Lib) lệch production
+  ở EMA200 tới 0,32 giá (1,16%), làm `overext_ema` đổi ở 1.472/3.000 lần (tối đa 0,29 điểm thang ±3). Các chỉ báo còn lại
+  lệch ≤ 1,9e−4 do quy ước biên (khởi tạo EMA/MACD, TR phiên đầu của ATR, RSI khi không lỗ, Williams %R/Stochastic khi
+  đi ngang, CMF thiếu cửa sổ, ADX kiểu Wilder). Kết luận: phải gọi thư viện với **tham số quy ước của production**, không
+  dùng mặc định.
+- **Quyết định:**
+  1. **Tham số quy ước trong thư viện, mặc định giữ chuẩn golden:** `ta.ema`/`ta.macd` `seed="sma"|"first"`, `ta.atr`
+     `first_tr`, `ta.rsi`/`ta.willr`/`ta.stoch` `flat_value`, `ta.cmf` `min_periods`, `ta.adx` `method="talib"|"rma"`.
+     Mặc định không đổi nên 394 đáp án golden vẫn khớp mọi điểm. `data.book_from_statements` + `latest_ratio` dựng sổ BCTC
+     theo quý tới quý tín hiệu; `fhsc_fields.expand` đọc thêm dạng mỗi bản ghi một khoản mục (bản khởi tạo lịch sử).
+  2. **File khai báo `config/ssi_features.json` (spec `ssi-features-1.0.0`)**, mỗi dòng: trường, mã thư viện, tham số,
+     cột đầu ra, số phiên tối thiểu, loại dữ liệu (`bars`, `index_bars`, `statements`), giai đoạn
+     (`research`/`shadow`/`production`) và vai trò (`score`, `regime`, `levels`, `evidence`). 25 trường production: 16 chỉ
+     báo kỹ thuật, EMA20/50/200 VN-Index, 6 tỷ số FA (luật ngành của production giữ nguyên: ngân hàng không có biên ròng,
+     bảo hiểm/tài chính cá nhân không có biên gộp và biên ròng). Tham số lạ, giai đoạn lạ, trường trùng, mã chưa làm đều
+     bị chặn khi nạp.
+  3. **Cầu nối duy nhất `scripts/ssi_feature_engine.py`:** chỉ file này được import thư viện trong production (test chặn
+     file khác). Lỗi của thư viện thành giá trị trống + ghi lỗi, không làm hỏng lượt chạy.
+  4. **Chạy kép (`parity.mode = dual_run`):** mỗi lượt tính cả thư viện và code cũ; lệch quá 1e−9 tương đối thì dùng số
+     code cũ, ghi vào `quant_parity` (mỗi dòng, `dashboard.json`, `metadata.json`) và in `::error title=SSI quant parity
+     (ADR-040)::` thành cảnh báo đỏ trên GitHub Actions. Sau 10 phiên sạch, PR riêng (E12.2) đổi sang `library_only` và
+     xóa code cũ.
+  5. **Chỉ báo mới:** thêm một dòng `stage: shadow` (bắt buộc vai trò `evidence`). Pipeline tính, lưu ở `shadow_features`
+     từng dòng và đưa vào bảng so sánh shadow để đo IC, **không vào điểm**. Vào điểm khi ≥ 30 phiên + owner duyệt, cùng PR
+     scorer mới (quy tắc 4 CLAUDE.md).
+  6. `FORMULA_VERSION` 3.7.0 → 3.8.0 (đã kiểm: IC forward và danh mục giấy không gom theo version này). Tên profile giữ
+     nguyên → không reset bucket forward.
+  7. Danh mục tri thức: giai đoạn mỗi hàm lấy từ file khai báo (`ta.ema` … `fa.RT_LEV_DE` là `production`); tab Thư viện
+     hiện nhãn "SSI đang gọi" cho các hàm này, "SSI tự tính" cho trường còn tính bằng code riêng (beta, biến động riêng).
+- **Kiểm (24/12):**
+  - Chạy thử toàn pipeline trên release `20261223T163225Z-883807df`, code `main` cũ và code mới trên 2 bản sao repo:
+    `score_trade`, `decision`, `score_hold` **0 khác biệt** ở 3 profile × 100 mã; sổ dự báo 300 dòng 0 khác biệt. Khác
+    biệt còn lại là chuỗi version, mốc giờ, hai trường mới và sai số làm tròn ≤ 1,8e−15 tương đối (ADX, ATR, RSI, mức
+    dừng/chốt lời). Thời gian 50,6 s → 53,1 s.
+  - Quét lịch sử 25 release 04/12–23/12 (mỗi release 2.203 phép so): 23 release **0 lệch** (50.603 phép so); phần kỹ thuật
+    0 lệch ở cả 25.
+  - Ngoại lệ đã biết: 2 release đầu (`20261204T062637Z-1678480a`, `20261207T022626Z-e3ad8d5e`) đọc BCTC từ bản khởi tạo
+    lịch sử dạng mỗi bản ghi một khoản mục. Sau khi thư viện đọc được dạng này còn 101 lệch: D/E 77 (code cũ ưu tiên
+    khoản vay, dạng này có dòng vay còn FHSC thì không; thư viện dùng tổng nợ/vốn chủ như trên dữ liệu hiện tại), biên
+    gộp/ròng 12 + 12 (công ty chứng khoán: bản khởi tạo không có dòng doanh thu thuần mà thư viện đọc). Chạy kép giữ số
+    cũ nên điểm không đổi. Production hiện chỉ nhận BCTC dạng FHSC nên không gặp lại; E12.2 phải giữ ngoại lệ này
+    (hoặc ghi rõ không hỗ trợ chấm lại 2 release này) trước khi xóa code cũ.
+  - Python: 309 test của CI qua (thêm `test_ssi_feature_engine` 15 test: khớp ở 20 độ dài lịch sử 1–400 phiên, giá đi
+    ngang, khối lượng 0, lệch thì giữ số cũ, trường shadow không vào điểm, tham số mặc định không đổi, BCTC thật của
+    ngân hàng/bảo hiểm/chứng khoán/doanh nghiệp); `py_compile` + AST 10 file; `catalog --check`;
+    `validate_ssi_standalone` 40 file runtime.
+- **Không làm:** không đổi điểm, trọng số, ngưỡng, profile hay IC chính thức. Beta và biến động riêng 60 phiên chưa
+  chuyển (thư viện chưa có hàm đúng định nghĩa production). Chưa xóa code cũ (E12.2).

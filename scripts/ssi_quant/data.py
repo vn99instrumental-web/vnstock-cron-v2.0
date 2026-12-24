@@ -190,6 +190,45 @@ def _book(data: SSIData) -> fa.Book:
     )
 
 
+def book_from_statements(
+    balance: list[dict[str, Any]], income: list[dict[str, Any]], cash: list[dict[str, Any]],
+    *, industry: str | None = None, through_quarter: tuple[int, int] | None = None,
+) -> fa.Book:
+    """A quarterly ``fa.Book`` from one symbol's wide FHSC statement records
+    (the rows SSI production reads, ADR-040). ``through_quarter`` drops later
+    report periods, the same point-in-time rule as production
+    (``ssi_normalization._statement_rows``: report period not after the signal
+    quarter). The template follows ``_book``: a non-"dn" marker in the balance
+    sheet or income statement wins, else the first one found, else the
+    industry's, else "dn"."""
+    found: str | None = None
+    for rows in (balance, income):
+        # One-item bootstrap records carry no provider template marker.
+        marker = fhsc_fields.com_type_from_rows([row for row in rows if not fhsc_fields.is_item_row(row)])
+        if marker and marker != "dn":
+            found = marker
+            break
+        found = found or marker
+    template = found or fhsc_fields.com_type_for_industry(industry) or "dn"
+    quarterly = [
+        row
+        for rows, statement in ((balance, "balance"), (income, "income"), (cash, "cash"))
+        for row in fhsc_fields.expand(rows, statement)
+    ]
+    if through_quarter is not None:
+        quarterly = [row for row in quarterly if fa._quarter_key(str(row["period"])) <= through_quarter]
+    return fa.Book.from_rows(template, quarterly=quarterly)
+
+
+def latest_ratio(book: fa.Book, ratio_id: str) -> tuple[float | None, str | None, str | None]:
+    """``(value, period, reason)`` of one ratio at the book's newest quarter."""
+    quarters = fa.periods(book, "quarter")
+    if not quarters:
+        return None, None, "no_quarterly_statements"
+    value, reason = fa.evaluate(book, ratio_id, quarters[-1])
+    return value, quarters[-1], reason
+
+
 def _period_end(period: str) -> str:
     """``YYYY-Qn`` → last day of the quarter, ``YYYY`` → 31 December (ISO text)."""
     match = re.fullmatch(r"(\d{4})-Q([1-4])", period)

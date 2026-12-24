@@ -18,6 +18,9 @@ GOLDEN = q.GOLDEN_DIR
 # Files outside the library allowed to import it without changing an entry's
 # stage: tools that capture or check the golden answers, not scoring code.
 NON_PRODUCTION_IMPORTERS = {"scripts/capture_vnstock_quant_golden.py"}
+# ADR-040: production reaches the library through this one module, driven by
+# config/ssi_features.json; no other production file may import it.
+PRODUCTION_IMPORTERS = {"scripts/ssi_feature_engine.py"}
 
 
 def golden(name: str):
@@ -148,10 +151,22 @@ class GoldenAgreement(unittest.TestCase):
 
 
 class Usage(unittest.TestCase):
-    def test_no_production_code_imports_the_library(self) -> None:
-        """An import from scoring code must come with an entry stage change (shadow/production)."""
-        self.assertLessEqual(set(q.library_importers()), NON_PRODUCTION_IMPORTERS)
-        self.assertEqual({item["usage"]["stage"] for item in q.catalog()}, {"research"})
+    def test_production_reaches_the_library_only_through_the_feature_spec(self) -> None:
+        """ADR-040: one production importer, and each entry's stage is the one
+        config/ssi_features.json gives it (production > shadow > research)."""
+        self.assertLessEqual(set(q.library_importers()), NON_PRODUCTION_IMPORTERS | PRODUCTION_IMPORTERS)
+        spec = json.loads((ROOT / "config" / "ssi_features.json").read_text(encoding="utf-8"))
+        expected: dict[str, str] = {}
+        for field in spec["fields"]:
+            if expected.get(field["entry"]) != "production":
+                expected[field["entry"]] = field["stage"]
+        for item in q.catalog():
+            self.assertEqual(item["usage"]["stage"], expected.get(item["id"], "research"), item["id"])
+        production = {item["id"] for item in q.catalog() if item["usage"]["stage"] == "production"}
+        self.assertEqual(production, {entry for entry, stage in expected.items() if stage == "production"})
+        for item in q.catalog():
+            for field in item["usage"].get("production_fields") or []:
+                self.assertTrue((ROOT / field["file"]).exists(), field)
 
     def test_gen6_and_production_links_point_at_real_code(self) -> None:
         calls = q.gen6_calls()

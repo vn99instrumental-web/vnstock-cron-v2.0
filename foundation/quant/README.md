@@ -70,7 +70,9 @@ scripts/ssi_quant/          ← thư viện: ta, candles, cdl, features, risk, f
   data.py                   ← ssi_data(): nến, VN-Index, BCTC, số cổ phiếu từ release SSI (ghi release_id)
   __main__.py               ← CLI: list / describe / compute / catalog
 tests/test_ssi_quant_parity.py   ← so với golden
-tests/test_ssi_quant_catalog.py  ← catalog không lệch code/spec/golden; không file production nào import thư viện
+tests/test_ssi_quant_catalog.py  ← catalog không lệch code/spec/golden; production chỉ import thư viện qua scripts/ssi_feature_engine.py
+config/ssi_features.json        ← trường production gọi thư viện: mã, tham số quy ước, giai đoạn, vai trò (ADR-040)
+scripts/ssi_feature_engine.py   ← cầu nối production → thư viện, chạy kép với code cũ, ghi quant_parity
 web/app/(dashboard)/thu-vien/    ← tab "Thư viện chỉ báo" (chỉ đọc catalog.json, không tính lại bằng TS)
 ```
 
@@ -118,6 +120,9 @@ web/app/(dashboard)/thu-vien/    ← tab "Thư viện chỉ báo" (chỉ đọc 
 | Danh mục, định giá | 47 đáp án (41 hàm) | `portfolio.py` | 47/47 | — |
 | Backtest | 51 đáp án | `backtest.py` | trần/sàn 139/139 sự kiện; DSR 27/27; máy chạy 12/12 lượt mọi ô; pháp y 29/30 | `avg_exit_efficiency_pct` chưa khớp; Monte Carlo chỉ tham khảo |
 
-**Chưa thay đổi điểm production.** Thư viện là nền tham chiếu; dùng vào điểm cần đo IC và shadow ≥ 30 phiên
-(ADR-035, epic **E10** trong `docs/build/TASKS.md`). E10.7 đã đo: EMA/ATR của code điểm lệch thư viện không đáng kể
-(`overext_ema` ≤ 0,0117 điểm), nên giữ nguyên (ADR-036).
+**Production SSI gọi thư viện từ 24/12 (ADR-040), số không đổi.** 25 trường khai báo trong `config/ssi_features.json`
+(16 chỉ báo kỹ thuật, 3 EMA VN-Index, 6 tỷ số FA) được tính bằng thư viện với tham số quy ước của production
+(`seed="first"`, `first_tr`, `flat_value`, `min_periods`, `method="rma"`; mặc định thư viện vẫn là chuẩn golden). Mỗi lượt
+chạy kép với code cũ; lệch > 1e−9 thì dùng số cũ và báo đỏ. Bỏ code cũ sau 10 phiên sạch (E12.2). Chỉ báo mới: thêm một
+dòng `stage: shadow` (tính, đo IC, chưa vào điểm); vào điểm cần ≥ 30 phiên và chủ dự án duyệt (ADR-035, CLAUDE.md quy
+tắc 4).

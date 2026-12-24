@@ -39,7 +39,9 @@ export interface QuantEntry {
   usage: {
     stage: string;
     gen6?: string;
-    production_fields?: Array<{ field: string; file: string; note: string }>;
+    // ADR-040: file "config/ssi_features.json" = production gọi thư viện; file
+    // "scripts/ssi_raw_features.py" (stage "own_code") = code riêng của SSI.
+    production_fields?: Array<{ field: string; file: string; note: string; stage?: string }>;
   };
 }
 
@@ -101,6 +103,7 @@ export interface QuantListItem {
   parity: QuantParityStatus;
   gen6: boolean;
   production: boolean;
+  ssi: boolean;
 }
 
 export async function getQuantCatalog(): Promise<QuantCatalog> {
@@ -124,6 +127,7 @@ export function toListItems(catalog: QuantCatalog): QuantListItem[] {
     parity: entry.parity.status,
     gen6: Boolean(entry.usage.gen6),
     production: Boolean(entry.usage.production_fields?.length),
+    ssi: entry.usage.stage === "production",
   }));
 }
 

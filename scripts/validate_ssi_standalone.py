@@ -13,6 +13,9 @@ RUNTIME_FILES = (
     ROOT / "scripts" / "ssi_raw_store.py",
     ROOT / "scripts" / "ssi_normalization.py",
     ROOT / "scripts" / "ssi_raw_features.py",
+    # ADR-040: production indicators through the SSI library.
+    ROOT / "scripts" / "ssi_feature_engine.py",
+    ROOT / "config" / "ssi_features.json",
     ROOT / "scripts" / "ssi_independent_pipeline.py",
     ROOT / "scripts" / "ic_cohorts.py",
     ROOT / "scripts" / "forward_ic_snapshot.py",
