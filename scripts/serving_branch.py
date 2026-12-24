@@ -35,18 +35,21 @@ Tài liệu: `docs/GITHUB_SERVING.md` và ADR-054 trên nhánh `main`.
 """
 # Vercel reads this file from the pushed commit: publishing screens never builds the web app.
 NO_DEPLOYMENT = '{"git": {"deploymentEnabled": false}}\n'
+# The web's cache refuses entries over 2 MiB and stores a file as base64, a third larger. Just below that
+# limit the run warns; past it the screens still work, but no longer survive a GitHub outage.
+CACHEABLE_BYTES = 1_500_000
 
 
 @dataclass(frozen=True)
 class Screens:
     branch: str
     folder: str
-    # Files the web keeps in its cache only when compressed: Next refuses entries over 2 MB.
+    # Files the web can keep in its cache only when compressed.
     compressed: tuple[str, ...]
 
 
 ENGINES = {
-    "ssi": Screens("serving-ssi", "output/serving/ssi/current", ("dashboard.json",)),
+    "ssi": Screens("serving-ssi", "output/serving/ssi/current", ("dashboard.json", "history/*.json")),
     "gen6": Screens("serving-gen6", "output/serving/vnstock6", ("current/history/*.json",)),
 }
 
@@ -83,7 +86,10 @@ def build_commit(root: Path, screens: Screens, message: str) -> str:
     for pattern in screens.compressed:
         for path in sorted(folder.glob(pattern)):
             # mtime=0: the same screens always give the same file.
-            extra[f"{path.relative_to(root).as_posix()}.gz"] = gzip.compress(path.read_bytes(), mtime=0)
+            packed = gzip.compress(path.read_bytes(), mtime=0)
+            if len(packed) > CACHEABLE_BYTES:
+                print(f"::warning::{path.name} takes {len(packed):,} bytes compressed, too close to what the web can cache")
+            extra[f"{path.relative_to(root).as_posix()}.gz"] = packed
     with tempfile.TemporaryDirectory() as scratch:
         index = Path(scratch) / "index"
         _git(root, "add", "--force", "--", screens.folder, index=index)
