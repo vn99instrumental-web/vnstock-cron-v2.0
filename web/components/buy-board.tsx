@@ -8,6 +8,7 @@ import {
   CHART_LAYER_OPTIONS, type ChartLayerSelection, type BuyMarker,
 } from "@/components/price-chart";
 import { DecisionBadge, InsightStrip } from "@/components/ui";
+import type { BuyBreakdown } from "@/lib/display-fields";
 import { fmtNum, fmtPct, signClass } from "@/lib/format";
 import {
   factorGroupViews, CONFIDENCE_LABEL, DIR_COLOR, DIR_LABEL,
@@ -20,7 +21,7 @@ export interface BuySignal {
   decision: string | null;
   score_trade: number | null;
   signal_date: string;
-  breakdown: Record<string, unknown> | null;
+  breakdown: BuyBreakdown | null;
   changePct?: number | null; // % vs giá TC (phiên trước), tính ở server
 }
 

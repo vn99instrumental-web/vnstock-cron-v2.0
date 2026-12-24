@@ -1,0 +1,102 @@
+// ADR-046: các trang SSI chỉ gửi xuống trình duyệt những trường màn hình thật sự đọc. Trước đây mỗi mã
+// mang theo cả dòng gốc (278 trường, có bản sao lồng nhau và mã nguồn gốc dữ liệu), nên riêng bảng Hôm nay
+// nặng 5,4 MB.
+//
+// Danh sách dưới đây cũng là kiểu dữ liệu của bảng: đọc một trường chưa khai báo ở đây thì `npm run typecheck`
+// báo lỗi, nên không thể quên. Dữ liệu trên máy chủ (API đối chiếu, sổ cái) vẫn giữ đủ trường.
+// Không import lúc chạy để test chạy thẳng bằng Node (`npm test`).
+import type { SignalResult } from "@/components/analysis-board";
+
+type Fields<Name extends string> = Partial<Record<Name, unknown>>;
+
+/** 6 nhóm yếu tố, 17 chỉ báo và phần giải thích (`lib/interpret.ts`). */
+const FACTOR_FIELDS = [
+  "trade_mean_reversion_norm", "trade_breakout_norm", "trade_flow_norm",
+  "trade_fundamental_norm", "trade_growth_norm", "trade_context_norm",
+  "s_willr_mr", "s_bb_mr", "s_overext_ema", "s_rs_reversal", "s_deep_dd", "s_dist_52w", "s_trend_st",
+  "s_vol_ratio_h", "s_ff_net", "s_of_phasefix", "s_prop_5d", "s_insider", "s_depth_wall", "s_fund_core",
+  "s_cf_core", "s_growth_core", "s_mkt_context",
+  // Giá, xu hướng, thanh khoản
+  "price", "price_vs_ema200_pct", "ema200", "low_52w", "high_52w", "return_20d", "willr_14", "bb_position",
+  "vol_ma_ratio", "adtv_bil", "adx", "supertrend",
+  // Thị trường chung
+  "market_regime", "regime", "vnindex_close", "vnindex_ema20", "vnindex_ema50", "vnindex_return_20d",
+  // Doanh nghiệp
+  "ratio_roe", "ratio_roa", "ratio_gross_margin", "ratio_net_margin", "ratio_current", "ratio_debt_equity",
+  "growth_revenue_yoy", "growth_profit_yoy", "growth_effective_yoy", "growth_period",
+  "cash_flow_operating", "cash_flow_quality",
+  // Khối ngoại, tự doanh, nội bộ
+  "ff_intra_net", "ff_intra_ratio",
+  "proprietary_flow_status", "proprietary_net_5d", "proprietary_net_20d",
+  "insider_deal_status", "insider_90d_status", "insider_window_days", "insider_as_of",
+  "insider_90d_buy_count", "insider_90d_sell_count", "insider_buy_count", "insider_sell_count",
+  // Áp lực lệnh, tường lệnh
+  "of_vol_spike_pct", "of_bp_pts",
+  "order_book_observed_source", "order_book_bid_price", "order_book_bid_volume",
+  "order_book_ask_price", "order_book_ask_volume",
+  "depth_status", "depth_bid_price", "depth_bid_volume", "depth_ask_price", "depth_ask_volume",
+  "depth_bid_ask_ratio", "depth_average_trade_size",
+  "depth_tape_status", "depth_tape_bid_price", "depth_tape_bid_volume", "depth_tape_ask_price",
+  "depth_tape_ask_volume", "depth_tape_average_trade_size", "depth_tape_volume_coverage",
+  "depth_tape_min_coverage", "depth_tape_active_trades", "depth_tape_min_active_trades",
+  "depth_tape_first_tick_at", "depth_tape_observed_at",
+] as const;
+
+/** Bảng Hôm nay (`components/today-board.tsx`), kể cả phần mở rộng của từng mã. */
+const TODAY_FIELDS = [
+  ...FACTOR_FIELDS,
+  "calculation_engine", "decision", "total_score", "signal_definitions",
+  // Cấu thành điểm và điểm chạy thử
+  "score_trade_core", "confluence_bonus", "ff_intra_flag_pts", "of_buy_ratio", "extras_guard",
+  "score_trade_lowvol", "decision_lowvol", "low_vol_points", "idio_vol_60",
+  // Chỉ báo tự tính
+  "rsi_14", "atr_14", "atr_pct", "macd", "macd_signal", "macd_histogram", "stoch_k", "cmf",
+  "adtv_20d_bil", "obv",
+  // Định giá, báo cáo tài chính
+  "market_cap_bil", "pe_ttm", "pb", "eps_ttm", "foreign_room_remaining_pct", "foreign_room_as_of",
+  "revenue_ttm", "net_profit_ttm", "total_assets_latest", "equity_parent_latest",
+] as const;
+
+/** Bảng Mua (`components/buy-board.tsx`). */
+const BUY_FIELDS = [
+  ...FACTOR_FIELDS,
+  "industry", "confidence", "entry", "stop", "tp1", "tp2", "adtv_20d_bil", "foreign_net_1d",
+] as const;
+
+/** Tab Phân tích (`components/analysis-board.tsx`): đúng các trường của `SignalResult`, thiếu hay thừa đều báo lỗi. */
+const ANALYSIS_FIELDS: Record<keyof SignalResult, true> = {
+  pred_id: true, symbol: true, signal_date: true, snap_time: true, decision: true, score_trade: true,
+  confidence: true, t0_close: true, ret_3d: true, ret_5d: true, mfe_pct: true, mae_pct: true,
+  std_outcome: true, std_days: true, std3_outcome: true, own_outcome: true,
+};
+
+export type FactorBreakdown = Fields<(typeof FACTOR_FIELDS)[number]>;
+export type TodayBreakdown = Fields<Exclude<(typeof TODAY_FIELDS)[number], "signal_definitions">>
+  & { signal_definitions?: Fields<"fund_core"> | null };
+export type BuyBreakdown = Fields<(typeof BUY_FIELDS)[number]>;
+
+type Row = Readonly<Record<string, unknown>>;
+
+/** Giữ nguyên giá trị, kể cả null: bảng phân biệt "null" với "không có trường". */
+function pick<Name extends string>(row: Row, names: readonly Name[]): Fields<Name> {
+  const kept: Fields<Name> = {};
+  for (const name of names) {
+    if (row[name] !== undefined) kept[name] = row[name];
+  }
+  return kept;
+}
+
+export function todayBreakdown(row: Row): TodayBreakdown {
+  const { signal_definitions: definitions, ...kept } = pick(row, TODAY_FIELDS);
+  if (!definitions || typeof definitions !== "object") return kept;
+  // Bảng chỉ hỏi P/E, P/B có nằm trong điểm Cơ bản không, không cần định nghĩa của 16 chỉ báo còn lại.
+  return { ...kept, signal_definitions: pick(definitions as Row, ["fund_core"]) };
+}
+
+export function buyBreakdown(row: Row): BuyBreakdown {
+  return pick(row, BUY_FIELDS);
+}
+
+export function analysisResult(row: Row): Fields<keyof SignalResult> {
+  return pick(row, Object.keys(ANALYSIS_FIELDS) as Array<keyof SignalResult>);
+}

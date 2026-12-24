@@ -1,4 +1,7 @@
+import { cache } from "react";
+
 import stored from "@/data/ssi-independent-dashboard.json";
+import { createBundleLoader } from "@/lib/ssi-bundle-loader";
 import {
   parseSsiProfileSet,
   type SsiProfileSet,
@@ -8,7 +11,13 @@ import {
 export type { SsiScoringVersion } from "@/lib/ssi-profiles";
 
 const SSI_DASHBOARD_PATH = "web/data/ssi-independent-dashboard.json";
-const ACTIVE_TTL_SECONDS = 5 * 60;
+// ~2 KB, pipeline ghi cùng lượt và cùng commit với bundle: đủ để biết main có bản mới hơn không.
+const SSI_POINTER_PATH = "output/serving/ssi/current/metadata.json";
+const POINTER_CHECK_MS = 60_000;
+// Mọi lượt xem chờ chung một lần tải, nên một kết nối treo phải có điểm dừng. Bình thường con trỏ về
+// trong ~0,2 giây, bundle (1,1 MB khi nén) trong 0,1–0,5 giây.
+const POINTER_TIMEOUT_MS = 3_000;
+const DOWNLOAD_TIMEOUT_MS = 8_000;
 // ADR-039: danh sách profile và bản chính đọc từ bundle pipeline (primary_version, scoring_versions),
 // không ghi cứng ở đây.
 
@@ -122,24 +131,32 @@ function repositoryRawBaseUrl(): string {
     .replace(/\/+$/, "");
 }
 
-export async function getSsiIndependentBundle(): Promise<SsiIndependentBundle | null> {
-  try {
-    const response = await fetch(repositoryRawBaseUrl() + "/" + SSI_DASHBOARD_PATH, {
-      cache: "force-cache",
-      next: {
-        revalidate: ACTIVE_TTL_SECONDS,
-        tags: ["dashboard-data", "github-serving", "github-serving-ssi"],
-      },
-    });
-    if (response.ok) {
-      const remote: unknown = await response.json();
-      if (validBundle(remote)) return remote;
-    }
-  } catch {
-    // The committed snapshot keeps the dashboard available during GitHub/raw outages.
-  }
-  return validBundle(stored as unknown) ? stored as unknown as SsiIndependentBundle : null;
+async function fetchMainJson(path: string, timeoutMs: number): Promise<unknown> {
+  const response = await fetch(`${repositoryRawBaseUrl()}/${path}`, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  return response.ok ? await response.json() : null;
 }
+
+const loadBundle = createBundleLoader<SsiIndependentBundle>({
+  bundled: () => validBundle(stored as unknown) ? stored as unknown as SsiIndependentBundle : null,
+  latestStamp: async () => {
+    const pointer = await fetchMainJson(SSI_POINTER_PATH, POINTER_TIMEOUT_MS) as { generated_at?: unknown } | null;
+    return typeof pointer?.generated_at === "string" ? pointer.generated_at : null;
+  },
+  download: async () => {
+    const remote = await fetchMainJson(SSI_DASHBOARD_PATH, DOWNLOAD_TIMEOUT_MS);
+    return validBundle(remote) ? remote : null;
+  },
+  checkEveryMs: POINTER_CHECK_MS,
+});
+
+/**
+ * Bundle SSI mới nhất đang có, dùng chung giữa các lượt xem: chỉ đọc, không sửa tại chỗ.
+ * `cache` giữ cả trang trên cùng một bản, kể cả khi main vừa có bản mới lúc trang đang dựng.
+ */
+export const getSsiIndependentBundle = cache(loadBundle);
 
 export interface SsiProfiles extends SsiProfileSet {
   /** Bản Gen 6 tương ứng của từng profile SSI, do pipeline ghi (`reference_profile`). */

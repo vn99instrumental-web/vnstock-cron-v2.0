@@ -33,12 +33,16 @@ export async function fetchGitHubServing<T>(path: string): Promise<T> {
   if (!response.ok) throw new Error(`GitHub serving ${cleanPath} returned HTTP ${response.status}`);
   return await response.json() as T;
 }
+/** File không tồn tại, khác với lỗi mạng hay GitHub tạm hỏng. */
+export class GitHubFileNotFoundError extends Error {}
+
 export async function fetchGitHubLedgerText(path: string): Promise<string> {
   const cleanPath = path.split("/").map(safeSegment).join("/");
   const response = await fetch(`${repositoryRawBaseUrl()}/${cleanPath}`, {
     cache: "force-cache",
     next: { revalidate: ACTIVE_TTL_SECONDS, tags: ["dashboard-data", "github-ledger"] },
   });
+  if (response.status === 404) throw new GitHubFileNotFoundError(`GitHub ledger ${cleanPath} does not exist`);
   if (!response.ok) throw new Error(`GitHub ledger ${cleanPath} returned HTTP ${response.status}`);
   return response.text();
 }

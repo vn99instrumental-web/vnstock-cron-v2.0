@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { PageHeader, Card, DecisionBadge } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { fmtNum, fmtPct, signClass, snapHM } from "@/lib/format";
-import { fetchGitHubLedgerText, parseJsonLines } from "@/lib/data-source/github-serving";
+import { fetchGitHubLedgerText, GitHubFileNotFoundError, parseJsonLines } from "@/lib/data-source/github-serving";
 import { getDashboardDataSource } from "@/lib/data-source/source";
 import { getVnstock6DashboardManifest } from "@/lib/data-source/vnstock6-serving";
 import { REVIEW_VERSIONS } from "@/lib/scoring-versions";
@@ -70,13 +70,18 @@ async function findGitHubSignal(predId: string) {
 const SIGNAL_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const ENGINE_PRED_ID = /^(ssi|v6)_[A-Za-z0-9]+$/;
 
-/** Last ledger line for one pred_id (a later line wins); only matching lines are parsed. */
+/**
+ * Last ledger line for one pred_id (a later line wins); only matching lines are parsed.
+ * A missing partition is "not found" (404); a failed download throws, so the page offers
+ * a retry instead of claiming the signal does not exist.
+ */
 async function findLedgerRow(path: string, predId: string): Promise<DetailRow | null> {
   let text: string;
   try {
     text = await fetchGitHubLedgerText(path);
-  } catch {
-    return null;
+  } catch (error) {
+    if (error instanceof GitHubFileNotFoundError) return null;
+    throw error;
   }
   const needle = `"${predId}"`;
   let found: DetailRow | null = null;
@@ -119,9 +124,10 @@ async function findEngineSignal(predId: string, date: string): Promise<{ engine:
   if (!row) return null;
   // Gen 6 outcomes are partitioned by evaluation month: the signal's month or the next.
   const month = date.slice(0, 7);
+  // The outcome is an extra on this page: failing to read it must not hide the signal.
   const [first, second] = await Promise.all([
-    findLedgerRow(`output/history/vnstock6/outcomes/${month}.jsonl`, predId),
-    findLedgerRow(`output/history/vnstock6/outcomes/${nextMonth(month)}.jsonl`, predId),
+    findLedgerRow(`output/history/vnstock6/outcomes/${month}.jsonl`, predId).catch(() => null),
+    findLedgerRow(`output/history/vnstock6/outcomes/${nextMonth(month)}.jsonl`, predId).catch(() => null),
   ]);
   return { engine: "vnstock6", row, outcome: second ?? first };
 }

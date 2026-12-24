@@ -4,6 +4,8 @@
 // LƯU Ý: ledger chỉ lưu ĐIỂM factor, KHÔNG lưu giá trị chỉ báo thô (vd Williams %R = -80),
 // nên diễn giải theo điểm + tên chỉ báo, không bịa số thô.
 
+import type { FactorBreakdown } from "@/lib/display-fields";
+
 export type Dir = "buy" | "sell" | "neutral";
 
 export function dirOf(v: number): Dir {
@@ -135,7 +137,7 @@ export const SIGNAL_SPAN: Record<string, number> = {
 // 6 nhóm yếu tố (FACTORS) → chỉ báo thành viên (theo registry pipeline). normKey = điểm
 // tổng hợp nhóm đã chuẩn hoá (−1..1) đọc ĐỘNG từ breakdown; membership khá ổn định.
 export const FACTOR_GROUPS: {
-  key: string; label: string; normKey: string; members: string[]; desc: string;
+  key: string; label: string; normKey: keyof FactorBreakdown; members: (keyof FactorBreakdown)[]; desc: string;
 }[] = [
   { key: "mean_reversion", label: "Hồi phục (mean reversion)", normKey: "trade_mean_reversion_norm",
     members: ["s_willr_mr", "s_bb_mr", "s_overext_ema", "s_rs_reversal", "s_deep_dd"],
@@ -211,7 +213,7 @@ function clockOf(value: unknown): string | undefined {
 
 // SSI depth_wall uses the same-session trade tape as its average-trade-size
 // denominator (ADR-017/020). Explain the actual tape reason, not the legacy one.
-function tapeExclusionReason(b: Record<string, unknown>): string | undefined {
+function tapeExclusionReason(b: FactorBreakdown): string | undefined {
   const status = textValue(b.depth_tape_status);
   if (!status || TAPE_SCORED.has(status)) return undefined;
   const coverage = num(b.depth_tape_volume_coverage);
@@ -241,7 +243,7 @@ function tapeExclusionReason(b: Record<string, unknown>): string | undefined {
   }
 }
 
-function sourceStatusReason(key: string, b: Record<string, unknown>): string | undefined {
+function sourceStatusReason(key: string, b: FactorBreakdown): string | undefined {
   if (key === "s_depth_wall") {
     const status = textValue(b.depth_status);
     const bidPrice = num(b.order_book_bid_price), bidVolume = num(b.order_book_bid_volume);
@@ -293,7 +295,7 @@ function growthDetail(label: string, value: number | null): IndicatorDetailView 
   };
 }
 
-function memberDetails(key: string, b: Record<string, unknown>, score: number): Pick<GroupMemberView, "details" | "method" | "evidenceNote"> {
+function memberDetails(key: string, b: FactorBreakdown, score: number): Pick<GroupMemberView, "details" | "method" | "evidenceNote"> {
   if (key !== "s_growth_core") return {};
   const revenue = num(b.growth_revenue_yoy);
   const profit = num(b.growth_profit_yoy);
@@ -317,8 +319,8 @@ function memberDetails(key: string, b: Record<string, unknown>, score: number): 
  * Ledger chủ yếu lưu ĐIỂM; chỉ vài field thô có sẵn (thanh khoản, khối ngoại,
  * order flow). Trả null nếu không có field thô cho chỉ báo đó.
  */
-function rawAnnot(key: string, b: Record<string, unknown>): string | undefined {
-  const g = (k: string) => num(b[k]);
+function rawAnnot(key: string, b: FactorBreakdown): string | undefined {
+  const g = (k: keyof FactorBreakdown) => num(b[k]);
   const price = g("price");
   switch (key) {
     // ── Mean reversion ──
@@ -445,7 +447,8 @@ function rawAnnot(key: string, b: Record<string, unknown>): string | undefined {
       const observedSource = textValue(b.order_book_observed_source);
       const tapeStatus = textValue(b.depth_tape_status);
       const tapeScored = tapeStatus != null && TAPE_SCORED.has(tapeStatus);
-      const wallKey = (field: string) => tapeScored ? `depth_tape_${field}` : `depth_${field}`;
+      const wallKey = (field: "bid_volume" | "ask_volume" | "bid_price" | "ask_price") =>
+        tapeScored ? `depth_tape_${field}` as const : `depth_${field}` as const;
       const wallBidVolume = g(wallKey("bid_volume")), wallAskVolume = g(wallKey("ask_volume"));
       const wallBidPrice = g(wallKey("bid_price")), wallAskPrice = g(wallKey("ask_price"));
       const ratio = tapeScored ? null : g("depth_bid_ask_ratio");
@@ -486,7 +489,7 @@ export interface FactorGroupView {
 }
 
 /** Diễn giải 6 nhóm + chỉ báo thành viên (điểm, hướng, lý do) từ breakdown. */
-export function factorGroupViews(b: Record<string, unknown>): FactorGroupView[] {
+export function factorGroupViews(b: FactorBreakdown): FactorGroupView[] {
   return FACTOR_GROUPS.map((g) => {
     const norm = num(b[g.normKey]) ?? 0;
     const members: GroupMemberView[] = [];

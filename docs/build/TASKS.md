@@ -115,6 +115,7 @@
 | E7.6 | App-test + Visual QA | app-test, visual-qa | QA local 22/12 (bản build production, dữ liệu repo thật, Playwright 1280 px và 390 px): `/buy` và `/ssi/buy` 0 tràn ngang. Biểu đồ cần đăng nhập (`/api/chart` trả 401 cho khách, đúng thiết kế; production bật bắt buộc đăng nhập) | **DONE** | E7.3-4 |
 
 ## Cột mốc cập nhật
+- 2026-12-24: E13.6 DONE (ADR-046, ADR-047). Gói A sau báo cáo QA SSI: máy chủ web giữ một bản bundle dùng chung thay vì mỗi trang tải và đọc lại 11 MB; trang SSI chỉ gửi trường màn hình đọc; link hỏng trả HTTP 404 bằng tiếng Việt. Ghi nhận 126 dòng nhãn cũ của v4.17 và v4.18 trước 22/12, giữ nguyên sổ. Điểm production không đổi.
 - 2026-12-24: E13.3–E13.5 DONE (ADR-045). Nhãn "Tạm tính" kèm độ ổn định intraday trên trang SSI Hôm nay và Mua. Mốc rà soát bản mặc định và so sánh chọn theo thứ hạng với rổ BUY trên trang IC. Không đổi điểm production.
 - 2026-12-24: E13.2 DONE (ADR-044). Shadow đường cong khối lượng trong phiên và ảnh chụp intraday chỉ ghi thêm, đo độ ổn định khuyến nghị intraday so với bản chốt. Trong mẫu 9 phiên: tín hiệu bớt thiên âm, khuyến nghị chưa ổn định hơn. Điểm production không đổi.
 - 2026-12-24: E13.1 DONE (ADR-043). Mỗi phiên một bản chốt: weekly, lượt ngày lễ và lượt chạy lại buổi sáng không còn ghi đè sổ dự báo của phiên đã đóng (SSI và Gen 6 cùng quy tắc); cổng bỏ Gen 6 bỏ qua phiên đã qua mất lượt daily (phương án C). Điểm production không đổi.
@@ -240,4 +241,5 @@ Chi tiết bằng chứng: `docs/INDICATOR_AUDIT_20261221.md`; backlog đầy đ
 | E13.3 | Nhãn "tạm tính" và độ ổn định trên dashboard intraday | frontend-design, app-test, visual-qa, security-review | Số liệu do Python tính; nhãn hiện khi bản đang xem là intraday | **DONE** — 24/12 (ADR-044). Trang Hôm nay + Mua của SSI; ẩn khi lượt daily hoặc thiếu file | E13.2 |
 | E13.4 | Mốc xem lại phiên bản mặc định | — | `ic.json` có khối xem lại theo số cửa sổ độc lập; dashboard hiện trạng thái | **DONE** — 24/12 (ADR-045). Mốc 1 (IC 30 phiên) ước tính 15/01/2027, mốc 2 (20 khoảng D+5) ước tính 23/04/2027 | — |
 | E13.5 | Shadow chọn mã theo thứ hạng | — | Giỏ top 20% so với giỏ BUY theo cùng thước đo forward, không đổi nhãn production | **DONE** — 24/12 (ADR-045). Dùng rổ `top_quintile` sẵn có của sổ danh mục giấy (ADR-032); chênh lệch hiện trên trang IC | — |
+| E13.6 | Gói A sau QA SSI: web nhanh hơn, 404 đúng mã, ghi nhận nhãn cũ (ADR-046, ADR-047) | app-test, visual-qa, security-review | Mở trang SSI không tải lại bundle khi main không có bản mới; nội dung màn hình giống hệt bản trước ở mọi mã và profile; đọc trường chưa khai báo thì typecheck lỗi; link hỏng trả 404, lỗi mạng trả 500 kèm nút thử lại; số đo nhãn cũ tính lại từ sổ | **DONE** — 24/12. `/ssi/today` 2,4 → 0,2 giây ở máy chủ, HTML 6,1 → 1,6 MB (đo local) | — |
 

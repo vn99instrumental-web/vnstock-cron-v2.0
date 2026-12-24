@@ -68,7 +68,8 @@ scripts/sync_supabase.py                       # [E1] upsert JSONL → Supabase
 scripts/export_ic_to_supabase.py               # [E6] evaluator ghi ic_metrics
 steps/v2f_step_scoring_v4.py                   # [E5, CẦN DUYỆT] đọc config từ active.json + fallback
 web/                                           # Next.js app
-  app/(dashboard)/{today,history,history/[id],config,ic}
+  app/(dashboard)/(tabs)/{today,history,config,ic}   # trang tab, dùng chung khung chờ
+  app/(dashboard)/history/[id]                   # trang chi tiết, ngoài (tabs) để trả đúng mã 404 (ADR-046)
   app/api/promote/route.ts                     # server-only: commit active.json
   lib/supabase/{server,client}.ts · lib/scoring/simulate.ts
   components/ · middleware.ts

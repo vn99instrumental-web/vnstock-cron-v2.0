@@ -9,6 +9,7 @@ import { SignalTimeline } from "@/components/signal-timeline";
 
 export type { FactorPair };
 
+/** Đúng các trường bảng này đọc; `lib/display-fields.ts` lọc dữ liệu SSI theo danh sách này. */
 export interface SignalResult {
   pred_id: string;
   symbol: string;
@@ -18,21 +19,14 @@ export interface SignalResult {
   score_trade: number | string | null;
   confidence: string | null;
   t0_close: number | string | null;
-  ret_1d: number | string | null;
   ret_3d: number | string | null;
   ret_5d: number | string | null;
-  ret_10d: number | string | null;
   mfe_pct: number | string | null;
   mae_pct: number | string | null;
-  own_entry: number | string | null;
-  own_tp1: number | string | null;
-  own_tp2: number | string | null;
-  own_stop: number | string | null;
   std_outcome: string | null;   // +6% / −4%
   std_days: number | string | null;
   std3_outcome: string | null;  // +3% / −3%
   own_outcome: string | null;   // tp1 / tp2 / sl / open (null trước T9)
-  own_days: number | string | null;
 }
 
 export interface FactorCorr {

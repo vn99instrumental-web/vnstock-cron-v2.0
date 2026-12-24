@@ -5,6 +5,7 @@ import { TodayBoard, type TodayPriceStat, type TodaySignal } from "@/components/
 import { SsiIntradayNotice } from "@/components/ssi-intraday-notice";
 import { getLatestVersionRuns } from "@/lib/dashboard-data";
 import { createCachedPublicClient } from "@/lib/supabase/cached-public";
+import { todayBreakdown } from "@/lib/display-fields";
 import { dateTimeVN, hmVN } from "@/lib/format";
 import { TODAY_COMPARE_VERSIONS } from "@/lib/today-compare";
 import { REVIEW_VERSIONS, type ReviewVersion } from "@/lib/scoring-versions";
@@ -188,13 +189,18 @@ export async function TodayPageView({ forcedSource }: { forcedSource?: Dashboard
   // ADR-044: label an intraday SSI run as provisional, with the pipeline's own stability numbers.
   const intradayStability = metadata.source === "ssi" ? await ssiServing.intradayStability() : null;
 
+  // ADR-046: SSI chỉ gửi xuống trình duyệt các trường bảng này đọc.
+  const boardSignals = metadata.source === "ssi"
+    ? signals.map((signal) => ({ ...signal, breakdown: signal.breakdown && todayBreakdown(signal.breakdown) }))
+    : signals;
+
   return (
     <>
       <PageHeader title="Hôm nay" desc={`${symbolCount} mã hợp nhất · ${latestTimes.join(" · ")} (giờ VN)`} />
       <DataStatusPanel items={statusItems} />
       <MissingDataNotice items={missingData} />
       <SsiIntradayNotice stability={intradayStability} versions={activeVersions} />
-      {signals.length ? <TodayBoard signals={signals} versions={activeVersions} versionDates={versionDates} priceStats={priceStats} /> : <EmptyState title="Chưa có dữ liệu cho nguồn đã chọn" hint="Cần ít nhất một run scoring hợp lệ cho nguồn đã chọn." />}
+      {signals.length ? <TodayBoard signals={boardSignals} versions={activeVersions} versionDates={versionDates} priceStats={priceStats} /> : <EmptyState title="Chưa có dữ liệu cho nguồn đã chọn" hint="Cần ít nhất một run scoring hợp lệ cho nguồn đã chọn." />}
     </>
   );
 }
