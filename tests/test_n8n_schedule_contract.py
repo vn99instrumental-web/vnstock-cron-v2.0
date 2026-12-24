@@ -407,6 +407,19 @@ class N8nScheduleContractTests(unittest.TestCase):
             self.assertIn("Unusable previous download", run(hand, broken))
             self.assertFalse((broken / ".git").exists())
 
+    def test_screens_branch_is_published_with_the_ledger_and_main_is_the_safety_net(self):
+        # ADR-054, trial phase: a refused screens branch must never cost a session.
+        for path, engine, name in (
+            (SSI, "ssi", "Publish only SSI calculation storage"),
+            (GEN6, "gen6", "Publish only Gen6 storage"),
+        ):
+            step = self._step(path.read_text(encoding="utf-8"), name)
+            commit = step.index("git commit -m")
+            publish = step.index(f"if python -m scripts.serving_branch publish {engine} ")
+            fallback = step.index("git pull --rebase --autostash origin main && git push")
+            self.assertTrue(commit < publish < fallback, name)
+            self.assertIn("; then exit 0; fi\n", step[publish:fallback])
+
     def test_legacy_workflows_are_unscheduled(self):
         for filename in (
             "vnstock6_native_production.yml",

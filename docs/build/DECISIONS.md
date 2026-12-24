@@ -1520,3 +1520,32 @@
   - Script phân tích v2/v4 phải lấy lại sổ trước khi chạy.
   - Tải cả lịch sử repo vẫn nặng như trước. Muốn nhẹ hơn phải viết lại lịch sử, tức là mất dữ liệu, nên không làm.
 - **Quay lại nếu có sự cố:** revert commit này; mọi file trở về đúng chỗ cũ.
+
+## ADR-054 — File màn hình có nhánh riêng, chạy song song với `main` (gói 2, bước 3, giai đoạn 1) (2026-12-25)
+
+- **Trạng thái:** ACCEPTED. Owner duyệt gói 2 ngày 24/12 (ADR-051). Không đổi điểm, nhãn, dữ liệu hay số trên web.
+- **Vấn đề:** màn hình dựng lại được từ sổ cái, nên bản cũ của chúng không có giá trị, nhưng Git giữ lại hết. Hai lượt chốt ngày 24/12 thêm 33,2 MiB nén, trong đó 25,5 MiB (77%) là màn hình; sổ cái và số gốc chỉ 7,3 MiB.
+- **Quyết định:**
+  1. Hai nhánh mới, `serving-ssi` và `serving-gen6`. Mỗi nhánh chỉ có **một** commit, lượt sau thay cả nhánh, nên không phình.
+  2. **Sổ cái và màn hình lên GitHub trong một lần đẩy, hoặc cả hai hoặc không gì cả** (`scripts/serving_branch.py`). Không có lúc nào sổ đã có phiên mới mà màn hình còn thiếu, hay ngược lại.
+  3. Nếu một lượt khác vừa thay nhánh thì dừng, không ghi đè.
+  4. Nhánh mang theo cài đặt để Vercel không dựng web khi có số mới. File lớn hơn 2 MB có thêm bản nén, vì cache của web từ chối mục trên 2 MB.
+- **Đi hai giai đoạn, để lượt chạy trong phiên không phải thử đường mới một mình:**
+
+  | Giai đoạn | `main` | Nhánh màn hình | Web đọc |
+  |---|---|---|---|
+  | 1 (ADR này) | Vẫn nhận đủ màn hình như cũ | Nhận thêm một bản giống hệt | `main` |
+  | 2 (ADR riêng) | Chỉ còn sổ cái, số gốc và một file cho n8n | Nơi duy nhất giữ màn hình | Nhánh màn hình |
+
+  - Ở giai đoạn 1, nếu đẩy nhánh màn hình lỗi thì workflow tự lùi về cách đẩy `main` cũ, có cảnh báo trong lượt chạy.
+  - Sang giai đoạn 2 khi các lượt thật cho thấy nội dung hai nơi giống hệt nhau.
+- **File phải ở lại `main`:** `output/serving/ssi/current/today/ssi-v4.17-independent.json`. Hai luồng n8n đang chạy (tra cứu một mã và ảnh nhóm qua Zalo) đọc đúng file này trên `main`.
+- **Đã thử** (chạy nguyên văn bước "Publish" của hai workflow trên một bản GitHub dựng ở máy, với màn hình thật):
+
+  | Tình huống | Kết quả |
+  |---|---|
+  | SSI và Gen 6 xuất bản bình thường | 116/116 và 315/315 file giống `main`; mất 2,9–3,7 giây và 6,2–6,8 giây |
+  | Có người đẩy vào `main` giữa chừng | Cả hai commit đều còn, màn hình đúng lượt mới |
+  | GitHub từ chối nhánh màn hình | Lùi về đẩy `main`, lượt chạy vẫn xanh kèm cảnh báo; lượt sau tự đuổi kịp |
+  | Cố ý làm hỏng từng khóa an toàn trong code | Test tương ứng báo đỏ (4/4) |
+- **Quay lại nếu có sự cố:** revert commit này; hai nhánh có thể xóa mà không mất dữ liệu.
