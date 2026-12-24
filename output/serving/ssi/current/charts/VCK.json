@@ -1,6 +1,6 @@
 {
   "source": "SSI",
-  "raw_release_id": "20261223T163225Z-883807df",
+  "raw_release_id": "20261224T022711Z-5480b1fa",
   "symbol": "VCK",
   "ohlc": [
     {
@@ -2026,14 +2026,22 @@
       "low": 25.0,
       "close": 25.05,
       "volume": 1418000.0
+    },
+    {
+      "date": "2026-12-24",
+      "open": 25.1,
+      "high": 25.1,
+      "low": 25.0,
+      "close": 25.05,
+      "volume": 190600.0
     }
   ],
   "history_provenance": {
     "history_policy_version": "ssi-input-policy-1.2.0",
     "history_source": "ssi_raw",
     "history_fallback_used": false,
-    "history_primary_rows": 253,
-    "history_selected_rows": 253,
+    "history_primary_rows": 254,
+    "history_selected_rows": 254,
     "history_bootstrap_id": null
   }
 }

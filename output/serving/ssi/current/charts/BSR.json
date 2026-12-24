@@ -1,6 +1,6 @@
 {
   "source": "SSI",
-  "raw_release_id": "20261223T163225Z-883807df",
+  "raw_release_id": "20261224T022711Z-5480b1fa",
   "symbol": "BSR",
   "ohlc": [
     {
@@ -5994,14 +5994,22 @@
       "low": 19.65,
       "close": 19.75,
       "volume": 8168800.0
+    },
+    {
+      "date": "2026-12-24",
+      "open": 19.5,
+      "high": 19.7,
+      "low": 19.35,
+      "close": 19.35,
+      "volume": 1450300.0
     }
   ],
   "history_provenance": {
     "history_policy_version": "ssi-input-policy-1.2.0",
     "history_source": "ssi_raw",
     "history_fallback_used": false,
-    "history_primary_rows": 749,
-    "history_selected_rows": 749,
+    "history_primary_rows": 750,
+    "history_selected_rows": 750,
     "history_bootstrap_id": null
   }
 }

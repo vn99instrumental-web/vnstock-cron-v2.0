@@ -1,6 +1,6 @@
 {
   "source": "SSI",
-  "raw_release_id": "20261223T163225Z-883807df",
+  "raw_release_id": "20261224T022711Z-5480b1fa",
   "symbol": "VTP",
   "ohlc": [
     {
@@ -6002,14 +6002,22 @@
       "low": 39.5,
       "close": 39.55,
       "volume": 315600.0
+    },
+    {
+      "date": "2026-12-24",
+      "open": 39.4,
+      "high": 40.0,
+      "low": 39.2,
+      "close": 39.2,
+      "volume": 47700.0
     }
   ],
   "history_provenance": {
     "history_policy_version": "ssi-input-policy-1.2.0",
     "history_source": "ssi_raw",
     "history_fallback_used": false,
-    "history_primary_rows": 750,
-    "history_selected_rows": 750,
+    "history_primary_rows": 751,
+    "history_selected_rows": 751,
     "history_bootstrap_id": null
   }
 }
