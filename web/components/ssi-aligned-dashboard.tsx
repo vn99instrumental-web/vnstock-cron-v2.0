@@ -12,6 +12,7 @@ import { IcSnapshotView } from "@/components/ic-snapshot-view";
 import type { MargRow } from "@/components/factor-ic-table";
 import { InsightStrip, PageHeader } from "@/components/ui";
 import { getCompanyName } from "@/lib/company-names";
+import { analysisResult, buyBreakdown } from "@/lib/display-fields";
 import { ssiServing } from "@/lib/data-source/ssi-serving";
 import { getSsiIndependentDashboard } from "@/lib/ssi-independent";
 import { availableReviewVersions } from "@/lib/scoring-versions";
@@ -97,7 +98,11 @@ export async function SsiAlignedDashboard({
 
   if (tab === "buy") {
     const [data, stability] = await Promise.all([ssiServing.buy(currentVersion), ssiServing.intradayStability()]);
-    const signals = (data.signals as unknown as BuySignal[]).map((row) => ({ ...row, companyName: getCompanyName(row.symbol) }));
+    const signals = (data.signals as unknown as BuySignal[]).map((row) => ({
+      ...row,
+      breakdown: row.breakdown && buyBreakdown(row.breakdown),
+      companyName: getCompanyName(row.symbol),
+    }));
     const chartAvailable = signals.length > 0
       && (await ssiServing.chart(currentVersion, signals[0].symbol)).ohlc.length > 0;
     const missing = [
@@ -141,7 +146,7 @@ export async function SsiAlignedDashboard({
         <MissingDataNotice items={missing} />
         <SourceNotice />
         <AnalysisBoard
-          results={data.results as unknown as SignalResult[]}
+          results={data.results.map(analysisResult) as unknown as SignalResult[]}
           corr={data.corr as unknown as FactorCorr[]}
           pairs={data.pairs as unknown as FactorPair[]}
           split={data.split as unknown as FactorCorrSplit[]}

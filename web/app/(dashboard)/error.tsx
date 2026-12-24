@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useTransition } from "react";
 
 // Error boundary cho các trang dashboard: thay màn hình trắng "Application error"
 // bằng thông báo đọc được + nút thử lại. Với lỗi phía client, error.message là lỗi thật.
@@ -11,6 +12,15 @@ export default function DashboardError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const router = useRouter();
+  const [retrying, startRetry] = useTransition();
+  // reset() chỉ vẽ lại bản trình duyệt đang giữ. Khi máy chủ không đọc được dữ liệu, bản đó vẫn là
+  // bản lỗi, nên phải xin máy chủ dựng lại trang trong cùng một lượt.
+  const retry = () => startRetry(() => {
+    router.refresh();
+    reset();
+  });
+
   useEffect(() => {
     // Log ra console để có stack đầy đủ khi cần soi.
     console.error("[dashboard error]", error);
@@ -26,10 +36,11 @@ export default function DashboardError({
 
       <div className="mt-4 flex justify-center gap-2">
         <button
-          onClick={() => reset()}
-          className="min-h-[40px] rounded-md bg-[var(--color-accent)] px-4 py-2 text-sm font-medium text-white active:opacity-80"
+          onClick={retry}
+          disabled={retrying}
+          className="min-h-[40px] rounded-md bg-[var(--color-accent)] px-4 py-2 text-sm font-medium text-white active:opacity-80 disabled:opacity-60"
         >
-          ↻ Thử lại
+          {retrying ? "Đang tải lại…" : "↻ Thử lại"}
         </button>
         <button
           onClick={() => { if (typeof window !== "undefined") window.location.href = "/buy"; }}

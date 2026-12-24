@@ -4,6 +4,7 @@ import { Fragment, useMemo, useState } from "react";
 import { FactorMemberEvidence } from "@/components/factor-member-evidence";
 import { MissingDataValue } from "@/components/missing-data";
 import { DecisionBadge, InsightStrip } from "@/components/ui";
+import type { TodayBreakdown } from "@/lib/display-fields";
 import { fmtNum, fmtPct, hmVN, signClass, fmtBil } from "@/lib/format";
 import { DIR_COLOR, DIR_LABEL, factorGroupViews } from "@/lib/interpret";
 import { versionLabel } from "@/lib/scoring-versions";
@@ -30,7 +31,7 @@ export interface TodaySignal {
   entry: string | number | null;
   stop: string | number | null;
   tp1: string | number | null;
-  breakdown: Record<string, unknown> | null;
+  breakdown: TodayBreakdown | null;
 }
 
 const QUAL_FF = 5;
@@ -65,7 +66,7 @@ interface Snap {
   ffNet: number | null; ffRatio: number | null; nAlign: number | null;
   ffScore: number | null; fundScore: number | null;
   entry: number | null; stop: number | null; tp1: number | null;
-  breakdown: Record<string, unknown>;
+  breakdown: TodayBreakdown;
 }
 interface Group {
   symbol: string; snaps: Snap[]; latest: Snap;
@@ -85,11 +86,11 @@ function matchesSignalMode(decision: string | null | undefined, mode: SignalMode
 }
 
 
-function SnapshotFactors({ breakdown }: { breakdown: Record<string, unknown> }) {
+function SnapshotFactors({ breakdown }: { breakdown: TodayBreakdown }) {
   const groups = factorGroupViews(breakdown);
   const isSsiIndependent = String(breakdown.calculation_engine ?? "").startsWith("ssi_independent");
   const indicatorSource = isSsiIndependent ? "SSI independent / OHLCV" : "vnstock_quant / OHLCV";
-  const metrics: Array<[string, string, string?]> = [
+  const metrics: Array<[keyof TodayBreakdown, string, string?]> = [
     ["rsi_14", "RSI 14"], ["atr_14", "ATR 14"], ["atr_pct", "ATR %", "%"],
     ["macd", "MACD"], ["macd_signal", "MACD signal"], ["macd_histogram", "MACD hist"],
     ["willr_14", "Williams %R"], ["stoch_k", "Stochastic %K"], ["cmf", "CMF"],
@@ -102,7 +103,7 @@ function SnapshotFactors({ breakdown }: { breakdown: Record<string, unknown> }) 
   // ADR-025: định giá & BCTC tuyệt đối của feed SSI. ADR-026: P/E, P/B vào fund_core khi định nghĩa của dòng nói vậy.
   const bn = (v: number) => `${(v / 1_000_000_000).toLocaleString("vi-VN", { maximumFractionDigits: 0 })} tỷ`;
   const fixed = (digits: number, suffix = "") => (v: number) => `${v.toLocaleString("vi-VN", { maximumFractionDigits: digits })}${suffix}`;
-  const valuation: Array<[string, string, (v: number) => string]> = [
+  const valuation: Array<[keyof TodayBreakdown, string, (v: number) => string]> = [
     ["market_cap_bil", "Vốn hóa", fixed(0, " tỷ")], ["pe_ttm", "P/E (4 quý)", fixed(2)],
     ["pb", "P/B", fixed(2)], ["eps_ttm", "EPS (4 quý)", fixed(0, " đ")],
     ["foreign_room_remaining_pct", "Room ngoại còn", fixed(1, "%")],
@@ -112,8 +113,8 @@ function SnapshotFactors({ breakdown }: { breakdown: Record<string, unknown> }) 
   const showValuation = isSsiIndependent && valuation.some(([key]) => num(breakdown[key]) != null);
   const roomAsOf = typeof breakdown.foreign_room_as_of === "string" ? breakdown.foreign_room_as_of : null;
   // ADR-026: whether P/E and P/B count in fund_core is read from the row's own definitions, never assumed.
-  const definitions = breakdown.signal_definitions && typeof breakdown.signal_definitions === "object" ? breakdown.signal_definitions as Record<string, unknown> : {};
-  const valuationScored = typeof definitions.fund_core === "string" && definitions.fund_core.includes("pe_pb");
+  const fundCoreDefinition = breakdown.signal_definitions?.fund_core;
+  const valuationScored = typeof fundCoreDefinition === "string" && fundCoreDefinition.includes("pe_pb");
   const core = num(breakdown.score_trade_core);
   const signed = (v: number | null) => (v == null ? "—" : `${v > 0 ? "+" : ""}${v.toLocaleString("vi-VN", { maximumFractionDigits: 2 })}`);
   const guard = typeof breakdown.extras_guard === "string" ? breakdown.extras_guard : null;

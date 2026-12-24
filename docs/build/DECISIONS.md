@@ -1265,3 +1265,54 @@
 
   Ước tính mốc 1 là 15/01/2027, mốc 2 là 23/04/2027. Chưa đủ mẫu để kết luận, nên không đổi bản mặc định.
 - **Độ ổn định khung 11h** (9 phiên, ADR-044): BUY giữ đến cuối là 97% (v4.19), 87% (v4.18), 79% (v4.17).
+
+## ADR-046 — Trang SSI: một bản bundle dùng chung trong bộ nhớ, chỉ gửi trường màn hình đọc, trang 404 đúng mã (2026-12-24)
+
+- **Trạng thái:** ACCEPTED (chỉ web, không đổi điểm, nhãn hay dữ liệu pipeline). Owner duyệt 24/12, gói A của báo cáo QA SSI.
+- **Vấn đề** (đo 24/12 trên bản build production chạy local, dữ liệu thật của repo):
+  - **Đọc đi đọc lại bundle.** Data Cache của Next từ chối mục trên 2 MB, mà bundle SSI nặng 11 MB (1,1 MB khi nén). Mỗi trang SSI vì vậy tải lại file, rồi đọc và kiểm lại nó 9–16 lần. Một lần mở `/ssi/today`, kèm 4 tab trình duyệt tải trước, là 5 lần tải và 62 lần đọc lại.
+  - **Gửi thừa dữ liệu.** Mỗi dòng điểm trên trang Hôm nay mang 278 trường, màn hình chỉ đọc 125.
+  - **Link hỏng trả HTTP 200** kèm câu tiếng Anh, vì khung chờ của cả dashboard làm máy chủ gửi mã 200 trước khi biết tín hiệu có tồn tại không. Lỗi mạng khi đọc sổ cũng bị báo là "không tìm thấy".
+- **Quyết định:**
+  1. **Bundle giữ trong bộ nhớ máy chủ** (`web/lib/ssi-bundle-loader.ts`): mặc định dùng bản đi kèm lần deploy, chỉ kiểm schema một lần.
+     - Tối đa mỗi 60 giây, đọc `output/serving/ssi/current/metadata.json` (2 KB, pipeline ghi cùng commit với bundle). Main có bản mới hơn thì mỗi tiến trình máy chủ tải đúng một lần, mọi lượt xem trên đó dùng chung.
+     - Mạng lỗi, bản hỏng, hay CDN còn giữ bản cũ thì tiếp tục dùng bản tốt gần nhất. Kết nối treo bị cắt sau 3 giây (metadata) và 8 giây (bundle).
+     - Bản dùng chung chỉ được đọc, không sửa tại chỗ. Đã thử khóa cứng dữ liệu rồi mở 22 đường dẫn: 0 lỗi.
+  2. **Danh sách trường cho trình duyệt** (`web/lib/display-fields.ts`), áp cho Hôm nay, Mua và Phân tích của SSI. Danh sách này cũng là kiểu dữ liệu của bảng, nên đọc một trường chưa khai báo thì CI báo lỗi ở bước typecheck. Dữ liệu trên máy chủ và `/api/dashboard-parity` vẫn đủ trường.
+  3. **404 đúng mã, tiếng Việt.** Các trang tab và khung chờ chuyển vào nhóm `app/(dashboard)/(tabs)`; ba trang chi tiết nằm ngoài nhóm nên trả được mã 404. Đọc sổ thất bại thì hiện trang lỗi (HTTP 500), không báo nhầm là không tồn tại. Nút "Thử lại" ở trang lỗi trước đây chỉ vẽ lại bản lỗi trong trình duyệt, nay xin máy chủ dựng lại trang (thử 4 lần sau khi sổ hồi phục: trước 0/4, nay 4/4 ra tín hiệu).
+- **Kết quả** (cùng máy, cùng dữ liệu; thời gian là trung vị):
+
+  | Trang | Máy chủ dựng trang | HTML | Tải bundle mỗi trang |
+  |---|---|---|---|
+  | `/ssi/today` | 2.365 → 205 ms | 6,11 → 1,60 MB | 1 → 0 |
+  | `/ssi/buy` | 1.817 → 72 ms | 1,18 → 0,37 MB | 1 → 0 |
+  | `/ssi/phan-tich` | 1.294 → 70 ms | 0,79 → 0,58 MB | 1 → 0 |
+  | `/ssi/history` | 1.702 → 182 ms | 1,12 → 1,14 MB | 1 → 0 |
+  | `/ssi/ic` | 1.218 → 96 ms | 0,66 → 0,64 MB | 1 → 0 |
+
+  Mở `/ssi/today` bằng trình duyệt: 8,8 → 0,4 giây. So HTML từng khối giữa bản cũ và bản mới, mở mọi ô của mọi mã ở cả 3 profile: nội dung giống hệt.
+- **Đánh đổi:**
+  - Trong lúc chờ Vercel build bản mới, số mới trên main đến trang chậm thêm tối đa 60 giây so với trước.
+  - Mở thẳng một link chi tiết thì trình duyệt chờ trang dựng xong, không có khung xám. Bấm từ danh sách thì như cũ.
+- **Không làm:** tách nhỏ bundle ở pipeline; lọc trường cho trang Gen 6 (`/today` 3,59 MB).
+
+## ADR-047 — Sổ SSI trước 22/12: nhãn BUY của v4.17 và v4.18 theo luật cũ, giữ nguyên, không chấm lại (2026-12-24)
+
+- **Trạng thái:** ACCEPTED (ghi nhận, không đổi code hay dữ liệu). Owner duyệt 24/12, gói A của báo cáo QA SSI.
+- **Bối cảnh:** ADR-025 (22/12) thêm chốt chặn cho v4.17 và v4.18: điểm cộng không được tự tạo ra BUY hay STRONG BUY khi điểm lõi chưa đủ ngưỡng. Tên hai bản giữ nguyên, nên trong sổ, cùng một tên bản có hai luật gắn nhãn, ranh giới là phiên 22/12.
+- **Số đo** (24/12, 6.800 dòng, 28 phiên; tính lại bằng code hiện tại từ chính tín hiệu và điểm cộng đã lưu):
+  - 0 dòng lệch điểm. 126 dòng cùng điểm nhưng khác nhãn: 83 BUY → NEUTRAL, 43 STRONG BUY → BUY.
+  - Tất cả nằm trong 23 phiên từ 16/11 đến 21/12, code 1.0.0–2.7.0. Từ 22/12 (code 2.11.0): 0 dòng. v4.19 không có điểm cộng nên không bị.
+  - Rổ mua sẽ mất 58/536 dòng ở v4.17 (10,8%) và 25/1.406 dòng ở v4.18 (1,8%).
+
+  | Rổ BUY hơn/kém trung bình toàn bộ mã, sau phí (sổ danh mục giấy, ADR-032) | D+3 | D+5 | D+10 |
+  |---|---|---|---|
+  | v4.17: sổ → nếu theo luật mới | −0,40% → −0,35% | −0,56% → −0,47% | −0,96% → −0,66% |
+  | v4.18: sổ → nếu theo luật mới | −0,20% → −0,20% | −0,17% → −0,17% | +0,11% → +0,13% |
+
+  IC và rổ 20% điểm cao nhất không đổi, vì cả hai chỉ dùng điểm. Mọi dòng trong bảng vẫn "chưa đủ mẫu".
+- **Quyết định:**
+  1. **Không chấm lại.** Sổ ghi đúng khuyến nghị đã công bố lúc đó; cột "nếu theo luật mới" chỉ là giả định.
+  2. Khi rà soát bản mặc định (ADR-045, mốc 1 ước tính 15/01/2027): so các bản bằng IC và rổ 20%. Rổ BUY của v4.17 phải đọc kèm bảng trên, hoặc chỉ tính từ phiên 22/12.
+  3. Lọc ranh giới bằng `calculation_version` của từng dòng: trong sổ, 2.7.0 trở về trước là luật cũ, 2.11.0 trở đi là luật mới, không có dòng nào ở giữa.
+- **Bài học cho lần sau:** đổi luật gắn nhãn mà giữ tên bản thì phải ghi ranh giới ngay trong ADR của lần đổi đó.
