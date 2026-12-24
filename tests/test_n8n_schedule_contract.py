@@ -306,6 +306,100 @@ class N8nScheduleContractTests(unittest.TestCase):
         self.assertIn("--allow-final-session-rewrite", SSI.read_text(encoding="utf-8"))
         self.assertIn("--allow-final-session-rewrite", GEN6.read_text(encoding="utf-8"))
 
+    # ADR-051: both workflows start from the previous run's repository download.
+    REPO_STORE_STEPS = (
+        "Pick this week's repository download",
+        "Restore the previous repository download",
+        "Hand the previous download to checkout",
+        "Keep this download for the next runs",
+    )
+
+    @staticmethod
+    def _step(text: str, name: str) -> str:
+        return text.split(f"      - name: {name}\n", 1)[1].split("\n      - ", 1)[0]
+
+    def test_repository_download_is_reused_the_same_way_by_both_engines(self):
+        ssi = SSI.read_text(encoding="utf-8")
+        gen6 = GEN6.read_text(encoding="utf-8")
+        for name in self.REPO_STORE_STEPS[:3]:
+            self.assertEqual(self._step(ssi, name), self._step(gen6, name), name)
+        for text in (ssi, gen6):
+            order = [text.index(marker) for marker in (
+                *self.REPO_STORE_STEPS[:3], "uses: actions/checkout@v4", "- name: Sync latest main",
+                self.REPO_STORE_STEPS[3], "uses: actions/cache/save@v4",
+            )]
+            self.assertEqual(order, sorted(order))
+            # A cache problem may cost time, never a run.
+            for name in self.REPO_STORE_STEPS[1:]:
+                self.assertIn("continue-on-error: true", self._step(text, name), name)
+            save = text.split("uses: actions/cache/save@v4\n", 1)[1].split("\n      - ", 1)[0]
+            self.assertIn("continue-on-error: true", save)
+            self.assertIn("steps.repo-cache.outputs.cache-hit != 'true'", save)
+            # The job token lives in .git/config, so only objects are stored.
+            keep = self._step(text, self.REPO_STORE_STEPS[3])
+            self.assertIn('cp -al .git/objects "$store/objects" && cp .git/shallow "$store/shallow"', keep)
+            self.assertNotIn("config", keep)
+        self.assertIn("&& inputs.publish", self._step(gen6, self.REPO_STORE_STEPS[3]))
+
+    def test_repository_download_store_round_trip(self):
+        text = SSI.read_text(encoding="utf-8")
+        keep = textwrap.dedent(self._step(text, self.REPO_STORE_STEPS[3]).split("run: |\n", 1)[1])
+        hand = textwrap.dedent(self._step(text, self.REPO_STORE_STEPS[2]).split("run: |\n", 1)[1])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            env = {
+                **os.environ, "RUNNER_TEMP": str(root / "temp"), "GITHUB_REPOSITORY": "origin.git",
+                "GITHUB_SERVER_URL": f"file://{root}", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
+                **{f"GIT_{role}_{field}": value for role in ("AUTHOR", "COMMITTER")
+                   for field, value in (("NAME", "t"), ("EMAIL", "t@example.invalid"))},
+            }
+            (root / "temp").mkdir()
+
+            def run(script: str, cwd: Path, *, ok: bool = True) -> str:
+                result = subprocess.run(["bash", "-e", "-c", script], cwd=cwd, env=env,
+                                        capture_output=True, text=True, check=False)
+                if ok:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                return result.stdout
+
+            def fresh(name: str) -> Path:
+                (root / name).mkdir()
+                return root / name
+
+            author = fresh("author")
+            run("git init -q -b main . && mkdir data && echo one > data/a && echo keep > data/b"
+                " && git add . && git commit -qm one && git clone -q --bare . ../origin.git", author)
+            url = f"file://{root}/origin.git"
+
+            # No store yet: nothing is touched, checkout downloads everything.
+            empty = fresh("empty")
+            self.assertIn("No previous download", run(hand, empty))
+            self.assertEqual(list(empty.iterdir()), [])
+
+            first = fresh("first")
+            run(f"git init -q . && git remote add origin {url} && git config http.extraheader SECRET"
+                " && git fetch -q --depth=1 origin main:refs/remotes/origin/main"
+                " && git checkout -q -B main origin/main", first)
+            run(keep, first)
+            store = root / "temp" / "repo-store"
+            self.assertEqual(sorted(item.name for item in store.iterdir()), ["objects", "shallow", "tip"])
+            self.assertFalse(any(b"SECRET" in path.read_bytes() for path in store.rglob("*") if path.is_file()))
+
+            run("echo two > data/a && git commit -qam two && git push -q ../origin.git main", author)
+            second = fresh("second")
+            self.assertIn("Reusing the download at", run(hand, second))
+            run("git reset -q --hard HEAD && git fetch -q --depth=1 origin +main:refs/remotes/origin/main"
+                " && git checkout -q -B main origin/main && git fsck --connectivity-only", second)
+            self.assertEqual((second / "data" / "a").read_text(encoding="utf-8"), "two\n")
+            self.assertEqual((second / "data" / "b").read_text(encoding="utf-8"), "keep\n")
+            self.assertEqual(run("git status --porcelain", second), "")
+
+            # A store that cannot be read leaves no half-made repository behind.
+            (store / "tip").write_text("not a commit\n", encoding="utf-8")
+            broken = fresh("broken")
+            self.assertIn("Unusable previous download", run(hand, broken))
+            self.assertFalse((broken / ".git").exists())
+
     def test_legacy_workflows_are_unscheduled(self):
         for filename in (
             "vnstock6_native_production.yml",

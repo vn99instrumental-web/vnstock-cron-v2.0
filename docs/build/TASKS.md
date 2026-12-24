@@ -249,3 +249,15 @@ Chi tiết bằng chứng: `docs/INDICATOR_AUDIT_20261221.md`; backlog đầy đ
 | E13.8 | Phần còn lại sau QA SSI: lọc Lịch sử SSI, đăng nhập về đúng link, Hôm nay Gen 6 nhẹ hơn, chuyển trang không đứng im (ADR-049) | app-test, visual-qa, security-review | Bộ lọc chạy trên toàn bộ sổ và khớp sổ gốc; link có `?date=` mở đúng sau đăng nhập, không ra được trang ngoài; màn hình Hôm nay Gen 6 giống hệt bản trước; 0 lần kẹt trên mọi lối chuyển trang đã thử | **DONE** — 24/12. `/today` 3,59 → 1,37 MB, `/ssi/history` 1,14 → 0,31 MB, kẹt 0/350 (đo local) | — |
 | E13.9 | Nâng web lên Next 16, gỡ nhịp giữ chuyển trang của ADR-049 (ADR-050) | app-test, visual-qa, security-review | Build, lint, typecheck, test sạch; 0 lần kẹt khi không còn `navigation-heartbeat.tsx`; màn hình giống hệt bản trước; đăng nhập và `/api/revalidate` chạy đúng | **DONE** — 24/12. Next 16.5.3, React 19.3.1; 1.094 khối và 90 ảnh chụp giống hệt, kẹt 0/400, `npm audit` 13 → 0 gói có lỗ hổng (đo local) | E13.8 |
 
+## E14 — Gói 2: repo nhẹ hơn, điểm lên màn hình nhanh hơn, không mất dữ liệu
+
+Owner duyệt 24/12 với điều kiện giữ đủ dữ liệu quá khứ và hiện tại. Không đổi cách chấm.
+
+| ID | Task | Skill | Definition of Done | Status |
+|---|---|---|---|---|
+| E14.0 | Cổng dữ liệu: dựng lại màn hình từ sổ cái và số gốc | — | SSI và Gen 6 dựng lại đủ file, không lệch số so với bản đang phục vụ khi đã xóa mọi khu cũ | **DONE** — 24/12. SSI 164/164, Gen 6 315/315 file (ADR-051) |
+| E14.1 | Hai workflow dùng lại bản tải repo của lượt trước (ADR-051) | — | Lượt sau tải ≤ 20 giây; kho không chứa token; kho hỏng vẫn chạy đúng | IN PROGRESS |
+| E14.2 | Web đọc số ở commit mới nhất, không dựng lại web mỗi lượt | app-test, visual-qa, security-review | Số mới lên web trong vài giây sau commit; mọi file của một trang cùng một commit; GitHub lỗi vẫn hiện bản tốt gần nhất | TODO |
+| E14.3 | File màn hình sang nhánh riêng, chỉ giữ bản mới nhất | app-test, visual-qa, security-review | Nhánh chính không nhận thêm file màn hình; sổ cái và số gốc giữ nguyên lịch sử; có đường quay lại | TODO |
+| E14.4 | Gắn nhãn lưu trữ, gỡ dữ liệu cũ khỏi bản hiện tại | — | Mọi file bị gỡ đọc lại được qua nhãn, giống từng byte; mọi lượt chạy và trang web không còn cần các file đó | TODO |
+| E14.5 | Lịch sử Gen 6 hiện đủ kết quả đã có trong sổ | — | 4.996 dòng mỗi bản có lại kết quả; kết quả không còn phụ thuộc thứ tự đọc file | TODO |

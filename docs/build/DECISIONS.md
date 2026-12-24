@@ -1412,3 +1412,42 @@
   - Cổng đăng nhập khi máy chủ đang ấm, đo từ Mỹ: trung vị 276 → 293 ms (50 và 85 lượt). Ở cả hai bản, 33–42% số lượt mất khoảng 680 ms; có sẵn từ trước, chưa tìm nguyên nhân.
   - Lần mở đầu tiên sau khoảng 25 phút không ai dùng: cổng đăng nhập 1.242 ms (bản cũ 1.159 và 1.408 ms), trang `/login` 719 ms (859 và 860), `/api/data-source` 869 ms (1.024 và 1.020). Bản mới chỉ có một mẫu, nên chỉ kết luận là không thấy chậm hơn.
   - Tab mở từ trước khi đổi bản tự tải lại cả trang sang bản mới ở lần bấm đầu (6/6 ca thử trên máy). Khi đó máy chủ ghi `The router state header was sent but could not be parsed`; bỏ qua được.
+
+## ADR-051 — Pipeline dùng lại bản tải repo của lượt trước (gói 2, bước 1) (2026-12-24)
+
+- **Trạng thái:** ACCEPTED. Owner duyệt 24/12 với điều kiện gói 2 giữ đủ dữ liệu quá khứ và hiện tại. Không đổi điểm, nhãn hay dữ liệu.
+- **Gói 2 gồm bốn bước, mỗi bước một PR và một ADR:**
+  1. Hai workflow production dùng lại bản tải repo của lượt trước (ADR này).
+  2. Web đọc số ở commit mới nhất, không dựng lại web mỗi lượt.
+  3. File màn hình sang nhánh riêng, chỉ giữ bản mới nhất.
+  4. Gắn nhãn lưu trữ rồi gỡ dữ liệu cũ khỏi bản hiện tại.
+- **Cổng dữ liệu, kiểm trước khi làm:**
+
+  | Phép thử | Kết quả |
+  |---|---|
+  | SSI: xóa hết màn hình, `output/serving/current`, sổ cũ và số gốc cũ, dựng lại từ sổ SSI và số gốc SSI | Đủ 164/164 file, chỉ khác giờ tạo |
+  | Gen 6: xóa cùng các khu đó và màn hình Gen 6, dựng lại từ sổ Gen 6 | Đủ 315/315 file. Khác giờ tạo, mã bản, và 4.996 dòng Lịch sử mỗi bản nay có đủ kết quả (lỗi có sẵn, sửa ở PR riêng) |
+
+  - Vì vậy sổ cái, số gốc, `output/ohlc` và `output/serving/ssi/history-bootstrap` ở lại nhánh chính với đủ lịch sử. Màn hình là phần dựng lại được từ các thứ đó.
+  - Trình dựng Gen 6 hiện dừng nếu thiếu `output/serving/current`; bước 4 phải sửa chỗ này trước khi gỡ.
+- **Vì sao có bước 1:** mỗi lượt SSI và Gen 6 tải lại cả repo, 104–136 giây trên máy chủ GitHub, dù mỗi lượt chỉ thêm vài MB.
+- **Quyết định:**
+  1. Lượt đầu tiên của mỗi ngày cất các đối tượng Git vào kho cache của GitHub Actions. Lượt sau lấy ra, `actions/checkout` chỉ tải phần mới.
+  2. Kho chỉ có ba thứ: `objects`, `shallow`, `tip`. Không cất `.git/config` vì file đó giữ token của lượt chạy; test kiểm điều này.
+  3. Mỗi Chủ nhật bắt đầu một kho mới, để lượt weekly 07:15 chịu lần tải đầy đủ thay cho lượt 09:25 thứ Hai.
+  4. Không có kho, kho hỏng hay GitHub không trả cache thì tải đầy đủ như trước. Mọi bước cache đều không làm hỏng lượt chạy.
+  5. SSI và Gen 6 dùng chung kho. Đây là bản sao của repo, không phải dữ liệu Gen 6 đưa cho SSI.
+- **Đo trên máy chủ GitHub** (chỉ đọc, không ghi sổ):
+
+  | Tình huống | Lấy kho | Checkout |
+  |---|---|---|
+  | Chưa có kho, như trước đây | 0 giây | 122 giây |
+  | Kho của sáng cùng ngày | 2 giây | 14–15 giây |
+  | Kho bị cắt cụt cố ý | 1 giây | 103 giây (tự tải lại từ đầu) |
+
+  - Cây file sau checkout giống hệt nhánh chính (cùng mã băm, 3.569 file, 0 file lệch).
+- **Dung lượng cache:** khoảng 190 MB một ngày, trong hạn mức 10 GB. GitHub tự xóa bản không dùng sau 7 ngày.
+- **Phương án đã cân nhắc:**
+  - Chỉ tải thư mục cần dùng: đã đo, không nhanh hơn vì phải hỏi GitHub thêm nhiều lần.
+  - Cất cả `.git`: bỏ, vì mang theo token.
+- **Quay lại nếu có sự cố:** revert commit này; workflow trở về cách tải đầy đủ.

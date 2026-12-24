@@ -38,6 +38,37 @@ jobs:
       SSI_API_SECRET: ${{ secrets.SSI_API_SECRET }}
       FINHAY_API_KEY: ${{ secrets.FINHAY_API_KEY }}
     steps:
+      # ADR-051: start from the previous run's repository download, so checkout
+      # fetches only what changed. The store holds public Git objects only: no
+      # config, credential or working file. It restarts every Sunday, when the
+      # weekly run is in no hurry, so it stays compact. No store, or a damaged
+      # one, means the full checkout this workflow always did.
+      - name: Pick this week's repository download
+        id: repo-key
+        run: |
+          echo "week=$(TZ=Asia/Ho_Chi_Minh date +%Y-W%U)" >> "$GITHUB_OUTPUT"
+          echo "day=$(TZ=Asia/Ho_Chi_Minh date +%F)" >> "$GITHUB_OUTPUT"
+      - name: Restore the previous repository download
+        id: repo-cache
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/repo-store
+          key: repo-store-v1-${{ steps.repo-key.outputs.week }}-${{ steps.repo-key.outputs.day }}
+          restore-keys: repo-store-v1-${{ steps.repo-key.outputs.week }}-
+      - name: Hand the previous download to checkout
+        continue-on-error: true
+        run: |
+          store="$RUNNER_TEMP/repo-store"
+          if [ ! -s "$store/tip" ]; then echo "No previous download this week: full checkout"; exit 0; fi
+          seed() {
+            tip=$(cat "$store/tip") && [[ "$tip" =~ ^[0-9a-f]{40}$ ]] \
+              && git init -q . && rm -rf .git/objects && mv "$store/objects" .git/objects && mv "$store/shallow" .git/shallow \
+              && git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+              && git update-ref refs/remotes/origin/main "$tip" && git update-ref --no-deref HEAD "$tip"
+          }
+          if seed; then echo "Reusing the download at $tip"; else echo "Unusable previous download: full checkout"; rm -rf .git; fi
       - uses: actions/checkout@v4
         with:
           fetch-depth: 1
@@ -45,6 +76,19 @@ jobs:
         run: |
           git fetch origin main
           git checkout -B main origin/main
+      - name: Keep this download for the next runs
+        if: steps.repo-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: |
+          store="$RUNNER_TEMP/repo-store"
+          rm -rf "$store" && mkdir -p "$store"
+          cp -al .git/objects "$store/objects" && cp .git/shallow "$store/shallow" && git rev-parse origin/main > "$store/tip"
+      - uses: actions/cache/save@v4
+        if: steps.repo-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        with:
+          path: ${{ runner.temp }}/repo-store
+          key: repo-store-v1-${{ steps.repo-key.outputs.week }}-${{ steps.repo-key.outputs.day }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
