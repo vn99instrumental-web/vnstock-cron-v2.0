@@ -57,6 +57,7 @@ class ServingBranchTests(unittest.TestCase):
         where = where or self.run_dir
         self.write(where, f"{FOLDER}/dashboard.json", json.dumps({"value": value, "pad": "x" * 500}))
         self.write(where, f"{FOLDER}/charts/FPT.json", json.dumps({"value": value}))
+        self.write(where, f"{FOLDER}/history/v1.json", json.dumps({"rows": [value]}))
         self.write(where, LEDGER, json.dumps({"value": value}) + "\n")
         git(where, "add", "--", LEDGER)
         git(where, "commit", "-qm", f"ledger {value}")
@@ -79,15 +80,25 @@ class ServingBranchTests(unittest.TestCase):
         self.assertEqual(git(self.origin, "log", "-1", "--format=%s", BRANCH), "SSI screens from r1")
         self.assertEqual(set(git(self.origin, "ls-tree", "-r", "--name-only", BRANCH).split("\n")), {
             "README.md", "web/vercel.json", f"{FOLDER}/dashboard.json", f"{FOLDER}/dashboard.json.gz",
-            f"{FOLDER}/charts/FPT.json",
+            f"{FOLDER}/charts/FPT.json", f"{FOLDER}/history/v1.json", f"{FOLDER}/history/v1.json.gz",
         })
         settings = json.loads(git(self.origin, "show", f"{BRANCH}:web/vercel.json"))
         self.assertEqual(settings, {"git": {"deploymentEnabled": False}})
-        packed = subprocess.run(["git", "show", f"{BRANCH}:{FOLDER}/dashboard.json.gz"], cwd=self.origin,
-                                capture_output=True, check=True).stdout
-        self.assertEqual(gzip.decompress(packed), (self.run_dir / FOLDER / "dashboard.json").read_bytes())
+        for name in ("dashboard.json", "history/v1.json"):
+            packed = subprocess.run(["git", "show", f"{BRANCH}:{FOLDER}/{name}.gz"], cwd=self.origin,
+                                    capture_output=True, check=True).stdout
+            self.assertEqual(gzip.decompress(packed), (self.run_dir / FOLDER / name).read_bytes())
+        self.assertNotIn("::warning::", self.log)
         # The workflow's own index and files are untouched.
         self.assertEqual(git(self.run_dir, "status", "--porcelain"), "")
+
+    def test_warns_before_a_screen_outgrows_the_web_cache(self):
+        self.calculate(1)
+        with mock.patch.object(sb, "CACHEABLE_BYTES", 40):
+            commit = self.publish()
+        self.assertEqual(self.log.count("::warning::"), 1)
+        self.assertIn("::warning::dashboard.json takes", self.log)
+        self.assertEqual(self.head(BRANCH), commit)
 
     def test_keeps_only_the_latest_version(self):
         self.calculate(1)
