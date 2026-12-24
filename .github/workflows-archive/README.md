@@ -1,6 +1,6 @@
 # Workflow lưu trữ (ADR-031, 23/12/2026)
 
-GitHub Actions chỉ chạy file trong `.github/workflows/`. 13 file ở đây được chuyển ra
+GitHub Actions chỉ chạy file trong `.github/workflows/`. 13 file trong bảng đầu được chuyển ra
 vì **không chạy lần nào trong 30 ngày** (dữ liệu API GitHub Actions, đọc ngày 23/12/2026),
 không được n8n nào đang bật gọi tới, và không có test hay code production nào đọc chúng.
 Phần lớn thuộc pipeline v2/v4 cũ (trước SSI độc lập và Gen 6).
@@ -20,6 +20,14 @@ Phần lớn thuộc pipeline v2/v4 cũ (trước SSI độc lập và Gen 6).
 | `sync_data_daily.yml` | 2026-11-10 | mirror `v4_*` hằng ngày |
 | `cron_daily.yml` | 2026-11-11 | lịch ngày v2 |
 | `v2f_cron_intraday.yml` | 2026-11-11 | intraday v2f |
+
+Thêm ngày 24/12/2026 (ADR-053): hai file dưới chỉ tính lại được từ một bản trong `output/shared-raw`, mà kho đó đã
+rời bản hiện tại của `main`. Lịch ngày và lịch tuần do `unified_raw_gen6_ssi.yml` chạy.
+
+| File | Lần chạy cuối (UTC) | Thuộc |
+|---|---|---|
+| `vnstock6_daily_maintenance.yml` | 2026-11-27 (19 lượt) | lịch ngày Gen 6 trước PR #102 |
+| `vnstock6_fundamental_refresh.yml` | 2026-11-27 (5 lượt) | lịch tuần Gen 6 trước PR #102 |
 
 Giữ lại trong `.github/workflows/` dù ít chạy: `vnstock6_upgrade_probe.yml` (lịch kiểm 06/01/2027),
 `ssi_provider_contract_probe.yml`, `ssi_history_backfill.yml`, `ssi_historical_rescore.yml`,

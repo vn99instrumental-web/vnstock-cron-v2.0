@@ -1,5 +1,7 @@
 # GitHub serving cho dashboard
 
+> **Đường cũ, không còn chạy.** Tài liệu này mô tả màn hình v2/v4 đọc từ `output/serving/current`, lần dựng cuối 10/11/2026. Dashboard hiện đọc `output/serving/ssi/current` và `output/serving/vnstock6/current` (ADR-052). Thư mục cũ đã rời bản hiện tại của `main`, còn ở commit `bab9295113e108a9b778c58c8a04b21883f4ddee` ([DATA_RETENTION.md](DATA_RETENTION.md), ADR-053).
+
 Kiến trúc này giữ Supabase cho Auth và nguồn dữ liệu vận hành. GitHub chỉ chứa snapshot JSON đọc nhanh; mọi lỗi hoặc release thiếu file đều tự fallback về Supabase. Các workflow run/scoring hiện tại không bị thay đổi.
 
 ## Luồng vận hành

@@ -2,6 +2,8 @@
 
 Cập nhật: 2026-12-05. Tài liệu này lưu hợp đồng shared-raw trước PR #102; không mô tả đường production hiện tại. Quy tắc hiện hành nằm ở [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md): Gen 6 collect qua `vnstock`, SSI collect trực tiếp SSI/Finhay, hai bộ tính và đầu ra độc lập; parity không chặn SSI.
 
+Từ 24/12/2026 kho `output/shared-raw` rời bản hiện tại của `main`; 183 file còn nguyên ở commit `bab9295113e108a9b778c58c8a04b21883f4ddee` (ADR-053, cách lấy lại ở [DATA_RETENTION.md](DATA_RETENTION.md)).
+
 ## Boundary
 
 - Raw pointer: `output/ssi/raw/current.json`.

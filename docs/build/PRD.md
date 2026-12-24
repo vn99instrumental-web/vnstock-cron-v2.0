@@ -75,6 +75,8 @@ Supabase Postgres 17  (mirror)  v4_runs · v4_signals · v4_outcomes · v4_ic_me
 [E6] scripts/export_ic_to_supabase.py  ── tính rank-IC ──▶ v4_ic_metrics
 ```
 
+> Sơ đồ trên là thiết kế ban đầu cho v4. Sổ đang ghi là `output/history/ssi-independent` và `output/history/vnstock6`; hai thư mục `v2f_*` nằm trong lịch sử Git từ 24/12/2026 (ADR-053).
+
 **Bất biến dữ liệu:**
 - Ledger JSONL = append-only, **không sửa quá khứ**. Sync là idempotent upsert (unique keys).
 - Con số điểm/IC "chính thức" **chỉ** từ Python. Supabase là bản sao, không phải nơi tính.

@@ -5,6 +5,9 @@ import { createPoller, isCommit, lsRefsRequest, parseLsRefs, processWide } from 
 const REPOSITORY = "vn99instrumental-web/vnstock-cron-v2.0";
 // ADR-052: nhánh pipeline ghi số. Web đọc file ở commit mới nhất của nhánh này, không ở commit đã dựng web.
 const DATA_BRANCH = "main";
+// ADR-053: sổ và bản hiển thị v2/v4 đã rời bản hiện tại của `main`. Chúng ngừng ghi từ 11/2026 nên đọc ở đúng commit
+// lưu trữ này, commit cuối còn đủ; nó nằm trong lịch sử `main` nên không mất.
+export const LEGACY_ARCHIVE_REF = "bab9295113e108a9b778c58c8a04b21883f4ddee";
 const ACTIVE_TTL_SECONDS = 5 * 60;
 // File ở một commit không bao giờ đổi; bản mới nằm ở commit khác, tức địa chỉ khác.
 const COMMIT_TTL_SECONDS = 30 * 24 * 60 * 60;
@@ -13,8 +16,7 @@ const HEAD_CHECK_MS = 15_000;
 const HEAD_TIMEOUT_MS = 3_000;
 
 function baseUrl(): string {
-  return (process.env.GITHUB_SERVING_BASE_URL
-    ?? "https://raw.githubusercontent.com/vn99instrumental-web/vnstock-cron-v2.0/main/output/serving/current")
+  return (process.env.GITHUB_SERVING_BASE_URL ?? repositoryFileUrl(LEGACY_ARCHIVE_REF, "output/serving/current"))
     .replace(/\/+$/, "");
 }
 

@@ -12,6 +12,13 @@ DISPATCHER = ROOT / ".github" / "workflows" / "unified_raw_gen6_ssi.yml"
 GEN6 = ROOT / ".github" / "workflows" / "gen6_e2e_production.yml"
 SSI = ROOT / ".github" / "workflows" / "ssi_e2e_production.yml"
 LEGACY_DISPATCHER = ROOT / ".github" / "workflows" / "shared_raw_ssi_fhsc.yml"
+WORKFLOW_ARCHIVE = ROOT / ".github" / "workflows-archive"
+# ADR-053: v2/v4 ledgers, their dashboard release and the first shared raw store.
+# Nothing wrote them after 01/12/2026; they live in Git history only.
+RETIRED_FOLDERS = (
+    "output/history/performance", "output/history/predictions", "output/history/v2f_",
+    "output/serving/current", "output/serving/latest.json", "output/shared-raw",
+)
 
 
 class N8nScheduleContractTests(unittest.TestCase):
@@ -403,12 +410,44 @@ class N8nScheduleContractTests(unittest.TestCase):
     def test_legacy_workflows_are_unscheduled(self):
         for filename in (
             "vnstock6_native_production.yml",
-            "vnstock6_daily_maintenance.yml",
-            "vnstock6_fundamental_refresh.yml",
             "ssi_independent_production.yml",
         ):
             workflow = (ROOT / ".github" / "workflows" / filename).read_text(encoding="utf-8")
             self.assertNotIn("\n  schedule:", workflow)
+        # These two could only recompute a release of output/shared-raw, so they left
+        # with it: GitHub runs nothing outside .github/workflows (ADR-053).
+        for filename in ("vnstock6_daily_maintenance.yml", "vnstock6_fundamental_refresh.yml"):
+            self.assertFalse((ROOT / ".github" / "workflows" / filename).exists(), filename)
+            self.assertTrue((WORKFLOW_ARCHIVE / filename).exists(), filename)
+
+    def test_no_live_workflow_uses_a_retired_folder(self):
+        workflows = sorted((ROOT / ".github" / "workflows").glob("*.yml"))
+        self.assertTrue(workflows)
+        for path in workflows:
+            workflow = path.read_text(encoding="utf-8")
+            for folder in RETIRED_FOLDERS:
+                self.assertNotIn(folder, workflow, f"{path.name} still uses {folder}")
+
+    def test_retired_folders_cannot_be_committed_by_accident(self):
+        # The Gen 6 builder still writes output/serving/current as a work folder, and
+        # an analyst may bring an old ledger back from the archive commit.
+        for path in (
+            "output/serving/current/manifest.json", "output/serving/latest.json",
+            "output/history/v2f_predictions_v4/2026-10.jsonl", "output/history/v2f_outcomes/2026-10.jsonl",
+            "output/history/predictions/2026-06.jsonl", "output/shared-raw/ssi-fhsc/current.json",
+        ):
+            self.assertEqual(self._ignored(path), 0, path)
+        for path in (
+            "output/serving/vnstock6/current/manifest.json", "output/serving/ssi/current/metadata.json",
+            "output/history/vnstock6/predictions/2026-12.jsonl", "output/history/ssi-independent/predictions/x.jsonl",
+            "output/ssi/raw/current.json",
+        ):
+            self.assertEqual(self._ignored(path), 1, path)
+
+    @staticmethod
+    def _ignored(path):
+        """Exit code of `git check-ignore`: 0 is ignored, 1 is not."""
+        return subprocess.run(["git", "-C", str(ROOT), "check-ignore", "-q", "--no-index", path], check=False).returncode
 
 
 if __name__ == "__main__":

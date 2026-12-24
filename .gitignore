@@ -7,3 +7,13 @@ output/v2f_signals_v4_all.json
 # Python bytecode cache — không commit.
 __pycache__/
 *.pyc
+
+# ADR-053: sổ và màn hình v2/v4, kho shared-raw đầu tiên. Chỉ còn trong lịch sử Git, cách lấy lại ở
+# docs/DATA_RETENTION.md. Bộ dựng màn hình Gen 6 vẫn tạo output/serving/current làm chỗ làm việc.
+output/history/performance/
+output/history/predictions/
+output/history/predictions_v2/
+output/history/v2f_*/
+output/serving/current/
+output/serving/latest.json
+output/shared-raw/
