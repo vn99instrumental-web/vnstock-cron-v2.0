@@ -1,7 +1,7 @@
 // Thư viện chỉ báo (ADR-038): đọc foundation/quant/catalog.json do Python sinh ra
 // (`python -m scripts.ssi_quant catalog --write`, CI kiểm không lệch code/spec/golden).
 // File này CHỈ đọc và trình bày: không tính lại công thức nào bằng TS.
-import { fetchGitHubMainJson } from "@/lib/data-source/github-serving";
+import { fetchGitHubLedgerText } from "@/lib/data-source/github-serving";
 
 export const QUANT_CATALOG_PATH = "foundation/quant/catalog.json";
 export const QUANT_CATALOG_SCHEMA = 1;
@@ -107,7 +107,7 @@ export interface QuantListItem {
 }
 
 export async function getQuantCatalog(): Promise<QuantCatalog> {
-  const catalog = await fetchGitHubMainJson<QuantCatalog>(QUANT_CATALOG_PATH);
+  const catalog = JSON.parse(await fetchGitHubLedgerText(QUANT_CATALOG_PATH)) as QuantCatalog;
   if (!catalog || catalog.schema_version !== QUANT_CATALOG_SCHEMA || !Array.isArray(catalog.entries)) {
     throw new Error(`Quant catalog schema ${String(catalog?.schema_version)} is not ${QUANT_CATALOG_SCHEMA}`);
   }

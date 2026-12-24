@@ -4,7 +4,7 @@ import { QuantLibraryBrowser } from "@/components/quant-library-browser";
 import { getQuantCatalog, toListItems, type QuantCatalog } from "@/lib/quant-catalog";
 
 export const metadata: Metadata = { title: "Thư viện chỉ báo · VNStock Signals" };
-// Render mỗi lượt xem; bản catalog được Data Cache giữ 5 phút (fetchGitHubMainJson), không đóng băng lúc build.
+// Render mỗi lượt xem: catalog đọc ở commit mới nhất của repo (ADR-052), không đóng băng lúc build.
 export const dynamic = "force-dynamic";
 
 export default async function QuantLibraryPage() {

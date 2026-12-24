@@ -24,16 +24,14 @@ npm run check
 
 ## Dữ liệu và cache
 
-- GitHub serving là nguồn mặc định; hai nút GitHub/Supabase đọc đúng nguồn đã chọn và không fallback âm thầm.
-- Supabase tiếp tục cung cấp Auth và làm mirror non-blocking trong giai đoạn chuyển đổi.
-- GitHub snapshots được tạo trực tiếp từ ledger cùng commit với mỗi intraday run.
-- Cache server có TTL 5 phút cho mọi scoring version đang review.
-- `POST /api/revalidate` xóa cache sau khi workflow sync thành công; endpoint yêu cầu bearer token `REVALIDATE_SECRET`.
-- GitHub Actions dùng secret `DASHBOARD_REVALIDATE_SECRET` có cùng giá trị.
+- Số đọc thẳng từ GitHub ở commit mới nhất của nhánh `main` (ADR-052). Máy chủ hỏi commit tối đa 15 giây một lần, nên số mới lên trang trong khoảng 15 giây sau khi pipeline xuất bản, không cần dựng lại web.
+- Mọi file của một trang đọc ở cùng một commit. File ở một commit không đổi nên được giữ lâu.
+- Supabase chỉ còn dùng cho đăng nhập và cài đặt.
+- `POST /api/revalidate` (bearer token `REVALIDATE_SECRET`; phía GitHub Actions là secret `DASHBOARD_REVALIDATE_SECRET`) chỉ còn tác dụng khi web phải đọc theo tên nhánh vì không hỏi được commit.
 
 ## Deploy
 
-Project được deploy từ nhánh `main` lên Vercel. `vercel.json` đặt Functions tại region Tokyo (`hnd1`) để gần Supabase hơn.
+Project được deploy từ nhánh `main` lên Vercel. Commit chỉ có số không làm dựng lại web (`ignoreCommand` trong `vercel.json`). `vercel.json` đặt Functions tại region Tokyo (`hnd1`) để gần Supabase hơn.
 
 Từ 2026-11-27, tab `/ssi/history` ghép SSI-native với lịch sử Gen 6 còn thiếu theo symbol-date. Row tham chiếu luôn giữ provenance Gen 6, có nhãn vàng và không đi vào score/outcome/IC của SSI.
 

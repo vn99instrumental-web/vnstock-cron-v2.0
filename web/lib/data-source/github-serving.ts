@@ -1,20 +1,57 @@
+import { cache } from "react";
+
+import { createPoller, isCommit, lsRefsRequest, parseLsRefs, processWide } from "@/lib/data-source/branch-heads";
+
+const REPOSITORY = "vn99instrumental-web/vnstock-cron-v2.0";
+// ADR-052: nhánh pipeline ghi số. Web đọc file ở commit mới nhất của nhánh này, không ở commit đã dựng web.
+const DATA_BRANCH = "main";
 const ACTIVE_TTL_SECONDS = 5 * 60;
+// File ở một commit không bao giờ đổi; bản mới nằm ở commit khác, tức địa chỉ khác.
+const COMMIT_TTL_SECONDS = 30 * 24 * 60 * 60;
+const HEAD_CHECK_MS = 15_000;
+// Mọi lượt xem chờ chung một lần hỏi, nên kết nối treo phải có điểm dừng. Bình thường GitHub trả lời trong ~0,2 giây.
+const HEAD_TIMEOUT_MS = 3_000;
 
 function baseUrl(): string {
   return (process.env.GITHUB_SERVING_BASE_URL
     ?? "https://raw.githubusercontent.com/vn99instrumental-web/vnstock-cron-v2.0/main/output/serving/current")
     .replace(/\/+$/, "");
 }
-function repositoryRawBaseUrl(): string {
-  const deploymentSha = process.env.VERCEL_GIT_COMMIT_SHA;
-  const deploymentRef = deploymentSha && /^[a-f0-9]{40}$/i.test(deploymentSha)
-    ? deploymentSha
-    : "main";
-  return (process.env.GITHUB_REPOSITORY_RAW_BASE_URL
-    ?? `https://raw.githubusercontent.com/vn99instrumental-web/vnstock-cron-v2.0/${deploymentRef}`)
-    .replace(/\/+$/, "");
+
+// Tạo ở lượt xem đầu tiên, không tạo lúc nạp module: có component trình duyệt nạp module này gián tiếp, và đoạn
+// không dùng tới chỉ được bỏ khỏi gói gửi xuống trình duyệt khi việc nạp module không chạy gì.
+const loadHeads = () => processWide("branch-heads", () => createPoller({
+  read: async () => {
+    const response = await fetch(`https://github.com/${REPOSITORY}.git/git-upload-pack`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-git-upload-pack-request",
+        Accept: "application/x-git-upload-pack-result",
+        "Git-Protocol": "version=2",
+      },
+      body: lsRefsRequest([DATA_BRANCH]),
+      cache: "no-store",
+      signal: AbortSignal.timeout(HEAD_TIMEOUT_MS),
+    });
+    if (!response.ok) throw new Error(`GitHub branch lookup returned HTTP ${response.status}`);
+    const heads = parseLsRefs(await response.text());
+    if (!heads.has(DATA_BRANCH)) throw new Error(`GitHub did not list branch ${DATA_BRANCH}`);
+    return heads;
+  },
+  onError: (error) => console.warn("[data] không hỏi được commit mới nhất, dùng tiếp bản đang có:", String(error)),
+  checkEveryMs: HEAD_CHECK_MS,
+}))();
+
+/**
+ * Commit mới nhất của nhánh dữ liệu, chung cho cả tiến trình máy chủ. Chưa hỏi được GitHub lần nào thì trả
+ * tên nhánh: vẫn đọc được số, chỉ chậm hơn tối đa 5 phút vì CDN giữ bản cũ theo tên nhánh.
+ */
+export async function latestPublishedRef(): Promise<string> {
+  return (await loadHeads())?.get(DATA_BRANCH) ?? DATA_BRANCH;
 }
 
+/** Như trên, nhưng cả trang dùng đúng một commit kể cả khi pipeline vừa xuất bản lúc trang đang dựng. */
+export const publishedRef = /* @__PURE__ */ cache(latestPublishedRef);
 
 function safeSegment(value: string): string {
   if (!/^[A-Za-z0-9._-]+$/.test(value)) throw new Error("Invalid GitHub serving path segment");
@@ -36,42 +73,31 @@ export async function fetchGitHubServing<T>(path: string): Promise<T> {
 /** File không tồn tại, khác với lỗi mạng hay GitHub tạm hỏng. */
 export class GitHubFileNotFoundError extends Error {}
 
-export async function fetchGitHubLedgerText(path: string): Promise<string> {
-  const cleanPath = path.split("/").map(safeSegment).join("/");
-  const response = await fetch(`${repositoryRawBaseUrl()}/${cleanPath}`, {
-    cache: "force-cache",
-    next: { revalidate: ACTIVE_TTL_SECONDS, tags: ["dashboard-data", "github-ledger"] },
-  });
-  if (response.status === 404) throw new GitHubFileNotFoundError(`GitHub ledger ${cleanPath} does not exist`);
-  if (!response.ok) throw new Error(`GitHub ledger ${cleanPath} returned HTTP ${response.status}`);
-  return response.text();
-}
-export async function fetchGitHubLedgerBytes(path: string): Promise<Uint8Array> {
-  const cleanPath = path.split("/").map(safeSegment).join("/");
-  const response = await fetch(repositoryRawBaseUrl() + "/" + cleanPath, {
-    cache: "force-cache",
-    next: { revalidate: ACTIVE_TTL_SECONDS, tags: ["dashboard-data", "github-ledger"] },
-  });
-  if (!response.ok) throw new Error("GitHub ledger " + cleanPath + " returned HTTP " + response.status);
-  return new Uint8Array(await response.arrayBuffer());
+/** Địa chỉ một file của repo ở `ref` (commit hoặc tên nhánh). */
+export function repositoryFileUrl(ref: string, path: string): string {
+  return `https://raw.githubusercontent.com/${REPOSITORY}/${ref}/${path.split("/").map(safeSegment).join("/")}`;
 }
 
-// Tri thức sinh từ code Python và được CI kiểm (vd thư viện chỉ báo): đọc ở `main` để luôn mới
-// mà không cần build lại web (vercel.json chỉ build khi `web/` hoặc `output/serving` đổi).
-function mainRawBaseUrl(): string {
-  return (process.env.GITHUB_MAIN_RAW_BASE_URL
-    ?? "https://raw.githubusercontent.com/vn99instrumental-web/vnstock-cron-v2.0/main")
-    .replace(/\/+$/, "");
+async function fetchRepositoryFile(path: string, ref?: string): Promise<Response> {
+  const commit = ref ?? await publishedRef();
+  const response = await fetch(repositoryFileUrl(commit, path), {
+    cache: "force-cache",
+    next: isCommit(commit)
+      ? { revalidate: COMMIT_TTL_SECONDS }
+      : { revalidate: ACTIVE_TTL_SECONDS, tags: ["dashboard-data", "github-ledger"] },
+  });
+  if (response.status === 404) throw new GitHubFileNotFoundError(`GitHub ledger ${path} does not exist`);
+  if (!response.ok) throw new Error(`GitHub ledger ${path} returned HTTP ${response.status}`);
+  return response;
 }
 
-export async function fetchGitHubMainJson<T>(path: string): Promise<T> {
-  const cleanPath = path.split("/").map(safeSegment).join("/");
-  const response = await fetch(`${mainRawBaseUrl()}/${cleanPath}`, {
-    cache: "force-cache",
-    next: { revalidate: ACTIVE_TTL_SECONDS, tags: ["github-main", `github-main-${cleanPath}`] },
-  });
-  if (!response.ok) throw new Error(`GitHub main ${cleanPath} returned HTTP ${response.status}`);
-  return await response.json() as T;
+/** Đọc file của repo ở commit mới nhất, hoặc ở đúng `ref` khi trang phải khớp một bản đã chọn. */
+export async function fetchGitHubLedgerText(path: string, ref?: string): Promise<string> {
+  return (await fetchRepositoryFile(path, ref)).text();
+}
+
+export async function fetchGitHubLedgerBytes(path: string, ref?: string): Promise<Uint8Array> {
+  return new Uint8Array(await (await fetchRepositoryFile(path, ref)).arrayBuffer());
 }
 
 export function parseJsonLines(text: string): Array<Record<string, unknown>> {
