@@ -1451,3 +1451,33 @@
   - Chỉ tải thư mục cần dùng: đã đo, không nhanh hơn vì phải hỏi GitHub thêm nhiều lần.
   - Cất cả `.git`: bỏ, vì mang theo token.
 - **Quay lại nếu có sự cố:** revert commit này; workflow trở về cách tải đầy đủ.
+
+## ADR-052 — Web đọc số ở commit mới nhất, không dựng lại web mỗi lượt (gói 2, bước 2) (2026-12-24)
+
+- **Trạng thái:** ACCEPTED (chỉ web; điểm, nhãn và dữ liệu pipeline không đổi). Owner duyệt gói 2 ngày 24/12 (ADR-051).
+- **Vấn đề:**
+  - Mỗi lần pipeline xuất bản, Vercel dựng lại cả web chỉ để đổi số. Từ lúc có commit đến lúc bản web mới chạy: trung vị 182 giây, từ 147 đến 287 giây (19 lần, 23–24/12).
+  - Trong lúc chờ, trang SSI đã có điểm mới nhưng IC, phân tích và biểu đồ còn đọc ở commit cũ.
+  - Bản số đi kèm web bị công cụ dựng web của Next 16 làm lệch: 2.898/142.539 số sai ở chữ số thứ 16. Mắt thường không thấy, nhưng không còn đúng từng chữ số với file Python ghi.
+- **Quyết định:**
+  1. **Hỏi commit rồi mới đọc.** Máy chủ web hỏi GitHub commit mới nhất của nhánh dữ liệu, tối đa 15 giây một lần, mọi lượt xem dùng chung câu trả lời (`web/lib/data-source/branch-heads.ts`). Đây là câu hỏi của `git ls-remote`: không cần token, trả lời 65 byte trong 0,12–0,26 giây, không bị CDN giữ bản cũ như đọc theo tên nhánh (tới 5 phút).
+  2. **Một trang, một commit.** Mọi file của một trang được đọc ở đúng commit đó. File ở một commit không bao giờ đổi, nên giữ được lâu và không cần xóa cache.
+  3. **Trang SSI theo commit của bundle.** `web/lib/ssi-bundle-loader.ts` chỉ đổi sang commit mới khi bundle ở đó đã tải xong và đúng schema. Điểm, IC, phân tích và biểu đồ vì vậy luôn cùng một lượt chạy. Commit chỉ sửa code thì không tải lại bundle. Trang và API biểu đồ dùng chung một bản trong bộ nhớ.
+  4. **Chỉ dựng lại web khi code web đổi.** `ignoreCommand` bỏ qua commit chỉ có số; vẫn dựng lại khi `output/industry_map.json` đổi, vì tên công ty nằm trong bản dựng. `github.autoJobCancelation: false` để commit số đến ngay sau một PR web không hủy lượt dựng của PR đó.
+  5. Bỏ hai biến môi trường chỉ dùng để thử trên máy (`GITHUB_REPOSITORY_RAW_BASE_URL`, `GITHUB_MAIN_RAW_BASE_URL`).
+- **Khi GitHub trục trặc:**
+
+  | Tình huống | Web làm gì |
+  |---|---|
+  | Hỏi commit lỗi hoặc treo | Dùng tiếp commit đang có, chờ tối đa 3 giây, 15 giây sau hỏi lại. Máy chủ vừa bật thì đọc theo tên nhánh |
+  | Bundle ở commit mới lỗi, treo hay sai schema | Giữ nguyên bản đang có, cả IC và biểu đồ, 15 giây sau thử lại |
+  | Máy chủ vừa bật và GitHub hỏng hẳn | SSI hiện bản đi kèm lần dựng web gần nhất, Gen 6 báo lỗi rõ ràng như trước. Có lại là tự lên số mới |
+  - Mỗi lần lỗi có một dòng `[data] …` trong nhật ký máy chủ Vercel, để biết GitHub từ chối bao nhiêu lần.
+- **Đã thử** (web cũ và web mới chạy cạnh nhau trên cùng dữ liệu thật, GitHub giả lập trả đúng nội dung từng commit):
+  - 71 trang và 602 lời gọi biểu đồ giống hệt, 24 ảnh chụp ở 1280 và 390 px giống từng điểm ảnh.
+  - Pipeline xuất bản khi web đang chạy: số mới lên trang sau 14,6–15,1 giây. Lượt xem nhận số mới mất 0,2–0,3 giây.
+  - Máy chủ vừa bật: lượt mở đầu tiên chậm hơn bản cũ 0,2–0,45 giây vì phải tải bundle. Các lượt sau như cũ.
+- **Đánh đổi:**
+  - Bản web cũ có thể đọc số do pipeline mới ghi trong 1–3 phút chờ dựng web. PR đổi cấu trúc file phải để web đọc được cả hai cấu trúc.
+  - Lùi bản web trên Vercel không còn lùi số. Muốn lùi số thì revert commit số; web theo ngay.
+- **Quay lại nếu có sự cố:** revert commit này; lượt xuất bản kế tiếp lại dựng web như trước.

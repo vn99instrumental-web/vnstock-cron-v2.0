@@ -15,6 +15,7 @@ import type { ICDashboardSnapshot } from "@/lib/data-source/ic";
 import {
   getSsiIndependentDashboard,
   getSsiProfiles,
+  getSsiSnapshot,
   type SsiHistoryRow,
   type SsiLatestRow,
   type SsiProfiles,
@@ -23,9 +24,7 @@ import {
 import { isSsiProfileName } from "@/lib/ssi-profiles";
 
 const SSI_HISTORY_BOOTSTRAP_ROOT = "output/serving/ssi/history-bootstrap";
-const SSI_IC_PATH = "output/serving/ssi/current/ic.json";
-const SSI_INTRADAY_STABILITY_PATH = "output/serving/ssi/current/intraday-stability.json";
-const SSI_ANALYSIS_ROOT = "output/serving/ssi/current/analysis";
+const SSI_CURRENT_ROOT = "output/serving/ssi/current";
 const SSI_HISTORY_BOOTSTRAP_ID = /^serving-history-[0-9]{8}-[0-9a-f]{8}$/;
 
 export interface SsiStabilityRates {
@@ -79,6 +78,13 @@ function isIcSnapshot(value: unknown): value is ICDashboardSnapshot {
     && Array.isArray(candidate.industry)
     && !!candidate.industry_errors
     && typeof candidate.industry_errors === "object";
+}
+
+/** File của lượt chạy hiện tại, đọc ở đúng commit của bundle: điểm, biểu đồ và IC luôn cùng một lượt. */
+async function readCurrent(path: string): Promise<unknown> {
+  const snapshot = await getSsiSnapshot();
+  if (!snapshot) throw new Error("SSI independent bundle is not available");
+  return JSON.parse(await fetchGitHubLedgerText(`${SSI_CURRENT_ROOT}/${path}`, snapshot.ref));
 }
 
 async function profiles(): Promise<SsiProfiles> {
@@ -423,7 +429,7 @@ export const ssiServing = {
     // ADR-033: TP/SL, MFE/MAE and correlations are computed by the SSI Python
     // pipeline on SSI bars; the web only displays the published snapshot.
     try {
-      const value: unknown = JSON.parse(await fetchGitHubLedgerText(`${SSI_ANALYSIS_ROOT}/${version}.json`));
+      const value = await readCurrent(`analysis/${version}.json`);
       if (isRecord(value)
         && value.version === version
         && value.source === "ssi"
@@ -496,9 +502,7 @@ export const ssiServing = {
     });
     let ohlc: Array<Record<string, unknown>> = [];
     try {
-      const chart: unknown = JSON.parse(await fetchGitHubLedgerText(
-        `output/serving/ssi/current/charts/${normalized}.json`,
-      ));
+      const chart = await readCurrent(`charts/${normalized}.json`);
       if (isRecord(chart)
         && chart.source === "SSI"
         && chart.symbol === normalized
@@ -545,7 +549,7 @@ export const ssiServing = {
   /** ADR-044: how often an intraday recommendation matched the official one. Null when not published yet. */
   async intradayStability(): Promise<SsiIntradayStability | null> {
     try {
-      const value: unknown = JSON.parse(await fetchGitHubLedgerText(SSI_INTRADAY_STABILITY_PATH));
+      const value = await readCurrent("intraday-stability.json");
       return isIntradayStability(value) ? value : null;
     } catch {
       return null;
@@ -554,7 +558,7 @@ export const ssiServing = {
   /** ADR-028: SSI forward IC computed by the SSI Python pipeline from SSI rows only. */
   async ic(): Promise<ICDashboardSnapshot | null> {
     try {
-      const value: unknown = JSON.parse(await fetchGitHubLedgerText(SSI_IC_PATH));
+      const value = await readCurrent("ic.json");
       return isIcSnapshot(value) ? { ...value, source: "ssi" } : null;
     } catch {
       return null;

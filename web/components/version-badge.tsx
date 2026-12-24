@@ -1,7 +1,7 @@
 // Version-agnostic (golden rule #2): đọc bản chấm điểm chính ĐỘNG từ output pipeline đang phục vụ dashboard.
 // Thế hệ 6: config/vnstock6.json `scoring_version` + `gate_version` của run đó trong serving metadata.
 // SSI độc lập: `primary_version` trong serving metadata SSI (SSI không ghi gate).
-// File đọc từ GitHub, ghim theo commit đang deploy. KHÔNG hardcode. Thiếu/lỗi → "—".
+// File đọc từ GitHub ở commit mới nhất (ADR-052). KHÔNG hardcode. Thiếu/lỗi → "—".
 // Trước đây badge đọc Supabase v4_runs; bảng này dừng ghi từ 10/11/2026 nên hiện sai bản.
 import { EngineVersionBadge, type EngineVersion } from "@/components/engine-version-badge";
 import { fetchGitHubLedgerText } from "@/lib/data-source/github-serving";
