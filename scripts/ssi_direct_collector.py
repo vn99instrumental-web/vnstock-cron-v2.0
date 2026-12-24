@@ -290,21 +290,26 @@ class DirectTransport:
             "https://open-api.fhsc.com.vn", timeout=int(config["http_timeout_seconds"]), attempts=int(config.get("fhsc_http_max_attempts", config["http_max_attempts"])),
             rate=float(config["fhsc_rate_per_second"]), default_headers={"X-FH-APIKEY": fhsc_key},
         ) if fhsc_key else None)
-        self._response_cache: dict[str, Any] = {}
+        # Each response is kept with the moment the provider answered (ADR-048).
+        self._response_cache: dict[str, tuple[Any, datetime]] = {}
         self._cache_lock = threading.Lock()
         self._pagination: dict[tuple[str, str], dict[str, Any]] = {}
+        self._received_at: dict[tuple[str, str], datetime] = {}
 
-    def _cached(self, source: str, path: str, params: dict[str, Any]) -> Any:
+    def _cached(self, source: str, path: str, params: dict[str, Any], received: list[datetime]) -> Any:
+        """One response per request key; its answer time is added to ``received``."""
         key = json.dumps([source, path, params], ensure_ascii=True, sort_keys=True, separators=(",", ":"))
         with self._cache_lock:
-            if key in self._response_cache:
-                return self._response_cache[key]
-        if source == "FHSC" and self.fhsc is None:
-            raise RuntimeError("FHSC_CREDENTIAL_MISSING")
-        payload = self.ssi.get(path, params) if source == "SSI" else self.fhsc.request("GET", path, params=params)
-        with self._cache_lock:
-            self._response_cache[key] = payload
-        return payload
+            cached = self._response_cache.get(key)
+        if cached is None:
+            if source == "FHSC" and self.fhsc is None:
+                raise RuntimeError("FHSC_CREDENTIAL_MISSING")
+            payload = self.ssi.get(path, params) if source == "SSI" else self.fhsc.request("GET", path, params=params)
+            cached = (payload, datetime.now(UTC))
+            with self._cache_lock:
+                self._response_cache[key] = cached
+        received.append(cached[1])
+        return cached[0]
 
     @staticmethod
     def _ssi_params(symbol: str, parameters: dict[str, Any]) -> dict[str, Any]:
@@ -340,14 +345,23 @@ class DirectTransport:
             value = self._pagination.get((endpoint, str(symbol or "")))
         return dict(value) if value else None
 
-    def _fhsc_paged_rows(self, endpoint: str, symbol: str, path: str) -> list[dict[str, Any]]:
+    def received_at_for(self, endpoint: str, symbol: str | None) -> datetime | None:
+        """When the provider answered this request; the last page for a paged one.
+
+        ``session_stats`` reads the response ``foreign_flow`` already received,
+        so the time belongs to the response, not to the moment it was read.
+        """
+        with self._cache_lock:
+            return self._received_at.get((endpoint, str(symbol or "")))
+
+    def _fhsc_paged_rows(self, endpoint: str, symbol: str, path: str, received: list[datetime]) -> list[dict[str, Any]]:
         rows: list[dict[str, Any]] = []
         seen: set[str] = set()
         total_pages: int | None = None
         page = 0
         while page < self.FHSC_MAX_PAGES:
             page += 1
-            payload = self._cached("FHSC", path, {"page": page})
+            payload = self._cached("FHSC", path, {"page": page}, received)
             data = payload.get("data") if isinstance(payload, dict) else None
             pagination = data.get("pagination") if isinstance(data, dict) else None
             reported = pagination.get("total_pages") if isinstance(pagination, dict) else None
@@ -374,10 +388,18 @@ class DirectTransport:
         return rows
 
     def fetch(self, endpoint: str, source: str, symbol: str | None, parameters: dict[str, Any]) -> list[dict[str, Any]]:
+        received: list[datetime] = []
+        rows = self._fetch_rows(endpoint, source, symbol, parameters, received)
+        if received:
+            with self._cache_lock:
+                self._received_at[(endpoint, str(symbol or ""))] = max(received)
+        return rows
+
+    def _fetch_rows(self, endpoint: str, source: str, symbol: str | None, parameters: dict[str, Any], received: list[datetime]) -> list[dict[str, Any]]:
         if endpoint == "reference":
             rows = []
             for board in ("HOSE", "HNX", "UPCOM"):
-                rows.extend(extract_rows(self._cached("SSI", "/api/v3/data/securitiesByBoard", {"board": board})))
+                rows.extend(extract_rows(self._cached("SSI", "/api/v3/data/securitiesByBoard", {"board": board}, received)))
             return rows
         if source == "SSI":
             if not symbol:
@@ -391,12 +413,12 @@ class DirectTransport:
                 if endpoint in {"index_ohlcv", "ohlcv", "ohlcv_intraday", "index_ohlcv_intraday"}
                 else self._ssi_summary_params(symbol, parameters)
             )
-            return extract_rows(self._cached("SSI", self.SSI_PATHS[endpoint], params))
+            return extract_rows(self._cached("SSI", self.SSI_PATHS[endpoint], params, received))
         if not symbol:
             raise ValueError("FHSC_SYMBOL_REQUIRED")
         path = self.FHSC_PATHS[endpoint].format(symbol=symbol)
         if endpoint in self.FHSC_PAGED_ENDPOINTS:
-            return self._fhsc_paged_rows(endpoint, symbol, path)
+            return self._fhsc_paged_rows(endpoint, symbol, path, received)
         params: dict[str, Any]
         statement_endpoint = endpoint.removesuffix("_annual")
         if statement_endpoint in {"balance_sheet", "income_statement", "cash_flow"}:
@@ -413,7 +435,7 @@ class DirectTransport:
             params = {"symbol": symbol, "type": statement, "period": period, "page": 1}
         else:
             params = {"from": parameters.get("start"), "to": parameters.get("end"), "resolution": parameters.get("interval", "1D")}
-        return extract_rows(self._cached("FHSC", path, params))
+        return extract_rows(self._cached("FHSC", path, params, received))
 
 
 def _specs(config: dict[str, Any], signal_date: date, cadence: str, *, enable_ssi_v2: bool = False) -> dict[str, list[tuple[str | None, dict[str, Any]]]]:
@@ -453,12 +475,23 @@ def _specs(config: dict[str, Any], signal_date: date, cadence: str, *, enable_ss
     return specs
 
 
-def _envelope(transport: DirectTransport, endpoint: str, source: str, symbol: str | None, parameters: dict[str, Any], fetched_at: str) -> dict[str, Any]:
+def _envelope(transport: DirectTransport, endpoint: str, source: str, symbol: str | None, parameters: dict[str, Any]) -> dict[str, Any]:
+    """One provider answer as received.
+
+    ADR-048: ``fetched_at`` is when the provider answered for this symbol, so no
+    row is newer than it. It used to be the start of the whole collection, 8 to
+    11 minutes before the last symbols of a live run were read. The release's
+    ``created_at``/``collected_at`` stay the start of the collection.
+    """
     try:
         rows = transport.fetch(endpoint, source, symbol, parameters)
         error = None
     except Exception as exc:
         rows, error = [], {"type": type(exc).__name__, "code": str(exc)[:160]}
+    returned_at = datetime.now(UTC)
+    received_at_for = getattr(transport, "received_at_for", None)
+    received_at = received_at_for(endpoint, symbol) if callable(received_at_for) and error is None else None
+    fetched_at = (received_at or returned_at).isoformat()
     envelope = {
         "schema_version": 1, "source": source, "endpoint": endpoint, "symbol": symbol,
         "parameters": parameters, "fetched_at": fetched_at, "status": "success" if rows else ("error" if error else "empty"),
@@ -479,7 +512,8 @@ def trade_tape_envelopes(
     ADR-016: the tape is collected from the SSI V3 stream by a separate job and
     published as immutable snapshots. Only an observation made no later than
     this collection's start is eligible, so a release never sees the future and
-    a rescore of the release reads exactly the counters embedded here.
+    a rescore of the release reads exactly the counters embedded here. Its
+    ``fetched_at`` is that same cut-off: no counter here is newer.
     """
     parameters = {
         "trading_date": trading_date.isoformat(),
@@ -527,14 +561,14 @@ def collect_release(config: dict[str, Any], transport: DirectTransport, output_r
     if final.exists() or staging.exists():
         raise FileExistsError(f"SSI_RAW_IMMUTABLE_RELEASE_EXISTS:{release_id}")
     staging.mkdir(parents=True)
-    fetched_at, datasets, values_by_endpoint = created_at.isoformat(), [], {}
+    started_at, datasets, values_by_endpoint = created_at.isoformat(), [], {}
     minimum = min(len(symbols), int(config["minimum_ohlcv_symbols"]))
     try:
         for endpoint, calls in _specs(config, query_end, cadence, enable_ssi_v2=bool(getattr(transport, "ssi_v2", None))).items():
             source, relative = ENDPOINTS[endpoint]
             values = []
             with ThreadPoolExecutor(max_workers=max(1, int(config.get("max_workers", 4)))) as pool:
-                futures = [pool.submit(_envelope, transport, endpoint, source, symbol, params, fetched_at) for symbol, params in calls]
+                futures = [pool.submit(_envelope, transport, endpoint, source, symbol, params) for symbol, params in calls]
                 values.extend(future.result() for future in as_completed(futures))
             values.sort(key=lambda value: str(value.get("symbol") or ""))
             values_by_endpoint[endpoint] = values
@@ -580,7 +614,7 @@ def collect_release(config: dict[str, Any], transport: DirectTransport, output_r
             # observes the previous session and must embed that session's tape;
             # asking for today's date found none and scored depth from the book.
             values = trade_tape_envelopes(
-                symbols, date.fromisoformat(session["market_signal_date"]), created_at, fetched_at,
+                symbols, date.fromisoformat(session["market_signal_date"]), created_at, started_at,
                 tape_root if tape_root is not None else output_root / "trade-tape",
             )
             values_by_endpoint["trade_tape"] = values
@@ -593,7 +627,7 @@ def collect_release(config: dict[str, Any], transport: DirectTransport, output_r
         ) if cadence == "history" else None
         manifest = {
             "schema_version": 1, "namespace": "ssi-independent-raw", "release_id": release_id,
-            "created_at": fetched_at, "collected_at": fetched_at, "collection_query_end_date": query_end.isoformat(),
+            "created_at": started_at, "collected_at": started_at, "collection_query_end_date": query_end.isoformat(),
             "signal_date": session["market_signal_date"], **session, "cadence": cadence,
             "sources": {"market": "SSI_DIRECT"} if cadence == "history" else {"market": "SSI_DIRECT", "fundamental": "FHSC_DIRECT"}, "universe": symbols,
             "datasets": datasets, "qc": {"status": "passed", "checks": {"ohlcv_successful": ohlcv["successful"], "ohlcv_minimum": minimum, "index_ohlcv_successful": index["successful"], **({"history_symbols_ge252": history_coverage} if cadence == "history" else {})}},
@@ -604,7 +638,7 @@ def collect_release(config: dict[str, Any], transport: DirectTransport, output_r
         staging.rename(final)
         verify_release(final)
         if cadence != "history":
-            publish_pointer(output_root, release_id, fetched_at)
+            publish_pointer(output_root, release_id, started_at)
         return manifest
     except Exception:
         if staging.exists():

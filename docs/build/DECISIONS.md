@@ -1316,3 +1316,23 @@
   2. Khi rà soát bản mặc định (ADR-045, mốc 1 ước tính 15/01/2027): so các bản bằng IC và rổ 20%. Rổ BUY của v4.17 phải đọc kèm bảng trên, hoặc chỉ tính từ phiên 22/12.
   3. Lọc ranh giới bằng `calculation_version` của từng dòng: trong sổ, 2.7.0 trở về trước là luật cũ, 2.11.0 trở đi là luật mới, không có dòng nào ở giữa.
 - **Bài học cho lần sau:** đổi luật gắn nhãn mà giữ tên bản thì phải ghi ranh giới ngay trong ADR của lần đổi đó.
+
+## ADR-048 — Kho số SSI ghi giờ nhà cung cấp trả lời cho từng mã (2026-12-24)
+
+- **Trạng thái:** ACCEPTED (chỉ ghi nguồn gốc dữ liệu; điểm, nhãn và giờ của bản thu không đổi). Owner duyệt 24/12, gói D của báo cáo QA SSI.
+- **Vấn đề:** một lượt trong phiên thu 8–11 phút, nhưng cả 100 mã cùng ghi `fetched_at` là giờ bắt đầu lượt thu. Trong 41 lượt intraday từ 15/12 đến 24/12, 3.983/4.100 sổ lệnh có giờ cập nhật của nhà cung cấp muộn hơn `fetched_at`, có mã muộn 14,8 phút.
+- **Quyết định:**
+  1. `fetched_at` là giờ nhà cung cấp trả lời cho đúng mã đó, nên không dòng nào trong gói mới hơn giờ này.
+     - Câu trả lời nhiều trang lấy giờ của trang cuối; gọi lỗi thì ghi giờ lỗi.
+     - `session_stats` dùng lại câu trả lời của `foreign_flow`, nên mang giờ của câu trả lời đó, không phải giờ đọc lại.
+  2. `created_at`, `collected_at` và mã bản thu vẫn là giờ bắt đầu lượt thu.
+  3. Gói dữ liệu khớp lệnh (`trade_tape`) giữ giờ bắt đầu, vì đó là mốc chặn khi chọn ảnh chụp: không số nào trong gói mới hơn mốc này.
+  4. Bản thu cũ là bất biến, không sửa. Trước ADR-048, đọc `fetched_at` là giờ bắt đầu lượt thu.
+- **Ai đọc `fetched_at`:**
+  - `order_book_observed_at` (ADR-023), chỉ khi sổ lệnh thiếu `updated_at`. Trong 45 bản thu gần nhất, 0/3.500 sổ thiếu.
+  - Gen 6 `depth_captured_at` và `depth_snap_time`, chỉ khi mượn sổ lệnh của lượt trước mà không có dữ liệu khớp lệnh. Hiện 100/100 mã có dữ liệu khớp lệnh.
+- **Kiểm chứng:** sao chép kho số, thay giờ riêng cho 10.636 gói trong 13 bản thu, rồi tính lại cả SSI và Gen 6 trên bản daily 23/12 và bản 14:25 ngày 24/12. SSI 252.600 ô và Gen 6 25.818 ô, 0 ô lệch.
+- **Đo thêm, chưa sửa:** `snap_time` là nến muộn nhất trong 100 mã, nên mã thu sớm bị chấm theo giờ muộn hơn thực tế khoảng 5 phút.
+  - Chấm lại 9 lượt 09:25, 10:25, 13:25 của ba phiên 22–24/12 theo giờ riêng của từng mã (ước lượng từ thứ tự thu): mỗi bản có 33/900 dòng đổi điểm, đều tăng, từ +1,7 đến +8,2 điểm. 27 dòng nằm ở một lượt (22/12, 09:25).
+  - Khuyến nghị đổi ở 3/900 dòng của v4.19, 3/900 của v4.18, 7/900 của v4.17. Bản chốt cuối ngày không bị, vì mọi mã cùng giờ 15:00.
+  - Sửa chỗ này là đổi cách chấm: phải chạy thử ≥ 30 phiên và được duyệt riêng. Từ nay kho số có giờ thật để đo, không phải ước lượng nữa.
