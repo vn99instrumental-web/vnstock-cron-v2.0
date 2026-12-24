@@ -732,7 +732,7 @@ export function BuyBoard({
                             {g.members.map((m) => (
                               <li key={m.key} className="text-[11px] leading-tight">
                                 <div className="flex items-start gap-1.5">
-                                  <span className="tabular w-11 shrink-0 text-right font-semibold" style={{ color: DIR_COLOR[m.dir] }}>
+                                  <span className="tabular min-w-[3.75rem] shrink-0 whitespace-nowrap text-right font-semibold" style={{ color: DIR_COLOR[m.dir] }}>
                                     {m.score > 0 ? "+" : ""}{m.score.toFixed(2)}<span className="font-normal text-[var(--color-muted)]">/±{m.span}</span>
                                   </span>
                                   <span className="min-w-0 text-[var(--color-muted)]">
