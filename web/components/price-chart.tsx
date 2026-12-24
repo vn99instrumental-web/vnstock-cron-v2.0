@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Candle, Levels } from "@/lib/chart";
 import { computeBB, computeEMA, computeSupertrend } from "@/lib/chart";
 
@@ -64,13 +64,24 @@ export function PriceChart({
   const [hover, setHover] = useState<number | null>(null);
   const [pos, setPos] = useState<{ x: number; y: number; w: number; h: number } | null>(null); // vị trí con trỏ (px trong svg)
   const drag = useRef<{ active: boolean } | null>(null);
-  const viewRef = useRef(view); viewRef.current = view;
-  const slotRef = useRef(1);
 
-  useEffect(() => { setView({ start: 0, count: n }); }, [n]);
+  // Số nến đổi (chọn mã khác) thì xem lại toàn bộ.
+  const [viewFor, setViewFor] = useState(n);
+  if (viewFor !== n) {
+    setViewFor(n);
+    setView({ start: 0, count: n });
+  }
 
   const plotW = W - M.left - M.right;
   const plotH = H - M.top - M.bottom;
+  const start = clamp(view.start, 0, Math.max(0, n - Math.min(view.count, n)));
+  const count = clamp(view.count, MIN_VIS, n);
+  const end = Math.min(n, start + count);
+  const slot = plotW / Math.max(1, end - start);
+
+  // Khung xem mới nhất cho listener chạm bên dưới, vì chúng chỉ gắn lại khi số nến đổi.
+  const latest = useRef({ view, slot });
+  useLayoutEffect(() => { latest.current = { view, slot }; }, [view, slot]);
 
   // EMA/BB/Supertrend chỉ phụ thuộc chuỗi nến → memo để pan/zoom không tính lại mỗi khung.
   const ema20 = useMemo(() => computeEMA(candles, 20), [candles]);
@@ -119,11 +130,11 @@ export function PriceChart({
     const onTStart = (e: TouchEvent) => {
       if (e.touches.length === 2) {
         pan = null;
-        pinch = { d0: dist(e.touches) || 1, count0: viewRef.current.count, frac: fracOf((e.touches[0].clientX + e.touches[1].clientX) / 2) };
+        pinch = { d0: dist(e.touches) || 1, count0: latest.current.view.count, frac: fracOf((e.touches[0].clientX + e.touches[1].clientX) / 2) };
         e.preventDefault();
       } else if (e.touches.length === 1) {
         pinch = null;
-        pan = { x: e.touches[0].clientX, y: e.touches[0].clientY, start0: viewRef.current.start, engaged: false };
+        pan = { x: e.touches[0].clientX, y: e.touches[0].clientY, start0: latest.current.view.start, engaged: false };
       }
     };
     const onTMove = (e: TouchEvent) => {
@@ -149,7 +160,7 @@ export function PriceChart({
         }
         e.preventDefault();
         const r = el.getBoundingClientRect();
-        const dCandles = Math.round((dx / r.width) * W / slotRef.current);
+        const dCandles = Math.round((dx / r.width) * W / latest.current.slot);
         const start0 = pan.start0; // chụp giá trị: updater không deref biến pan (có thể null)
         setView((prev) => {
           const cnt = clamp(prev.count, MIN_VIS, n);
@@ -172,9 +183,6 @@ export function PriceChart({
 
   if (!n) return <p className="p-6 text-xs text-[var(--color-muted)]">Chưa đủ dữ liệu giá để vẽ.</p>;
 
-  const start = clamp(view.start, 0, Math.max(0, n - Math.min(view.count, n)));
-  const count = clamp(view.count, MIN_VIS, n);
-  const end = Math.min(n, start + count);
   const vis = candles.slice(start, end);
   const m = vis.length;
   if (!m) return <p className="p-6 text-xs text-[var(--color-muted)]">Chưa đủ dữ liệu giá để vẽ.</p>;
@@ -188,8 +196,6 @@ export function PriceChart({
   const y = (v: number) => M.top + plotH - ((v - yMin) / (yMax - yMin)) * plotH;
   const inY = (v: number | null | undefined): v is number => v != null && v >= yMin && v <= yMax;
 
-  const slot = plotW / m;
-  slotRef.current = slot;
   const cw = Math.max(1.5, Math.min(14, slot * 0.62));
   const cx = (localI: number) => M.left + slot * (localI + 0.5);
 

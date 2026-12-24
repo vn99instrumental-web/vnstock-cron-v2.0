@@ -249,7 +249,10 @@ export function BuyBoard({
   const [sel, setSel] = useState<BuySignal | null>(signals[0] ?? null);
   const [candles, setCandles] = useState<Candle[]>([]);
   const [markers, setMarkers] = useState<BuyMarker[]>([]);
-  const [loading, setLoading] = useState(false);
+  // Lượt tải biểu đồ đã xong gần nhất; khác với mã đang chọn nghĩa là đang tải.
+  const [loadedFor, setLoadedFor] = useState<{ sel: BuySignal; version: string; source: string } | null>(null);
+  const loading = sel != null
+    && (loadedFor?.sel !== sel || loadedFor.version !== currentVersion || loadedFor.source !== dataSource);
   const [q, setQ] = useState("");
   // Shared chart display state: controls sit beside Quality; layers apply to PriceChart.
   const [chartMode, setChartMode] = useState<"simple" | "advanced" | "custom">("simple");
@@ -272,11 +275,14 @@ export function BuyBoard({
   const [byIndustry, setByIndustry] = useState(true); // nhóm danh sách theo ngành
   const [indFilter, setIndFilter] = useState("all"); // lọc theo 1 ngành
 
-  useEffect(() => {
+  // Danh sách tín hiệu mới (đổi bản hoặc có run mới) thì chọn lại mã đầu và bỏ biểu đồ cũ.
+  const [signalsShown, setSignalsShown] = useState(signals);
+  if (signalsShown !== signals) {
+    setSignalsShown(signals);
     setSel(signals[0] ?? null);
     setCandles([]);
     setMarkers([]);
-  }, [signals]);
+  }
 
   // Danh sách ngành có trong tín hiệu (cho dropdown filter), kèm số mã.
   const industryOpts = useMemo(() => {
@@ -291,7 +297,6 @@ export function BuyBoard({
   useEffect(() => {
     if (!sel) return;
     let alive = true;
-    setLoading(true);
     (async () => {
       try {
         const sourceParam = dataSource === "ssi" ? "&source=ssi" : "";
@@ -338,7 +343,7 @@ export function BuyBoard({
       } catch {
         if (alive) { setCandles([]); setMarkers([]); }
       } finally {
-        if (alive) setLoading(false);
+        if (alive) setLoadedFor({ sel, version: currentVersion, source: dataSource });
       }
     })();
     return () => { alive = false; };

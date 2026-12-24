@@ -16,6 +16,8 @@ function authorized(request: Request) {
 export async function POST(request: Request) {
   if (!process.env.REVALIDATE_SECRET) return NextResponse.json({ error: "Revalidation is not configured" }, { status: 503 });
   if (!authorized(request)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  revalidateTag("dashboard-data");
+  // Pipeline gọi ngay sau khi xuất bản: lượt xem kế tiếp phải thấy số mới. "max" (mặc định của Next 16)
+  // sẽ trả số cũ cho lượt đó rồi mới tải lại.
+  revalidateTag("dashboard-data", { expire: 0 });
   return NextResponse.json({ ok: true, revalidatedAt: new Date().toISOString() });
 }
