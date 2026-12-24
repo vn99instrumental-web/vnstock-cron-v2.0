@@ -5,6 +5,8 @@ import { ScoringVersionSelect } from "@/components/scoring-version-select";
 import { SignalsTable, type SignalRow } from "@/components/signals-table";
 import { SsiIcCohorts } from "@/components/ssi-ic-cohorts";
 import { SsiPaperPortfolio } from "@/components/ssi-paper-portfolio";
+import { SsiIntradayNotice } from "@/components/ssi-intraday-notice";
+import { SsiVersionReview } from "@/components/ssi-version-review";
 import { SsiShadowIc } from "@/components/ssi-shadow-ic";
 import { IcSnapshotView } from "@/components/ic-snapshot-view";
 import type { MargRow } from "@/components/factor-ic-table";
@@ -94,7 +96,7 @@ export async function SsiAlignedDashboard({
   if (!dashboard) throw new Error("SSI dashboard source/schema validation failed");
 
   if (tab === "buy") {
-    const data = await ssiServing.buy(currentVersion);
+    const [data, stability] = await Promise.all([ssiServing.buy(currentVersion), ssiServing.intradayStability()]);
     const signals = (data.signals as unknown as BuySignal[]).map((row) => ({ ...row, companyName: getCompanyName(row.symbol) }));
     const chartAvailable = signals.length > 0
       && (await ssiServing.chart(currentVersion, signals[0].symbol)).ohlc.length > 0;
@@ -109,6 +111,7 @@ export async function SsiAlignedDashboard({
         <PageHeader title="Mua" desc={`${signals.length} tín hiệu BUY/STRONG BUY · ${observationLabel(dashboard.latest, dashboard.signal_date)}`} actions={<VersionAction tab={tab} currentVersion={currentVersion} versions={versions} dates={versionDates} />} />
         <MissingDataNotice items={missing} />
         <SourceNotice />
+        <SsiIntradayNotice stability={stability} versions={[currentVersion]} />
         <BuyBoard
           signals={signals}
           expectancy={data.expectancy as unknown as import("@/components/buy-board").ExpectancyRow[]}
@@ -209,6 +212,7 @@ export async function SsiAlignedDashboard({
         })}
       </section>
       <SsiIcCohorts report={dashboard.ic_cohorts} />
+      <SsiVersionReview review={icSnapshot?.version_review} />
       <SsiPaperPortfolio report={icSnapshot?.paper_portfolio} />
       <SsiShadowIc report={icSnapshot?.shadow} />
       {icRows.length ? (

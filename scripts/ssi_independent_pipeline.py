@@ -16,6 +16,7 @@ from typing import Any, Iterable
 
 from scripts.forward_ic_snapshot import MIN_DAYS as IC_MIN_DAYS, build_snapshot as forward_ic_snapshot, shadow_comparison
 from scripts.paper_portfolio import build_report as paper_portfolio_report
+from scripts.ssi_version_review import build_review as version_review_report
 from scripts.signal_outcome_analysis import BarCache, build_analysis as outcome_analysis
 from scripts.ic_cohorts import cohort_ic
 from scripts import ssi_feature_engine as feature_engine
@@ -1087,11 +1088,17 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
     paper_portfolio = paper_portfolio_report(
         scored, versions=versions, primary_version=config["version"], generated_at=generated,
     )
+    # ADR-045: a dated checkpoint for reviewing the default profile and the rank rule.
+    version_review = version_review_report(
+        ic_snapshot, paper_portfolio, versions=versions, primary_version=config["version"],
+        as_of=max(row["signal_date"] for row in scored), generated_at=generated,
+    )
     _write_json(
         SSI_SERVING / "ic.json",
         {
             **ic_snapshot,
             "paper_portfolio": paper_portfolio,
+            "version_review": version_review,
             "shadow": {
                 **LOW_VOL_SHADOW, "baseline": "score_trade", "candidate": "score_trade_lowvol",
                 "min_days": IC_MIN_DAYS, "promotion": dict(LOW_VOL_PROMOTION), "rows": shadow_rows,
@@ -1110,7 +1117,7 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
         SSI_SERVING / "intraday-stability.json",
         intraday_stability.stability_summary(
             SSI_INTRADAY_HISTORY, scored, versions=versions, primary_version=config["version"],
-            shadow=volume_curve_shadow(), generated_at=generated,
+            shadow=volume_curve_shadow(), generated_at=generated, current_rows=current_scored,
         ),
     )
 

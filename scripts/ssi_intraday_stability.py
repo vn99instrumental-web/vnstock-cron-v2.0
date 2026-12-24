@@ -130,9 +130,25 @@ def _rates(counter: Counter, days: set[str]) -> dict[str, Any]:
     }
 
 
+def current_run(rows: Iterable[dict[str, Any]], primary_version: str) -> dict[str, Any] | None:
+    """The run this build published, as the dashboard should label it."""
+    primary = [row for row in rows if row.get("scoring_version") == primary_version]
+    if not primary:
+        return None
+    first = primary[0]
+    snap, cadence = first.get("snap_time"), first.get("collection_cadence")
+    provisional = cadence == "intraday" and _slot(snap) is not None
+    return {
+        "raw_release_id": first.get("raw_release_id"), "signal_date": first.get("signal_date"),
+        "snap_time": snap, "cadence": cadence, "provisional": provisional,
+        "slot": _slot(snap) if provisional else None,
+    }
+
+
 def stability_summary(
     directory: Path, scored: Iterable[dict[str, Any]], *, versions: Iterable[str], primary_version: str,
     shadow: dict[str, Any] | None, generated_at: str, recent_days: int = RECENT_DAYS,
+    current_rows: Iterable[dict[str, Any]] = (),
 ) -> dict[str, Any]:
     finals = {
         (str(row.get("signal_date")), str(row.get("scoring_version")), str(row.get("symbol"))): row
@@ -205,6 +221,7 @@ def stability_summary(
         "window": {"recent_days": recent_days, "days": len(window),
                    "from": window[0] if window else None, "to": window[-1] if window else None},
         "min_days_to_show": MIN_DAYS_TO_SHOW,
+        "current": current_run(current_rows, primary_version),
         "pair_sources": dict(sorted(sources.items())),
         "curve_shadow": None if shadow is None else {
             "curve_version": shadow.get("curve_version"), "fit_to": shadow.get("fit_to"),

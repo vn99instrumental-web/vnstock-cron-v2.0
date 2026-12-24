@@ -24,8 +24,49 @@ import { isSsiProfileName } from "@/lib/ssi-profiles";
 
 const SSI_HISTORY_BOOTSTRAP_ROOT = "output/serving/ssi/history-bootstrap";
 const SSI_IC_PATH = "output/serving/ssi/current/ic.json";
+const SSI_INTRADAY_STABILITY_PATH = "output/serving/ssi/current/intraday-stability.json";
 const SSI_ANALYSIS_ROOT = "output/serving/ssi/current/analysis";
 const SSI_HISTORY_BOOTSTRAP_ID = /^serving-history-[0-9]{8}-[0-9a-f]{8}$/;
+
+export interface SsiStabilityRates {
+  days: number;
+  pairs: number;
+  same_decision_rate: number | null;
+  intraday_buy: number;
+  buy_kept_rate: number | null;
+  final_buy: number;
+  final_buy_seen_rate: number | null;
+  phase_same_rate: number | null;
+}
+
+/** ADR-044: intraday runs vs the session's official row, computed by the SSI Python pipeline. */
+export interface SsiIntradayStability {
+  schema_version: 1;
+  generated_at: string;
+  primary_version: string;
+  window: { recent_days: number; days: number; from: string | null; to: string | null };
+  min_days_to_show: number;
+  pair_sources: Record<string, number>;
+  current: {
+    raw_release_id: string | null;
+    signal_date: string | null;
+    snap_time: string | null;
+    cadence: string | null;
+    provisional: boolean;
+    slot: string | null;
+  } | null;
+  versions: Record<string, { slots: Record<string, SsiStabilityRates>; all: SsiStabilityRates }>;
+}
+
+function isIntradayStability(value: unknown): value is SsiIntradayStability {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<SsiIntradayStability>;
+  return candidate.schema_version === 1
+    && typeof candidate.min_days_to_show === "number"
+    && !!candidate.window && typeof candidate.window === "object"
+    && !!candidate.versions && typeof candidate.versions === "object"
+    && (candidate.current === null || (typeof candidate.current === "object" && typeof candidate.current?.provisional === "boolean"));
+}
 
 /** Same schema check as the Gen 6 IC loader, kept local so the SSI runtime imports no Gen 6 code. */
 function isIcSnapshot(value: unknown): value is ICDashboardSnapshot {
@@ -500,6 +541,15 @@ export const ssiServing = {
     signals.sort((left, right) => (String(left.signal_date) + "|" + String(left.snap_time ?? ""))
       .localeCompare(String(right.signal_date) + "|" + String(right.snap_time ?? "")));
     return { ohlc, signals };
+  },
+  /** ADR-044: how often an intraday recommendation matched the official one. Null when not published yet. */
+  async intradayStability(): Promise<SsiIntradayStability | null> {
+    try {
+      const value: unknown = JSON.parse(await fetchGitHubLedgerText(SSI_INTRADAY_STABILITY_PATH));
+      return isIntradayStability(value) ? value : null;
+    } catch {
+      return null;
+    }
   },
   /** ADR-028: SSI forward IC computed by the SSI Python pipeline from SSI rows only. */
   async ic(): Promise<ICDashboardSnapshot | null> {

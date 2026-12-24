@@ -2,6 +2,7 @@ import { DataStatusPanel, type DataStatusItem, type DataStatusTone } from "@/com
 import { MissingDataNotice } from "@/components/missing-data";
 import { PageHeader, EmptyState, QueryErrorState } from "@/components/ui";
 import { TodayBoard, type TodayPriceStat, type TodaySignal } from "@/components/today-board";
+import { SsiIntradayNotice } from "@/components/ssi-intraday-notice";
 import { getLatestVersionRuns } from "@/lib/dashboard-data";
 import { createCachedPublicClient } from "@/lib/supabase/cached-public";
 import { dateTimeVN, hmVN } from "@/lib/format";
@@ -9,6 +10,7 @@ import { TODAY_COMPARE_VERSIONS } from "@/lib/today-compare";
 import { REVIEW_VERSIONS, type ReviewVersion } from "@/lib/scoring-versions";
 import { isSsiProfileName } from "@/lib/ssi-profiles";
 import { servingForSource } from "@/lib/data-source/vnstock6-serving";
+import { ssiServing } from "@/lib/data-source/ssi-serving";
 import { getDashboardDataSource } from "@/lib/data-source/source";
 import type { DashboardDataSource } from "@/lib/data-source/source";
 
@@ -183,11 +185,15 @@ export async function TodayPageView({ forcedSource }: { forcedSource?: Dashboard
     signals.every((signal) => signal.stop == null || signal.tp1 == null) ? "Mức stop/TP intraday" : null,
   ].filter((value): value is string => !!value) : [];
 
+  // ADR-044: label an intraday SSI run as provisional, with the pipeline's own stability numbers.
+  const intradayStability = metadata.source === "ssi" ? await ssiServing.intradayStability() : null;
+
   return (
     <>
       <PageHeader title="Hôm nay" desc={`${symbolCount} mã hợp nhất · ${latestTimes.join(" · ")} (giờ VN)`} />
       <DataStatusPanel items={statusItems} />
       <MissingDataNotice items={missingData} />
+      <SsiIntradayNotice stability={intradayStability} versions={activeVersions} />
       {signals.length ? <TodayBoard signals={signals} versions={activeVersions} versionDates={versionDates} priceStats={priceStats} /> : <EmptyState title="Chưa có dữ liệu cho nguồn đã chọn" hint="Cần ít nhất một run scoring hợp lệ cho nguồn đã chọn." />}
     </>
   );

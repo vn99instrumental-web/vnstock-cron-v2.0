@@ -29,6 +29,8 @@ RUNTIME_FILES = (
     ROOT / "scripts" / "ssi_intraday_snapshot_backfill.py",
     ROOT / "scripts" / "ssi_volume_curve_fit.py",
     ROOT / "config" / "ssi_volume_curve_shadow.json",
+    # ADR-045: dated checkpoint for the default profile and the rank rule.
+    ROOT / "scripts" / "ssi_version_review.py",
     ROOT / "scripts" / "rescore_ssi_historical_release.py",
     ROOT / "scripts" / "ssi_trade_tape.py",
     ROOT / "scripts" / "ssi_trade_tape_run.sh",

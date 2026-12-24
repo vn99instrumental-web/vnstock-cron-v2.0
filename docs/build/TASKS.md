@@ -115,6 +115,7 @@
 | E7.6 | App-test + Visual QA | app-test, visual-qa | QA local 22/12 (bản build production, dữ liệu repo thật, Playwright 1280 px và 390 px): `/buy` và `/ssi/buy` 0 tràn ngang. Biểu đồ cần đăng nhập (`/api/chart` trả 401 cho khách, đúng thiết kế; production bật bắt buộc đăng nhập) | **DONE** | E7.3-4 |
 
 ## Cột mốc cập nhật
+- 2026-12-24: E13.3–E13.5 DONE (ADR-045). Nhãn "Tạm tính" kèm độ ổn định intraday trên trang SSI Hôm nay và Mua. Mốc rà soát bản mặc định và so sánh chọn theo thứ hạng với rổ BUY trên trang IC. Không đổi điểm production.
 - 2026-12-24: E13.2 DONE (ADR-044). Shadow đường cong khối lượng trong phiên và ảnh chụp intraday chỉ ghi thêm, đo độ ổn định khuyến nghị intraday so với bản chốt. Trong mẫu 9 phiên: tín hiệu bớt thiên âm, khuyến nghị chưa ổn định hơn. Điểm production không đổi.
 - 2026-12-24: E13.1 DONE (ADR-043). Mỗi phiên một bản chốt: weekly, lượt ngày lễ và lượt chạy lại buổi sáng không còn ghi đè sổ dự báo của phiên đã đóng (SSI và Gen 6 cùng quy tắc); cổng bỏ Gen 6 bỏ qua phiên đã qua mất lượt daily (phương án C). Điểm production không đổi.
 - 2026-12-24: E10.8 DONE (ADR-042). Chụp ngay đáp án các hàm chiến lược trước đây chờ tới hạn 14/03/2027, dựng bản SSI: bảng luật DSL, kiểm nhân quả, quét tham số, walk-forward, danh mục nhiều mã (6/9 tình huống), nhà đầu tư quỹ. Còn lại đã có đáp án: rebalance/rotational, dừng lỗ/chốt lời. Điểm production không đổi.
@@ -236,7 +237,7 @@ Chi tiết bằng chứng: `docs/INDICATOR_AUDIT_20261221.md`; backlog đầy đ
 |---|---|---|---|---|---|
 | E13.1 | Mỗi phiên một bản chốt + cổng phương án C (ADR-043) | security-review | Quy tắc `decide()` dùng chung SSI/Gen 6; parity `NOT_COMPARABLE`; cổng bỏ qua phiên mất daily; input `rewrite_final_session` mặc định tắt; chạy lại 4 tình huống thật đúng kỳ vọng; test CI qua | **DONE** — 24/12 | — |
 | E13.2 | Shadow đường cong khối lượng intraday (ADR-044) | — | Đường cong hiệu chỉnh đóng băng từ dữ liệu SSI; tính `of_phasefix`/điểm/khuyến nghị shadow mỗi lượt intraday, không vào điểm production; đo độ ổn định so với bản chốt | **DONE** — 24/12. Forward ≥ 30 phiên trước khi xét; trong mẫu chưa cải thiện khuyến nghị | E13.1 |
-| E13.3 | Nhãn "tạm tính" và độ ổn định trên dashboard intraday | frontend-design, app-test, visual-qa, security-review | Số liệu do Python tính; nhãn hiện khi bản đang xem là intraday | TODO | E13.2 |
-| E13.4 | Mốc xem lại phiên bản mặc định | — | `ic.json` có khối xem lại theo số cửa sổ độc lập; dashboard hiện trạng thái | TODO | — |
-| E13.5 | Shadow chọn mã theo thứ hạng | — | Giỏ top 20% so với giỏ BUY theo cùng thước đo forward, không đổi nhãn production | TODO | — |
+| E13.3 | Nhãn "tạm tính" và độ ổn định trên dashboard intraday | frontend-design, app-test, visual-qa, security-review | Số liệu do Python tính; nhãn hiện khi bản đang xem là intraday | **DONE** — 24/12 (ADR-044). Trang Hôm nay + Mua của SSI; ẩn khi lượt daily hoặc thiếu file | E13.2 |
+| E13.4 | Mốc xem lại phiên bản mặc định | — | `ic.json` có khối xem lại theo số cửa sổ độc lập; dashboard hiện trạng thái | **DONE** — 24/12 (ADR-045). Mốc 1 (IC 30 phiên) ước tính 15/01/2027, mốc 2 (20 khoảng D+5) ước tính 23/04/2027 | — |
+| E13.5 | Shadow chọn mã theo thứ hạng | — | Giỏ top 20% so với giỏ BUY theo cùng thước đo forward, không đổi nhãn production | **DONE** — 24/12 (ADR-045). Dùng rổ `top_quintile` sẵn có của sổ danh mục giấy (ADR-032); chênh lệch hiện trên trang IC | — |
 
