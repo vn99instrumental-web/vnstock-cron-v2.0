@@ -64,3 +64,7 @@ chụp và thêm `supplements.<nhóm> = {captured_at, reference_version, entitle
 Đã dùng: `portfolio` và `backtest`, 2026-12-23T10:47:51Z (bản 1.3.0, hạng silver). Lần đầu chụp `backtest` mất
 giá trị của các phần tử lồng nhau (danh sách sự kiện, bảng con); đã sửa hàm đóng gói (`tree`) và chụp lại cả hai
 nhóm, mọi giá trị có mặt.
+
+Đã dùng (ADR-042): `strategy` 2026-12-24T01:50:57Z (46 đáp án: 19 bảng luật DSL, kiểm nhân quả, quét tham số,
+walk-forward, 9 lượt danh mục nhiều mã, 4 nhà đầu tư quỹ) và `strategy_runs` 2026-12-24T01:53:57Z (21 lượt chạy đơn
+của các task quét, đủ bảng giao dịch). 0 lỗi, hạng silver, dùng khoảng 100 lượt trong hạn mức 1.000/ngày.

@@ -10,7 +10,9 @@
   "raw_release_id": "20261223T062701Z-42d04f5e",
   "supplements": {
    "backtest": "2026-12-23T10:47:51Z",
-   "portfolio": "2026-12-23T10:47:51Z"
+   "portfolio": "2026-12-23T10:47:51Z",
+   "strategy": "2026-12-24T01:50:57Z",
+   "strategy_runs": "2026-12-24T01:53:57Z"
   }
  },
  "rule": "Production SSI gọi thư viện qua config/ssi_features.json (ADR-040). Chỉ báo mới thêm một dòng stage shadow: tính và đo IC, chưa vào điểm; vào điểm cần ≥ 30 phiên và chủ dự án duyệt.",
@@ -207,14 +209,14 @@
    "label": "Danh mục và định giá",
    "spec": "foundation/quant/spec/portfolio.md",
    "entries": 42,
-   "implemented": 41,
+   "implemented": 42,
    "partial": 0,
-   "planned": 1,
+   "planned": 0,
    "not_needed": 0,
-   "matched": 40,
+   "matched": 41,
    "known_diff": 0,
    "indirect": 1,
-   "not_captured": 1,
+   "not_captured": 0,
    "reference_only": 0,
    "reference_total": 41,
    "reference_source": "manifest build_info.portfolio_functions"
@@ -224,14 +226,14 @@
    "label": "Backtest",
    "spec": "foundation/quant/spec/backtest.md",
    "entries": 20,
-   "implemented": 7,
+   "implemented": 12,
    "partial": 2,
-   "planned": 6,
+   "planned": 1,
    "not_needed": 5,
-   "matched": 3,
-   "known_diff": 1,
+   "matched": 5,
+   "known_diff": 4,
    "indirect": 3,
-   "not_captured": 7,
+   "not_captured": 2,
    "reference_only": 1,
    "reference_total": 17,
    "reference_source": "manifest build_info.backtest_tools"
@@ -240,15 +242,15 @@
  "totals": {
   "entries": 434,
   "reference_total": 422,
-  "implemented": 419,
+  "implemented": 425,
   "partial": 2,
-  "planned": 7,
+  "planned": 1,
   "not_needed": 6,
-  "parity_matched": 394,
-  "parity_known_diff": 18,
+  "parity_matched": 397,
+  "parity_known_diff": 21,
   "parity_indirect": 7,
   "parity_reference_only": 1,
-  "parity_not_captured": 8,
+  "parity_not_captured": 2,
   "parity_not_applicable": 6
  },
  "entries": [
@@ -16483,6 +16485,55 @@
    }
   },
   {
+   "id": "portfolio.fund_investor",
+   "group": "portfolio",
+   "group_label": "Danh mục và định giá",
+   "name": "fund_investor",
+   "status": "implemented",
+   "category": "Đo lường lợi nhuận",
+   "summary": "nhà đầu tư quỹ mua/bán chứng chỉ ở NAV phiên đầu tiên từ ngày lệnh: phí mua trừ vào tiền; bán FIFO, mỗi lô chịu bậc phí theo thời gian giữ và thuế bán trừ khi giữ ≥ `tax_exempt_years`·365 ngày; phần còn lại thanh lý ở NAV ngày định giá; `mwr` = XIRR của dòng tiền (ADR-042)",
+   "spec": "foundation/quant/spec/portfolio.md#4-đo-lường-lợi-nhuận",
+   "inputs": [
+    "nav",
+    "trades"
+   ],
+   "params": [
+    {
+     "name": "subscription_fee",
+     "default": 0.0
+    },
+    {
+     "name": "redemption_fee",
+     "default": []
+    },
+    {
+     "name": "sale_tax",
+     "default": null
+    },
+    {
+     "name": "tax_exempt_years",
+     "default": null
+    },
+    {
+     "name": "valuation_date",
+     "default": null
+    }
+   ],
+   "returns": "dict",
+   "parity": {
+    "status": "matched",
+    "answers": [
+     "fund_investor_defaults",
+     "fund_investor_fees_and_tax",
+     "fund_investor_long_hold_exempt",
+     "fund_investor_no_exemption_mid_valuation"
+    ]
+   },
+   "usage": {
+    "stage": "research"
+   }
+  },
+  {
    "id": "portfolio.fund_report",
    "group": "portfolio",
    "group_label": "Danh mục và định giá",
@@ -17240,23 +17291,6 @@
    }
   },
   {
-   "id": "portfolio.fund_investor",
-   "group": "portfolio",
-   "group_label": "Danh mục và định giá",
-   "name": "fund_investor",
-   "status": "planned",
-   "category": "Chưa làm",
-   "summary": "Báo cáo kết quả theo từng nhà đầu tư của quỹ (dòng tiền vào/ra riêng).",
-   "returns": "dict",
-   "parity": {
-    "status": "not_captured",
-    "answers": []
-   },
-   "usage": {
-    "stage": "research"
-   }
-  },
-  {
    "id": "backtest.analyze_trades",
    "group": "backtest",
    "group_label": "Backtest",
@@ -17275,6 +17309,50 @@
      "analyze_trades"
     ],
     "note": "29/30 khóa khớp; avg_exit_efficiency_pct chưa tìm ra định nghĩa của bản tham chiếu (backtest.UNMATCHED)."
+   },
+   "usage": {
+    "stage": "research"
+   }
+  },
+  {
+   "id": "backtest.check_rule_dsl_causality",
+   "group": "backtest",
+   "group_label": "Backtest",
+   "name": "check_rule_dsl_causality",
+   "status": "implemented",
+   "category": "Danh mục hàm",
+   "summary": "kiểm bảng luật không nhìn dữ liệu tương lai: tín hiệu không đổi khi cắt bớt phiên cuối",
+   "spec": "foundation/quant/spec/backtest.md#0-danh-mục-hàm",
+   "inputs": [
+    "dsl",
+    "bars"
+   ],
+   "data": "bars",
+   "params": [
+    {
+     "name": "features",
+     "default": null
+    },
+    {
+     "name": "allow_short",
+     "default": false
+    },
+    {
+     "name": "cuts",
+     "default": null
+    }
+   ],
+   "returns": "dict",
+   "parity": {
+    "status": "matched",
+    "answers": [
+     "check_rule_dsl_causality_macd_hist",
+     "check_rule_dsl_causality_nested_input",
+     "check_rule_dsl_causality_rsi_band",
+     "check_rule_dsl_causality_sma_cross",
+     "check_rule_dsl_causality_sma_cross_cuts_300_500_700",
+     "check_rule_dsl_causality_within_bars"
+    ]
    },
    "usage": {
     "stage": "research"
@@ -17313,6 +17391,60 @@
     "answers": [
      "deflated_sharpe_ratio"
     ]
+   },
+   "usage": {
+    "stage": "research"
+   }
+  },
+  {
+   "id": "backtest.eval_rule_dsl",
+   "group": "backtest",
+   "group_label": "Backtest",
+   "name": "eval_rule_dsl",
+   "status": "implemented",
+   "category": "Danh mục hàm",
+   "summary": "dịch bảng luật (DSL) thành tín hiệu mua/bán từng phiên",
+   "spec": "foundation/quant/spec/backtest.md#0-danh-mục-hàm",
+   "inputs": [
+    "dsl",
+    "bars"
+   ],
+   "data": "bars",
+   "params": [
+    {
+     "name": "features",
+     "default": null
+    },
+    {
+     "name": "allow_short",
+     "default": false
+    }
+   ],
+   "returns": "dict",
+   "parity": {
+    "status": "known_diff",
+    "answers": [
+     "eval_rule_dsl_all_any",
+     "eval_rule_dsl_atr_obv_mfi",
+     "eval_rule_dsl_bbands_long_names",
+     "eval_rule_dsl_bbands_short_names",
+     "eval_rule_dsl_eq_unchanged",
+     "eval_rule_dsl_feature_mom20",
+     "eval_rule_dsl_gte_lte",
+     "eval_rule_dsl_macd_hist",
+     "eval_rule_dsl_nested_input",
+     "eval_rule_dsl_pattern_engulfing",
+     "eval_rule_dsl_profile_vn",
+     "eval_rule_dsl_rsi_band",
+     "eval_rule_dsl_shift_scale_offset",
+     "eval_rule_dsl_short_sma",
+     "eval_rule_dsl_sma_cross",
+     "eval_rule_dsl_value_column",
+     "eval_rule_dsl_vote_volume",
+     "eval_rule_dsl_weekdays_mon_wed",
+     "eval_rule_dsl_within_bars"
+    ],
+    "note": "52/57 bảng khớp; 5 bảng của SSI lệch 2 phiên 21–22/09/2026: giá đóng cửa bằng đúng SMA20 trong phép tính SSI, tổng trượt của bản tham chiếu ra lớn hơn 1 ulp nên thấy cắt xuống."
    },
    "usage": {
     "stage": "research"
@@ -17451,8 +17583,133 @@
    "parity": {
     "status": "matched",
     "answers": [
-     "run"
+     "run",
+     "run_all_any",
+     "run_sma_cross",
+     "run_vn_hnx",
+     "run_vn_upcom"
     ]
+   },
+   "usage": {
+    "stage": "research"
+   }
+  },
+  {
+   "id": "backtest.run_portfolio",
+   "group": "backtest",
+   "group_label": "Backtest",
+   "name": "run_portfolio",
+   "status": "implemented",
+   "category": "Danh mục hàm",
+   "summary": "chạy nhiều mã trên một tài khoản tiền chung",
+   "spec": "foundation/quant/spec/backtest.md#0-danh-mục-hàm",
+   "inputs": [
+    "assets"
+   ],
+   "params": [
+    {
+     "name": "init_cash",
+     "default": 100000000.0
+    },
+    {
+     "name": "fee",
+     "default": 0.0015
+    },
+    {
+     "name": "execution",
+     "default": "vn_realistic"
+    },
+    {
+     "name": "profile",
+     "default": "vn_hose"
+    },
+    {
+     "name": "price_unit",
+     "default": "auto"
+    },
+    {
+     "name": "symbol",
+     "default": "PORTFOLIO"
+    },
+    {
+     "name": "max_open_positions",
+     "default": null
+    },
+    {
+     "name": "rebalance",
+     "default": null
+    },
+    {
+     "name": "rotational",
+     "default": null
+    }
+   ],
+   "returns": "dict",
+   "parity": {
+    "status": "known_diff",
+    "answers": [
+     "run_portfolio_equal_signals",
+     "run_portfolio_five_equal",
+     "run_portfolio_frictionless",
+     "run_portfolio_max_open_2",
+     "run_portfolio_rebalance_every_21_threshold",
+     "run_portfolio_rebalance_month",
+     "run_portfolio_rotational_top2",
+     "run_portfolio_rule_dsl_assets",
+     "run_portfolio_weights_30"
+    ],
+    "note": "6/9 tình huống khớp mọi ô; rebalance theo tháng, mỗi 21 phiên có ngưỡng và rotational top 2 chưa làm (đáp án đã chụp)."
+   },
+   "usage": {
+    "stage": "research"
+   }
+  },
+  {
+   "id": "backtest.sweep",
+   "group": "backtest",
+   "group_label": "Backtest",
+   "name": "sweep",
+   "status": "implemented",
+   "category": "Danh mục hàm",
+   "summary": "chạy nhiều bộ tham số, xếp hạng, Deflated Sharpe của bộ tốt nhất",
+   "spec": "foundation/quant/spec/backtest.md#0-danh-mục-hàm",
+   "inputs": [
+    "bars",
+    "tasks"
+   ],
+   "data": "bars",
+   "params": [
+    {
+     "name": "metric",
+     "default": "sharpe_ratio"
+    },
+    {
+     "name": "min_trades",
+     "default": 0
+    },
+    {
+     "name": "symbol",
+     "default": null
+    }
+   ],
+   "returns": "dict",
+   "parity": {
+    "status": "known_diff",
+    "answers": [
+     "sweep_signals",
+     "sweep_signals_and_dsl",
+     "sweep_signals_metric_total_return_pct",
+     "sweep_signals_min_trades_5",
+     "sweep_stops",
+     "sweep_task_sma_10_30",
+     "sweep_task_sma_10_50",
+     "sweep_task_sma_20_100",
+     "sweep_task_sma_20_50",
+     "sweep_task_sma_20_50_hold20",
+     "sweep_task_sma_20_50_sl7",
+     "sweep_task_sma_20_50_tp15"
+    ],
+    "note": "Mọi dòng và DSR của 12 lượt quét khớp; 3 task dừng lỗ, chốt lời, giữ tối đa N phiên chưa làm (run chưa có các luật đó, đáp án đã chụp)."
    },
    "usage": {
     "stage": "research"
@@ -17480,6 +17737,46 @@
    "parity": {
     "status": "indirect",
     "note": "Dùng bên trong limit_events và run (đã khớp)."
+   },
+   "usage": {
+    "stage": "research"
+   }
+  },
+  {
+   "id": "backtest.walk_forward",
+   "group": "backtest",
+   "group_label": "Backtest",
+   "name": "walk_forward",
+   "status": "implemented",
+   "category": "Danh mục hàm",
+   "summary": "chọn bộ tốt nhất trong mẫu, chấm ngoài mẫu, cuốn chiếu",
+   "spec": "foundation/quant/spec/backtest.md#0-danh-mục-hàm",
+   "inputs": [
+    "bars",
+    "tasks"
+   ],
+   "data": "bars",
+   "params": [
+    {
+     "name": "train_bars",
+     "default": 252
+    },
+    {
+     "name": "test_bars",
+     "default": 63
+    },
+    {
+     "name": "symbol",
+     "default": null
+    }
+   ],
+   "returns": "dict",
+   "parity": {
+    "status": "matched",
+    "answers": [
+     "walk_forward_train_126_test_42",
+     "walk_forward_train_252_test_63"
+    ]
    },
    "usage": {
     "stage": "research"
@@ -17577,40 +17874,6 @@
    }
   },
   {
-   "id": "backtest.check_rule_dsl_causality",
-   "group": "backtest",
-   "group_label": "Backtest",
-   "name": "check_rule_dsl_causality",
-   "status": "planned",
-   "category": "Chưa làm",
-   "summary": "Kiểm một luật DSL không dùng dữ liệu tương lai.",
-   "returns": "dict",
-   "parity": {
-    "status": "not_captured",
-    "answers": []
-   },
-   "usage": {
-    "stage": "research"
-   }
-  },
-  {
-   "id": "backtest.eval_rule_dsl",
-   "group": "backtest",
-   "group_label": "Backtest",
-   "name": "eval_rule_dsl",
-   "status": "planned",
-   "category": "Chưa làm",
-   "summary": "Chạy chiến lược viết bằng ngôn ngữ luật (DSL) của bản tham chiếu.",
-   "returns": "dict",
-   "parity": {
-    "status": "not_captured",
-    "answers": []
-   },
-   "usage": {
-    "stage": "research"
-   }
-  },
-  {
    "id": "backtest.monte_carlo",
    "group": "backtest",
    "group_label": "Backtest",
@@ -17625,57 +17888,6 @@
      "monte_carlo"
     ],
     "note": "Golden phụ thuộc bộ sinh số ngẫu nhiên của bản tham chiếu, không tái lập được; chỉ để tham khảo."
-   },
-   "usage": {
-    "stage": "research"
-   }
-  },
-  {
-   "id": "backtest.run_portfolio",
-   "group": "backtest",
-   "group_label": "Backtest",
-   "name": "run_portfolio",
-   "status": "planned",
-   "category": "Chưa làm",
-   "summary": "Chạy chiến lược trên nhiều mã cùng lúc với vốn chung.",
-   "returns": "dict",
-   "parity": {
-    "status": "not_captured",
-    "answers": []
-   },
-   "usage": {
-    "stage": "research"
-   }
-  },
-  {
-   "id": "backtest.sweep",
-   "group": "backtest",
-   "group_label": "Backtest",
-   "name": "sweep",
-   "status": "planned",
-   "category": "Chưa làm",
-   "summary": "Quét lưới tham số của một chiến lược.",
-   "returns": "dict",
-   "parity": {
-    "status": "not_captured",
-    "answers": []
-   },
-   "usage": {
-    "stage": "research"
-   }
-  },
-  {
-   "id": "backtest.walk_forward",
-   "group": "backtest",
-   "group_label": "Backtest",
-   "name": "walk_forward",
-   "status": "planned",
-   "category": "Chưa làm",
-   "summary": "Walk-forward: chọn tham số trên đoạn trong mẫu, đánh giá trên đoạn kế tiếp.",
-   "returns": "dict",
-   "parity": {
-    "status": "not_captured",
-    "answers": []
    },
    "usage": {
     "stage": "research"

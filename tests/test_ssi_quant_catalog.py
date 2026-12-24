@@ -212,7 +212,7 @@ class Compute(unittest.TestCase):
         cases = [
             (lambda: q.compute("ta.rsii", self.bars), q.UNKNOWN),
             (lambda: q.compute("ta.rsi", self.bars, lenght=3), q.PARAM),
-            (lambda: q.compute("backtest.sweep", self.bars), q.NOT_IMPLEMENTED),
+            (lambda: q.compute("backtest.monte_carlo", self.bars), q.NOT_IMPLEMENTED),
             (lambda: q.compute("prices.from_vnstock", self.bars), q.NOT_IMPLEMENTED),
             (lambda: q.compute("risk.beta", [0.01, 0.02]), q.INPUT),
             (lambda: q.catalog(group="nope"), q.UNKNOWN),

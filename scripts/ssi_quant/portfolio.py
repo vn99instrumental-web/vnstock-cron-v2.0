@@ -423,6 +423,97 @@ def mwr(flows: Sequence[tuple[Any, float]]) -> float:
     return _root(lambda r: _npv(r, values, times))
 
 
+def fund_investor(nav: Sequence[tuple[Any, float]], trades: Sequence[dict[str, Any]], *, subscription_fee: float = 0.0,
+                  redemption_fee: Sequence[tuple[float, float]] = (), sale_tax: float | None = None,
+                  tax_exempt_years: float | None = None, valuation_date: Any = None) -> dict[str, Any]:
+    """What an open-ended fund investor receives after fees and taxes (ADR-042).
+
+    ``nav``: (date, NAV per unit) in date order. ``trades``: ``{date, side: buy|sell, amount}``
+    (buy, dong) or ``{date, side, units}`` (sell); each fills at the NAV of the first valuation
+    date on or after the order date. A buy pays ``subscription_fee`` on the amount and gets
+    (amount - fee) / NAV units. Sales take units first in, first out; each lot pays the
+    redemption fee of the highest tier ``(min_days_held, rate)`` it reached and ``sale_tax`` on
+    its proceeds unless held ``tax_exempt_years`` or longer (365 days a year; 0 = never exempt).
+    Orders after ``valuation_date`` (default: the last NAV date) are ignored; what is left is
+    valued, and liquidated, at the NAV of the last date on or before it. ``mwr`` is the XIRR of
+    -amount at each buy fill, +net at each sale fill and +liquidation value at valuation.
+    Defaults ``sale_tax`` 0.1% and 2 exempt years are those of the reference's CLI."""
+    tax_rate = 0.001 if sale_tax is None else float(sale_tax)
+    exempt_years = 2.0 if tax_exempt_years is None else float(tax_exempt_years)
+    series = sorted((_date(d), float(v)) for d, v in nav)
+    days = [d for d, _ in series]
+    value_at = dict(series)
+    valuation = _date(valuation_date) if valuation_date is not None else days[-1]
+    tiers = sorted((float(min_days), float(rate)) for min_days, rate in redemption_fee)
+
+    def fill(day: date) -> date | None:
+        return next((d for d in days if d >= day), None)
+
+    def fee_rate(held: int) -> float:
+        rate = 0.0
+        for min_days, tier in tiers:
+            if held >= min_days:
+                rate = tier
+        return rate
+
+    def exempt(held: int) -> bool:
+        return exempt_years > 0 and held >= exempt_years * DAYS_PER_YEAR
+
+    lots: list[list[Any]] = []          # [fill date, units left]
+    flows: list[tuple[date, float]] = []
+    sells: list[dict[str, Any]] = []
+    invested = fees = taxes = received = 0.0
+    for order in sorted(trades, key=lambda t: _date(t["date"])):
+        day = fill(_date(order["date"]))
+        if day is None or day > valuation:
+            continue
+        price = value_at[day]
+        if order["side"] == "buy":
+            amount = float(order["amount"])
+            fee = amount * subscription_fee
+            lots.append([day, (amount - fee) / price])
+            invested += amount
+            fees += fee
+            flows.append((day, -amount))
+            continue
+        units = float(order["units"])
+        if units > sum(lot[1] for lot in lots) + 1e-9:
+            raise ValueError("SSI_QUANT_FUND_SELL_EXCEEDS_UNITS")
+        left, fee, tax = units, 0.0, 0.0
+        while left > 1e-12:
+            lot = lots[0]
+            take = min(left, lot[1])
+            gross = take * price
+            held = (day - lot[0]).days
+            fee += gross * fee_rate(held)
+            tax += 0.0 if exempt(held) else gross * tax_rate
+            lot[1] -= take
+            left -= take
+            if lot[1] <= 1e-12:
+                lots.pop(0)
+        gross = units * price
+        net = gross - fee - tax
+        sells.append({"date": day.isoformat(), "units": units, "nav": price, "gross": gross, "fee": fee, "tax": tax, "net": net})
+        fees += fee
+        taxes += tax
+        received += net
+        flows.append((day, net))
+    on = max(d for d in days if d <= valuation)
+    price = value_at[on]
+    held_units = sum(lot[1] for lot in lots)
+    market = held_units * price
+    liq_fee = sum(lot[1] * price * fee_rate((valuation - lot[0]).days) for lot in lots)
+    liq_tax = sum(0.0 if exempt((valuation - lot[0]).days) else lot[1] * price * tax_rate for lot in lots)
+    liquidation = market - liq_fee - liq_tax
+    flows.append((valuation, liquidation))
+    return {
+        "invested": invested, "received": received, "fees_paid": fees, "taxes_paid": taxes, "units_held": held_units,
+        "market_value": market, "liquidation_fee": liq_fee, "liquidation_tax": liq_tax, "liquidation_value": liquidation,
+        "profit": received + liquidation - invested, "mwr": mwr(flows), "valuation_date": valuation.isoformat(),
+        "sells": sells, "flows": None,
+    }
+
+
 def _date(value: Any) -> date:
     if isinstance(value, datetime):
         return value.date()

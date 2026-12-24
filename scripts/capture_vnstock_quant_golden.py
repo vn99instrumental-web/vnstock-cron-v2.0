@@ -654,6 +654,254 @@ def capture_backtest(quant: Any, frames: dict[str, Any]) -> dict[str, Any]:
         out[symbol] = per
     return out
 
+# --------------------------------------------------------------------------- strategy (ADR-042)
+# Answers for the functions SSI had only planned (rule tables, sweep, walk-forward,
+# shared-cash portfolio, fund investor) and the other exchange profiles, captured
+# on the frozen bars so they sit beside the earlier answers. Inputs are SSI bars and
+# SSI's own stdlib signals; budget about 450 uses of the daily 1,000.
+
+STRATEGY_SYMBOLS = ("VNM", "HPG", "SSI")
+PORTFOLIO_SYMBOLS = ("VNM", "HPG", "SSI", "FPT", "MWG")
+
+
+def _ind(name: str, **params: Any) -> dict[str, Any]:
+    return {"ind": name, "params": params}
+
+
+SMA20 = _ind("sma", length=20)
+RSI14 = _ind("rsi", length=14)
+RULE_TABLES: dict[str, dict[str, Any]] = {
+    "sma_cross": {"entry_rules": [{"left": "close", "op": "cross_above", "right": SMA20}],
+                  "exit_rules": [{"left": "close", "op": "cross_below", "right": SMA20}]},
+    "rsi_band": {"entry_rules": [{"left": RSI14, "op": "lt", "right": 30}],
+                 "exit_rules": [{"left": RSI14, "op": "gt", "right": 70}]},
+    "all_any": {"entry_logic": "all",
+                "entry_rules": [{"left": _ind("ema", length=20), "op": "gt", "right": _ind("ema", length=50)},
+                                {"left": RSI14, "op": "gt", "right": 50}],
+                "exit_logic": "any",
+                "exit_rules": [{"left": "close", "op": "lt", "right": {**_ind("ema", length=20), "scale": 0.97}},
+                               {"left": RSI14, "op": "gt", "right": 75}]},
+    "vote_volume": {"entry_logic": {"vote_at_least": 2},
+                    "entry_rules": [{"left": "close", "op": "gt", "right": SMA20},
+                                    {"left": RSI14, "op": "gt", "right": 55},
+                                    {"left": "volume", "op": "gt", "right": {**_ind("sma", length=20), "input": "volume", "scale": 1.5}}],
+                    "exit_rules": [{"left": "close", "op": "cross_below", "right": SMA20}]},
+    "within_bars": {"entry_rules": [{"left": "close", "op": "cross_above", "right": SMA20, "within_bars": 3},
+                                    {"left": RSI14, "op": "gt", "right": 50}],
+                    "exit_rules": [{"left": "close", "op": "cross_below", "right": _ind("sma", length=50)}]},
+    "shift_scale_offset": {"entry_rules": [{"left": "close", "op": "gt", "right": {"col": "high", "shift": 1}}],
+                           "exit_rules": [{"left": "close", "op": "lt", "right": {"col": "low", "shift": 1, "scale": 1.0, "offset": -0.1}}]},
+    "nested_input": {"entry_rules": [{"left": {**_ind("ema", length=9), "input": RSI14}, "op": "cross_above", "right": 50}],
+                     "exit_rules": [{"left": {**_ind("ema", length=9), "input": RSI14}, "op": "cross_below", "right": 50}]},
+    "pattern_engulfing": {"entry_rules": [{"left": {"pattern": "cdl_engulfing"}, "op": "gt", "right": 0}],
+                          "exit_rules": [{"left": {"pattern": "cdl_engulfing"}, "op": "lt", "right": 0}]},
+    "gte_lte": {"entry_rules": [{"left": RSI14, "op": "gte", "right": 60}, {"left": "close", "op": "gt", "right": {"col": "close", "shift": 1}}],
+                "exit_rules": [{"left": RSI14, "op": "lte", "right": 40}]},
+    "eq_unchanged": {"entry_rules": [{"left": "close", "op": "eq", "right": {"col": "close", "shift": 1}}],
+                     "exit_rules": [{"left": "close", "op": "lt", "right": {"col": "close", "shift": 1}}]},
+    "macd_hist": {"entry_rules": [{"left": {**_ind("macd", fast=12, slow=26, signal=9), "output": "MACDh"}, "op": "cross_above", "right": 0}],
+                  "exit_rules": [{"left": {**_ind("macd", fast=12, slow=26, signal=9), "output": "MACDh"}, "op": "cross_below", "right": 0}]},
+    "bbands_short_names": {"entry_rules": [{"left": "close", "op": "lt", "right": {**_ind("bbands", length=20, std=2.0), "output": "BBL"}}],
+                           "exit_rules": [{"left": "close", "op": "gt", "right": {**_ind("bbands", length=20, std=2.0), "output": "BBM"}}]},
+    "bbands_long_names": {"entry_rules": [{"left": "close", "op": "lt", "right": {**_ind("bbands", length=20, std=2.0), "output": "BBL_20_2.0"}}],
+                          "exit_rules": [{"left": "close", "op": "gt", "right": {**_ind("bbands", length=20, std=2.0), "output": "BBM_20_2.0"}}]},
+    "value_column": {"entry_rules": [{"left": "value", "op": "gt", "right": {**_ind("sma", length=20), "input": "value", "scale": 2.0}}],
+                     "exit_rules": [{"left": RSI14, "op": "gt", "right": 70}]},
+    "atr_obv_mfi": {"entry_rules": [
+                        {"left": _ind("obv"), "op": "cross_above", "right": {**_ind("sma", length=20), "input": _ind("obv")}},
+                        {"left": _ind("mfi", length=14), "op": "lt", "right": 80}],
+                    "exit_rules": [{"left": "close", "op": "lt", "right": {"col": "close", "shift": 1, "offset": 0.0, "scale": 0.95}},
+                                   {"left": _ind("atr", length=14), "op": "gt", "right": {**_ind("atr", length=14), "shift": 5, "scale": 1.5}}],
+                    "exit_logic": "any"},
+    "profile_vn": {"entry_rules": [{"left": "close", "op": "cross_above", "right": {**SMA20, "profile": "vn"}}],
+                   "exit_rules": [{"left": "close", "op": "cross_below", "right": {**SMA20, "profile": "vn"}}]},
+    "weekdays_mon_wed": {"entry_rules": [{"left": "close", "op": "cross_above", "right": SMA20}],
+                         "exit_rules": [{"left": "close", "op": "cross_below", "right": SMA20}],
+                         "session_weekdays": [0, 1, 2]},
+    "feature_mom20": {"entry_rules": [{"left": "mom20", "op": "cross_above", "right": 0}],
+                      "exit_rules": [{"left": "mom20", "op": "cross_below", "right": 0}]},
+    "short_sma": {"entry_rules": [{"left": "close", "op": "cross_above", "right": SMA20}],
+                  "exit_rules": [{"left": "close", "op": "cross_below", "right": SMA20}],
+                  "short_entry_rules": [{"left": "close", "op": "cross_below", "right": SMA20}],
+                  "short_exit_rules": [{"left": "close", "op": "cross_above", "right": SMA20}]},
+}
+CAUSALITY_TABLES = ("sma_cross", "rsi_band", "within_bars", "nested_input", "macd_hist")
+SWEEP_GRID = ((10, 30), (10, 50), (20, 50), (20, 100))
+
+
+def momentum(close: list[float], n: int = 20) -> list[float | None]:
+    """SSI's own stdlib feature: close / close n bars earlier - 1."""
+    return [None if i < n else close[i] / close[i - n] - 1 for i in range(len(close))]
+
+
+def signal_tasks(close: list[float]) -> list[dict[str, Any]]:
+    tasks = []
+    for fast, slow in SWEEP_GRID:
+        signals = cross_signals(close, fast, slow)
+        tasks.append({"param_id": f"sma_{fast}_{slow}", "params": {"fast": fast, "slow": slow}, **signals})
+    return tasks
+
+
+def trade_rows(frame: Any) -> list[dict[str, Any]]:
+    """Fund orders as JSON: dates as YYYY-MM-DD, columns a row does not use left out."""
+    rows = []
+    for row in frame.to_dict("records"):
+        rows.append({key: (value.strftime("%Y-%m-%d") if hasattr(value, "strftime") else cell(value))
+                     for key, value in row.items() if not (isinstance(value, float) and math.isnan(value))})
+    return rows
+
+
+def capture_strategy(quant: Any, frames: dict[str, Any]) -> dict[str, Any]:
+    import pandas as pd
+
+    bt, pm = quant.backtest, quant.portfolio
+    out: dict[str, Any] = {
+        "rule_tables": RULE_TABLES, "sweep_grid": [list(pair) for pair in SWEEP_GRID],
+        "signal_rule": "SMA(fast) crosses SMA(slow) on close (SSI stdlib); position_score/mom20 = close/close[-20] - 1",
+        "listings": {name: attempt_tree(lambda name=name: getattr(bt, name)()) for name in ("list_profiles", "list_presets", "list_indicators")},
+    }
+    data: dict[str, Any] = {}
+    for symbol in sorted(set(STRATEGY_SYMBOLS) | set(PORTFOLIO_SYMBOLS)):
+        if symbol in frames:
+            data[symbol] = frames[symbol].set_index("time")[["open", "high", "low", "close", "volume", "value"]]
+    per_symbol: dict[str, Any] = {}
+    for symbol in STRATEGY_SYMBOLS:
+        if symbol not in data:
+            continue
+        frame = data[symbol]
+        dates = frame.index.strftime("%Y-%m-%d").tolist()
+        close = [float(item) for item in frame["close"].tolist()]
+        mom = momentum(close)
+        features = {"mom20": [float("nan") if item is None else item for item in mom]}
+        ohlcv = frame[["open", "high", "low", "close", "volume"]]
+        per: dict[str, Any] = {"eval_rule_dsl": {}, "causality": {}, "run_rule_dsl": {}, "run_profiles": {}}
+        for name, table in RULE_TABLES.items():
+            kwargs: dict[str, Any] = {}
+            if name == "feature_mom20":
+                kwargs["features"] = features
+            if name == "short_sma":
+                kwargs["allow_short"] = True
+            per["eval_rule_dsl"][name] = attempt_tree(lambda table=table, kwargs=kwargs: bt.eval_rule_dsl(table, frame, **kwargs))
+        for name in CAUSALITY_TABLES:
+            per["causality"][name] = attempt_tree(lambda name=name: bt.check_rule_dsl_causality(RULE_TABLES[name], frame))
+        per["causality"]["sma_cross_cuts_300_500_700"] = attempt_tree(
+            lambda: bt.check_rule_dsl_causality(RULE_TABLES["sma_cross"], frame, cuts=[300, 500, 700]))
+        for name in ("sma_cross", "all_any"):
+            per["run_rule_dsl"][name], _ = backtest_answer(
+                lambda name=name: bt.run(ohlcv, rule_dsl=RULE_TABLES[name], symbol=symbol), dates)
+        signals = cross_signals(close)
+        for profile in ("vn_hnx", "vn_upcom"):
+            per["run_profiles"][profile], _ = backtest_answer(
+                lambda profile=profile: bt.run(ohlcv, entries=signals["entries"], exits=signals["exits"], symbol=symbol, profile=profile), dates)
+
+        tasks = signal_tasks(close)
+        dsl_tasks = [{"param_id": "dsl_sma_cross", "params": {"length": 20}, "rule_dsl": RULE_TABLES["sma_cross"]},
+                     {"param_id": "dsl_rsi_band", "params": {"length": 14}, "rule_dsl": RULE_TABLES["rsi_band"]}]
+        base = tasks[2]
+        stop_tasks = [{**base, "param_id": "sma_20_50_sl7", "stop_loss_pct": 0.07},
+                      {**base, "param_id": "sma_20_50_tp15", "take_profit_pct": 0.15},
+                      {**base, "param_id": "sma_20_50_hold20", "max_holding_bars": 20}]
+        per["sweep"] = {
+            "signals": attempt_tree(lambda: bt.sweep(ohlcv, tasks, symbol=symbol)),
+            "signals_min_trades_5": attempt_tree(lambda: bt.sweep(ohlcv, tasks, symbol=symbol, min_trades=5)),
+            "signals_metric_total_return_pct": attempt_tree(lambda: bt.sweep(ohlcv, tasks, symbol=symbol, metric="total_return_pct")),
+            "signals_and_dsl": attempt_tree(lambda: bt.sweep(ohlcv, tasks + dsl_tasks, symbol=symbol)),
+            "stops": attempt_tree(lambda: bt.sweep(ohlcv, stop_tasks, symbol=symbol)),
+        }
+        per["walk_forward"] = {"train_252_test_63": attempt_tree(lambda: bt.walk_forward(ohlcv, tasks, symbol=symbol))}
+        if symbol == STRATEGY_SYMBOLS[0]:
+            per["walk_forward"]["train_126_test_42"] = attempt_tree(
+                lambda: bt.walk_forward(ohlcv, tasks[:3], symbol=symbol, train_bars=126, test_bars=42))
+        per_symbol[symbol] = per
+    out["symbols"] = per_symbol
+
+    def asset(symbol: str, *, signals: bool = True, weight: float | None = None, score: bool = False, dsl: str | None = None) -> dict[str, Any]:
+        frame = data[symbol][["open", "high", "low", "close", "volume"]]
+        close = [float(item) for item in frame["close"].tolist()]
+        item: dict[str, Any] = {"symbol": symbol, "data": frame}
+        if dsl:
+            item["rule_dsl"] = RULE_TABLES[dsl]
+        elif signals:
+            item.update(cross_signals(close))
+        if weight is not None:
+            item["weight"] = weight
+        if score:
+            item["position_score"] = [float("nan") if value is None else value for value in momentum(close)]
+        return item
+
+    three = [symbol for symbol in STRATEGY_SYMBOLS if symbol in data]
+    five = [symbol for symbol in PORTFOLIO_SYMBOLS if symbol in data]
+    union = sorted({day for symbol in five for day in data[symbol].index.strftime("%Y-%m-%d")})
+    cases: dict[str, Callable[[], Any]] = {
+        "equal_signals": lambda: bt.run_portfolio([asset(symbol) for symbol in three]),
+        "weights_30": lambda: bt.run_portfolio([asset(symbol, weight=0.3) for symbol in three]),
+        "rebalance_month": lambda: bt.run_portfolio([asset(symbol, signals=False, weight=1 / 3) for symbol in three], rebalance={"period": "month"}),
+        "rebalance_every_21_threshold": lambda: bt.run_portfolio([asset(symbol, signals=False, weight=0.3) for symbol in three], rebalance={"every_bars": 21, "threshold": 0.05}),
+        "rotational_top2": lambda: bt.run_portfolio([asset(symbol, signals=False, score=True) for symbol in five], rotational={"top_n": 2, "every_bars": 21}),
+        "max_open_2": lambda: bt.run_portfolio([asset(symbol, score=True) for symbol in five], max_open_positions=2),
+        "five_equal": lambda: bt.run_portfolio([asset(symbol) for symbol in five]),
+        "rule_dsl_assets": lambda: bt.run_portfolio([asset(symbol, dsl="sma_cross") for symbol in three]),
+        "frictionless": lambda: bt.run_portfolio([asset(symbol) for symbol in three], execution="frictionless", profile="frictionless"),
+    }
+    out["run_portfolio"] = {"symbols": {"three": three, "five": five}, "dates": union,
+                            "cases": {name: backtest_answer(function, union)[0] for name, function in cases.items()}}
+
+    closes = pd.DataFrame({symbol: data[symbol]["close"] for symbol in five}).dropna()
+    nav = (1 + closes.pct_change().fillna(0.0).mean(axis=1)).cumprod() * 10_000.0
+    days = list(nav.index)
+
+    def saturday_after(i: int):
+        day = days[i]
+        return day + pd.Timedelta(days=(5 - day.weekday()) % 7 or 7)
+
+    trades = pd.DataFrame([
+        {"date": days[5], "side": "buy", "amount": 100_000_000.0},
+        {"date": saturday_after(120), "side": "buy", "amount": 50_000_000.0},
+        {"date": days[400], "side": "sell", "units": 6_000.0},
+        {"date": days[700], "side": "sell", "units": 2_000.0},
+    ])
+    long_hold = pd.DataFrame([{"date": days[0], "side": "buy", "amount": 100_000_000.0},
+                              {"date": days[-1], "side": "sell", "units": 5_000.0}])
+    out["fund_investor"] = {
+        "nav": {"dates": [day.strftime("%Y-%m-%d") for day in days], "values": [cell(value) for value in nav.tolist()]},
+        "trades": trade_rows(trades),
+        "long_hold_trades": trade_rows(long_hold),
+        "answers": {
+            "defaults": attempt_tree(lambda: pm.fund_investor(nav, trades)),
+            "fees_and_tax": attempt_tree(lambda: pm.fund_investor(nav, trades, subscription_fee=0.003, redemption_fee=[(0, 0.02), (180, 0.01), (730, 0.0)], sale_tax=0.001, tax_exempt_years=2)),
+            "no_exemption_mid_valuation": attempt_tree(lambda: pm.fund_investor(nav, trades, subscription_fee=0.002, redemption_fee=[(0, 0.01)], sale_tax=0.001, tax_exempt_years=0, valuation_date=days[600])),
+            "long_hold_exempt": attempt_tree(lambda: pm.fund_investor(nav, long_hold, sale_tax=0.001, tax_exempt_years=2)),
+        },
+    }
+    return out
+
+
+def capture_strategy_runs(quant: Any, frames: dict[str, Any]) -> dict[str, Any]:
+    """Full single runs (trades, equity, summary) of every sweep task, so a sweep row
+    that differs can be traced to the trade that differs. About 21 uses."""
+    bt = quant.backtest
+    out: dict[str, Any] = {}
+    for symbol in STRATEGY_SYMBOLS:
+        if symbol not in frames:
+            continue
+        frame = frames[symbol].set_index("time")[["open", "high", "low", "close", "volume"]]
+        dates = frame.index.strftime("%Y-%m-%d").tolist()
+        close = [float(item) for item in frame["close"].tolist()]
+        tasks = signal_tasks(close)
+        base = tasks[2]
+        stops = {"sma_20_50_sl7": {"stop_loss_pct": 0.07}, "sma_20_50_tp15": {"take_profit_pct": 0.15},
+                 "sma_20_50_hold20": {"max_holding_bars": 20}}
+        per: dict[str, Any] = {}
+        for task in tasks:
+            per[task["param_id"]], _ = backtest_answer(
+                lambda task=task: bt.run(frame, entries=task["entries"], exits=task["exits"], symbol=symbol), dates)
+        for name, extra in stops.items():
+            per[name], _ = backtest_answer(
+                lambda extra=extra: bt.run(frame, entries=base["entries"], exits=base["exits"], symbol=symbol, **extra), dates)
+        out[symbol] = per
+    return out
+
+
 def write_gz(path: Path, payload: Any) -> dict[str, Any]:
     raw = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -734,6 +982,8 @@ def main() -> int:
         "micro": lambda: capture_micro(quant),
         "prices": lambda: capture_prices(quant),
         "backtest": lambda: capture_backtest(quant, frames),
+        "strategy": lambda: capture_strategy(quant, frames),
+        "strategy_runs": lambda: capture_strategy_runs(quant, frames),
     }
     for group, runner in runners.items():
         if group not in groups:

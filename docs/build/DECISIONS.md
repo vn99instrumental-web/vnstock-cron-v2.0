@@ -1101,3 +1101,36 @@
   `20261206T001625Z-aedbfaf9`). Khi đó độ sâu production còn đọc sổ lệnh (dữ liệu khớp lệnh vào điểm từ 21/12), nên
   không lệch định nghĩa. Từ weekly 27/12, nếu chưa có thay đổi này thì sẽ gặp đúng lỗi của 24/12. Còn mở (owner
   quyết): weekly có nên ghi lại sổ dự báo của phiên thứ Sáu hay không. Đây là hành vi có từ trước, chưa đổi ở đây.
+
+## ADR-042 — Chụp ngay đáp án các hàm chiến lược còn "chưa làm" và dựng bản SSI (2026-12-24)
+
+- **Bối cảnh:** ADR-038 để 7 hàm của bản tham chiếu ở trạng thái "chưa làm" (`portfolio.fund_investor`,
+  `backtest.run_portfolio`, `sweep`, `walk_forward`, `eval_rule_dsl`, `check_rule_dsl_causality`, `monte_carlo`) và ghi
+  hạn chụp 14/03/2027 (gói tài trợ hết 21/03/2027). Owner hỏi vì sao phải chờ. Không có lý do: hạn chỉ là mốc cuối.
+- **Quyết định:** chụp ngay trên đầu vào đóng băng (không đổi các nhóm cũ), rồi dựng bản SSI bằng thư viện chuẩn.
+  - Nhóm golden `strategy` (46 đáp án) và `strategy_runs` (21 lượt chạy đơn đủ bảng giao dịch, để truy lệch tới
+    từng lệnh), 0 lỗi; khoảng 100 lượt trên hạn mức 1.000/ngày của gói silver.
+  - Bản SSI: `backtest.eval_rule_dsl`, `check_rule_dsl_causality`, `sweep`, `walk_forward`, `run_portfolio`,
+    `portfolio.fund_investor`. Định nghĩa trong `foundation/quant/spec/backtest.md` §5–§7, `portfolio.md` §4.
+  - Khớp: `fund_investor` 4/4; bảng luật 52/57 (5 bảng của mã SSI lệch 2 phiên vì giá đóng cửa bằng đúng SMA20, bản
+    tham chiếu dùng tổng trượt nên lệch 1 ulp); kiểm nhân quả 18/18; quét tham số 12/12 lượt mọi dòng và DSR;
+    walk-forward 4/4 mọi fold; danh mục 6/9 tình huống mọi ô.
+- **Luật của `run` mà đáp án mới ghim lại** (golden cũ không có trường hợp nào). Đây là sửa thư viện, chưa dùng trong
+  điểm production:
+  - Giá khớp kẹp trong biên độ sàn–trần. Ví dụ SSI 09/03/2026: mở cửa sát sàn, làm tròn xuống ra 23.400, dưới
+    sàn 23.450.
+  - `t2_blocked_sells` đếm mỗi lần mở/đóng cửa bị từ chối.
+  - Lệnh mua trong lúc lệnh bán chờ T+2 tính là mua thiếu tiền.
+  - Lệnh còn mở báo P&L sau phí mua, để trống các cột phí bán/MFE/MAE.
+  - `max_drawdown_recovery_bars` có giá trị.
+  - `limit_hit_ratio` của hồ sơ HNX/UPCoM dùng biên độ của hồ sơ.
+  - Hai bộ `run` cũ (12 lượt) vẫn khớp mọi ô.
+- **Chưa làm, đã chụp đáp án** (báo lỗi rõ, không đoán):
+  - `run_portfolio` với `rebalance`/`rotational`: lô FIFO, điều chỉnh theo kỳ.
+  - Dừng lỗ, chốt lời, giữ tối đa N phiên trong `run`/`sweep`.
+  - `monte_carlo` chỉ để tham khảo (phụ thuộc bộ sinh số ngẫu nhiên).
+- **Hệ quả:**
+  - Danh mục 434 mục: 425 đã có, 1 chưa làm, 21 lệch có giải thích.
+  - `test_ssi_quant_parity` thêm `StrategyParity` (5 test), với danh sách lệch đếm chính xác.
+  - Điểm production không đổi: các hàm này chưa có trong `config/ssi_features.json`.
+

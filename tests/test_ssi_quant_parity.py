@@ -34,6 +34,14 @@ KNOWN_DIFFERENCES = {
     # reference does not; it stays in the 252-session window for 198 bars.
     ("features", "MWG", "history_card/limit_hit_ratio_252"): 198,
     ("features", "MWG", "history_default_windows/limit_hit_ratio_252"): 198,
+    # SSI 2026-09-21: close equals SMA20 exactly in SSI's sum; the reference's
+    # running sum lands 1 ulp above, so it sees a cross below there (and the
+    # next bar's signal moves with it): 2 bars in 5 tables (short_sma: 2 sides).
+    ("backtest", "SSI", "eval_rule_dsl"): 12,
+    # Captured but not built yet (ADR-042): the stop-loss, take-profit and
+    # max-holding sweep tasks; rebalance and rotational portfolio runs.
+    ("backtest", "*", "sweep"): 3,
+    ("backtest", "PORTFOLIO", "run_portfolio"): 3,
 }
 
 # Feature profile cells (symbol, feature, window, column) known to differ.
@@ -567,8 +575,244 @@ class GoldenParity(unittest.TestCase):
     def test_known_differences_still_exist(self) -> None:
         """A listed difference that disappears must be removed from the list."""
         for (group, _symbol, _item), allowed in KNOWN_DIFFERENCES.items():
-            self.assertIn(group, {"ta", "features"})
+            self.assertIn(group, {"ta", "features", "backtest"})
             self.assertGreater(allowed, 0)
+
+
+# ---------------------------------------------------------------- strategy golden (ADR-042)
+
+# The capture's own SMA(10)/SMA(50) helper saw a cross on HPG bar 722
+# (2026-11-04, the two averages equal to the last digit here): that one signal
+# is set as the capture had it, so the engine, not the tie, is compared.
+CAPTURE_TIES = {("HPG", 10, 50): (722, 723)}
+SSI_SMA_TIE_BARS = {690, 691}
+
+
+def unwrap(x):
+    if isinstance(x, dict) and x.get("type") in ("tree", "scalar") and "value" in x:
+        return unwrap(x["value"])
+    if isinstance(x, dict) and "type" not in x:
+        return {k: unwrap(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [unwrap(v) for v in x]
+    return x
+
+
+def tree_diff(mine, expected, path: str = "", out: list | None = None) -> list:
+    """Paths where ``mine`` differs from a golden tree; a frame compares to a list of rows."""
+    out = [] if out is None else out
+    if isinstance(expected, dict) and expected.get("type") == "frame":
+        rows = mine or []
+        if len(rows) != len(expected["index"]):
+            out.append((path, "rows", len(rows), len(expected["index"])))
+            return out
+        for column in expected["columns"]:
+            for i, value in enumerate(expected["values"][column]):
+                if not same(rows[i].get(column), value):
+                    out.append((f"{path}/{column}[{i}]", rows[i].get(column), value))
+        return out
+    if isinstance(expected, dict):
+        if not isinstance(mine, dict):
+            out.append((path, "type", type(mine).__name__))
+            return out
+        if set(mine) - {"_path"} != set(expected):
+            out.append((path, "keys", sorted(set(mine) ^ set(expected))))
+        for key in expected:
+            if key not in backtest.UNMATCHED and key != "warnings":
+                tree_diff(mine.get(key), expected[key], f"{path}/{key}", out)
+        return out
+    if isinstance(expected, list):
+        if not isinstance(mine, list) or len(mine) != len(expected):
+            out.append((path, "len", len(mine) if isinstance(mine, list) else mine, len(expected)))
+            return out
+        for i, (a, b) in enumerate(zip(mine, expected)):
+            tree_diff(a, b, f"{path}[{i}]", out)
+        return out
+    if isinstance(expected, bool) or isinstance(mine, bool):
+        if bool(mine) != bool(expected):
+            out.append((path, mine, expected))
+    elif isinstance(expected, (int, float)) and isinstance(mine, (int, float)):
+        # Leftover cash after an all-in buy: allow 1e-6 dong (see test_backtest_engine).
+        if not abs(mine - expected) <= max(1e-6, REL_TOL * max(abs(mine), abs(expected))):
+            out.append((path, mine, expected))
+    elif not same(mine, expected):
+        out.append((path, mine, expected))
+    return out
+
+
+def run_diff(result: dict, expected: dict) -> list:
+    """A run result against a golden run: every trade and equity cell, daily returns, summary."""
+    out = tree_diff(result["summary"], unwrap(expected["summary"]), "/summary")
+    out += tree_diff(result["daily_returns"], expected["daily_returns"], "/daily_returns")
+    for table in ("trades", "equity"):
+        frame = expected[table]
+        rows = result[table]
+        if len(rows) != len(frame["index"]):
+            out.append((table, "rows", len(rows), len(frame["index"])))
+            continue
+        for column in frame["columns"]:
+            out += tree_diff([row.get(column) for row in rows], frame["values"][column], f"/{table}/{column}")
+    return out
+
+
+def sma_cross(close: list, fast: int, slow: int, symbol: str | None = None) -> tuple[list, list]:
+    """The capture's own stdlib cross signals (scripts/capture_vnstock_quant_golden.py)."""
+    def sma(n: int) -> list:
+        return [None if i + 1 < n else sum(close[i + 1 - n:i + 1]) / n for i in range(len(close))]
+    f, sl = sma(fast), sma(slow)
+    entries, exits = [False] * len(close), [False] * len(close)
+    for i in range(1, len(close)):
+        if None in (f[i], sl[i], f[i - 1], sl[i - 1]):
+            continue
+        entries[i] = f[i - 1] <= sl[i - 1] and f[i] > sl[i]
+        exits[i] = f[i - 1] >= sl[i - 1] and f[i] < sl[i]
+    tie = CAPTURE_TIES.get((symbol, fast, slow))
+    if tie:
+        entries[tie[0]], entries[tie[1]] = True, False
+    return entries, exits
+
+
+class StrategyParity(unittest.TestCase):
+    """strategy.json.gz and strategy_runs.json.gz: rule tables, sweeps, walk-forward,
+    portfolio runs and fund investors (ADR-042)."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.bars = load("inputs")["bars"]
+        cls.golden = load("strategy")
+        cls.runs = load("strategy_runs")
+        cls.tables = cls.golden["rule_tables"]
+
+    def tasks(self, symbol: str) -> list[dict]:
+        close = self.bars[symbol]["close"]
+        out = []
+        for fast, slow in self.golden["sweep_grid"]:
+            entries, exits = sma_cross(close, fast, slow, symbol)
+            out.append({"param_id": f"sma_{fast}_{slow}", "params": {"fast": float(fast), "slow": float(slow)},
+                        "entries": entries, "exits": exits})
+        return out
+
+    def test_fund_investor(self) -> None:
+        funds = self.golden["fund_investor"]
+        nav = list(zip(funds["nav"]["dates"], funds["nav"]["values"]))
+        cases = {
+            "defaults": (funds["trades"], {}),
+            "fees_and_tax": (funds["trades"], {"subscription_fee": 0.003, "redemption_fee": [(0, 0.02), (180, 0.01), (730, 0.0)],
+                                               "sale_tax": 0.001, "tax_exempt_years": 2}),
+            "no_exemption_mid_valuation": (funds["trades"], {"subscription_fee": 0.002, "redemption_fee": [(0, 0.01)], "sale_tax": 0.001,
+                                                             "tax_exempt_years": 0, "valuation_date": nav[600][0]}),
+            "long_hold_exempt": (funds["long_hold_trades"], {"sale_tax": 0.001, "tax_exempt_years": 2}),
+        }
+        self.assertEqual(sorted(cases), sorted(funds["answers"]))
+        for case, (trades, kwargs) in cases.items():
+            expected = funds["answers"][case]
+            expected = expected["value"] if expected.get("type") == "tree" else expected
+            mine = portfolio.fund_investor(nav, trades, **kwargs)
+            self.assertEqual(tree_diff(mine, {k: unwrap(v) if not (isinstance(v, dict) and v.get("type") == "frame") else v
+                                              for k, v in expected.items()}), [], case)
+
+    def test_rule_tables_and_causality(self) -> None:
+        tie_points = 0
+        for symbol in ("VNM", "HPG", "SSI"):
+            bars = self.bars[symbol]
+            close = bars["close"]
+            mom20 = [None if i < 20 else close[i] / close[i - 20] - 1 for i in range(len(close))]
+            per = self.golden["symbols"][symbol]
+            self.assertEqual(sorted(per["eval_rule_dsl"]), sorted(self.tables))
+            for name, table in self.tables.items():
+                kwargs = {"features": {"mom20": mom20}} if name == "feature_mom20" else {"allow_short": True} if name == "short_sma" else {}
+                found = tree_diff(backtest.eval_rule_dsl(table, bars, **kwargs), unwrap(per["eval_rule_dsl"][name]))
+                if symbol == "SSI":
+                    tie = [d for d in found if int(d[0].split("[")[1].rstrip("]")) in SSI_SMA_TIE_BARS]
+                    tie_points += len(tie)
+                    found = [d for d in found if d not in tie]
+                self.assertEqual(found, [], f"{symbol}/{name}")
+            for name, answer in per["causality"].items():
+                table, cuts = (self.tables["sma_cross"], [300, 500, 700]) if name.endswith("_cuts_300_500_700") else (self.tables[name], None)
+                self.assertEqual(tree_diff(backtest.check_rule_dsl_causality(table, bars, cuts=cuts), unwrap(answer)), [], f"{symbol}/{name}")
+        self.assertEqual(tie_points, KNOWN_DIFFERENCES[("backtest", "SSI", "eval_rule_dsl")])
+
+    def test_runs(self) -> None:
+        """Rule-driven runs (on the reference's own signals), HNX/UPCoM profiles and the
+        single run of every sweep task."""
+        signals = load("backtest")
+        for symbol in ("VNM", "HPG", "SSI"):
+            bars = self.bars[symbol]
+            per = self.golden["symbols"][symbol]
+            for name, answer in per["run_rule_dsl"].items():
+                ref = unwrap(per["eval_rule_dsl"][name])
+                self.assertEqual(run_diff(backtest.run(bars, ref["entries"], ref["exits"], symbol=symbol), unwrap(answer)), [], f"{symbol}/{name}")
+            fixed = signals[symbol]["signals"]
+            for profile, answer in per["run_profiles"].items():
+                result = backtest.run(bars, fixed["entries"], fixed["exits"], symbol=symbol, profile=profile)
+                self.assertEqual(run_diff(result, unwrap(answer)), [], f"{symbol}/{profile}")
+            tasks = {task["param_id"]: task for task in self.tasks(symbol)}
+            for param_id, answer in self.runs[symbol].items():
+                if param_id in tasks:
+                    result = backtest.run(bars, tasks[param_id]["entries"], tasks[param_id]["exits"], symbol=symbol)
+                    self.assertEqual(run_diff(result, unwrap(answer)), [], f"{symbol}/{param_id}")
+
+    def test_sweep_and_walk_forward(self) -> None:
+        unbuilt = 0
+        for symbol in ("VNM", "HPG", "SSI"):
+            bars = self.bars[symbol]
+            per = self.golden["symbols"][symbol]
+            tasks = self.tasks(symbol)
+            ref_cross = unwrap(per["eval_rule_dsl"]["sma_cross"])
+            dsl = [{"param_id": "dsl_sma_cross", "params": {"length": 20.0},
+                    # SSI: the reference's own signals, past the SMA tie of eval_rule_dsl.
+                    **({"entries": ref_cross["entries"], "exits": ref_cross["exits"]} if symbol == "SSI" else {"rule_dsl": self.tables["sma_cross"]})},
+                   {"param_id": "dsl_rsi_band", "params": {"length": 14.0}, "rule_dsl": self.tables["rsi_band"]}]
+            cases = {"signals": (tasks, {}), "signals_min_trades_5": (tasks, {"min_trades": 5}),
+                     "signals_metric_total_return_pct": (tasks, {"metric": "total_return_pct"}), "signals_and_dsl": (tasks + dsl, {})}
+            for case, (task_list, kwargs) in cases.items():
+                self.assertEqual(tree_diff(backtest.sweep(bars, task_list, symbol=symbol, **kwargs), unwrap(per["sweep"][case])), [], f"{symbol}/{case}")
+            stops = [{**tasks[2], "param_id": "sma_20_50_sl7", "stop_loss_pct": 0.07}]
+            with self.assertRaises(ValueError):
+                backtest.sweep(bars, stops, symbol=symbol)
+            unbuilt += 1
+            for case, answer in per["walk_forward"].items():
+                kwargs, task_list = ({"train_bars": 126, "test_bars": 42}, tasks[:3]) if case == "train_126_test_42" else ({}, tasks)
+                self.assertEqual(tree_diff(backtest.walk_forward(bars, task_list, symbol=symbol, **kwargs), unwrap(answer)), [], f"{symbol}/{case}")
+        self.assertEqual(unbuilt, KNOWN_DIFFERENCES[("backtest", "*", "sweep")])
+
+    def test_run_portfolio(self) -> None:
+        golden = self.golden["run_portfolio"]
+        three, five = golden["symbols"]["three"], golden["symbols"]["five"]
+
+        def asset(symbol: str, *, weight: float | None = None, score: bool = False, dsl: bool = False) -> dict:
+            bars = self.bars[symbol]
+            close = bars["close"]
+            if dsl:   # the reference's own signals (SMA tie, see eval_rule_dsl)
+                ref = unwrap(self.golden["symbols"][symbol]["eval_rule_dsl"]["sma_cross"])
+                entries, exits = ref["entries"], ref["exits"]
+            else:
+                entries, exits = sma_cross(close, 20, 50)
+            item = {"symbol": symbol, "bars": bars, "entries": entries, "exits": exits}
+            if weight is not None:
+                item["weight"] = weight
+            if score:
+                item["position_score"] = [None if i < 20 else close[i] / close[i - 20] - 1 for i in range(len(close))]
+            return item
+
+        built = {
+            "equal_signals": ([asset(s) for s in three], {}),
+            "weights_30": ([asset(s, weight=0.3) for s in three], {}),
+            "max_open_2": ([asset(s, score=True) for s in five], {"max_open_positions": 2}),
+            "five_equal": ([asset(s) for s in five], {}),
+            "rule_dsl_assets": ([asset(s, dsl=True) for s in three], {}),
+            "frictionless": ([asset(s) for s in three], {"execution": "frictionless"}),
+        }
+        for case, (assets, kwargs) in built.items():
+            self.assertEqual(run_diff(backtest.run_portfolio(assets, **kwargs), unwrap(golden["cases"][case])), [], case)
+        pending = {"rebalance_month": {"rebalance": {"period": "month"}},
+                   "rebalance_every_21_threshold": {"rebalance": {"every_bars": 21, "threshold": 0.05}},
+                   "rotational_top2": {"rotational": {"top_n": 2, "every_bars": 21}}}
+        self.assertEqual(sorted(built) + sorted(pending), sorted(built) + sorted(set(golden["cases"]) - set(built)))
+        for case, kwargs in pending.items():
+            with self.assertRaises(ValueError):
+                backtest.run_portfolio([asset(s, weight=0.3) for s in three], **kwargs)
+        self.assertEqual(len(pending), KNOWN_DIFFERENCES[("backtest", "PORTFOLIO", "run_portfolio")])
 
 
 if __name__ == "__main__":
