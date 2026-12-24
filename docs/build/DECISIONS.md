@@ -1377,7 +1377,7 @@
   - Bản React đi kèm Next 15 làm trang đứng im khi chuyển tab (ADR-049). Nhịp giữ chỉ chặn tạm, bằng cách chạy thêm 10 lần mỗi giây sau mỗi lần bấm.
   - `npm audit` trên bản cũ báo 13 gói có lỗ hổng, trong đó riêng Next 15.5.25 có 7 cảnh báo (1 nghiêm trọng, 1 cao). Chưa kiểm từng cảnh báo có chạm tới app này không.
 - **Quyết định:**
-  1. **`middleware.ts` đổi thành `proxy.ts`.** Next 16 luôn chạy cổng đăng nhập bằng Node, trước đây là edge. Tốc độ thật của cổng mới đo sau khi lên production, số nằm ở `PROJECT_STATE.md`.
+  1. **`middleware.ts` đổi thành `proxy.ts`.** Next 16 luôn chạy cổng đăng nhập bằng Node, trước đây là edge. Số đo trên production ở cuối ADR.
   2. **`/api/revalidate` gọi `revalidateTag(tag, { expire: 0 })`.** Tài liệu Next 16 khuyên dùng `"max"`, nhưng kiểu đó trả số cũ cho lượt xem đầu tiên sau khi pipeline xuất bản.
   3. **Build bằng Turbopack, gốc là cả repo** (`turbopack.root`), vì `lib/company-names.ts` đọc `output/industry_map.json` nằm ngoài `web/`.
   4. **Gỡ `components/navigation-heartbeat.tsx`.**
@@ -1407,3 +1407,8 @@
   - Lần mở đầu tiên tải thêm khoảng 30 KB JavaScript đã nén (`/ssi/today` 189 → 218 KB), sau đó trình duyệt giữ lại.
   - Đổi lại, HTML nén của `/ssi/history` 71 → 21 KB, `/ssi/ic` 128 → 49 KB; gói máy chủ của các trang 26,6 → 12,2 MB.
 - **Quay lại nếu có sự cố:** revert commit squash của PR này. Web chỉ đọc dữ liệu nên không cần bước nào khác.
+- **Kết quả trên production** (24/12, PR #211, `dpl_DvtbE6bF9kHUfpiaNeUgq5hmzLAU` READY lúc 19:07 ICT; kiểm khi chưa đăng nhập):
+  - 42 lượt hỏi liên tục trong lúc đổi bản: không lượt nào lỗi. 38 loại yêu cầu giữ nguyên mã trả về và nơi chuyển tới. Parity PASS, 0 lỗi máy chủ.
+  - Cổng đăng nhập khi máy chủ đang ấm, đo từ Mỹ: trung vị 276 → 293 ms (50 và 85 lượt). Ở cả hai bản, 33–42% số lượt mất khoảng 680 ms; có sẵn từ trước, chưa tìm nguyên nhân.
+  - Lần mở đầu tiên sau khi để lâu: chưa đo.
+  - Tab mở từ trước khi đổi bản tự tải lại cả trang sang bản mới ở lần bấm đầu (6/6 ca thử trên máy). Khi đó máy chủ ghi `The router state header was sent but could not be parsed`; bỏ qua được.
