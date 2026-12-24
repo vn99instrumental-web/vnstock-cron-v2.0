@@ -162,6 +162,12 @@ KNOWN_DIFFERENCES: dict[str, str] = {
                            "bản tham chiếu tách ở chữ số cuối (1 ô percentile của profile).",
     "backtest.analyze_trades": "29/30 khóa khớp; avg_exit_efficiency_pct chưa tìm ra định nghĩa của bản tham chiếu "
                                "(backtest.UNMATCHED).",
+    "backtest.eval_rule_dsl": "52/57 bảng khớp; 5 bảng của SSI lệch 2 phiên 21–22/09/2026: giá đóng cửa bằng đúng SMA20 "
+                              "trong phép tính SSI, tổng trượt của bản tham chiếu ra lớn hơn 1 ulp nên thấy cắt xuống.",
+    "backtest.sweep": "Mọi dòng và DSR của 12 lượt quét khớp; 3 task dừng lỗ, chốt lời, giữ tối đa N phiên chưa làm "
+                      "(run chưa có các luật đó, đáp án đã chụp).",
+    "backtest.run_portfolio": "6/9 tình huống khớp mọi ô; rebalance theo tháng, mỗi 21 phiên có ngưỡng và rotational "
+                              "top 2 chưa làm (đáp án đã chụp).",
 }
 INDIRECT: dict[str, str] = {
     "risk.returns": "Mọi đáp án risk được so trên lợi suất do hàm này tạo.",
@@ -179,12 +185,6 @@ PARTIAL: dict[str, str] = {
 
 # Reference functions SSI does not have, in the project's words.
 PLANNED: tuple[tuple[str, str, str], ...] = (
-    ("portfolio.fund_investor", "Báo cáo kết quả theo từng nhà đầu tư của quỹ (dòng tiền vào/ra riêng).", "not_captured"),
-    ("backtest.run_portfolio", "Chạy chiến lược trên nhiều mã cùng lúc với vốn chung.", "not_captured"),
-    ("backtest.sweep", "Quét lưới tham số của một chiến lược.", "not_captured"),
-    ("backtest.walk_forward", "Walk-forward: chọn tham số trên đoạn trong mẫu, đánh giá trên đoạn kế tiếp.", "not_captured"),
-    ("backtest.eval_rule_dsl", "Chạy chiến lược viết bằng ngôn ngữ luật (DSL) của bản tham chiếu.", "not_captured"),
-    ("backtest.check_rule_dsl_causality", "Kiểm một luật DSL không dùng dữ liệu tương lai.", "not_captured"),
     ("backtest.monte_carlo", "Mô phỏng Monte Carlo (iid, block bootstrap) trên lợi suất của lượt chạy.", "reference_only"),
 )
 PLANNED_NOTE = {
@@ -587,8 +587,11 @@ def _entries() -> dict[str, Entry]:
         *_function_entries("micro", micro, ["classify", "tick_rule", "bars", "cvd", "vpin", "realized"], lambda name: None),
         *_function_entries("portfolio", portfolio, portfolio_names, lambda name: None),
         *_function_entries("backtest", backtest,
-                           ["price_scale", "tick_size", "price_band", "limit_events", "deflated_sharpe_ratio", "run", "analyze_trades"],
-                           lambda name: {"limit_events": "bars", "run": "bars", "deflated_sharpe_ratio": "returns"}.get(name)),
+                           ["price_scale", "tick_size", "price_band", "limit_events", "deflated_sharpe_ratio", "run", "analyze_trades",
+                            "eval_rule_dsl", "check_rule_dsl_causality", "sweep", "walk_forward", "run_portfolio"],
+                           lambda name: {"limit_events": "bars", "run": "bars", "deflated_sharpe_ratio": "returns",
+                                         "eval_rule_dsl": "bars", "check_rule_dsl_causality": "bars", "sweep": "bars",
+                                         "walk_forward": "bars"}.get(name)),
         *_constant_entries(),
         *_absent_entries(),
     ]
@@ -653,13 +656,35 @@ def golden_answers(group: str) -> frozenset[str]:
             for output in per.values():
                 ratio_ids.update((output.get("values") or {}).get("id") or [])
         return frozenset(ratio_ids)
-    if group in ("prices", "micro", "portfolio"):
+    if group in ("prices", "micro"):
         return frozenset(_golden(group)["answers"])
+    if group == "portfolio":
+        funds = _golden("strategy")["fund_investor"]["answers"]
+        return frozenset(_golden(group)["answers"]) | {f"fund_investor_{case}" for case in funds}
     if group == "backtest":
         payload = _golden("backtest")
-        return frozenset(key for value in payload.values() if isinstance(value, dict) for key in value
-                         if key not in ("default", "fee_0_15pct", "frictionless", "init_cash_1e9"))
+        keys = {key for value in payload.values() if isinstance(value, dict) for key in value
+                if key not in ("default", "fee_0_15pct", "frictionless", "init_cash_1e9")}
+        return frozenset(keys | strategy_answers())
     return frozenset()
+
+
+# strategy.json.gz / strategy_runs.json.gz answer kind -> the SSI function it checks (ADR-042)
+STRATEGY_KINDS = {"eval_rule_dsl": "eval_rule_dsl", "causality": "check_rule_dsl_causality", "run_rule_dsl": "run",
+                  "run_profiles": "run", "sweep": "sweep", "walk_forward": "walk_forward"}
+
+
+@lru_cache(maxsize=1)
+def strategy_answers() -> frozenset[str]:
+    """Answer names of the strategy golden: <function>_<case> (symbols folded together)."""
+    payload = _golden("strategy")
+    out = {f"run_portfolio_{case}" for case in payload["run_portfolio"]["cases"]}
+    for per in payload["symbols"].values():
+        for kind, cases in per.items():
+            out.update(f"{STRATEGY_KINDS[kind]}_{case}" for case in cases)
+    for per in _golden("strategy_runs").values():
+        out.update(f"sweep_task_{task}" for task in per)
+    return frozenset(out)
 
 
 def _answers_for(entry: Entry) -> list[str]:
@@ -669,6 +694,8 @@ def _answers_for(entry: Entry) -> list[str]:
         return [name] if name in keys else []
     found = sorted(key for key in keys if key == name or key.startswith(f"{name}_")
                    or key == f"val_{name}" or key.startswith(f"val_{name}_"))
+    if entry.group == "backtest" and name == "run":
+        found = [key for key in found if not key.startswith("run_portfolio_")]
     if entry.group == "risk":
         found = [key for key in found if key == name or key in (f"{name}_99", f"{name}_rf_0.03")]
     return found

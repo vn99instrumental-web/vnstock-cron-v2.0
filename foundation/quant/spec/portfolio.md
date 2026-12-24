@@ -62,6 +62,7 @@ Giải **chính xác** bằng phương pháp tập ràng buộc hoạt động (
 | `irr` | nghiệm NPV = 0 theo kỳ (chia đôi), kèm quy năm |
 | `mwr` | XIRR: nghiệm `Σ CF/(1 + r)^(ngày/365) = 0` |
 | `twr` | NAV cuối/đầu − 1; quy năm chỉ khi ≥ 365 ngày |
+| `fund_investor` | nhà đầu tư quỹ mua/bán chứng chỉ ở NAV phiên đầu tiên từ ngày lệnh: phí mua trừ vào tiền; bán FIFO, mỗi lô chịu bậc phí theo thời gian giữ và thuế bán trừ khi giữ ≥ `tax_exempt_years`·365 ngày; phần còn lại thanh lý ở NAV ngày định giá; `mwr` = XIRR của dòng tiền (ADR-042) |
 | `nav_return` | lợi nhuận tổng = giá + cổ tức từng kỳ |
 | `fund_report` | 12 tháng gần nhất (mốc = cùng ngày năm trước, NAV phiên gần nhất trước đó) và từ đầu; lợi nhuận bình quân năm quy năm theo ngày lịch khi > 365 ngày |
 | `net_return_chain` | gộp → trừ phí → đòn bẩy `(net − d·lãi vay)/(1 − d)` → sau thuế → thực `(1 + r)/(1 + lạm phát) − 1` |
@@ -82,5 +83,5 @@ Giải **chính xác** bằng phương pháp tập ràng buộc hoạt động (
 
 ## 6. Độ phủ
 
-47/47 đáp án khớp (`test_portfolio_and_valuation`, sai lệch tối ưu ~1e-13 vì giải chính xác). Chưa dùng trong điểm
+47/47 đáp án khớp (`test_portfolio_and_valuation`, sai lệch tối ưu ~1e-13 vì giải chính xác). `fund_investor`: 4/4 tình huống khớp (`strategy.json.gz`, `test_ssi_quant_strategy_parity`). Chưa dùng trong điểm
 production.
