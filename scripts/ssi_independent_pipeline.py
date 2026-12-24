@@ -19,6 +19,7 @@ from scripts.paper_portfolio import build_report as paper_portfolio_report
 from scripts.signal_outcome_analysis import BarCache, build_analysis as outcome_analysis
 from scripts.ic_cohorts import cohort_ic
 from scripts import ssi_feature_engine as feature_engine
+from scripts import ssi_intraday_stability as intraday_stability
 from scripts.ssi_raw_store import RAW_ROOT, RELEASE_RE, load_current_manifest
 from scripts.ssi_raw_features import (
     FORMULA_VERSION, IDIO_VOL_FIELDS, INSIDER_WINDOW_FIELDS, LIVE_INDEX_FIELDS, LIVE_REGIME_FALLBACK_METHOD,
@@ -31,6 +32,8 @@ CONFIG_PATH = ROOT / "config" / "ssi_independent.json"
 SSI_SERVING = ROOT / "output" / "serving" / "ssi" / "current"
 SSI_HISTORY = ROOT / "output" / "history" / "ssi-independent" / "predictions"
 WEB_DATA = ROOT / "web" / "data" / "ssi-independent-dashboard.json"
+VOLUME_CURVE_SHADOW_PATH = ROOT / "config" / "ssi_volume_curve_shadow.json"
+SSI_INTRADAY_HISTORY = ROOT / "output" / "history" / "ssi-independent" / "intraday"
 
 SIGNAL_CONTRACT_VERSION = "gen6-ssi-signal-v1"
 
@@ -128,6 +131,12 @@ FRACTION_ANCHORS = (
     (570, .08), (595, .18), (655, .38), (690, .46), (780, .46),
     (805, .66), (835, .74), (870, .92), (895, 1.0),
 )
+# ADR-044 (shadow, no production effect): the expected share of the day's
+# volume re-measured on SSI's own runs (scripts/ssi_volume_curve_fit.py, frozen
+# in config/ssi_volume_curve_shadow.json). Only ``of_phasefix`` changes; at the
+# 15:00 post-close observation both curves give 1.0, so daily rows are equal.
+_VOLUME_CURVE_SHADOW: dict[str, Any] | None = None
+_VOLUME_CURVE_SHADOW_LOADED = False
 
 
 def finite(value: Any) -> float | None:
@@ -142,20 +151,55 @@ def clip(value: float, low: float = -1.0, high: float = 1.0) -> float:
     return max(low, min(high, value))
 
 
-def expected_fraction(snap_time: Any) -> float | None:
+def curve_fraction(snap_time: Any, anchors: Iterable[tuple[float, float]]) -> float | None:
+    """Expected share of the day's volume at ``snap_time`` on a piecewise-linear curve."""
+    points = tuple(anchors)
     try:
         hours, minutes = str(snap_time).split(":")[:2]
         minute = int(hours) * 60 + int(minutes)
     except (ValueError, AttributeError):
         return None
-    if minute < FRACTION_ANCHORS[0][0]:
+    if minute < points[0][0]:
         return None
-    if minute >= FRACTION_ANCHORS[-1][0]:
+    if minute >= points[-1][0]:
         return 1.0
-    for (m1, f1), (m2, f2) in zip(FRACTION_ANCHORS, FRACTION_ANCHORS[1:]):
+    for (m1, f1), (m2, f2) in zip(points, points[1:]):
         if m1 <= minute <= m2:
-            return f1 + (f2 - f1) * (minute - m1) / (m2 - m1)
+            return f1 if m2 == m1 else f1 + (f2 - f1) * (minute - m1) / (m2 - m1)
     return None
+
+
+def expected_fraction(snap_time: Any) -> float | None:
+    return curve_fraction(snap_time, FRACTION_ANCHORS)
+
+
+def phase_points(spike: float | None, fraction: float | None) -> float:
+    """``of_phasefix``: today's volume projected to a full session, against yesterday."""
+    if spike is None or fraction is None or fraction <= 0:
+        return 0.0
+    adjusted = ((1 + spike / 100) / fraction - 1) * 100
+    return 4.0 if adjusted > 50 else 2.0 if adjusted > 20 else -4.0 if adjusted < -50 else -2.0 if adjusted < -20 else 0.0
+
+
+def volume_curve_shadow() -> dict[str, Any] | None:
+    """The frozen ADR-044 curve; None (no shadow fields) if absent or malformed."""
+    global _VOLUME_CURVE_SHADOW, _VOLUME_CURVE_SHADOW_LOADED
+    if _VOLUME_CURVE_SHADOW_LOADED:
+        return _VOLUME_CURVE_SHADOW
+    _VOLUME_CURVE_SHADOW_LOADED = True
+    try:
+        value = json.loads(VOLUME_CURVE_SHADOW_PATH.read_text(encoding="utf-8"))
+        anchors = tuple((float(minute), float(share)) for minute, share in value["anchors"])
+        version = str(value["curve_version"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    minutes = [minute for minute, _ in anchors]
+    shares = [share for _, share in anchors]
+    if (len(anchors) < 2 or minutes != sorted(minutes) or shares != sorted(shares)
+            or shares[-1] != 1.0 or any(not 0 <= share <= 1 for share in shares)):
+        return None
+    _VOLUME_CURVE_SHADOW = {"curve_version": version, "anchors": anchors, "fit_to": (value.get("fit") or {}).get("to")}
+    return _VOLUME_CURVE_SHADOW
 
 
 def independent_regime(row: dict[str, Any]) -> str:
@@ -362,13 +406,7 @@ def independent_signals(row: dict[str, Any], regime: str) -> dict[str, float | N
     supertrend = finite(row.get("supertrend"))
     price = finite(row.get("price")) or finite(row.get("entry"))
     vol_ratio = finite(row.get("vol_ma_ratio"))
-    spike = finite(row.get("of_vol_spike_pct"))
-    fraction = expected_fraction(row.get("snap_time"))
-    if spike is None or fraction is None or fraction <= 0:
-        phase = 0.0
-    else:
-        adjusted = ((1 + spike / 100) / fraction - 1) * 100
-        phase = 4.0 if adjusted > 50 else 2.0 if adjusted > 20 else -4.0 if adjusted < -50 else -2.0 if adjusted < -20 else 0.0
+    phase = phase_points(finite(row.get("of_vol_spike_pct")), expected_fraction(row.get("snap_time")))
     return {
         "willr_mr": None if willr is None else 6.0 if willr <= -80 else -6.0 if willr >= -20 else 0.0,
         "bb_mr": None if bb is None else 5.0 if bb <= .2 else -5.0 if bb >= .8 else 0.0,
@@ -601,6 +639,29 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
         {**trade, "raw_score": shadow_raw, "core_score": round(clip(shadow_raw, -100, 100), 2)},
         extras, thresholds, enabled=include_extras,
     )
+    # ADR-044 shadow: the same TRADE score with ``of_phasefix`` on the
+    # re-measured volume curve. Never feeds score_trade, decision or parity.
+    curve = volume_curve_shadow()
+    curve_shadow: dict[str, Any] = {
+        "of_phasefix_curve_shadow": None, "score_trade_curve_shadow": None,
+        "decision_curve_shadow": None, "_curve_shadow_delta": None, "curve_shadow_contract": None,
+    }
+    if curve is not None:
+        curve_phase = phase_points(finite(row.get("of_vol_spike_pct")), curve_fraction(row.get("snap_time"), curve["anchors"]))
+        curve_trade = score_factors(
+            factor_values({**signals, "of_phasefix": curve_phase}, "trade", include_extras=include_extras),
+            regime, trade_weights, bonus=include_extras,
+        )
+        curve_final = finalize_trade(curve_trade, extras, thresholds, enabled=include_extras)
+        curve_shadow = {
+            "of_phasefix_curve_shadow": curve_phase, "score_trade_curve_shadow": curve_final["score"],
+            "decision_curve_shadow": curve_final["decision"],
+            "_curve_shadow_delta": round(curve_final["score"] - final["score"], 2),
+            "curve_shadow_contract": {
+                "adr": "ADR-044", "production_effect": False, "curve_version": curve["curve_version"],
+                "changes": ["of_phasefix"], "purpose": "intraday_stability_forward_test",
+            },
+        }
     old_signals = legacy_signals(row)
     legacy: dict[str, Any] = {}
     for name, overrides in (*((name, {key: old_signals[key]}) for name, key in LEGACY_VARIANTS.items()), ("all", old_signals)):
@@ -675,6 +736,7 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
         "decision_lowvol": shadow_final["decision"],
         "_lowvol_delta": round(shadow_final["score"] - final["score"], 2),
         "shadow_contract": {**LOW_VOL_SHADOW, "purpose": "forward_test_before_promotion"},
+        **curve_shadow,
         "legacy_contract": {"adr": "ADR-017", "production_effect": False, "purpose": "gen6_comparison",
                             "variants": dict(LEGACY_VARIANTS)},
         "source_provenance": {
@@ -1041,6 +1103,16 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
         },
     )
     _write_json(WEB_DATA, dashboard)
+    # ADR-044: every published run keeps a compact append-only snapshot, so an
+    # intraday decision can be compared with the session's official daily one.
+    intraday_stability.append_snapshot(SSI_INTRADAY_HISTORY, current_scored)
+    _write_json(
+        SSI_SERVING / "intraday-stability.json",
+        intraday_stability.stability_summary(
+            SSI_INTRADAY_HISTORY, scored, versions=versions, primary_version=config["version"],
+            shadow=volume_curve_shadow(), generated_at=generated,
+        ),
+    )
 
     dates = sorted({row["signal_date"] for row in scored})
     expected_history_paths = {SSI_HISTORY / f"{date_value}.jsonl" for date_value in dates}

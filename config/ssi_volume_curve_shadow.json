@@ -1,0 +1,148 @@
+{
+  "schema_version": 1,
+  "adr": "ADR-044",
+  "production_effect": false,
+  "curve_version": "ssi-volume-curve-2026-12-23-v1",
+  "definition": "median over runs of the median over symbols of (sum of the session's 5-minute bars seen by the run) / (final daily volume), per run-time cluster; 09:15 share 0; lunch flat; 14:55 share 1",
+  "fitted_at": "2026-12-24T05:12:41+00:00",
+  "fit": {
+    "from": "2026-12-02",
+    "to": "2026-12-23",
+    "days": 16,
+    "runs": 77,
+    "symbols_per_run_min": 97
+  },
+  "anchors": [
+    [
+      555,
+      0.0
+    ],
+    [
+      575,
+      0.072
+    ],
+    [
+      635,
+      0.28
+    ],
+    [
+      685,
+      0.394
+    ],
+    [
+      690,
+      0.394
+    ],
+    [
+      780,
+      0.394
+    ],
+    [
+      815,
+      0.564
+    ],
+    [
+      865,
+      0.921
+    ],
+    [
+      895,
+      1.0
+    ]
+  ],
+  "production_anchors": [
+    [
+      570,
+      0.08
+    ],
+    [
+      595,
+      0.18
+    ],
+    [
+      655,
+      0.38
+    ],
+    [
+      690,
+      0.46
+    ],
+    [
+      780,
+      0.46
+    ],
+    [
+      805,
+      0.66
+    ],
+    [
+      835,
+      0.74
+    ],
+    [
+      870,
+      0.92
+    ],
+    [
+      895,
+      1.0
+    ]
+  ],
+  "in_sample": {
+    "rows": 7682,
+    "production_same_band": 0.5299,
+    "shadow_same_band": 0.5378,
+    "production_minus4": 0.2093,
+    "shadow_minus4": 0.1576,
+    "final_minus4": 0.0975
+  },
+  "out_of_sample": {
+    "fit_days_before": "2026-12-14",
+    "test_days_from": "2026-12-14",
+    "test_runs": 41,
+    "anchors": [
+      [
+        555,
+        0.0
+      ],
+      [
+        575,
+        0.072
+      ],
+      [
+        635,
+        0.293
+      ],
+      [
+        685,
+        0.399
+      ],
+      [
+        690,
+        0.399
+      ],
+      [
+        780,
+        0.399
+      ],
+      [
+        815,
+        0.564
+      ],
+      [
+        865,
+        0.925
+      ],
+      [
+        895,
+        1.0
+      ]
+    ],
+    "rows": 4087,
+    "production_same_band": 0.5097,
+    "shadow_same_band": 0.5305,
+    "production_minus4": 0.2214,
+    "shadow_minus4": 0.1732,
+    "final_minus4": 0.0874
+  }
+}
