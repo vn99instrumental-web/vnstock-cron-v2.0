@@ -115,6 +115,7 @@
 | E7.6 | App-test + Visual QA | app-test, visual-qa | QA local 22/12 (bản build production, dữ liệu repo thật, Playwright 1280 px và 390 px): `/buy` và `/ssi/buy` 0 tràn ngang. Biểu đồ cần đăng nhập (`/api/chart` trả 401 cho khách, đúng thiết kế; production bật bắt buộc đăng nhập) | **DONE** | E7.3-4 |
 
 ## Cột mốc cập nhật
+- 2026-12-24: E13.1 DONE (ADR-043). Mỗi phiên một bản chốt: weekly, lượt ngày lễ và lượt chạy lại buổi sáng không còn ghi đè sổ dự báo của phiên đã đóng (SSI và Gen 6 cùng quy tắc); cổng bỏ Gen 6 bỏ qua phiên đã qua mất lượt daily (phương án C). Điểm production không đổi.
 - 2026-12-24: E10.8 DONE (ADR-042). Chụp ngay đáp án các hàm chiến lược trước đây chờ tới hạn 14/03/2027, dựng bản SSI: bảng luật DSL, kiểm nhân quả, quét tham số, walk-forward, danh mục nhiều mã (6/9 tình huống), nhà đầu tư quỹ. Còn lại đã có đáp án: rebalance/rotational, dừng lỗ/chốt lời. Điểm production không đổi.
 - 2026-12-24: E12.1 DONE (ADR-040). Production SSI gọi `scripts/ssi_quant` qua `config/ssi_features.json` (25 trường: 16 chỉ báo kỹ thuật, 3 EMA VN-Index, 6 tỷ số FA) với tham số quy ước của production, chạy kép với code cũ. Chạy thử trước/sau: 0 khác biệt điểm và khuyến nghị ở 3 profile × 100 mã; quét 25 release: 23 sạch, 2 release dạng BCTC khởi tạo còn lệch có giải thích (giữ số cũ). Thêm E12.2 (bỏ code cũ sau 10 phiên sạch).
 - 2026-12-23 (22:45 ICT): E9.37 DONE (ADR-039). Web không còn ghi cứng tên profile SSI; đổi tên hay thêm profile ở pipeline không làm hỏng các tab SSI (đã chạy thử local, code cũ lỗi 5/5 tab SSI). Web CI chạy thêm `npm test` và chạy khi config profile đổi. Production (PR #196, deploy `67214390f` READY): `/api/dashboard-parity` PASS với trường mới `unpaired_ssi_profiles` = [], BUY 43/59/30 khớp; đăng nhập QA tạm kiểm 5 tab SSI và 3 tab Gen 6 ở 1280 và 390 px, 20/20 lượt 200, 0 lỗi, 0 tràn ngang, tab Mua SSI chọn sẵn v4.19 Shadow, `?version=ssi-v4.18-independent` mở được, tên lạ `ssi-v9-bogus-independent` bị bỏ qua về bản chính. Tài khoản QA đã xóa.
@@ -225,3 +226,16 @@ Chi tiết bằng chứng: `docs/INDICATOR_AUDIT_20261221.md`; backlog đầy đ
 | E12.1 | File khai báo `config/ssi_features.json` + cầu nối `ssi_feature_engine` + chạy kép | grill-me, security-review | 25 trường production gọi thư viện với tham số quy ước; lệch > 1e−9 dùng số cũ + `::error`; `quant_parity` trong `dashboard.json`/`metadata.json`; cơ chế `stage: shadow` (tính, đo IC, không vào điểm); chạy thử 0 khác biệt điểm/khuyến nghị 3 × 100; `test_ssi_feature_engine` trong 2 CI; tab Thư viện hiện "SSI đang gọi" | **DONE** — 24/12 | E11 |
 | E12.2 | Bỏ code cũ, chuyển `parity.mode` sang `library_only` | — | ≥ 10 phiên liên tiếp `quant_parity.status = clean` trên production; xử lý ngoại lệ 2 release BCTC khởi tạo (giữ nhánh đọc riêng hoặc ghi rõ không chấm lại); xóa phần tính trùng trong `ssi_raw_features.py`; chạy thử trước/sau 0 khác biệt | TODO — sớm nhất sau 10 phiên từ 24/12 | E12.1 |
 | E12.3 | Chuyển beta 60 phiên và biến động riêng 60 phiên | — | Thư viện có hàm đúng định nghĩa production (hoặc tham số quy ước), khớp code cũ, thêm vào file khai báo | TODO — chờ duyệt | E12.1 |
+
+---
+
+## E13 — Rà soát luồng SSI 24/12: lỗi và điểm yếu
+
+| ID | Task | Skill | Definition of Done | Status | Dep |
+|---|---|---|---|---|---|
+| E13.1 | Mỗi phiên một bản chốt + cổng phương án C (ADR-043) | security-review | Quy tắc `decide()` dùng chung SSI/Gen 6; parity `NOT_COMPARABLE`; cổng bỏ qua phiên mất daily; input `rewrite_final_session` mặc định tắt; chạy lại 4 tình huống thật đúng kỳ vọng; test CI qua | **DONE** — 24/12 | — |
+| E13.2 | Shadow đường cong khối lượng intraday | — | Đường cong hiệu chỉnh đóng băng từ dữ liệu SSI; tính `of_phasefix`/điểm/khuyến nghị shadow mỗi lượt intraday, không vào điểm production; đo độ ổn định so với bản chốt | TODO | E13.1 |
+| E13.3 | Nhãn "tạm tính" và độ ổn định trên dashboard intraday | frontend-design, app-test, visual-qa, security-review | Số liệu do Python tính; nhãn hiện khi bản đang xem là intraday | TODO | E13.2 |
+| E13.4 | Mốc xem lại phiên bản mặc định | — | `ic.json` có khối xem lại theo số cửa sổ độc lập; dashboard hiện trạng thái | TODO | — |
+| E13.5 | Shadow chọn mã theo thứ hạng | — | Giỏ top 20% so với giỏ BUY theo cùng thước đo forward, không đổi nhãn production | TODO | — |
+

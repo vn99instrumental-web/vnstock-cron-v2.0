@@ -279,6 +279,33 @@ class N8nScheduleContractTests(unittest.TestCase):
             text.index("Calculate and validate SSI independently"),
         )
 
+    def test_gen6_keeps_a_closed_session_final_like_ssi(self):
+        # ADR-043: the guard runs before any vnstock call, and every step that
+        # calculates, measures parity or publishes waits for it.
+        text = GEN6.read_text(encoding="utf-8")
+        guard = "steps.freshness.outputs.publish == 'true'"
+        self.assertIn('python -m scripts.gen6_serving_freshness --raw-release-id "$SHARED_RAW_RELEASE_ID"', text)
+        self.assertLess(text.index("Keep a closed session final like SSI"), text.index("Ensure vnstock Gen6 environment"))
+        for step in (
+            "Ensure vnstock Gen6 environment", "Refresh Gen6 fundamentals", "Collect and calculate Gen6 through vnstock",
+            "Measure same-observation Gen6/SSI parity", "Record parity in the Gen 6 retirement ledger",
+            "Monitor independent Gen6/SSI drift", "Record Gen6 independent run health",
+            "Publish only Gen6 storage", "Revalidate Gen6 dashboard",
+        ):
+            block = text.split(f"- name: {step}", 1)[1].split("\n      - ", 1)[0]
+            self.assertIn(guard, block, step)
+
+    def test_final_session_rewrite_is_off_unless_the_owner_asks(self):
+        for path in (DISPATCHER, SSI, GEN6):
+            text = path.read_text(encoding="utf-8")
+            block = text.split("      rewrite_final_session:\n", 1)[1].split("\n\n", 1)[0]
+            self.assertIn("type: boolean", block, path.name)
+            self.assertIn("default: false", block, path.name)
+        dispatcher = DISPATCHER.read_text(encoding="utf-8")
+        self.assertEqual(dispatcher.count('args+=(-f "rewrite_final_session=true")'), 2)
+        self.assertIn("--allow-final-session-rewrite", SSI.read_text(encoding="utf-8"))
+        self.assertIn("--allow-final-session-rewrite", GEN6.read_text(encoding="utf-8"))
+
     def test_legacy_workflows_are_unscheduled(self):
         for filename in (
             "vnstock6_native_production.yml",

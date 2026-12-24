@@ -1134,3 +1134,57 @@
   - `test_ssi_quant_parity` thêm `StrategyParity` (5 test), với danh sách lệch đếm chính xác.
   - Điểm production không đổi: các hàm này chưa có trong `config/ssi_features.json`.
 
+
+## ADR-043 — Mỗi phiên một bản chốt: lượt thu sau của phiên đã đóng không ghi đè sổ dự báo; cổng bỏ Gen 6 bỏ qua phiên mất lượt daily (2026-12-24)
+
+- **Trạng thái:** ACCEPTED. Owner duyệt 24/12 ("làm hết cho đến khi xong, không cần tôi phê duyệt") sau báo cáo rà soát
+  luồng intraday/daily/weekly. Không đổi công thức điểm, nên không cần shadow.
+- **Vấn đề:** bước kiểm `ssi_serving_freshness` cho ghi khi mốc quan sát *bằng* mốc đang hiển thị. Mọi lượt thu sau giờ
+  đóng cửa mang cùng mốc "phiên X, 15:00", nên lượt chạy sau luôn ghi đè sổ của phiên X.
+  - Đã xảy ra 4 lần: weekly sáng Chủ nhật ghi đè sổ thứ Sáu 04/12, 11/12, 18/12; daily chạy tay 07:28 ngày 24/12 ghi
+    đè sổ 23/12 (ADR-041).
+  - Sắp xảy ra: weekly 27/12 (ghi đè 25/12); ngày lễ 01/01/2027 n8n vẫn chạy 5 lượt intraday và 1 lượt daily, mô phỏng
+    trên `derive_market_session` thật: cả 6 lượt mang mốc "31/12 15:00".
+  - Hệ quả: sổ dự báo dùng cho forward IC không ổn định; riêng thứ Sáu mang tự doanh của chính ngày đó, các ngày khác chỉ
+    có tự doanh của phiên trước (7/7 sổ daily).
+- **Quyết định:**
+  1. **Quy tắc ghi** (`decide()` trong `scripts/ssi_serving_freshness.py`, dùng chung cho SSI và Gen 6):
+
+     | Tình huống | Kết quả | `reason` |
+     |---|---|---|
+     | Chưa có serving | Ghi | `first_publish` |
+     | Mốc quan sát mới hơn | Ghi | `newer_market_observation` |
+     | Mốc cũ hơn | Không ghi | `older_market_observation` |
+     | Bằng mốc, serving đang là chính release này (tính lại) | Ghi | `same_release_retry` |
+     | Bằng mốc, release thu trong chính ngày phiên (giờ ICT), ví dụ 23:30 thay lượt tối sớm hơn | Ghi | `same_day_recollection` |
+     | Bằng mốc, owner bật `rewrite_final_session` | Ghi | `owner_requested_final_session_rewrite` |
+     | Bằng mốc, thu vào ngày khác (weekly, ngày lễ, chạy lại buổi sáng) | Không ghi | `session_already_final` |
+
+     Ngày thu lấy từ `collected_at` (hoặc `created_at`) của manifest, không có thì từ mã release, đổi sang giờ ICT.
+     Release thô của lượt không ghi vẫn được lưu (kho thô chỉ ghi thêm), lượt intraday sau đó vẫn dùng dữ liệu chậm của nó.
+  2. **Gen 6 theo cùng quy tắc** (`scripts/gen6_serving_freshness.py`, đọc serving của chính Gen 6; Gen 6 đọc module SSI,
+     SSI không đọc Gen 6). Bước kiểm chạy trước mọi lệnh gọi vnstock. Khi không ghi, Gen 6 bỏ cài môi trường, BCTC,
+     tính điểm, đo parity, ghi cổng và publish. Lượt Gen 6 tự thu (không có release chung) không có mốc để so, giữ như cũ.
+  3. **Parity:** nếu dashboard của một engine không có dòng nào của release này (engine đó giữ bản chốt), báo cáo ghi
+     `NOT_COMPARABLE` kèm lý do (`SSI_SERVING_FROM_OTHER_RELEASE`/`GEN6_SERVING_FROM_OTHER_RELEASE`) và không báo lỗi.
+     Cổng không ghi báo cáo này vào sổ (không phải một lần đo).
+  4. **Cổng bỏ Gen 6, phương án C** (bổ sung ADR-022): phiên đã qua mà lượt daily không được đo (daily lỗi hoặc không
+     chạy) nhưng mọi lần đo intraday đều sạch thì được bỏ qua: không tính vào chuỗi, không cắt chuỗi, liệt kê trong
+     `skipped_sessions_without_daily`. Phiên có lệch vẫn cắt chuỗi. Vẫn cần đủ 10 phiên có daily.
+  5. **Quyền tính lại có chủ đích:** input `rewrite_final_session` (mặc định tắt) ở `unified_raw_gen6_ssi.yml`, chuyển
+     tiếp cho cả SSI và Gen 6. Chỉ bật khi owner muốn thay bản chốt bằng một lượt thu mới.
+  6. Khép câu hỏi còn mở của ADR-041: weekly **không** ghi lại sổ thứ Sáu. Quy trình "chạy tay daily chỉ trong
+     15:00–24:00 ICT" vẫn nên giữ, nhưng giờ code đã chặn ghi đè nếu lỡ chạy ngoài khung.
+- **Bằng chứng (chạy quy tắc mới trên trạng thái serving thật lấy từ lịch sử git):**
+
+  | Tình huống thật | SSI | Gen 6 |
+  |---|---|---|
+  | Serving 23/12 bản 23:32, lượt 07:28 ngày 24/12 | Không ghi (`session_already_final`) | Không ghi |
+  | Serving 18/12 bản daily, weekly 20/12 | Không ghi | Ghi (`newer_market_observation`): daily 18/12 của Gen 6 đã lỗi, serving Gen 6 còn ở 14:35 |
+  | Serving 23/12 bản 18:31, daily 23:32 | Ghi (`same_day_recollection`) | Ghi (Gen 6 còn ở 14:25) |
+  | Serving 23/12 bản 23:32, tính lại chính nó | Ghi (`same_release_retry`) | Ghi |
+
+  Dòng 2 là lý do cần mục 3: không có `NOT_COMPARABLE`, lần đo đó sẽ báo lệch giả và cắt chuỗi cổng.
+  Cổng trên sổ thật không đổi: 2/10 (22/12, 23/12), 24/12 đang mở.
+- **Kiểm thử:** 18 test mới (quy tắc ghi 9, Gen 6 4, cổng 4, parity 1) và 2 test hợp đồng workflow; bộ test CI 320 test
+  qua; `validate_ssi_standalone` 40 file.

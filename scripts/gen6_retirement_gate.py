@@ -7,6 +7,12 @@ retired: ``REQUIRED_CLEAN_SESSIONS`` consecutive trading sessions in which
 every measurement found 0 mismatches, compared on the production definitions
 (ADR-022) and with the end-of-day (daily) run measured.
 
+ADR-043 (option C): a past session whose daily run was never measured (the
+daily failed or did not run) but whose intraday measurements were all clean is
+skipped: it neither counts toward the streak nor breaks it. A report marked
+``NOT_COMPARABLE`` (one engine kept a closed session's official version and did
+not publish the release) is not a measurement and is not appended.
+
 The gate only reports. It never switches the dashboard or stops Gen 6; those
 stay owner decisions. Reports carry counts only, no provider rows.
 """
@@ -38,6 +44,11 @@ def read_report(path: Path) -> dict[str, Any] | None:
     except (OSError, ValueError):
         return None
     return value if isinstance(value, dict) else None
+
+
+def is_not_comparable(report: dict[str, Any] | None, raw_release_id: str) -> bool:
+    """An engine kept another release on its dashboard: nothing was measured."""
+    return bool(report) and report.get("raw_release_id") == raw_release_id and report.get("status") == "NOT_COMPARABLE"
 
 
 def ledger_entry(
@@ -136,30 +147,36 @@ def gate_summary(entries: list[dict[str, Any]], *, required: int = REQUIRED_CLEA
     streak = 0
     streak_start = None
     in_progress = None
+    skipped: list[str] = []
     for index, session in enumerate(reversed(sessions)):
-        # Today's session without its end-of-day measurement is still open:
-        # it neither counts nor breaks the run.
-        if index == 0 and session["status"] == "no_daily":
-            in_progress = session["market_signal_date"]
+        # A session without its end-of-day measurement neither counts nor
+        # breaks the run: today's is still open; an older one lost its daily
+        # run (ADR-043 option C). Any mismatch still breaks it.
+        if session["status"] == "no_daily":
+            if index == 0:
+                in_progress = session["market_signal_date"]
+            else:
+                skipped.append(session["market_signal_date"])
             continue
         if session["status"] != "clean":
             break
         streak += 1
         streak_start = session["market_signal_date"]
     last_break = next(
-        (session for session in reversed(sessions)
-         if session["status"] != "clean" and session["market_signal_date"] != in_progress),
+        (session for session in reversed(sessions) if session["status"] not in {"clean", "no_daily"}),
         None,
     )
     return {
         "schema_version": 1, "generated_at": datetime.now(timezone.utc).isoformat(),
         "adr": "ADR-022", "rule": (
             f"{required} consecutive sessions, every measurement 0 mismatches "
-            f"on the {GATE_BASIS} basis, end-of-day run measured"
+            f"on the {GATE_BASIS} basis, end-of-day run measured; a past session "
+            f"without a measured daily run neither counts nor breaks (ADR-043)"
         ),
         "required_clean_sessions": required, "consecutive_clean_sessions": streak,
         "remaining_sessions": max(0, required - streak), "ready": streak >= required,
         "streak_started": streak_start, "session_in_progress": in_progress,
+        "skipped_sessions_without_daily": sorted(skipped),
         "last_breaking_session": last_break, "unattributed_measurements": unattributed,
         "measurement_count": len(entries), "sessions": sessions[-30:],
         "decision_owner": "owner", "automatic_action": None,
@@ -184,11 +201,16 @@ def main() -> None:
     commands.add_parser("summarize", help="refresh the gate from the ledger")
     args = parser.parse_args()
     if args.command == "record":
-        entry = ledger_entry(
-            read_report(Path(args.report)), raw_release_id=args.raw_release_id, cadence=args.cadence,
-            run_id=args.run_id, run_url=args.run_url, recorded_at=args.recorded_at,
-        )
-        append_entry(entry)
+        report = read_report(Path(args.report))
+        if is_not_comparable(report, args.raw_release_id):
+            print(json.dumps({"recorded": False, "reason": "not_comparable",
+                              "reasons": (report or {}).get("reasons") or []}, sort_keys=True))
+        else:
+            entry = ledger_entry(
+                report, raw_release_id=args.raw_release_id, cadence=args.cadence,
+                run_id=args.run_id, run_url=args.run_url, recorded_at=args.recorded_at,
+            )
+            append_entry(entry)
     summary = gate_summary(read_ledger())
     write_gate(summary)
     print(json.dumps({key: summary[key] for key in (
