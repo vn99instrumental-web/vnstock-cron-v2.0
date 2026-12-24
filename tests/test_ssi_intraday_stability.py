@@ -168,6 +168,14 @@ class StabilityTests(unittest.TestCase):
         self.assertEqual(summary["versions"]["ssi-v4.18-independent"]["all"]["pairs"], 4)
         self.assertEqual(summary["window"]["days"], 1)
         self.assertIs(summary["production_effect"], False)
+        self.assertIsNone(summary["current"])
+
+    def test_current_run_marks_only_intraday_runs_as_provisional(self):
+        intraday = stability.current_run([row("2026-12-24", "10:35", "FPT", "BUY")], "ssi-v4.18-independent")
+        self.assertEqual((intraday["provisional"], intraday["slot"], intraday["snap_time"]), (True, "10", "10:35"))
+        daily = stability.current_run([row("2026-12-24", "15:00", "FPT", "BUY", cadence="daily")], "ssi-v4.18-independent")
+        self.assertEqual((daily["provisional"], daily["slot"]), (False, None))
+        self.assertIsNone(stability.current_run([row("2026-12-24", "10:35", "FPT", "BUY")], "ssi-v4.19-shadow-independent"))
 
     def test_sessions_without_an_official_row_are_ignored(self):
         stability.append_snapshot(self.directory, [row("2026-12-24", "10:35", "FPT", "BUY")])

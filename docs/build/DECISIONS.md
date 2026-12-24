@@ -1236,3 +1236,32 @@
 - **Phát hiện kèm theo, chưa sửa** (một thay đổi mỗi chu kỳ): `vol_ratio_h` so khối lượng *chưa hết phiên* với trung
   bình 20 phiên *trọn ngày*. Kết quả: −3 ở 97–98/100 mã lúc 09:35 (23/12, 24/12), trong khi cuối ngày chỉ 21/100.
   Tín hiệu này chỉ vào điểm HOLD, không vào khuyến nghị.
+
+## ADR-045 — Nhãn "Tạm tính" trong phiên, mốc rà soát bản mặc định và so sánh chọn theo thứ hạng (2026-12-24)
+
+- **Trạng thái:** ACCEPTED (chỉ hiển thị và đo lường, không đổi điểm hay nhãn production). Owner duyệt 24/12 cùng ADR-043.
+- **Vấn đề:**
+  - **(Y1)** Trong phiên, 25–39 trên 100 khuyến nghị còn đổi trước khi chốt. Dashboard lại không phân biệt lượt intraday với bản chính thức.
+  - **(Y2)** Bản mặc định v4.19 có IC D+5 âm (−0,011, 14 phiên) trong khi v4.18 dương (+0,038, 22 phiên). Mẫu quá nhỏ để đổi, nhưng chưa có mốc nào nói khi nào xét lại.
+  - **(Y3)** Rổ BUY chiếm 25–49 mã trên 100. Chưa có chỗ so trực tiếp cách chọn theo nhãn với cách chọn theo thứ hạng.
+- **Quyết định:**
+  1. `intraday-stability.json` (ADR-044) có thêm khối `current`, do Python ghi: lượt vừa công bố là gì, có phải `provisional` không, thuộc khung giờ nào.
+     - Trang SSI Hôm nay và Mua chỉ hiện nhãn **Tạm tính** khi `current.provisional = true`.
+     - Kèm theo là ba tỷ lệ của đúng khung giờ đó, theo từng bản: BUY giữ đến cuối, trùng bản chốt, BUY cuối ngày đã hiện. Tỷ lệ chỉ hiện khi đủ `min_days_to_show` (5) phiên đo.
+     - Web không tự so giờ, không tự tính tỷ lệ. Thiếu file hoặc sai schema thì ẩn khối, trang vẫn chạy.
+  2. `ic.json` có khối `version_review` (`scripts/ssi_version_review.py`):
+     - **Mốc 1 · rà soát IC:** mọi bản có ≥ 30 phiên IC D+5, theo nguyên tắc shadow ≥ 30 phiên.
+     - **Mốc 2 · kết luận thống kê:** rổ BUY và rổ 20% điểm cao nhất có ≥ `min_independent_windows` (20) khoảng D+5 không chồng nhau.
+     - Ngày ước tính đếm theo ngày làm việc, chưa trừ nghỉ lễ.
+     - `automatic_action = null`: không có gì tự đổi, owner quyết.
+  3. **Chọn theo thứ hạng:** dùng lại rổ `top_quintile` của sổ danh mục giấy (ADR-032, cùng phí, cùng chuẩn so sánh) thay vì tạo thước đo mới. Khối review đặt cạnh nhau lời ròng rổ BUY, lời ròng rổ 20% và chênh lệch giữa hai rổ.
+- **Số đo lúc áp dụng (24/12, D+5):**
+
+  | Bản | IC | Phiên IC | Lời ròng BUY | Lời ròng 20% | Chênh | Khoảng độc lập |
+  |---|---|---|---|---|---|---|
+  | v4.19 (mặc định) | −0,011 | 14/30 | −0,59% | −0,60% | −0,01 điểm % | 2/20 |
+  | v4.18 | +0,038 | 22/30 | −0,17% | +0,12% | +0,29 điểm % | 4/20 |
+  | v4.17 | +0,024 | 14/30 | −0,56% | −0,34% | +0,21 điểm % | 2/20 |
+
+  Ước tính mốc 1 là 15/01/2027, mốc 2 là 23/04/2027. Chưa đủ mẫu để kết luận, nên không đổi bản mặc định.
+- **Độ ổn định khung 11h** (9 phiên, ADR-044): BUY giữ đến cuối là 97% (v4.19), 87% (v4.18), 79% (v4.17).

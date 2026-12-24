@@ -74,6 +74,46 @@ export interface ICDashboardSnapshot {
   shadow?: ICShadowReport;
   /** ADR-032: decision baskets vs the universe, net of cost (SSI only, from Python). */
   paper_portfolio?: ICPaperPortfolioReport;
+  /** ADR-045: dated checkpoint for the default profile and the rank rule (SSI only, from Python). */
+  version_review?: ICVersionReview;
+}
+
+export interface ICVersionReviewBasket {
+  net_excess_pct: number | null;
+  net_t_newey_west: number | null;
+  hit_rate_net: number | null;
+  avg_basket_size: number | null;
+  days: number;
+  independent_windows: number;
+  remaining_windows: number;
+  remaining_days: number;
+  status: string;
+}
+
+export interface ICVersionReviewEntry {
+  version: string;
+  is_primary: boolean;
+  ic: number | null;
+  ic_days: number;
+  remaining_ic_days: number;
+  baskets: { buy: ICVersionReviewBasket; top_quintile: ICVersionReviewBasket };
+  rank_minus_buy_net_excess_pct: number | null;
+}
+
+export interface ICVersionReview {
+  schema_version: 1;
+  adr: string;
+  generated_at: string;
+  as_of: string;
+  horizon: number;
+  factor: string;
+  thresholds: { ic_days: number; independent_windows: number };
+  stage: "waiting" | "ic_review_due" | "statistical_review_due";
+  primary_version: string;
+  estimated_dates: { ic_review: string; statistical_review: string; basis: string };
+  standings: { highest_ic_version: string | null; rank_better_than_buy_versions: string[]; conclusive: boolean };
+  versions: ICVersionReviewEntry[];
+  production_effect: false;
 }
 
 export interface ICPaperPortfolioRow {
