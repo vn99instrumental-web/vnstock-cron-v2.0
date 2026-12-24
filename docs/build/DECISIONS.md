@@ -1369,3 +1369,41 @@
   - Đăng nhập: link tín hiệu của hai engine và link bộ lọc đều về đúng trang; 5 dạng link dẫn ra trang ngoài đều bị chặn.
   - Ô nhập, URL và danh sách luôn khớp sau Lọc, Xóa lọc, menu, Back, Forward, tải lại trang.
 - **Còn lại:** hiếm khi React báo lỗi #418 lúc mở trang trên mạng 4G (bản cũ 1/62 lần, bản mới cũng có); trang tự vẽ lại và hiện đúng. Kiểm lại sau khi nâng Next 16.
+
+## ADR-050 — Web lên Next.js 16.5.3 và React 19.3.1, gỡ nhịp giữ chuyển trang (2026-12-24)
+
+- **Trạng thái:** ACCEPTED. Owner duyệt 24/12 (E13.9). Chỉ đổi web; điểm, nhãn và dữ liệu không đổi.
+- **Vì sao:**
+  - Bản React đi kèm Next 15 làm trang đứng im khi chuyển tab (ADR-049). Nhịp giữ chỉ chặn tạm, bằng cách chạy thêm 10 lần mỗi giây sau mỗi lần bấm.
+  - `npm audit` trên bản cũ báo 13 gói có lỗ hổng, trong đó riêng Next 15.5.25 có 7 cảnh báo (1 nghiêm trọng, 1 cao). Chưa kiểm từng cảnh báo có chạm tới app này không.
+- **Quyết định:**
+  1. **`middleware.ts` đổi thành `proxy.ts`.** Next 16 luôn chạy cổng đăng nhập bằng Node, trước đây là edge. Tốc độ thật của cổng mới đo sau khi lên production, số nằm ở `PROJECT_STATE.md`.
+  2. **`/api/revalidate` gọi `revalidateTag(tag, { expire: 0 })`.** Tài liệu Next 16 khuyên dùng `"max"`, nhưng kiểu đó trả số cũ cho lượt xem đầu tiên sau khi pipeline xuất bản.
+  3. **Build bằng Turbopack, gốc là cả repo** (`turbopack.root`), vì `lib/company-names.ts` đọc `output/industry_map.json` nằm ngoài `web/`.
+  4. **Gỡ `components/navigation-heartbeat.tsx`.**
+  5. **Không tắt luật ESLint nào của bản mới.** Sáu component bị luật React mới báo được viết lại, màn hình không đổi: `buy-board`, `price-chart`, `analysis-board`, `quant-library-browser`, `theme-toggle`, `visibility-toggle`. Hai ô thông báo nguồn dữ liệu cũng vậy. `error.tsx` có một ngoại lệ ghi rõ lý do, vì tải lại cả trang ở đó là chủ ý.
+  6. **Quy tắc cho công cụ AI chỉ nằm ở `CLAUDE.md`:** `agentRules: false` và `experimental.agentUpgrade: false`, để `next dev` không tự ghi `web/AGENTS.md`.
+- **Phương án đã cân nhắc:**
+  - Build bằng `--webpack`: không cần khai báo gốc, nhưng mỗi trang kéo theo 21–23 MB tệp máy chủ thay vì khoảng 10 MB.
+  - Nâng luôn Recharts 3, TypeScript 7, ESLint 10, `@supabase/ssr` mới: không làm. Đó là các bản lớn khác, và không lỗ hổng nào đang cần chúng.
+- **Khác bản cũ, có chủ ý:**
+  - Khi máy chủ không dựng được trang, phần "Chi tiết lỗi" ghi tiếng Việt kèm mã tra cứu, thay cho câu tiếng Anh của React.
+  - Trang Mua hiện "Đang tải giá…" ngay từ đầu. Trước đây có lúc hiện nhầm "Chưa có dữ liệu OHLC…" trong khi đang tải.
+  - Đổi giao diện sáng/tối ở một tab thì các tab đang mở khác đổi theo.
+- **Kiểm chứng** (bản cũ và bản mới chạy song song trên máy, cùng dữ liệu):
+
+  | Phép thử | Kết quả |
+  |---|---|
+  | Nội dung từng khối: mọi mã, mọi bản, mọi kiểu sắp xếp | 1.094/1.094 giống hệt |
+  | Ảnh chụp 18 trang ở 1280 và 390 px (sáng, tối), 1024 px (sáng) | 90/90 giống từng điểm ảnh |
+  | Chuyển trang khi không còn nhịp giữ: máy tính, điện thoại, 4G | 0 lần kẹt trên khoảng 400 lần bấm |
+  | Bộ lọc Lịch sử so với sổ gốc tính lại độc lập | 60 bộ lọc, 15.652 ô, 0 sai |
+  | 68 yêu cầu khi bắt đăng nhập, gồm cả header giả mạo | 0 trang lọt qua cổng; link cũ vẫn về đúng trang |
+  | Lượt xem ngay sau khi pipeline gọi làm mới | Thấy số mới, sai khóa vẫn trả 401 |
+  | Lỗi React #418 khi mở trang trên 4G | 0/30 (bản cũ 1/62) |
+  | `npm audit` | 13 → 0 gói có lỗ hổng |
+
+- **Đánh đổi:**
+  - Lần mở đầu tiên tải thêm khoảng 30 KB JavaScript đã nén (`/ssi/today` 189 → 218 KB), sau đó trình duyệt giữ lại.
+  - Đổi lại, HTML nén của `/ssi/history` 71 → 21 KB, `/ssi/ic` 128 → 49 KB; gói máy chủ của các trang 26,6 → 12,2 MB.
+- **Quay lại nếu có sự cố:** revert commit squash của PR này. Web chỉ đọc dữ liệu nên không cần bước nào khác.

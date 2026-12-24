@@ -127,7 +127,7 @@ Chi tiết field ledger thật (evidence, đọc `2026-09.jsonl`):
 
 ### E2 — Web Foundation
 - **Mục tiêu:** khung Next.js chạy được + auth + kết nối Supabase đúng lớp (server/client key).
-- **Phạm vi:** `web/` (App Router, TS), `lib/supabase/{server,client}.ts`, `middleware.ts`, Supabase Auth (login), layout + nav dashboard.
+- **Phạm vi:** `web/` (App Router, TS), `lib/supabase/{server,client}.ts`, `proxy.ts`, Supabase Auth (login), layout + nav dashboard.
 - **DoD:**
   - [ ] `web/` build & dev chạy; trang trống các route `(dashboard)/{today,history,history/[id],config,ic}` render.
   - [ ] Anon key ở client, service key **không** vào client bundle (verify: grep bundle/`security-review`).
