@@ -58,14 +58,22 @@ export function StatusBadge({ status, label }: { status: QuantStatus; label: str
   );
 }
 
-export function UsageBadge({ kind }: { kind: "gen6" | "production" }) {
+export function UsageBadge({ kind }: { kind: "gen6" | "ssi" | "production" }) {
+  if (kind === "ssi") {
+    // ADR-040: production SSI gọi hàm này qua config/ssi_features.json.
+    return (
+      <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-emerald-700 dark:text-emerald-300">
+        SSI đang gọi
+      </span>
+    );
+  }
   return kind === "gen6" ? (
     <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-violet-500/30 bg-violet-500/10 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-violet-700 dark:text-violet-300">
       Gen 6 đang gọi
     </span>
   ) : (
     <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-[var(--color-border)] px-1.5 py-0.5 text-[11px] font-semibold leading-none text-[var(--color-ink)]">
-      Có trường production
+      SSI tự tính
     </span>
   );
 }

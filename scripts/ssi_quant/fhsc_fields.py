@@ -15,6 +15,8 @@ the sign is not meaningful.
 """
 from __future__ import annotations
 
+import re
+
 import math
 import unicodedata
 from typing import Any, Iterable
@@ -275,13 +277,51 @@ def period_of(row: dict[str, Any], *, annual: bool = False) -> str | None:
     return f"{int(year)}-Q{int(quarter)}"
 
 
+_ITEM_PERIOD = re.compile(r"^(\d{4})[-/]?Q([1-4])$")
+
+
+def is_item_row(row: dict[str, Any]) -> bool:
+    """SSI's own history bootstrap stores one line item per record
+    (``item_id``, ``item_value``, ``report_period``) instead of FHSC's wide
+    quarter record; its ``item_id`` already is the canonical code."""
+    return row.get("item_id") is not None and "item_value" in row
+
+
+# The bootstrap names a few lines differently from FHSC's canonical codes.
+ITEM_ALIASES = {
+    "IS_PROFIT_AFTER_TAX_FOR_SHAREHOLDERS_OF_PARENT_COMPANY": "IS_NET_PROFIT_AFTER_TAX_OF_PARENT",
+}
+
+
+def _expand_items(rows: Iterable[dict[str, Any]], statement: str, seen: set[tuple[str, str]]) -> list[dict[str, Any]]:
+    out = []
+    for row in rows:
+        code = str(row.get("item_id") or "")
+        code = ITEM_ALIASES.get(code, code)
+        match = _ITEM_PERIOD.match(str(row.get("report_period") or row.get("period") or "").strip().upper())
+        number = finite(row.get("item_value"))
+        if not match or number is None or code not in FIELDS or FIELDS[code][0] != statement:
+            continue
+        period = f"{match.group(1)}-Q{match.group(2)}"
+        if (period, code) not in seen:
+            seen.add((period, code))
+            out.append({"period": period, "id": code, "value": number})
+    return out
+
+
 def expand(rows: Iterable[dict[str, Any]], statement: str, *, annual: bool = False) -> list[dict[str, Any]]:
-    """Wide FHSC records to long ``{period, id, value}`` rows of one statement."""
+    """Wide FHSC records (and the bootstrap's one-item records, quarterly) to
+    long ``{period, id, value}`` rows of one statement."""
     if statement not in STATEMENTS:
         raise ValueError(f"SSI_QUANT_STATEMENT_INVALID:{statement}")
     out: list[dict[str, Any]] = []
     seen: set[tuple[str, str]] = set()
+    rows = list(rows)
+    if not annual:
+        out.extend(_expand_items((row for row in rows if is_item_row(row)), statement, seen))
     for row in rows:
+        if is_item_row(row):
+            continue
         period = period_of(row, annual=annual)
         if period is None:
             continue

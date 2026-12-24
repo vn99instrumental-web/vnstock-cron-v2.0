@@ -50,6 +50,8 @@ GOLDEN_DIR = ROOT / "foundation" / "quant" / "golden" / f"{REFERENCE_PACKAGE}-{R
 CATALOG_PATH = ROOT / "foundation" / "quant" / "catalog.json"
 GEN6_SOURCE = ROOT / "scripts" / "vnstock6_quant.py"
 PRODUCTION_FEATURES = ROOT / "scripts" / "ssi_raw_features.py"
+# ADR-040 (E12): the production fields SSI computes with this library.
+FEATURE_SPEC = ROOT / "config" / "ssi_features.json"
 SCHEMA_VERSION = 1
 
 
@@ -120,9 +122,9 @@ PARITY_LABELS = {
     "not_applicable": "Không áp dụng",
 }
 STAGE_LABELS = {
-    "research": "Nghiên cứu (chưa vào điểm)",
-    "shadow": "Đang shadow",
-    "production": "Đang dùng trong điểm",
+    "research": "Nghiên cứu (production chưa gọi)",
+    "shadow": "Đang shadow (tính, đo forward, chưa vào điểm)",
+    "production": "Production SSI đang gọi",
 }
 CONFIDENCE_LABELS = {
     "A": "TA-Lib hoặc chuẩn phổ biến",
@@ -197,22 +199,16 @@ NOT_NEEDED: tuple[tuple[str, str], ...] = (
     ("backtest.portfolio_analytics", "Trùng với nhóm portfolio của SSI."),
 )
 
-# SSI production computes some of these quantities with its own code
-# (scripts/ssi_raw_features.py), not with this library. E10.7 measured the gap.
+# Production fields SSI still computes with its own code
+# (scripts/ssi_raw_features.py), not with this library. Since ADR-040 every
+# other production indicator is listed in config/ssi_features.json instead.
 PRODUCTION_FIELDS: dict[str, tuple[tuple[str, str], ...]] = {
-    "ta.ema": (("ema20", "E10.7: lệch ≤ 7e−13"), ("ema50", "E10.7: lệch ≤ 7e−13"), ("ema200", "E10.7: lệch ≤ 6,83e−4 giá (khởi tạo khác)")),
-    "ta.rsi": (("rsi_14", "E10.7: lệch ≤ 7e−13"),),
-    "ta.atr": (("atr_14", "E10.7: lệch ≤ 7e−13"),),
-    "ta.macd": (("macd", "E10.7: lệch ≤ 7e−13"), ("macd_signal", "E10.7: lệch ≤ 7e−13")),
-    "ta.obv": (("obv", "E10.7: lệch ≤ 7e−13"),),
-    "ta.willr": (("willr_14", "chưa đo"),),
-    "ta.stoch": (("stoch_k", "chưa đo"),),
-    "ta.cmf": (("cmf", "chưa đo"),),
-    "ta.bbands": (("bb_mid", "chưa đo"), ("bb_lower", "chưa đo"), ("bb_upper", "chưa đo")),
-    "ta.adx": (("adx", "chưa đo"),),
-    "ta.supertrend": (("supertrend", "chưa đo"),),
-    "features.idiosyncratic_volatility": (("idio_vol_60", "chưa đo; production dùng cửa sổ 60"),),
-    "features.beta": (("beta_60", "chưa đo; production dùng cửa sổ 60"),),
+    "features.idiosyncratic_volatility": (("idio_vol_60", "shadow ADR-030, code riêng, chưa đo khớp; production dùng cửa sổ 60"),),
+    "features.beta": (("beta_60", "shadow ADR-030, code riêng, chưa đo khớp; production dùng cửa sổ 60"),),
+}
+FEATURE_ROLE_LABELS = {
+    "score": "vào tín hiệu chấm điểm", "regime": "vào xu hướng thị trường dự phòng",
+    "levels": "vào mức dừng lỗ, chốt lời", "evidence": "chỉ hiển thị, không vào điểm",
 }
 
 PORTFOLIO_HELPERS = frozenset({"dot", "matvec", "quad", "solve", "inverse", "transpose", "matmul", "mean", "covariance_matrix"})
@@ -753,16 +749,35 @@ def library_importers() -> tuple[str, ...]:
     return tuple(found)
 
 
+@lru_cache(maxsize=1)
+def feature_spec_fields() -> tuple[dict[str, Any], ...]:
+    """Fields of config/ssi_features.json (ADR-040); empty when the file is absent."""
+    if not FEATURE_SPEC.exists():
+        return ()
+    return tuple(json.loads(FEATURE_SPEC.read_text(encoding="utf-8")).get("fields") or ())
+
+
+def _param_text(params: Mapping[str, Any]) -> str:
+    return ", ".join(f"{key}={json.dumps(value, ensure_ascii=False)}" for key, value in params.items()) or "mặc định"
+
+
 def usage(entry_id: str) -> dict[str, Any]:
     item = entry(entry_id)
     calls = gen6_calls()
-    out: dict[str, Any] = {"stage": "research"}
+    spec_fields = [field for field in feature_spec_fields() if field.get("entry") == entry_id]
+    stages = {field.get("stage") for field in spec_fields}
+    out: dict[str, Any] = {"stage": "production" if "production" in stages else "shadow" if "shadow" in stages else "research"}
     if item.name in calls.get(item.group, ()):
         out["gen6"] = "Gen 6 đang gọi hàm này từ vnstock_quant (scripts/vnstock6_quant.py)."
-    fields = PRODUCTION_FIELDS.get(entry_id)
-    if fields:
-        out["production_fields"] = [{"field": name, "file": PRODUCTION_FEATURES.relative_to(ROOT).as_posix(), "note": note}
-                                    for name, note in fields]
+    listed = [
+        {"field": field["field"], "file": FEATURE_SPEC.relative_to(ROOT).as_posix(), "stage": field.get("stage"),
+         "note": f"{FEATURE_ROLE_LABELS.get(field.get('role'), field.get('role'))}; tham số {_param_text(field.get('params') or {})}"}
+        for field in spec_fields
+    ]
+    listed += [{"field": name, "file": PRODUCTION_FEATURES.relative_to(ROOT).as_posix(), "stage": "own_code", "note": note}
+               for name, note in PRODUCTION_FIELDS.get(entry_id, ())]
+    if listed:
+        out["production_fields"] = listed
     return out
 
 
@@ -916,7 +931,7 @@ def build_catalog() -> dict[str, Any]:
             "captured_at": manifest.get("captured_at"), "raw_release_id": manifest.get("raw_release_id"),
             "supplements": {key: value.get("captured_at") for key, value in (manifest.get("supplements") or {}).items()},
         },
-        "rule": "Thư viện dùng cho nghiên cứu và đo IC. Đưa vào điểm production cần IC, shadow ≥ 30 phiên và chủ dự án duyệt (ADR-035).",
+        "rule": "Production SSI gọi thư viện qua config/ssi_features.json (ADR-040). Chỉ báo mới thêm một dòng stage shadow: tính và đo IC, chưa vào điểm; vào điểm cần ≥ 30 phiên và chủ dự án duyệt.",
         "library_importers": list(library_importers()),
         "labels": {
             "status": STATUS_LABELS, "parity": PARITY_LABELS, "stage": STAGE_LABELS, "confidence": CONFIDENCE_LABELS,

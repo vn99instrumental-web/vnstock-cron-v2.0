@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "spec_version": "ssi-features-1.0.0",
+  "adr": "ADR-040",
+  "engine": "scripts.ssi_quant",
+  "description": "Chỉ báo production SSI tính bằng thư viện scripts/ssi_quant (giống Gen 6 gọi vnstock_quant). Mỗi dòng: trường production, hàm thư viện, tham số khóa đúng định nghĩa đang chạy, giai đoạn. Thêm chỉ báo mới: thêm một dòng stage=shadow; chỉ vào điểm sau ≥30 phiên forward và chủ dự án duyệt.",
+  "parity": {
+    "mode": "dual_run",
+    "relative_tolerance": 1e-09,
+    "on_mismatch": "use_legacy_value",
+    "clean_sessions_to_retire_legacy": 10,
+    "legacy_code": "scripts/ssi_raw_features.py"
+  },
+  "data": {
+    "bars": "Nến ngày của mã tới phiên tín hiệu (giá nghìn đồng), như technical_features đang đọc.",
+    "index_bars": "Nến ngày VN-Index trước phiên tín hiệu, như prior_index_context đang đọc.",
+    "statements": "Báo cáo tài chính quý FHSC của mã, kỳ báo cáo không sau quý của phiên tín hiệu."
+  },
+  "roles": {
+    "score": "Vào tín hiệu chấm điểm",
+    "regime": "Vào xu hướng thị trường dự phòng (khi không có VN-Index trong phiên)",
+    "levels": "Vào mức dừng lỗ, chốt lời hiển thị",
+    "evidence": "Chỉ hiển thị làm bằng chứng, không vào điểm"
+  },
+  "fields": [
+    {"field": "ema20", "data": "bars", "entry": "ta.ema", "params": {"length": 20, "seed": "first"}, "output": "EMA_20", "min_bars": 20, "stage": "production", "role": "evidence"},
+    {"field": "ema50", "data": "bars", "entry": "ta.ema", "params": {"length": 50, "seed": "first"}, "output": "EMA_50", "min_bars": 50, "stage": "production", "role": "evidence"},
+    {"field": "ema200", "data": "bars", "entry": "ta.ema", "params": {"length": 200, "seed": "first"}, "output": "EMA_200", "min_bars": 200, "stage": "production", "role": "score"},
+    {"field": "rsi_14", "data": "bars", "entry": "ta.rsi", "params": {"length": 14, "flat_value": 100.0}, "output": "RSI_14", "stage": "production", "role": "evidence"},
+    {"field": "atr_14", "data": "bars", "entry": "ta.atr", "params": {"length": 14, "first_tr": true}, "output": "ATRr_14", "stage": "production", "role": "levels"},
+    {"field": "obv", "data": "bars", "entry": "ta.obv", "params": {}, "output": "OBV", "stage": "production", "role": "evidence"},
+    {"field": "macd", "data": "bars", "entry": "ta.macd", "params": {"fast": 12, "slow": 26, "signal": 9, "seed": "first"}, "output": "MACD_12_26_9", "stage": "production", "role": "evidence"},
+    {"field": "macd_signal", "data": "bars", "entry": "ta.macd", "params": {"fast": 12, "slow": 26, "signal": 9, "seed": "first"}, "output": "MACDs_12_26_9", "stage": "production", "role": "evidence"},
+    {"field": "willr_14", "data": "bars", "entry": "ta.willr", "params": {"length": 14, "flat_value": null}, "output": "WILLR_14", "stage": "production", "role": "score"},
+    {"field": "stoch_k", "data": "bars", "entry": "ta.stoch", "params": {"k": 14, "smooth_k": 1, "flat_value": null}, "output": "STOCHk_14_3_1", "stage": "production", "role": "evidence"},
+    {"field": "bb_mid", "data": "bars", "entry": "ta.bbands", "params": {"length": 20, "std": 2.0}, "output": "BBM_20_2.0", "stage": "production", "role": "score"},
+    {"field": "bb_lower", "data": "bars", "entry": "ta.bbands", "params": {"length": 20, "std": 2.0}, "output": "BBL_20_2.0", "stage": "production", "role": "score"},
+    {"field": "bb_upper", "data": "bars", "entry": "ta.bbands", "params": {"length": 20, "std": 2.0}, "output": "BBU_20_2.0", "stage": "production", "role": "score"},
+    {"field": "cmf", "data": "bars", "entry": "ta.cmf", "params": {"length": 20, "min_periods": 1}, "output": "CMF_20", "stage": "production", "role": "evidence"},
+    {"field": "adx", "data": "bars", "entry": "ta.adx", "params": {"length": 14, "method": "rma"}, "output": "ADX_14", "min_bars": 28, "stage": "production", "role": "score"},
+    {"field": "supertrend", "data": "bars", "entry": "ta.supertrend", "params": {"length": 10, "multiplier": 3.0}, "output": "SUPERT_10_3.0", "min_bars": 28, "stage": "production", "role": "score"},
+    {"field": "vnindex_ema20", "data": "index_bars", "entry": "ta.ema", "params": {"length": 20, "seed": "first"}, "output": "EMA_20", "min_bars": 20, "stage": "production", "role": "regime"},
+    {"field": "vnindex_ema50", "data": "index_bars", "entry": "ta.ema", "params": {"length": 50, "seed": "first"}, "output": "EMA_50", "min_bars": 50, "stage": "production", "role": "regime"},
+    {"field": "vnindex_ema200", "data": "index_bars", "entry": "ta.ema", "params": {"length": 200, "seed": "first"}, "output": "EMA_200", "min_bars": 200, "stage": "production", "role": "regime"},
+    {"field": "ratio_roe", "data": "statements", "entry": "fa.RT_PRT_ROE", "params": {}, "stage": "production", "role": "score"},
+    {"field": "ratio_roa", "data": "statements", "entry": "fa.RT_PRT_ROA", "params": {}, "stage": "production", "role": "score"},
+    {"field": "ratio_gross_margin", "data": "statements", "entry": "fa.RT_PRT_GROSS_MARGIN", "params": {}, "none_for": ["insurance_or_personal_finance"], "stage": "production", "role": "score"},
+    {"field": "ratio_net_margin", "data": "statements", "entry": "fa.RT_PRT_NET_MARGIN", "params": {}, "none_for": ["bank", "insurance_or_personal_finance"], "stage": "production", "role": "score"},
+    {"field": "ratio_current", "data": "statements", "entry": "fa.RT_LQD_CR", "params": {}, "stage": "production", "role": "score"},
+    {"field": "ratio_debt_equity", "data": "statements", "entry": "fa.RT_LEV_DE", "params": {}, "stage": "production", "role": "score"}
+  ]
+}

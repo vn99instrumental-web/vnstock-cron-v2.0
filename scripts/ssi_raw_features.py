@@ -10,18 +10,22 @@ from pathlib import Path
 from typing import Any, Iterable
 
 
+from scripts import ssi_feature_engine as feature_engine
 from scripts.ssi_raw_store import (
     ENDPOINTS, RAW_ROOT, RELEASE_RE, load_bctc_history_seed, load_current_manifest,
     load_history_bootstrap, read_dataset, read_endpoint_with_fallback, resolve_market_session, verify_release,
 )
 from scripts.ssi_normalization import (
-    POLICY_VERSION, _financial as _normalized_is_financial, canonical_fundamental_features,
+    POLICY_VERSION, _bank as _normalized_is_bank, _financial as _normalized_is_financial,
+    _insurance_or_personal_finance as _normalized_is_insurance_or_personal_finance, canonical_fundamental_features,
     net_value as canonical_net_value,
     select_ohlcv_history, select_preferred_foreign_rows,
 )
 
 
-FORMULA_VERSION = "ssi-raw-features-3.7.0"
+# 3.8.0 (ADR-040, E12): indicators come from scripts/ssi_quant through
+# config/ssi_features.json; the code below still computes them (dual run).
+FORMULA_VERSION = "ssi-raw-features-3.8.0"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -273,6 +277,12 @@ def newest_provider_cashflow_seed(
     )) if candidates else None
 
 
+STATEMENT_SECTOR_RULES = {
+    "bank": _normalized_is_bank,
+    "insurance_or_personal_finance": _normalized_is_insurance_or_personal_finance,
+}
+
+
 def fundamental_features(
     balance: list[dict[str, Any]], income: list[dict[str, Any]], cash: list[dict[str, Any]],
     signal_date: str, industry: str | None,
@@ -280,10 +290,19 @@ def fundamental_features(
     historical_cashflow_seed_id: str | None = None,
     provider_annual_cashflow_seed: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    raw_balance, raw_income, raw_cash = balance, income, cash
     balance = normalize_fhsc_statement(balance, "balance")
     income = normalize_fhsc_statement(income, "income")
     cash = normalize_fhsc_statement(cash, "cash")
     result = canonical_fundamental_features(balance, income, cash, signal_date, industry)
+    # ADR-040 dual run on the six ratios; the sector rules (no gross margin
+    # for insurers, no net margin for banks and insurers) stay production's.
+    library, library_errors, library_period = feature_engine.statement_values(
+        raw_balance, raw_income, raw_cash, signal_date, industry, sector_rules=STATEMENT_SECTOR_RULES,
+    )
+    chosen, parity = feature_engine.reconcile(library, result, library_errors)
+    result.update(chosen)
+    result["quant_parity_statements"] = {**parity, "library_period": library_period}
     direct_operating = finite(result.get("cash_flow_operating"))
     financial = _is_financial(industry)
     result.update({
@@ -568,8 +587,6 @@ def technical_features(rows: list[dict[str, Any]], index_return20: float | None,
     mid = sum(close[-20:]) / 20 if len(close) >= 20 else None
     std = math.sqrt(sum((value - mid) ** 2 for value in close[-20:]) / 20) if mid is not None else None
     lower, upper = (mid - 2 * std, mid + 2 * std) if mid is not None and std is not None else (None, None)
-    bb_raw = (price - lower) / (upper - lower) if lower is not None and upper != lower else None
-    bb = max(0.0, min(1.0, bb_raw)) if bb_raw is not None else None
     high52, low52 = max(high[-252:]), min(low[-252:])
     vol_mean = sum(volume[-20:]) / min(20, len(volume))
     previous_volume = sum(volume[-5:-1]) / 4 if len(volume) >= 5 else None
@@ -588,6 +605,25 @@ def technical_features(rows: list[dict[str, Any]], index_return20: float | None,
     cmf = sum(money_flow[-20:]) / cmf_denominator if cmf_denominator else None
     session_turnover = price * volume[-1] / 1_000_000
     average_turnover = sum(c * v for c, v in zip(close[-20:], volume[-20:])) / min(20, len(close)) / 1_000_000
+    # ADR-040 dual run: the library value where it agrees with the code above,
+    # else the code above; every field after this point reads the chosen value.
+    legacy = {
+        "ema20": ema20, "ema50": ema50, "ema200": ema200, "rsi_14": rsi14, "atr_14": atr14, "obv": obv,
+        "macd": macd, "macd_signal": macd_signal, "willr_14": stoch - 100 if stoch is not None else None,
+        "stoch_k": stoch, "bb_mid": mid, "bb_lower": lower, "bb_upper": upper, "cmf": cmf,
+        "adx": adx, "supertrend": supertrend,
+    }
+    library, library_errors = feature_engine.bar_values("bars", data)
+    chosen, parity = feature_engine.reconcile(library, legacy, library_errors)
+    shadow, _ = feature_engine.bar_values("bars", data, stage="shadow")
+    value = {**legacy, **chosen}
+    ema20, ema50, ema200 = value["ema20"], value["ema50"], value["ema200"]
+    rsi14, atr14, obv = value["rsi_14"], value["atr_14"], value["obv"]
+    macd, macd_signal, cmf = value["macd"], value["macd_signal"], value["cmf"]
+    mid, lower, upper = value["bb_mid"], value["bb_lower"], value["bb_upper"]
+    adx, supertrend = value["adx"], value["supertrend"]
+    bb_raw = (price - lower) / (upper - lower) if lower is not None and upper is not None and upper != lower else None
+    bb = max(0.0, min(1.0, bb_raw)) if bb_raw is not None else None
     return {
         "price": price, "entry": price,
         "previous_close": close[-2] if len(close) >= 2 else None,
@@ -597,8 +633,8 @@ def technical_features(rows: list[dict[str, Any]], index_return20: float | None,
         "obv": obv, "macd": macd, "macd_signal": macd_signal,
         "macd_histogram": macd - macd_signal if macd is not None and macd_signal is not None else None,
         "return_20d": ret20,
-        "willr_14": stoch - 100 if stoch is not None else None,
-        "stoch_k": stoch, "cmf": cmf,
+        "willr_14": value["willr_14"],
+        "stoch_k": value["stoch_k"], "cmf": cmf,
         "bb_mid": mid, "bb_lower": lower, "bb_upper": upper, "bb_position": bb,
         "price_vs_ema200_pct": (price / ema200 - 1) * 100 if ema200 else None,
         "relative_return_20d": ret20 - index_return20 if ret20 is not None and index_return20 is not None else None,
@@ -613,6 +649,7 @@ def technical_features(rows: list[dict[str, Any]], index_return20: float | None,
         "tp1": price + 2 * atr14 if atr14 is not None else None,
         "tp2": price + 3 * atr14 if atr14 is not None else None,
         "ohlcv_as_of": data[-1]["date"], "technical_formula_version": FORMULA_VERSION,
+        "quant_parity": parity, "shadow_features": shadow,
     }
 
 def _net_value(row: dict[str, Any], prefix: str = "foreign") -> float | None:
@@ -1159,11 +1196,16 @@ def prior_index_context(rows: list[dict[str, Any]], signal_date: str) -> tuple[d
     data = [row for row in _normalized_ohlcv(rows, signal_date) if row["date"] < signal_date]
     closes = [float(row["close"]) for row in data]
     return20 = (closes[-1] / closes[-21] - 1) * 100 if len(closes) >= 21 and closes[-21] else None
+    legacy = {"vnindex_ema20": _ema(closes, 20), "vnindex_ema50": _ema(closes, 50), "vnindex_ema200": _ema(closes, 200)}
+    library, library_errors = feature_engine.bar_values("index_bars", data)
+    chosen, parity = feature_engine.reconcile(library, legacy, library_errors)
+    value = {**legacy, **chosen}
     return {
         "vnindex_close": closes[-1] if closes else None,
-        "vnindex_ema20": _ema(closes, 20), "vnindex_ema50": _ema(closes, 50),
-        "vnindex_ema200": _ema(closes, 200), "vnindex_return_20d": return20,
+        "vnindex_ema20": value["vnindex_ema20"], "vnindex_ema50": value["vnindex_ema50"],
+        "vnindex_ema200": value["vnindex_ema200"], "vnindex_return_20d": return20,
         "vnindex_as_of": data[-1]["date"] if data else None,
+        "vnindex_quant_parity": parity,
     }, return20
 
 
@@ -1469,6 +1511,10 @@ def build_feature_rows(
             flow.get("ff_intra_net"), technical.get("session_turnover_bil"),
         )
         valuation = valuation_features(technical.get("price"), listed_shares.get(symbol), fundamentals)
+        statement_parity = fundamentals.pop("quant_parity_statements", None)
+        technical["quant_parity"] = feature_engine.merge_parity(technical.get("quant_parity"), statement_parity)
+        if statement_parity:
+            technical["quant_parity"]["library_period"] = statement_parity.get("library_period")
         rows.append({
             "symbol": symbol, "signal_date": signal_date,
             "snap_time": market_session["market_snap_time"],

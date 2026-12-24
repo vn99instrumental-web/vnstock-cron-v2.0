@@ -32,12 +32,13 @@ export default async function QuantLibraryPage() {
   const gen6 = items.filter((item) => item.gen6);
   const gen6Matched = gen6.filter((item) => item.parity === "matched").length;
   const available = (totals.implemented ?? 0) + (totals.partial ?? 0);
+  const ssiCalls = items.filter((item) => item.ssi).length;
 
   return (
     <div className="space-y-2">
       <PageHeader
         title="Thư viện chỉ báo"
-        desc={`Bộ tính toán riêng của SSI (${catalog.framework_version}), đối chiếu đáp án mẫu ${catalog.reference.package} ${catalog.reference.version}. Dùng để nghiên cứu; đưa vào điểm cần đo IC và shadow ≥ 30 phiên.`}
+        desc={`Bộ tính toán riêng của SSI (${catalog.framework_version}), đối chiếu đáp án mẫu ${catalog.reference.package} ${catalog.reference.version}. Production SSI đang gọi ${ssiCalls} hàm (khai báo ở config/ssi_features.json); hàm mới vào điểm cần đo IC và shadow ≥ 30 phiên.`}
       />
       <InsightStrip
         metrics={[

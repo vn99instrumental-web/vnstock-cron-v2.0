@@ -139,7 +139,11 @@ export default async function QuantEntryPage({ params }: Props) {
           <StatusBadge status={entry.status} label={labels.status[entry.status] ?? entry.status} />
           <ParityBadge status={entry.parity.status} label={labels.parity[entry.parity.status] ?? entry.parity.status} />
           {entry.usage.gen6 ? <UsageBadge kind="gen6" /> : null}
-          {entry.usage.production_fields?.length ? <UsageBadge kind="production" /> : null}
+          {entry.usage.stage === "production" ? (
+            <UsageBadge kind="ssi" />
+          ) : entry.usage.production_fields?.length ? (
+            <UsageBadge kind="production" />
+          ) : null}
         </div>
         {entry.title ? <p className="text-[15px] font-semibold">{entry.title}</p> : null}
       </header>
@@ -242,7 +246,7 @@ export default async function QuantEntryPage({ params }: Props) {
               <Row label="Giai đoạn">{labels.stage[entry.usage.stage] ?? entry.usage.stage}</Row>
               {entry.usage.gen6 ? <Row label="Gen 6">{entry.usage.gen6}</Row> : null}
               {entry.usage.production_fields?.length ? (
-                <Row label="Điểm SSI">
+                <Row label="Production SSI">
                   <ul className="space-y-0.5">
                     {entry.usage.production_fields.map((field) => (
                       <li key={field.field}>
@@ -252,7 +256,9 @@ export default async function QuantEntryPage({ params }: Props) {
                     ))}
                   </ul>
                   <p className="mt-1 text-[11px] text-[var(--color-muted)]">
-                    Trường do code điểm riêng tính ({entry.usage.production_fields[0].file}), không gọi thư viện này.
+                    {entry.usage.production_fields.some((field) => field.stage !== "own_code")
+                      ? `Production gọi hàm này với tham số trên, khai báo ở ${entry.usage.production_fields.find((field) => field.stage !== "own_code")?.file} (ADR-040).`
+                      : `Trường do code riêng tính (${entry.usage.production_fields[0].file}), chưa gọi thư viện này.`}
                   </p>
                 </Row>
               ) : null}
