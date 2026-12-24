@@ -24,6 +24,11 @@ RUNTIME_FILES = (
     ROOT / "config" / "paper_portfolio.json",
     ROOT / "scripts" / "eval_forward_ic.py",
     ROOT / "scripts" / "ssi_serving_freshness.py",
+    # ADR-044: intraday snapshots, stability vs the official row, volume-curve shadow.
+    ROOT / "scripts" / "ssi_intraday_stability.py",
+    ROOT / "scripts" / "ssi_intraday_snapshot_backfill.py",
+    ROOT / "scripts" / "ssi_volume_curve_fit.py",
+    ROOT / "config" / "ssi_volume_curve_shadow.json",
     ROOT / "scripts" / "rescore_ssi_historical_release.py",
     ROOT / "scripts" / "ssi_trade_tape.py",
     ROOT / "scripts" / "ssi_trade_tape_run.sh",

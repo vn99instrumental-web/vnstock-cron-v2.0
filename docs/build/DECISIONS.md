@@ -1188,3 +1188,51 @@
   Cổng trên sổ thật không đổi: 2/10 (22/12, 23/12), 24/12 đang mở.
 - **Kiểm thử:** 18 test mới (quy tắc ghi 9, Gen 6 4, cổng 4, parity 1) và 2 test hợp đồng workflow; bộ test CI 320 test
   qua; `validate_ssi_standalone` 40 file.
+
+## ADR-044 — Shadow đường cong khối lượng trong phiên và đo độ ổn định khuyến nghị intraday (2026-12-24)
+
+- **Trạng thái:** ACCEPTED (shadow, không đổi điểm production). Owner duyệt 24/12 cùng ADR-043.
+- **Vấn đề:** `of_phasefix` quy đổi khối lượng đang có ra khối lượng cả phiên bằng tỷ lệ kỳ vọng theo giờ
+  (`FRACTION_ANCHORS`). Đo trên 77 lượt intraday thật (02–23/12, 16 phiên, ≥ 97 mã mỗi lượt): giữa phiên, tỷ lệ thật
+  thấp hơn đường cong. Trung vị lúc 13:3x là 0,56, đường cong đặt khoảng 0,69. Hệ quả: trong phiên có 20,9% dòng bị
+  chấm −4, trong khi cuối ngày chỉ 9,8%.
+  - Đã kiểm và bác bỏ giả thuyết "nến ngày trễ". Lượt intraday không có nến ngày của hôm nay: khối lượng hôm nay là
+    tổng nến 5 phút (`merge_ohlcv_rows`), nên độ lệch nằm ở chính đường cong.
+- **Quyết định:**
+  1. Đường cong mới (`config/ssi_volume_curve_shadow.json`, `ssi-volume-curve-2026-12-23-v1`) do
+     `scripts/ssi_volume_curve_fit.py` dựng lại được từ kho thô. Cách dựng: trung vị theo mã của (tổng nến 5 phút lượt
+     đó thấy) / (khối lượng cả ngày), rồi lấy trung vị theo các lượt cùng khung giờ. 09:15 = 0, nghỉ trưa phẳng,
+     14:55 = 1. Mốc: 09:35 0,072 · 10:35 0,280 · 11:25 0,394 · 13:35 0,564 · 14:25 0,921.
+  2. Shadow chỉ đổi `of_phasefix`. Mỗi dòng có thêm `of_phasefix_curve_shadow`, `score_trade_curve_shadow`,
+     `decision_curve_shadow`, `_curve_shadow_delta` và `curve_shadow_contract` (`production_effect: false`).
+     Ở mốc 15:00 hai đường cong đều bằng 1, nên dòng daily không khác.
+  3. Code production chỉ được tách hàm (`curve_fraction`, `phase_points`), số không đổi. Test so với code cũ trên mọi
+     phút 08:20–15:59 và 11 mức khối lượng.
+  4. **Ảnh chụp intraday:** mỗi lượt publish ghi một dòng gọn cho mỗi cặp (release, profile) vào
+     `output/history/ssi-independent/intraday/<ngày>.jsonl`, chỉ ghi thêm, khoảng 70 KB mỗi phiên. Lý do: sổ dự báo
+     chỉ giữ bản chốt, khuyến nghị intraday mất khi daily chạy.
+  5. **Độ ổn định:** `output/serving/ssi/current/intraday-stability.json` so từng lượt intraday với bản chốt 15:00 cùng
+     phiên, theo profile và khung giờ. Các chỉ số: khuyến nghị trùng, tỷ lệ BUY intraday còn BUY lúc chốt, tỷ lệ BUY
+     lúc chốt đã hiện ở khung giờ đó, `of_phasefix` trùng. Có cả production và shadow. Tính trên 20 phiên gần nhất.
+  6. **Nạp ngược** từ lịch sử git của serving (`scripts/ssi_intraday_snapshot_backfill.py`, `source =
+     git_history_backfill`):
+     - Bỏ phiên có lượt intraday chạy bằng phiên bản code khác bản chốt (01, 03, 04, 07, 09, 15, 21, 22/12).
+     - Điểm shadow chỉ dựng khi tính lại đúng điểm, khuyến nghị và `of_phasefix` production của dòng đó: 12.062/12.282
+       dòng.
+     - Giữ 9 phiên: 02, 08, 10, 11, 14, 16, 17, 18, 23/12.
+- **Kết quả đến nay:**
+
+  | Thước đo | Production | Shadow |
+  |---|---|---|
+  | Ngoài mẫu (dựng trên 02–11/12, kiểm 14–23/12, 41 lượt): dải `of_phasefix` trùng cuối ngày | 51,0% | 53,0% |
+  | Ngoài mẫu: tỷ lệ dòng −4 (cuối ngày 8,7%) | 22,1% | 17,3% |
+  | Trong mẫu, 9 phiên nạp ngược, v4.18: khuyến nghị trùng bản chốt | 73,2% | 72,9% |
+  | Trong mẫu, v4.18: BUY intraday còn BUY lúc chốt | 87,8% | 86,7% |
+  | Trong mẫu, v4.19: khuyến nghị trùng bản chốt | 87,1% | 87,2% |
+
+  Kết luận: đường cong mới bớt thiên âm ở tín hiệu, nhưng **chưa** làm khuyến nghị ổn định hơn. Lúc 09:xx chỉ 29% dòng
+  có dải `of_phasefix` trùng cuối ngày: khối lượng từng mã đầu phiên dao động quá mạnh để dự báo cả ngày. Không đề xuất
+  đưa vào production trừ khi forward ≥ 30 phiên cho kết quả khác.
+- **Phát hiện kèm theo, chưa sửa** (một thay đổi mỗi chu kỳ): `vol_ratio_h` so khối lượng *chưa hết phiên* với trung
+  bình 20 phiên *trọn ngày*. Kết quả: −3 ở 97–98/100 mã lúc 09:35 (23/12, 24/12), trong khi cuối ngày chỉ 21/100.
+  Tín hiệu này chỉ vào điểm HOLD, không vào khuyến nghị.
