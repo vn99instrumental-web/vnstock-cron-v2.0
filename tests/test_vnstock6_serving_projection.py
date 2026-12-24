@@ -1,11 +1,15 @@
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from build_dashboard_serving_local import _buy_robustness, _latest_day_rows, _latest_runs, _today_signal
+import eval_forward_ic
+from build_dashboard_serving_local import _buy_robustness, _full_ledger, _latest_day_rows, _latest_runs, _today_signal
 from sync_supabase import build_run_rows
 
 
@@ -176,6 +180,21 @@ class ServingProjectionTests(unittest.TestCase):
         self.assertEqual(set(result), {"FPT"})
         self.assertEqual(result["FPT"]["buy_snaps_today"], 2)
         self.assertEqual(result["FPT"]["total_snaps_today"], 2)
+
+    def test_history_keeps_the_newest_evaluation_whatever_order_the_disk_lists_files(self):
+        # A prediction of late November is evaluated again in December, so it is in
+        # both month files. History showed no 5- and 10-day return whenever the
+        # runner listed November last (17-24/12/2026).
+        row = {"pred_id": "p1", "scoring_version": "v6.4.18", "lens": "trade"}
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            old, new = root / "2026-11.jsonl", root / "2026-12.jsonl"
+            old.write_text(json.dumps({**row, "n_bars": 1, "ret_10d": None}) + "\n", encoding="utf-8")
+            new.write_text(json.dumps({**row, "n_bars": 20, "ret_10d": 2.05}) + "\n", encoding="utf-8")
+            for listed in ([str(old), str(new)], [str(new), str(old)]):
+                with mock.patch.object(eval_forward_ic.glob, "glob", return_value=listed):
+                    rows = _full_ledger([str(root / "*.jsonl")], {"v6.4.18"}, outcomes=True)
+                self.assertEqual([(item["n_bars"], item["ret_10d"]) for item in rows], [(20, 2.05)])
 
     def test_later_release_does_not_beat_a_newer_observation(self):
         newer = self._batch("15:00", release="20261222T114711Z-6086b1c3", day="2026-12-22")
