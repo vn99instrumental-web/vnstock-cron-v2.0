@@ -23,13 +23,13 @@
     "ssi-v4.18-independent",
     "ssi-v4.17-independent"
   ],
-  "generated_at": "2026-12-25T06:39:04.328804+00:00",
+  "generated_at": "2026-12-25T07:40:05.166890+00:00",
   "signal_date": "2026-12-25",
   "source_provenance": {
     "market": "SSI",
     "fundamental": "FHSC",
     "input_layer": "ssi_independent_raw",
-    "raw_release_id": "20261225T062540Z-8d30f3a8",
+    "raw_release_id": "20261225T072554Z-470cf7a8",
     "feature_engine": "ssi",
     "bctc_engine": "ssi",
     "standalone": true,
@@ -40,9 +40,9 @@
     "symbols": 100,
     "history_dates": 21,
     "history_rows": 2100,
-    "buy": 52,
-    "sell": 17,
-    "full_17_signal_rows": 97,
+    "buy": 51,
+    "sell": 14,
+    "full_17_signal_rows": 99,
     "minimum_signal_coverage": 16,
     "scored_symbols": 100
   },
@@ -54,9 +54,9 @@
         "symbols": 100,
         "history_dates": 21,
         "history_rows": 2100,
-        "buy": 52,
-        "sell": 17,
-        "full_17_signal_rows": 97,
+        "buy": 51,
+        "sell": 14,
+        "full_17_signal_rows": 99,
         "minimum_signal_coverage": 16,
         "scored_symbols": 100
       }
@@ -68,9 +68,9 @@
         "symbols": 100,
         "history_dates": 29,
         "history_rows": 2900,
-        "buy": 72,
-        "sell": 2,
-        "full_17_signal_rows": 97,
+        "buy": 68,
+        "sell": 3,
+        "full_17_signal_rows": 99,
         "minimum_signal_coverage": 16,
         "scored_symbols": 100
       }
@@ -82,9 +82,9 @@
         "symbols": 100,
         "history_dates": 21,
         "history_rows": 2100,
-        "buy": 50,
+        "buy": 51,
         "sell": 5,
-        "full_17_signal_rows": 97,
+        "full_17_signal_rows": 99,
         "minimum_signal_coverage": 16,
         "scored_symbols": 100
       }

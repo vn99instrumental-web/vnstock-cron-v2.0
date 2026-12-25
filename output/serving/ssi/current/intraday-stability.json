@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "adr": "ADR-044",
-  "generated_at": "2026-12-25T06:39:04.328804+00:00",
+  "generated_at": "2026-12-25T07:40:05.166890+00:00",
   "primary_version": "ssi-v4.19-shadow-independent",
   "definition": "each published intraday run of a session vs the official end-of-day (15:00) row of that session; slot = hour of the run (ICT)",
   "window": {
@@ -12,12 +12,12 @@
   },
   "min_days_to_show": 5,
   "current": {
-    "raw_release_id": "20261225T062540Z-8d30f3a8",
+    "raw_release_id": "20261225T072554Z-470cf7a8",
     "signal_date": "2026-12-25",
-    "snap_time": "13:30",
+    "snap_time": "14:25",
     "cadence": "intraday",
     "provisional": true,
-    "slot": "13"
+    "slot": "14"
   },
   "pair_sources": {
     "git_history_backfill": 12282,
