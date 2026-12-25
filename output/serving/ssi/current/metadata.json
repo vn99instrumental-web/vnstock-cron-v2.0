@@ -1,12 +1,20 @@
 {
   "quant_parity": {
     "adr": "ADR-040",
-    "spec_version": "ssi-features-1.0.0",
+    "spec_version": "ssi-features-1.1.0",
     "mode": "dual_run",
     "engine": "scripts.ssi_quant",
     "relative_tolerance": 1e-09,
     "production_fields": 25,
-    "shadow_fields": [],
+    "shadow_fields": [
+      "zero_return_ratio_252",
+      "choppiness_14",
+      "squeeze_on",
+      "linreg_r2_20",
+      "floor_hit_ratio_120",
+      "hurst_rs_126",
+      "up_ratio_252"
+    ],
     "rows": 100,
     "checked": 2203,
     "mismatched": 0,
@@ -21,9 +29,10 @@
   "scoring_versions": [
     "ssi-v4.19-shadow-independent",
     "ssi-v4.18-independent",
-    "ssi-v4.17-independent"
+    "ssi-v4.17-independent",
+    "ssi-v5.0-shadow-independent"
   ],
-  "generated_at": "2026-12-25T07:40:05.166890+00:00",
+  "generated_at": "2026-12-25T08:18:37.464379+00:00",
   "signal_date": "2026-12-25",
   "source_provenance": {
     "market": "SSI",
@@ -43,6 +52,7 @@
     "buy": 51,
     "sell": 14,
     "full_17_signal_rows": 99,
+    "signal_count": 17,
     "minimum_signal_coverage": 16,
     "scored_symbols": 100
   },
@@ -57,6 +67,7 @@
         "buy": 51,
         "sell": 14,
         "full_17_signal_rows": 99,
+        "signal_count": 17,
         "minimum_signal_coverage": 16,
         "scored_symbols": 100
       }
@@ -71,6 +82,7 @@
         "buy": 68,
         "sell": 3,
         "full_17_signal_rows": 99,
+        "signal_count": 17,
         "minimum_signal_coverage": 16,
         "scored_symbols": 100
       }
@@ -85,7 +97,23 @@
         "buy": 51,
         "sell": 5,
         "full_17_signal_rows": 99,
+        "signal_count": 17,
         "minimum_signal_coverage": 16,
+        "scored_symbols": 100
+      }
+    },
+    "ssi-v5.0-shadow-independent": {
+      "signal_date": "2026-12-25",
+      "reference_profile": "none",
+      "summary": {
+        "symbols": 100,
+        "history_dates": 1,
+        "history_rows": 100,
+        "buy": 48,
+        "sell": 17,
+        "full_17_signal_rows": 100,
+        "signal_count": 10,
+        "minimum_signal_coverage": 10,
         "scored_symbols": 100
       }
     }

@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "release_id": "20261225T072554Z-470cf7a8",
-  "generated_at": "2026-12-25T07:40:05.166890+00:00",
-  "published_at": "2026-12-25T07:40:05.166890+00:00",
+  "generated_at": "2026-12-25T08:18:37.464379+00:00",
+  "published_at": "2026-12-25T08:18:37.464379+00:00",
   "source": "ssi",
   "method": "spearman_daily_mean_daily_last",
   "min_days": 3,
@@ -11,7 +11,8 @@
   "scoring_versions": [
     "ssi-v4.19-shadow-independent",
     "ssi-v4.18-independent",
-    "ssi-v4.17-independent"
+    "ssi-v4.17-independent",
+    "ssi-v5.0-shadow-independent"
   ],
   "metrics": [
     {
@@ -21,7 +22,7 @@
       "ic": -0.007549,
       "n": 1700,
       "days": 17,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.19-shadow-independent",
@@ -30,7 +31,7 @@
       "ic": -0.007994,
       "n": 1500,
       "days": 15,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.19-shadow-independent",
@@ -39,7 +40,7 @@
       "ic": -0.022329,
       "n": 1000,
       "days": 10,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.19-shadow-independent",
@@ -48,7 +49,7 @@
       "ic": 0.002708,
       "n": 1696,
       "days": 17,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.19-shadow-independent",
@@ -57,7 +58,7 @@
       "ic": -0.024481,
       "n": 1498,
       "days": 15,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.19-shadow-independent",
@@ -66,7 +67,7 @@
       "ic": 0.015721,
       "n": 1000,
       "days": 10,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.19-shadow-independent",
@@ -75,7 +76,7 @@
       "ic": 0.079874,
       "n": 1700,
       "days": 17,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.19-shadow-independent",
@@ -84,7 +85,7 @@
       "ic": 0.090105,
       "n": 1500,
       "days": 15,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.19-shadow-independent",
@@ -93,7 +94,7 @@
       "ic": 0.142841,
       "n": 1000,
       "days": 10,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.19-shadow-independent",
@@ -102,7 +103,7 @@
       "ic": -0.068739,
       "n": 1700,
       "days": 17,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.19-shadow-independent",
@@ -111,7 +112,7 @@
       "ic": -0.018181,
       "n": 1500,
       "days": 15,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.19-shadow-independent",
@@ -120,7 +121,7 @@
       "ic": -0.035642,
       "n": 1000,
       "days": 10,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.19-shadow-independent",
@@ -129,7 +130,7 @@
       "ic": -0.007635,
       "n": 1688,
       "days": 17,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.19-shadow-independent",
@@ -138,7 +139,7 @@
       "ic": -0.003567,
       "n": 1488,
       "days": 15,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.19-shadow-independent",
@@ -147,7 +148,7 @@
       "ic": 0.015671,
       "n": 988,
       "days": 10,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.19-shadow-independent",
@@ -156,7 +157,7 @@
       "ic": 0.003032,
       "n": 1664,
       "days": 17,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.19-shadow-independent",
@@ -165,7 +166,7 @@
       "ic": -0.01307,
       "n": 1464,
       "days": 15,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.19-shadow-independent",
@@ -174,7 +175,7 @@
       "ic": -0.038473,
       "n": 964,
       "days": 10,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.18-independent",
@@ -183,7 +184,7 @@
       "ic": 0.014776,
       "n": 2500,
       "days": 25,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.18-independent",
@@ -192,7 +193,7 @@
       "ic": 0.029583,
       "n": 2300,
       "days": 23,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.18-independent",
@@ -201,7 +202,7 @@
       "ic": 0.096242,
       "n": 1800,
       "days": 18,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.18-independent",
@@ -210,7 +211,7 @@
       "ic": -0.011785,
       "n": 2496,
       "days": 25,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.18-independent",
@@ -219,7 +220,7 @@
       "ic": -0.015743,
       "n": 2298,
       "days": 23,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.18-independent",
@@ -228,7 +229,7 @@
       "ic": 0.063436,
       "n": 1800,
       "days": 18,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.18-independent",
@@ -237,7 +238,7 @@
       "ic": 0.038147,
       "n": 2400,
       "days": 24,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.18-independent",
@@ -246,7 +247,7 @@
       "ic": 0.019325,
       "n": 2200,
       "days": 22,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.18-independent",
@@ -255,7 +256,7 @@
       "ic": -0.0369,
       "n": 1700,
       "days": 17,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.18-independent",
@@ -264,7 +265,7 @@
       "ic": -0.054205,
       "n": 2400,
       "days": 24,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.18-independent",
@@ -273,7 +274,7 @@
       "ic": -0.006125,
       "n": 2200,
       "days": 22,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.18-independent",
@@ -282,7 +283,7 @@
       "ic": -0.031337,
       "n": 1700,
       "days": 17,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.18-independent",
@@ -291,7 +292,7 @@
       "ic": 0.037532,
       "n": 2484,
       "days": 25,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.18-independent",
@@ -300,7 +301,7 @@
       "ic": 0.054656,
       "n": 2284,
       "days": 23,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.18-independent",
@@ -309,7 +310,7 @@
       "ic": 0.050847,
       "n": 1784,
       "days": 18,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.18-independent",
@@ -318,7 +319,7 @@
       "ic": 0.044258,
       "n": 2160,
       "days": 22,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.18-independent",
@@ -327,7 +328,7 @@
       "ic": 0.062175,
       "n": 1960,
       "days": 20,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.18-independent",
@@ -336,7 +337,7 @@
       "ic": 0.058444,
       "n": 1460,
       "days": 15,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.17-independent",
@@ -345,7 +346,7 @@
       "ic": -2e-05,
       "n": 1700,
       "days": 17,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.17-independent",
@@ -354,7 +355,7 @@
       "ic": 0.022683,
       "n": 1500,
       "days": 15,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.17-independent",
@@ -363,7 +364,7 @@
       "ic": 0.025399,
       "n": 1000,
       "days": 10,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.17-independent",
@@ -372,7 +373,7 @@
       "ic": 0.002708,
       "n": 1696,
       "days": 17,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.17-independent",
@@ -381,7 +382,7 @@
       "ic": -0.024481,
       "n": 1498,
       "days": 15,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.17-independent",
@@ -390,7 +391,7 @@
       "ic": 0.015721,
       "n": 1000,
       "days": 10,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.17-independent",
@@ -399,7 +400,7 @@
       "ic": 0.057165,
       "n": 1700,
       "days": 17,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.17-independent",
@@ -408,7 +409,7 @@
       "ic": 0.077894,
       "n": 1500,
       "days": 15,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.17-independent",
@@ -417,7 +418,7 @@
       "ic": 0.071019,
       "n": 1000,
       "days": 10,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.17-independent",
@@ -426,7 +427,7 @@
       "ic": -0.070964,
       "n": 1700,
       "days": 17,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.17-independent",
@@ -435,7 +436,7 @@
       "ic": -0.01807,
       "n": 1500,
       "days": 15,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.17-independent",
@@ -444,7 +445,7 @@
       "ic": -0.037421,
       "n": 1000,
       "days": 10,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.17-independent",
@@ -453,7 +454,7 @@
       "ic": 0.022152,
       "n": 1697,
       "days": 17,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.17-independent",
@@ -462,7 +463,7 @@
       "ic": 0.042655,
       "n": 1497,
       "days": 15,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.17-independent",
@@ -471,7 +472,7 @@
       "ic": 0.066624,
       "n": 997,
       "days": 10,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.17-independent",
@@ -480,7 +481,7 @@
       "ic": 0.003032,
       "n": 1664,
       "days": 17,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.17-independent",
@@ -489,7 +490,7 @@
       "ic": -0.01307,
       "n": 1464,
       "days": 15,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "config_version": "ssi-v4.17-independent",
@@ -498,7 +499,7 @@
       "ic": -0.038473,
       "n": 964,
       "days": 10,
-      "computed_at": "2026-12-25T07:40:05.166890+00:00"
+      "computed_at": "2026-12-25T08:18:37.464379+00:00"
     }
   ],
   "indicators": [
@@ -5163,7 +5164,7 @@
       "outcome_date_min": "2026-11-27",
       "outcome_date_max": "2026-12-21",
       "outcome_rows": 1700,
-      "latest_update": "2026-12-25T07:40:05.166890+00:00"
+      "latest_update": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "scoring_version": "ssi-v4.18-independent",
@@ -5174,7 +5175,7 @@
       "outcome_date_min": "2026-11-13",
       "outcome_date_max": "2026-12-21",
       "outcome_rows": 2500,
-      "latest_update": "2026-12-25T07:40:05.166890+00:00"
+      "latest_update": "2026-12-25T08:18:37.464379+00:00"
     },
     {
       "scoring_version": "ssi-v4.17-independent",
@@ -5185,35 +5186,46 @@
       "outcome_date_min": "2026-11-27",
       "outcome_date_max": "2026-12-21",
       "outcome_rows": 1700,
-      "latest_update": "2026-12-25T07:40:05.166890+00:00"
+      "latest_update": "2026-12-25T08:18:37.464379+00:00"
+    },
+    {
+      "scoring_version": "ssi-v5.0-shadow-independent",
+      "signal_date_min": "2026-12-25",
+      "signal_date_max": "2026-12-25",
+      "signal_days": 1,
+      "signal_rows": 100,
+      "outcome_date_min": null,
+      "outcome_date_max": null,
+      "outcome_rows": 0,
+      "latest_update": "2026-12-25T08:18:37.464379+00:00"
     }
   ],
   "section_freshness": {
     "metrics": {
-      "generated_at": "2026-12-25T07:40:05.166890+00:00",
+      "generated_at": "2026-12-25T08:18:37.464379+00:00",
       "source": "ssi-ledger"
     },
     "indicators": {
-      "generated_at": "2026-12-25T07:40:05.166890+00:00",
+      "generated_at": "2026-12-25T08:18:37.464379+00:00",
       "source": "ssi-ledger"
     },
     "factor_versions": {
-      "generated_at": "2026-12-25T07:40:05.166890+00:00",
+      "generated_at": "2026-12-25T08:18:37.464379+00:00",
       "source": "ssi-ledger"
     },
     "marginal": {
-      "generated_at": "2026-12-25T07:40:05.166890+00:00",
+      "generated_at": "2026-12-25T08:18:37.464379+00:00",
       "source": "ssi-ledger"
     },
     "industry": {
-      "generated_at": "2026-12-25T07:40:05.166890+00:00",
+      "generated_at": "2026-12-25T08:18:37.464379+00:00",
       "source": "ssi-ledger"
     }
   },
   "paper_portfolio": {
     "schema_version": 1,
     "method": "staggered_equal_weight_vs_universe_net_of_cost",
-    "generated_at": "2026-12-25T07:40:05.166890+00:00",
+    "generated_at": "2026-12-25T08:18:37.464379+00:00",
     "primary_version": "ssi-v4.19-shadow-independent",
     "benchmark": "equal_weight_universe",
     "costs": {
@@ -5625,13 +5637,145 @@
         "net_excess_pct": -0.7332,
         "net_t_newey_west": null,
         "hit_rate_net": 0.3
+      },
+      {
+        "version": "ssi-v5.0-shadow-independent",
+        "basket": "buy",
+        "horizon": 3,
+        "days": 0,
+        "days_empty": 0,
+        "cold_start_days": 0,
+        "independent_windows": 0,
+        "min_independent_windows": 20,
+        "status": "insufficient",
+        "first_signal_date": null,
+        "last_signal_date": null,
+        "avg_basket_size": null,
+        "avg_turnover": null,
+        "basket_return_pct": null,
+        "universe_return_pct": null,
+        "gross_excess_pct": null,
+        "cost_pct": null,
+        "net_excess_pct": null,
+        "net_t_newey_west": null,
+        "hit_rate_net": null
+      },
+      {
+        "version": "ssi-v5.0-shadow-independent",
+        "basket": "buy",
+        "horizon": 5,
+        "days": 0,
+        "days_empty": 0,
+        "cold_start_days": 0,
+        "independent_windows": 0,
+        "min_independent_windows": 20,
+        "status": "insufficient",
+        "first_signal_date": null,
+        "last_signal_date": null,
+        "avg_basket_size": null,
+        "avg_turnover": null,
+        "basket_return_pct": null,
+        "universe_return_pct": null,
+        "gross_excess_pct": null,
+        "cost_pct": null,
+        "net_excess_pct": null,
+        "net_t_newey_west": null,
+        "hit_rate_net": null
+      },
+      {
+        "version": "ssi-v5.0-shadow-independent",
+        "basket": "buy",
+        "horizon": 10,
+        "days": 0,
+        "days_empty": 0,
+        "cold_start_days": 0,
+        "independent_windows": 0,
+        "min_independent_windows": 20,
+        "status": "insufficient",
+        "first_signal_date": null,
+        "last_signal_date": null,
+        "avg_basket_size": null,
+        "avg_turnover": null,
+        "basket_return_pct": null,
+        "universe_return_pct": null,
+        "gross_excess_pct": null,
+        "cost_pct": null,
+        "net_excess_pct": null,
+        "net_t_newey_west": null,
+        "hit_rate_net": null
+      },
+      {
+        "version": "ssi-v5.0-shadow-independent",
+        "basket": "top_quintile",
+        "horizon": 3,
+        "days": 0,
+        "days_empty": 0,
+        "cold_start_days": 0,
+        "independent_windows": 0,
+        "min_independent_windows": 20,
+        "status": "insufficient",
+        "first_signal_date": null,
+        "last_signal_date": null,
+        "avg_basket_size": null,
+        "avg_turnover": null,
+        "basket_return_pct": null,
+        "universe_return_pct": null,
+        "gross_excess_pct": null,
+        "cost_pct": null,
+        "net_excess_pct": null,
+        "net_t_newey_west": null,
+        "hit_rate_net": null
+      },
+      {
+        "version": "ssi-v5.0-shadow-independent",
+        "basket": "top_quintile",
+        "horizon": 5,
+        "days": 0,
+        "days_empty": 0,
+        "cold_start_days": 0,
+        "independent_windows": 0,
+        "min_independent_windows": 20,
+        "status": "insufficient",
+        "first_signal_date": null,
+        "last_signal_date": null,
+        "avg_basket_size": null,
+        "avg_turnover": null,
+        "basket_return_pct": null,
+        "universe_return_pct": null,
+        "gross_excess_pct": null,
+        "cost_pct": null,
+        "net_excess_pct": null,
+        "net_t_newey_west": null,
+        "hit_rate_net": null
+      },
+      {
+        "version": "ssi-v5.0-shadow-independent",
+        "basket": "top_quintile",
+        "horizon": 10,
+        "days": 0,
+        "days_empty": 0,
+        "cold_start_days": 0,
+        "independent_windows": 0,
+        "min_independent_windows": 20,
+        "status": "insufficient",
+        "first_signal_date": null,
+        "last_signal_date": null,
+        "avg_basket_size": null,
+        "avg_turnover": null,
+        "basket_return_pct": null,
+        "universe_return_pct": null,
+        "gross_excess_pct": null,
+        "cost_pct": null,
+        "net_excess_pct": null,
+        "net_t_newey_west": null,
+        "hit_rate_net": null
       }
     ]
   },
   "version_review": {
     "schema_version": 1,
     "adr": "ADR-045",
-    "generated_at": "2026-12-25T07:40:05.166890+00:00",
+    "generated_at": "2026-12-25T08:18:37.464379+00:00",
     "as_of": "2026-12-25",
     "horizon": 5,
     "factor": "score_trade",
@@ -5754,7 +5898,47 @@
     ],
     "decision_owner": "owner",
     "automatic_action": null,
-    "production_effect": false
+    "production_effect": false,
+    "trials": [
+      {
+        "version": "ssi-v5.0-shadow-independent",
+        "stage": "waiting",
+        "estimated_dates": {
+          "ic_review": "2027-02-05",
+          "statistical_review": "2027-05-14",
+          "basis": "weekdays after the latest signal date, holidays not counted"
+        },
+        "is_primary": false,
+        "ic": null,
+        "ic_days": 0,
+        "remaining_ic_days": 30,
+        "baskets": {
+          "buy": {
+            "net_excess_pct": null,
+            "net_t_newey_west": null,
+            "hit_rate_net": null,
+            "avg_basket_size": null,
+            "days": 0,
+            "independent_windows": 0,
+            "remaining_windows": 20,
+            "remaining_days": 100,
+            "status": "insufficient"
+          },
+          "top_quintile": {
+            "net_excess_pct": null,
+            "net_t_newey_west": null,
+            "hit_rate_net": null,
+            "avg_basket_size": null,
+            "days": 0,
+            "independent_windows": 0,
+            "remaining_windows": 20,
+            "remaining_days": 100,
+            "status": "insufficient"
+          }
+        },
+        "rank_minus_buy_net_excess_pct": null
+      }
+    ]
   },
   "shadow": {
     "adr": "ADR-030",
@@ -5789,7 +5973,14 @@
         "n": 0,
         "first_signal_date": "2026-12-22",
         "inputs": {
-          "idio_vol_60": null
+          "idio_vol_60": null,
+          "shadow:zero_return_ratio_252": null,
+          "shadow:choppiness_14": null,
+          "shadow:squeeze_on": null,
+          "shadow:linreg_r2_20": null,
+          "shadow:floor_hit_ratio_120": null,
+          "shadow:hurst_rs_126": null,
+          "shadow:up_ratio_252": null
         }
       },
       {
@@ -5803,7 +5994,14 @@
         "n": 0,
         "first_signal_date": "2026-12-22",
         "inputs": {
-          "idio_vol_60": null
+          "idio_vol_60": null,
+          "shadow:zero_return_ratio_252": null,
+          "shadow:choppiness_14": null,
+          "shadow:squeeze_on": null,
+          "shadow:linreg_r2_20": null,
+          "shadow:floor_hit_ratio_120": null,
+          "shadow:hurst_rs_126": null,
+          "shadow:up_ratio_252": null
         }
       },
       {
@@ -5817,7 +6015,14 @@
         "n": 0,
         "first_signal_date": "2026-12-22",
         "inputs": {
-          "idio_vol_60": null
+          "idio_vol_60": null,
+          "shadow:zero_return_ratio_252": null,
+          "shadow:choppiness_14": null,
+          "shadow:squeeze_on": null,
+          "shadow:linreg_r2_20": null,
+          "shadow:floor_hit_ratio_120": null,
+          "shadow:hurst_rs_126": null,
+          "shadow:up_ratio_252": null
         }
       },
       {
@@ -5831,7 +6036,14 @@
         "n": 0,
         "first_signal_date": "2026-12-22",
         "inputs": {
-          "idio_vol_60": null
+          "idio_vol_60": null,
+          "shadow:zero_return_ratio_252": null,
+          "shadow:choppiness_14": null,
+          "shadow:squeeze_on": null,
+          "shadow:linreg_r2_20": null,
+          "shadow:floor_hit_ratio_120": null,
+          "shadow:hurst_rs_126": null,
+          "shadow:up_ratio_252": null
         }
       },
       {
@@ -5845,7 +6057,14 @@
         "n": 0,
         "first_signal_date": "2026-12-22",
         "inputs": {
-          "idio_vol_60": null
+          "idio_vol_60": null,
+          "shadow:zero_return_ratio_252": null,
+          "shadow:choppiness_14": null,
+          "shadow:squeeze_on": null,
+          "shadow:linreg_r2_20": null,
+          "shadow:floor_hit_ratio_120": null,
+          "shadow:hurst_rs_126": null,
+          "shadow:up_ratio_252": null
         }
       },
       {
@@ -5859,7 +6078,14 @@
         "n": 0,
         "first_signal_date": "2026-12-22",
         "inputs": {
-          "idio_vol_60": null
+          "idio_vol_60": null,
+          "shadow:zero_return_ratio_252": null,
+          "shadow:choppiness_14": null,
+          "shadow:squeeze_on": null,
+          "shadow:linreg_r2_20": null,
+          "shadow:floor_hit_ratio_120": null,
+          "shadow:hurst_rs_126": null,
+          "shadow:up_ratio_252": null
         }
       },
       {
@@ -5873,7 +6099,14 @@
         "n": 0,
         "first_signal_date": "2026-12-22",
         "inputs": {
-          "idio_vol_60": null
+          "idio_vol_60": null,
+          "shadow:zero_return_ratio_252": null,
+          "shadow:choppiness_14": null,
+          "shadow:squeeze_on": null,
+          "shadow:linreg_r2_20": null,
+          "shadow:floor_hit_ratio_120": null,
+          "shadow:hurst_rs_126": null,
+          "shadow:up_ratio_252": null
         }
       },
       {
@@ -5887,7 +6120,14 @@
         "n": 0,
         "first_signal_date": "2026-12-22",
         "inputs": {
-          "idio_vol_60": null
+          "idio_vol_60": null,
+          "shadow:zero_return_ratio_252": null,
+          "shadow:choppiness_14": null,
+          "shadow:squeeze_on": null,
+          "shadow:linreg_r2_20": null,
+          "shadow:floor_hit_ratio_120": null,
+          "shadow:hurst_rs_126": null,
+          "shadow:up_ratio_252": null
         }
       },
       {
@@ -5901,7 +6141,14 @@
         "n": 0,
         "first_signal_date": "2026-12-22",
         "inputs": {
-          "idio_vol_60": null
+          "idio_vol_60": null,
+          "shadow:zero_return_ratio_252": null,
+          "shadow:choppiness_14": null,
+          "shadow:squeeze_on": null,
+          "shadow:linreg_r2_20": null,
+          "shadow:floor_hit_ratio_120": null,
+          "shadow:hurst_rs_126": null,
+          "shadow:up_ratio_252": null
         }
       }
     ]
@@ -5947,6 +6194,20 @@
       "ret_10d": {
         "n": 1000,
         "pearson": 0.022898
+      }
+    },
+    "ssi-v5.0-shadow-independent": {
+      "ret_3d": {
+        "n": 0,
+        "pearson": null
+      },
+      "ret_5d": {
+        "n": 0,
+        "pearson": null
+      },
+      "ret_10d": {
+        "n": 0,
+        "pearson": null
       }
     }
   },
@@ -9176,6 +9437,222 @@
           "days": 4,
           "n": 301,
           "status": "ok"
+        }
+      ]
+    },
+    "ssi-v5.0-shadow-independent": {
+      "method": "spearman_daily_mean_daily_last",
+      "min_days": 3,
+      "min_symbols_per_day": 5,
+      "dimensions": [
+        "all",
+        "signal_definition_version",
+        "regime_method",
+        "depth_tape_quality"
+      ],
+      "factors": [
+        "score_trade"
+      ],
+      "horizons": [
+        3,
+        5,
+        10
+      ],
+      "rows": [
+        {
+          "dimension": "all",
+          "cohort": "all",
+          "factor": "score_trade",
+          "horizon": 3,
+          "first_signal_date": "2026-12-25",
+          "last_signal_date": "2026-12-25",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "all",
+          "cohort": "all",
+          "factor": "score_trade",
+          "horizon": 5,
+          "first_signal_date": "2026-12-25",
+          "last_signal_date": "2026-12-25",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "all",
+          "cohort": "all",
+          "factor": "score_trade",
+          "horizon": 10,
+          "first_signal_date": "2026-12-25",
+          "last_signal_date": "2026-12-25",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-v5-signal-defs-1",
+          "factor": "score_trade",
+          "horizon": 3,
+          "first_signal_date": "2026-12-25",
+          "last_signal_date": "2026-12-25",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-v5-signal-defs-1",
+          "factor": "score_trade",
+          "horizon": 5,
+          "first_signal_date": "2026-12-25",
+          "last_signal_date": "2026-12-25",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "signal_definition_version",
+          "cohort": "ssi-v5-signal-defs-1",
+          "factor": "score_trade",
+          "horizon": 10,
+          "first_signal_date": "2026-12-25",
+          "last_signal_date": "2026-12-25",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "regime_method",
+          "cohort": "live_index_op2",
+          "factor": "score_trade",
+          "horizon": 3,
+          "first_signal_date": "2026-12-25",
+          "last_signal_date": "2026-12-25",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "regime_method",
+          "cohort": "live_index_op2",
+          "factor": "score_trade",
+          "horizon": 5,
+          "first_signal_date": "2026-12-25",
+          "last_signal_date": "2026-12-25",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "regime_method",
+          "cohort": "live_index_op2",
+          "factor": "score_trade",
+          "horizon": 10,
+          "first_signal_date": "2026-12-25",
+          "last_signal_date": "2026-12-25",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "depth_tape_quality",
+          "cohort": "complete",
+          "factor": "score_trade",
+          "horizon": 3,
+          "first_signal_date": "2026-12-25",
+          "last_signal_date": "2026-12-25",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "depth_tape_quality",
+          "cohort": "complete",
+          "factor": "score_trade",
+          "horizon": 5,
+          "first_signal_date": "2026-12-25",
+          "last_signal_date": "2026-12-25",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "depth_tape_quality",
+          "cohort": "complete",
+          "factor": "score_trade",
+          "horizon": 10,
+          "first_signal_date": "2026-12-25",
+          "last_signal_date": "2026-12-25",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "depth_tape_quality",
+          "cohort": "partial",
+          "factor": "score_trade",
+          "horizon": 3,
+          "first_signal_date": "2026-12-25",
+          "last_signal_date": "2026-12-25",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "depth_tape_quality",
+          "cohort": "partial",
+          "factor": "score_trade",
+          "horizon": 5,
+          "first_signal_date": "2026-12-25",
+          "last_signal_date": "2026-12-25",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
+        },
+        {
+          "dimension": "depth_tape_quality",
+          "cohort": "partial",
+          "factor": "score_trade",
+          "horizon": 10,
+          "first_signal_date": "2026-12-25",
+          "last_signal_date": "2026-12-25",
+          "signal_dates": 1,
+          "ic": null,
+          "days": 0,
+          "n": 0,
+          "status": "insufficient_days"
         }
       ]
     }

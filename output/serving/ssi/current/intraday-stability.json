@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "adr": "ADR-044",
-  "generated_at": "2026-12-25T07:40:05.166890+00:00",
+  "generated_at": "2026-12-25T08:18:37.464379+00:00",
   "primary_version": "ssi-v4.19-shadow-independent",
   "definition": "each published intraday run of a session vs the official end-of-day (15:00) row of that session; slot = hour of the run (ICT)",
   "window": {
@@ -399,6 +399,20 @@
           "phase_same_rate": 0.535,
           "production_phase_same_rate": 0.5132
         }
+      }
+    },
+    "ssi-v5.0-shadow-independent": {
+      "slots": {},
+      "all": {
+        "days": 0,
+        "pairs": 0,
+        "same_decision_rate": null,
+        "intraday_buy": 0,
+        "buy_kept_rate": null,
+        "final_buy": 0,
+        "final_buy_seen_rate": null,
+        "phase_same_rate": null,
+        "shadow": null
       }
     }
   },

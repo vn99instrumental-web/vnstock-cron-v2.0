@@ -313,12 +313,20 @@
       "n_supergroups_aligned_legacy": 2,
       "confidence_legacy": "MEDIUM",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.1388888888888889,
+        "choppiness_14": 38.243473417813135,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.5928897453243933,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.3082000750179139,
+        "up_ratio_252": 0.39285714285714285
+      },
       "low_vol_points": 4,
       "score_trade_lowvol": 32.42,
       "decision_lowvol": "BUY",
@@ -704,12 +712,20 @@
       "n_supergroups_aligned_legacy": 4,
       "confidence_legacy": "HIGH",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.04365079365079365,
+        "choppiness_14": 40.00243693474372,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.770779613116431,
+        "floor_hit_ratio_120": 0.016666666666666666,
+        "hurst_rs_126": 0.43129807927107483,
+        "up_ratio_252": 0.3968253968253968
+      },
       "low_vol_points": 0,
       "score_trade_lowvol": 53.1,
       "decision_lowvol": "STRONG BUY",
@@ -1095,12 +1111,20 @@
       "n_supergroups_aligned_legacy": 2,
       "confidence_legacy": "MEDIUM",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.05952380952380952,
+        "choppiness_14": 44.55386073521396,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.8172007607782726,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.21116714205579673,
+        "up_ratio_252": 0.4007936507936508
+      },
       "low_vol_points": 4,
       "score_trade_lowvol": 38.72,
       "decision_lowvol": "BUY",
@@ -1486,12 +1510,20 @@
       "n_supergroups_aligned_legacy": 3,
       "confidence_legacy": "HIGH",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.01984126984126984,
+        "choppiness_14": 36.43009783704797,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.8807580949557705,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.20977998216976096,
+        "up_ratio_252": 0.48412698412698413
+      },
       "low_vol_points": -4,
       "score_trade_lowvol": 60.07,
       "decision_lowvol": "STRONG BUY",
@@ -1877,12 +1909,20 @@
       "n_supergroups_aligned_legacy": 2,
       "confidence_legacy": "MEDIUM",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.15476190476190477,
+        "choppiness_14": 42.723405443460784,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.22347796933252445,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.342597452551639,
+        "up_ratio_252": 0.40476190476190477
+      },
       "low_vol_points": 0,
       "score_trade_lowvol": 57.07,
       "decision_lowvol": "STRONG BUY",
@@ -2268,12 +2308,20 @@
       "n_supergroups_aligned_legacy": 2,
       "confidence_legacy": "MEDIUM",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.05952380952380952,
+        "choppiness_14": 59.183896845954685,
+        "squeeze_on": 1.0,
+        "linreg_r2_20": 0.2730715833417509,
+        "floor_hit_ratio_120": 0.008333333333333333,
+        "hurst_rs_126": 0.4531546059321157,
+        "up_ratio_252": 0.45634920634920634
+      },
       "low_vol_points": -4,
       "score_trade_lowvol": 32.97,
       "decision_lowvol": "BUY",
@@ -2659,12 +2707,20 @@
       "n_supergroups_aligned_legacy": 2,
       "confidence_legacy": "MEDIUM",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.04365079365079365,
+        "choppiness_14": 32.351338688701034,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.7584524532088044,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.5107587598989924,
+        "up_ratio_252": 0.46825396825396826
+      },
       "low_vol_points": 4,
       "score_trade_lowvol": 56.43,
       "decision_lowvol": "STRONG BUY",
@@ -3050,12 +3106,20 @@
       "n_supergroups_aligned_legacy": 3,
       "confidence_legacy": "HIGH",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.03571428571428571,
+        "choppiness_14": 33.67259932444127,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.8972242743538273,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.37773197510422635,
+        "up_ratio_252": 0.45634920634920634
+      },
       "low_vol_points": 0,
       "score_trade_lowvol": 68.84,
       "decision_lowvol": "STRONG BUY",
@@ -3441,12 +3505,20 @@
       "n_supergroups_aligned_legacy": 2,
       "confidence_legacy": "MEDIUM",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.05555555555555555,
+        "choppiness_14": 40.30285491320023,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.5031960252103816,
+        "floor_hit_ratio_120": 0.025,
+        "hurst_rs_126": 0.31884914623644517,
+        "up_ratio_252": 0.4722222222222222
+      },
       "low_vol_points": -4,
       "score_trade_lowvol": 33.78,
       "decision_lowvol": "BUY",
@@ -3832,12 +3904,20 @@
       "n_supergroups_aligned_legacy": 1,
       "confidence_legacy": "MEDIUM",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.07539682539682539,
+        "choppiness_14": 47.83247048982413,
+        "squeeze_on": 1.0,
+        "linreg_r2_20": 0.2639187425321947,
+        "floor_hit_ratio_120": 0.008333333333333333,
+        "hurst_rs_126": 0.3151536893058548,
+        "up_ratio_252": 0.42857142857142855
+      },
       "low_vol_points": 0,
       "score_trade_lowvol": 33.65,
       "decision_lowvol": "BUY",
@@ -4223,12 +4303,20 @@
       "n_supergroups_aligned_legacy": 4,
       "confidence_legacy": "HIGH",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.027777777777777776,
+        "choppiness_14": 45.89101792159104,
+        "squeeze_on": 1.0,
+        "linreg_r2_20": 0.4976138657651694,
+        "floor_hit_ratio_120": 0.008333333333333333,
+        "hurst_rs_126": 0.17456228132366408,
+        "up_ratio_252": 0.4603174603174603
+      },
       "low_vol_points": 0,
       "score_trade_lowvol": 52.93,
       "decision_lowvol": "STRONG BUY",
@@ -4614,12 +4702,20 @@
       "n_supergroups_aligned_legacy": 2,
       "confidence_legacy": "MEDIUM",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.04365079365079365,
+        "choppiness_14": 44.87887008495578,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.4926739011743879,
+        "floor_hit_ratio_120": 0.025,
+        "hurst_rs_126": 0.3485748129876989,
+        "up_ratio_252": 0.43253968253968256
+      },
       "low_vol_points": 4,
       "score_trade_lowvol": 42.61,
       "decision_lowvol": "BUY",
@@ -5005,12 +5101,20 @@
       "n_supergroups_aligned_legacy": 3,
       "confidence_legacy": "HIGH",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.09523809523809523,
+        "choppiness_14": 42.1026265312064,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.2853951663505192,
+        "floor_hit_ratio_120": 0.008333333333333333,
+        "hurst_rs_126": 0.31599232403739574,
+        "up_ratio_252": 0.49206349206349204
+      },
       "low_vol_points": 0,
       "score_trade_lowvol": 49.08,
       "decision_lowvol": "BUY",
@@ -5396,12 +5500,20 @@
       "n_supergroups_aligned_legacy": 3,
       "confidence_legacy": "HIGH",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.031746031746031744,
+        "choppiness_14": 34.40978543661898,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.4705519995533261,
+        "floor_hit_ratio_120": 0.008333333333333333,
+        "hurst_rs_126": 0.28878998730603334,
+        "up_ratio_252": 0.4603174603174603
+      },
       "low_vol_points": 0,
       "score_trade_lowvol": 41.26,
       "decision_lowvol": "BUY",
@@ -5787,12 +5899,20 @@
       "n_supergroups_aligned_legacy": 2,
       "confidence_legacy": "MEDIUM",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.19444444444444445,
+        "choppiness_14": 66.28123743959253,
+        "squeeze_on": 1.0,
+        "linreg_r2_20": 0.27958921694480066,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.3602288466728917,
+        "up_ratio_252": 0.36904761904761907
+      },
       "low_vol_points": 4,
       "score_trade_lowvol": 33.38,
       "decision_lowvol": "BUY",
@@ -6178,12 +6298,20 @@
       "n_supergroups_aligned_legacy": 4,
       "confidence_legacy": "HIGH",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.08333333333333333,
+        "choppiness_14": 30.014938892418616,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.4904948760980158,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.4877758469335681,
+        "up_ratio_252": 0.3373015873015873
+      },
       "low_vol_points": 4,
       "score_trade_lowvol": 65.22,
       "decision_lowvol": "STRONG BUY",
@@ -6569,12 +6697,20 @@
       "n_supergroups_aligned_legacy": 3,
       "confidence_legacy": "HIGH",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.07936507936507936,
+        "choppiness_14": 36.76062482645689,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.6450948358550702,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.36003321519718023,
+        "up_ratio_252": 0.39285714285714285
+      },
       "low_vol_points": 4,
       "score_trade_lowvol": 61.03,
       "decision_lowvol": "STRONG BUY",
@@ -6960,12 +7096,20 @@
       "n_supergroups_aligned_legacy": 2,
       "confidence_legacy": "MEDIUM",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.1349206349206349,
+        "choppiness_14": 44.50824855014704,
+        "squeeze_on": 1.0,
+        "linreg_r2_20": 0.30663572565785296,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.3536724721604557,
+        "up_ratio_252": 0.38492063492063494
+      },
       "low_vol_points": 0,
       "score_trade_lowvol": 42.37,
       "decision_lowvol": "BUY",
@@ -7351,12 +7495,20 @@
       "n_supergroups_aligned_legacy": 2,
       "confidence_legacy": "MEDIUM",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.10317460317460317,
+        "choppiness_14": 50.76715577377478,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.15961894909263297,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.4486658058505154,
+        "up_ratio_252": 0.4126984126984127
+      },
       "low_vol_points": 4,
       "score_trade_lowvol": 50.81,
       "decision_lowvol": "STRONG BUY",
@@ -7742,12 +7894,20 @@
       "n_supergroups_aligned_legacy": 2,
       "confidence_legacy": "MEDIUM",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.051587301587301584,
+        "choppiness_14": 50.58628517656976,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.5064556945734808,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.2748539163577725,
+        "up_ratio_252": 0.45634920634920634
+      },
       "low_vol_points": 0,
       "score_trade_lowvol": 44.17,
       "decision_lowvol": "BUY",
@@ -8133,12 +8293,20 @@
       "n_supergroups_aligned_legacy": 3,
       "confidence_legacy": "HIGH",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.05952380952380952,
+        "choppiness_14": 36.2831712544797,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.7750230119705596,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.2838403265458125,
+        "up_ratio_252": 0.4365079365079365
+      },
       "low_vol_points": 4,
       "score_trade_lowvol": 54.23,
       "decision_lowvol": "STRONG BUY",
@@ -8524,12 +8692,20 @@
       "n_supergroups_aligned_legacy": 4,
       "confidence_legacy": "HIGH",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.1746031746031746,
+        "choppiness_14": 35.186957921936894,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.6354215663812973,
+        "floor_hit_ratio_120": 0.008333333333333333,
+        "hurst_rs_126": 0.49340273402762547,
+        "up_ratio_252": 0.3492063492063492
+      },
       "low_vol_points": 0,
       "score_trade_lowvol": 48.45,
       "decision_lowvol": "BUY",
@@ -8915,12 +9091,20 @@
       "n_supergroups_aligned_legacy": 2,
       "confidence_legacy": "MEDIUM",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.1746031746031746,
+        "choppiness_14": 40.940493550380815,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.7310008153827118,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.3873741668613353,
+        "up_ratio_252": 0.4722222222222222
+      },
       "low_vol_points": 4,
       "score_trade_lowvol": 48.65,
       "decision_lowvol": "BUY",
@@ -9306,12 +9490,20 @@
       "n_supergroups_aligned_legacy": 3,
       "confidence_legacy": "HIGH",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.1111111111111111,
+        "choppiness_14": 28.358984506945315,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.7866068633611742,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.3766232824165036,
+        "up_ratio_252": 0.42063492063492064
+      },
       "low_vol_points": 4,
       "score_trade_lowvol": 55.95,
       "decision_lowvol": "STRONG BUY",
@@ -9697,12 +9889,20 @@
       "n_supergroups_aligned_legacy": 3,
       "confidence_legacy": "HIGH",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.023809523809523808,
+        "choppiness_14": 47.612278218188735,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.25451574149241984,
+        "floor_hit_ratio_120": 0.016666666666666666,
+        "hurst_rs_126": 0.2980554737548823,
+        "up_ratio_252": 0.44047619047619047
+      },
       "low_vol_points": 4,
       "score_trade_lowvol": 61.08,
       "decision_lowvol": "STRONG BUY",
@@ -10088,12 +10288,20 @@
       "n_supergroups_aligned_legacy": 4,
       "confidence_legacy": "HIGH",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.2261904761904762,
+        "choppiness_14": 40.34435800406236,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.747564152098207,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.4324131427879889,
+        "up_ratio_252": 0.36904761904761907
+      },
       "low_vol_points": 4,
       "score_trade_lowvol": 52.4,
       "decision_lowvol": "STRONG BUY",
@@ -10479,12 +10687,20 @@
       "n_supergroups_aligned_legacy": 2,
       "confidence_legacy": "MEDIUM",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.1349206349206349,
+        "choppiness_14": 49.802664259908774,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.8582703875175939,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.5481713931469757,
+        "up_ratio_252": 0.36904761904761907
+      },
       "low_vol_points": -4,
       "score_trade_lowvol": 52.28,
       "decision_lowvol": "STRONG BUY",
@@ -10870,12 +11086,20 @@
       "n_supergroups_aligned_legacy": 3,
       "confidence_legacy": "HIGH",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.09126984126984126,
+        "choppiness_14": 48.40001249983085,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.5860737737761332,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.5080153560453191,
+        "up_ratio_252": 0.4365079365079365
+      },
       "low_vol_points": 4,
       "score_trade_lowvol": 51.34,
       "decision_lowvol": "STRONG BUY",
@@ -11261,12 +11485,20 @@
       "n_supergroups_aligned_legacy": 3,
       "confidence_legacy": "HIGH",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.09126984126984126,
+        "choppiness_14": 41.908615760422784,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.4554113330241047,
+        "floor_hit_ratio_120": 0.016666666666666666,
+        "hurst_rs_126": 0.36517655845821906,
+        "up_ratio_252": 0.4007936507936508
+      },
       "low_vol_points": 0,
       "score_trade_lowvol": 60.66,
       "decision_lowvol": "STRONG BUY",
@@ -11652,12 +11884,20 @@
       "n_supergroups_aligned_legacy": 2,
       "confidence_legacy": "MEDIUM",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.07936507936507936,
+        "choppiness_14": 51.043743265819685,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.617367256788139,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.48812273858088034,
+        "up_ratio_252": 0.36904761904761907
+      },
       "low_vol_points": 0,
       "score_trade_lowvol": 30.35,
       "decision_lowvol": "BUY",
@@ -12043,12 +12283,20 @@
       "n_supergroups_aligned_legacy": 3,
       "confidence_legacy": "HIGH",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.05555555555555555,
+        "choppiness_14": 32.46054778504235,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.366967570419849,
+        "floor_hit_ratio_120": 0.008333333333333333,
+        "hurst_rs_126": 0.2551064583422086,
+        "up_ratio_252": 0.44047619047619047
+      },
       "low_vol_points": 4,
       "score_trade_lowvol": 48.11,
       "decision_lowvol": "BUY",
@@ -12434,12 +12682,20 @@
       "n_supergroups_aligned_legacy": 2,
       "confidence_legacy": "MEDIUM",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.03968253968253968,
+        "choppiness_14": 35.24201301734864,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.8001673546217988,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.30363431669498636,
+        "up_ratio_252": 0.4246031746031746
+      },
       "low_vol_points": 0,
       "score_trade_lowvol": 49.06,
       "decision_lowvol": "BUY",
@@ -12825,12 +13081,20 @@
       "n_supergroups_aligned_legacy": 4,
       "confidence_legacy": "HIGH",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.12301587301587301,
+        "choppiness_14": 53.311219598542706,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.6055973021435965,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.40591372875532883,
+        "up_ratio_252": 0.39285714285714285
+      },
       "low_vol_points": 4,
       "score_trade_lowvol": 72.75,
       "decision_lowvol": "STRONG BUY",
@@ -13216,12 +13480,20 @@
       "n_supergroups_aligned_legacy": 3,
       "confidence_legacy": "HIGH",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.047619047619047616,
+        "choppiness_14": 47.94198350177965,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.03258650006425993,
+        "floor_hit_ratio_120": 0.008333333333333333,
+        "hurst_rs_126": 0.3665364278597687,
+        "up_ratio_252": 0.45634920634920634
+      },
       "low_vol_points": -4,
       "score_trade_lowvol": 51.54,
       "decision_lowvol": "STRONG BUY",
@@ -13607,12 +13879,20 @@
       "n_supergroups_aligned_legacy": 4,
       "confidence_legacy": "HIGH",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.07936507936507936,
+        "choppiness_14": 47.769638569627865,
+        "squeeze_on": 1.0,
+        "linreg_r2_20": 0.0765029099540324,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.4398595159863789,
+        "up_ratio_252": 0.42063492063492064
+      },
       "low_vol_points": 4,
       "score_trade_lowvol": 61.6,
       "decision_lowvol": "STRONG BUY",
@@ -13998,12 +14278,20 @@
       "n_supergroups_aligned_legacy": 2,
       "confidence_legacy": "MEDIUM",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.15476190476190477,
+        "choppiness_14": 61.8181651775908,
+        "squeeze_on": 1.0,
+        "linreg_r2_20": 0.004906087612854621,
+        "floor_hit_ratio_120": 0.008333333333333333,
+        "hurst_rs_126": 0.49083106167152196,
+        "up_ratio_252": 0.35714285714285715
+      },
       "low_vol_points": 4,
       "score_trade_lowvol": 54.07,
       "decision_lowvol": "STRONG BUY",
@@ -14389,12 +14677,20 @@
       "n_supergroups_aligned_legacy": 2,
       "confidence_legacy": "MEDIUM",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.20238095238095238,
+        "choppiness_14": 67.78487717283649,
+        "squeeze_on": 1.0,
+        "linreg_r2_20": 0.28655217966752045,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.3047784254610837,
+        "up_ratio_252": 0.3611111111111111
+      },
       "low_vol_points": 0,
       "score_trade_lowvol": 61.15,
       "decision_lowvol": "STRONG BUY",
@@ -14780,12 +15076,20 @@
       "n_supergroups_aligned_legacy": 3,
       "confidence_legacy": "HIGH",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.1746031746031746,
+        "choppiness_14": 56.744504161583855,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.5203178325893367,
+        "floor_hit_ratio_120": 0.016666666666666666,
+        "hurst_rs_126": 0.4031472629524637,
+        "up_ratio_252": 0.4126984126984127
+      },
       "low_vol_points": 0,
       "score_trade_lowvol": 29.31,
       "decision_lowvol": "BUY",
@@ -15171,12 +15475,20 @@
       "n_supergroups_aligned_legacy": 3,
       "confidence_legacy": "HIGH",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.047619047619047616,
+        "choppiness_14": 27.12945453255821,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.6744495260755111,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.3876155346805584,
+        "up_ratio_252": 0.44841269841269843
+      },
       "low_vol_points": 4,
       "score_trade_lowvol": 53.47,
       "decision_lowvol": "STRONG BUY",
@@ -15562,12 +15874,20 @@
       "n_supergroups_aligned_legacy": 3,
       "confidence_legacy": "HIGH",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.0873015873015873,
+        "choppiness_14": 40.26086406318782,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.8462690195684974,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.5675074440154522,
+        "up_ratio_252": 0.42063492063492064
+      },
       "low_vol_points": -4,
       "score_trade_lowvol": 61.06,
       "decision_lowvol": "STRONG BUY",
@@ -15953,12 +16273,20 @@
       "n_supergroups_aligned_legacy": 3,
       "confidence_legacy": "HIGH",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.07936507936507936,
+        "choppiness_14": 28.11372592794497,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.4261393346894211,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.47128093737235793,
+        "up_ratio_252": 0.4007936507936508
+      },
       "low_vol_points": 4,
       "score_trade_lowvol": 41.44,
       "decision_lowvol": "BUY",
@@ -16344,12 +16672,20 @@
       "n_supergroups_aligned_legacy": 2,
       "confidence_legacy": "MEDIUM",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.12698412698412698,
+        "choppiness_14": 42.17418900416499,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.5215329959469618,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.5030528180851226,
+        "up_ratio_252": 0.3888888888888889
+      },
       "low_vol_points": 4,
       "score_trade_lowvol": 53.63,
       "decision_lowvol": "STRONG BUY",
@@ -16735,12 +17071,20 @@
       "n_supergroups_aligned_legacy": 3,
       "confidence_legacy": "HIGH",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.05952380952380952,
+        "choppiness_14": 50.41246689852667,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.07516055791866974,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.43650459216494836,
+        "up_ratio_252": 0.44047619047619047
+      },
       "low_vol_points": 0,
       "score_trade_lowvol": 47.23,
       "decision_lowvol": "BUY",
@@ -17126,12 +17470,20 @@
       "n_supergroups_aligned_legacy": 4,
       "confidence_legacy": "HIGH",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.06349206349206349,
+        "choppiness_14": 42.4572467565136,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.38153719104195,
+        "floor_hit_ratio_120": 0.008333333333333333,
+        "hurst_rs_126": 0.37415045573564537,
+        "up_ratio_252": 0.45634920634920634
+      },
       "low_vol_points": 0,
       "score_trade_lowvol": 61.84,
       "decision_lowvol": "STRONG BUY",
@@ -17517,12 +17869,20 @@
       "n_supergroups_aligned_legacy": 2,
       "confidence_legacy": "MEDIUM",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.0992063492063492,
+        "choppiness_14": 52.529907007438744,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.4036846126010218,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.4014161735793501,
+        "up_ratio_252": 0.42857142857142855
+      },
       "low_vol_points": 4,
       "score_trade_lowvol": 52.99,
       "decision_lowvol": "STRONG BUY",
@@ -17908,12 +18268,20 @@
       "n_supergroups_aligned_legacy": 2,
       "confidence_legacy": "MEDIUM",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.10714285714285714,
+        "choppiness_14": 54.34825605133145,
+        "squeeze_on": 1.0,
+        "linreg_r2_20": 0.14695094985504917,
+        "floor_hit_ratio_120": 0.008333333333333333,
+        "hurst_rs_126": 0.45084508918108723,
+        "up_ratio_252": 0.47619047619047616
+      },
       "low_vol_points": 4,
       "score_trade_lowvol": 51.67,
       "decision_lowvol": "STRONG BUY",
@@ -18299,12 +18667,20 @@
       "n_supergroups_aligned_legacy": 3,
       "confidence_legacy": "HIGH",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.06349206349206349,
+        "choppiness_14": 54.870237179308965,
+        "squeeze_on": 1.0,
+        "linreg_r2_20": 0.08266513768696274,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.45147798845501746,
+        "up_ratio_252": 0.43253968253968256
+      },
       "low_vol_points": 4,
       "score_trade_lowvol": 49.13,
       "decision_lowvol": "BUY",
@@ -18690,12 +19066,20 @@
       "n_supergroups_aligned_legacy": 2,
       "confidence_legacy": "MEDIUM",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.06349206349206349,
+        "choppiness_14": 38.017442728690334,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.7244866139873235,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.3582692544897347,
+        "up_ratio_252": 0.43253968253968256
+      },
       "low_vol_points": 4,
       "score_trade_lowvol": 34.4,
       "decision_lowvol": "BUY",
@@ -19081,12 +19465,20 @@
       "n_supergroups_aligned_legacy": 2,
       "confidence_legacy": "MEDIUM",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.13095238095238096,
+        "choppiness_14": 43.98878361459726,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.1402757783495632,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.5553506344274426,
+        "up_ratio_252": 0.46825396825396826
+      },
       "low_vol_points": 0,
       "score_trade_lowvol": 44.37,
       "decision_lowvol": "BUY",
@@ -19472,12 +19864,20 @@
       "n_supergroups_aligned_legacy": 3,
       "confidence_legacy": "HIGH",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.06746031746031746,
+        "choppiness_14": 43.70836836129315,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.7450085438618923,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.32693636782288094,
+        "up_ratio_252": 0.44047619047619047
+      },
       "low_vol_points": 4,
       "score_trade_lowvol": 37.37,
       "decision_lowvol": "BUY",
@@ -19863,12 +20263,20 @@
       "n_supergroups_aligned_legacy": 2,
       "confidence_legacy": "MEDIUM",
       "quant_parity": {
-        "spec_version": "ssi-features-1.0.0",
+        "spec_version": "ssi-features-1.1.0",
         "mode": "dual_run",
         "checked": 22,
         "mismatched": 0
       },
-      "shadow_features": {},
+      "shadow_features": {
+        "zero_return_ratio_252": 0.03571428571428571,
+        "choppiness_14": 33.905459976636415,
+        "squeeze_on": 0.0,
+        "linreg_r2_20": 0.30847313566639334,
+        "floor_hit_ratio_120": 0.0,
+        "hurst_rs_126": 0.45218990188860464,
+        "up_ratio_252": 0.39285714285714285
+      },
       "low_vol_points": 0,
       "score_trade_lowvol": 30.77,
       "decision_lowvol": "BUY",
@@ -19951,6 +20359,7 @@
     "buy": 51,
     "sell": 14,
     "full_17_signal_rows": 99,
+    "signal_count": 17,
     "minimum_signal_coverage": 16,
     "scored_symbols": 100
   }
