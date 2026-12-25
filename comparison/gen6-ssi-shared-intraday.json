@@ -1,11 +1,11 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-25T03:41:54.367881+00:00",
+  "generated_at": "2026-12-25T04:41:17.416309+00:00",
   "status": "PASS",
-  "raw_release_id": "20261225T032545Z-cea13bc0",
+  "raw_release_id": "20261225T042539Z-b94e0df6",
   "market_signal_date": "2026-12-25",
-  "market_snap_time": "10:30",
-  "market_observed_at": "2026-12-25T10:30:00+07:00",
+  "market_snap_time": "11:25",
+  "market_observed_at": "2026-12-25T11:25:00+07:00",
   "signal_contract_version": "gen6-ssi-signal-v1",
   "signal_count": 17,
   "universe_size": 100,
@@ -13,14 +13,12 @@
   "versions": {
     "v6.4.17": {
       "ssi_version": "ssi-v4.17-independent",
-      "gen6_rows": 99,
-      "ssi_rows": 99,
+      "gen6_rows": 100,
+      "ssi_rows": 100,
       "symbols_equal": true,
       "coverage_pass": true,
-      "missing_symbols": [
-        "SJS"
-      ],
-      "compared_symbols": 99,
+      "missing_symbols": [],
+      "compared_symbols": 100,
       "signal_values_equal": true,
       "scores_equal": true,
       "decisions_equal": true,
@@ -49,14 +47,12 @@
     },
     "v6.4.18": {
       "ssi_version": "ssi-v4.18-independent",
-      "gen6_rows": 99,
-      "ssi_rows": 99,
+      "gen6_rows": 100,
+      "ssi_rows": 100,
       "symbols_equal": true,
       "coverage_pass": true,
-      "missing_symbols": [
-        "SJS"
-      ],
-      "compared_symbols": 99,
+      "missing_symbols": [],
+      "compared_symbols": 100,
       "signal_values_equal": true,
       "scores_equal": true,
       "decisions_equal": true,
@@ -85,14 +81,12 @@
     },
     "v6.4.19-shadow": {
       "ssi_version": "ssi-v4.19-shadow-independent",
-      "gen6_rows": 99,
-      "ssi_rows": 99,
+      "gen6_rows": 100,
+      "ssi_rows": 100,
       "symbols_equal": true,
       "coverage_pass": true,
-      "missing_symbols": [
-        "SJS"
-      ],
-      "compared_symbols": 99,
+      "missing_symbols": [],
+      "compared_symbols": 100,
       "signal_values_equal": true,
       "scores_equal": true,
       "decisions_equal": true,
