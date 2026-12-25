@@ -26,6 +26,8 @@ const FACTORS: { key: string; short: string; full: string }[] = [
   { key: "trend", short: "Trend", full: "trend — chất lượng xu hướng (ADX, choppiness, squeeze, R²)" },
   { key: "earnings", short: "Earnings", full: "earnings — tăng trưởng lợi nhuận quý so với cùng kỳ" },
   { key: "position", short: "52W", full: "position — vị trí giá trong biên 52 tuần" },
+  { key: "orders", short: "Orders", full: "orders — cung cầu đặt lệnh các phiên trước (cỡ lệnh, lượng đặt mua)" },
+  { key: "session", short: "Session", full: "session — dòng tiền trong phiên (khối ngoại, mua chủ động, bid/ask)" },
 ];
 
 const HZ = [3, 5, 10];

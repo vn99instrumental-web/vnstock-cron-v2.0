@@ -62,6 +62,12 @@ export const SIGNAL_META: {
   { key: "s_linreg_fit", name: "R² đường thẳng 20 phiên", buy: "giá bám sát một đường thẳng", sell: "giá đi lộn xộn" },
   { key: "s_profit_growth", name: "Lợi nhuận quý so với cùng kỳ", buy: "lợi nhuận tăng", sell: "lợi nhuận giảm" },
   { key: "s_pos_52w", name: "Vị trí trong biên 52 tuần", buy: "ở gần đỉnh hoặc sát đáy năm", sell: "ở khoảng giữa biên năm" },
+  // Công thức v5, thêm ở ADR-059
+  { key: "s_order_size", name: "Cỡ lệnh đặt mua so với đặt bán", buy: "bên mua đặt lệnh to hơn mức thường thấy", sell: "bên mua đặt lệnh nhỏ hơn mức thường thấy" },
+  { key: "s_buy_demand", name: "Lượng đặt mua so với lượng khớp", buy: "còn nhiều lệnh mua chưa được khớp", sell: "lệnh mua đặt vào mỏng" },
+  { key: "s_foreign_session", name: "Khối ngoại trong phiên", buy: "nước ngoài đang mua ròng", sell: "nước ngoài đang bán ròng" },
+  { key: "s_active_buy", name: "Mua chủ động trong phiên", buy: "bên mua chấp nhận giá bán để khớp ngay", sell: "bên bán chấp nhận giá mua để khớp ngay" },
+  { key: "s_book_balance", name: "Bid/Ask ba mức giá", buy: "lượng chờ mua dày hơn chờ bán", sell: "lượng chờ bán dày hơn chờ mua" },
 ];
 
 export const SIGNAL_NAME: Record<string, string> = Object.fromEntries(
@@ -91,6 +97,8 @@ export const VAR_NAME: Record<string, string> = {
   trade_trend_norm: "Nhóm Chất lượng xu hướng (trade)",
   trade_earnings_norm: "Nhóm Tăng trưởng lợi nhuận (trade)",
   trade_position_norm: "Nhóm Vị trí giá 52 tuần (trade)",
+  trade_orders_norm: "Nhóm Cung cầu đặt lệnh (trade)",
+  trade_session_norm: "Nhóm Dòng tiền trong phiên (trade)",
   hold_mean_reversion_norm: "Nhóm Hồi phục (hold)",
   hold_breakout_norm: "Nhóm Bứt phá (hold)",
   hold_flow_norm: "Nhóm Dòng tiền (hold)",
@@ -124,6 +132,10 @@ export const VAR_NAME: Record<string, string> = {
   linreg_r2_20: "R² đường thẳng 20 phiên (số thô)",
   growth_profit_yoy: "LNST quý so với cùng kỳ",
   position_52w: "Vị trí trong biên 52 tuần (số thô)",
+  order_size_ratio_10: "Cỡ lệnh đặt mua / đặt bán, 10 phiên trước",
+  buy_demand_ratio_3: "Lượng đặt mua / lượng khớp, 3 phiên trước",
+  active_buy_share: "Tỷ trọng mua chủ động trong phiên",
+  book_bid_share_3: "Tỷ trọng chờ mua ở ba mức giá",
   market_cap_bil: "Vốn hóa (tỷ)",
   pe_ttm: "P/E (4 quý)",
   pb: "P/B",
@@ -160,6 +172,7 @@ export const SIGNAL_SPAN: Record<string, number> = {
   s_low_vol: 4, s_zero_return: 4, s_earnings_yield: 5, s_pb_value: 3,
   s_adx_level: 4, s_choppiness: 2, s_squeeze: 2, s_linreg_fit: 2,
   s_profit_growth: 5, s_pos_52w: 4,
+  s_order_size: 5, s_buy_demand: 3, s_foreign_session: 3, s_active_buy: 2, s_book_balance: 1,
 };
 
 // Nhóm yếu tố (FACTORS) → chỉ báo thành viên (theo registry pipeline). normKey = điểm
@@ -188,7 +201,7 @@ const V4_GROUPS: FactorGroupMeta[] = [
     members: ["s_mkt_context"], desc: "Trạng thái thị trường chung." },
 ];
 
-/** Công thức v5 (ADR-058): 5 nhóm, 10 chỉ báo. */
+/** Công thức v5 (ADR-058, ADR-059): 7 nhóm, 15 chỉ báo. */
 const V5_GROUPS: FactorGroupMeta[] = [
   { key: "risk", label: "Rủi ro thấp (risk)", normKey: "trade_risk_norm",
     members: ["s_low_vol", "s_zero_return"],
@@ -203,10 +216,16 @@ const V5_GROUPS: FactorGroupMeta[] = [
     members: ["s_profit_growth"], desc: "Lợi nhuận sau thuế quý gần nhất so với cùng kỳ năm trước." },
   { key: "position", label: "Vị trí giá 52 tuần (position)", normKey: "trade_position_norm",
     members: ["s_pos_52w"], desc: "Giá đang ở đâu trong biên 52 tuần. Hai đầu được cộng, khoảng giữa bị trừ." },
+  { key: "orders", label: "Cung cầu đặt lệnh (orders)", normKey: "trade_orders_norm",
+    members: ["s_order_size", "s_buy_demand"],
+    desc: "Mọi lệnh đặt của các phiên trước, kể cả lệnh chưa khớp. Số này không đổi giữa các lượt trong ngày." },
+  { key: "session", label: "Dòng tiền trong phiên (session)", normKey: "trade_session_norm",
+    members: ["s_foreign_session", "s_active_buy", "s_book_balance"],
+    desc: "Khối ngoại, lệnh mua bán chủ động và bid/ask của phiên này tới giờ chụp. Đèn Nhịp trong phiên lấy từ nhóm này." },
 ];
 
 /**
- * Hai công thức web biết cách hiện: v4 (17 chỉ báo) và v5 (10 chỉ báo). Mỗi màn hình chọn nhóm, số thô, lớp biểu đồ
+ * Hai công thức web biết cách hiện: v4 (17 chỉ báo) và v5 (15 chỉ báo). Mỗi màn hình chọn nhóm, số thô, lớp biểu đồ
  * và chú giải theo khóa này. Bản nào dùng công thức nào thì đọc từ nhóm mà dòng dữ liệu mang, không hỏi tên bản.
  */
 export type Formula = "v4" | "v5";
@@ -226,9 +245,9 @@ export function formulaOfGroups(keys: readonly string[]): Formula {
   return FORMULAS.find((formula) => GROUPS_BY_FORMULA[formula].some((group) => keys.includes(group.key))) ?? "v4";
 }
 
-/** Bộ nhóm của một dòng. */
+/** Bộ nhóm của một dòng. Dòng v5 chấm trước ADR-059 chỉ có 5 nhóm, nên chỉ lấy nhóm mà dòng thật sự mang. */
 export function groupsOf(b: FactorBreakdown): FactorGroupMeta[] {
-  return GROUPS_BY_FORMULA[formulaOf(b)];
+  return formulaOf(b) === "v5" ? V5_GROUPS.filter((group) => b[group.normKey] !== undefined) : V4_GROUPS;
 }
 
 /** Tên và cách đọc các chỉ báo của một nhóm, theo thứ tự trong nhóm. */
@@ -291,31 +310,41 @@ function clockOf(value: unknown): string | undefined {
   return match ? match[1] : undefined;
 }
 
+/** Vì sao băng giao dịch của phiên không dùng được (ADR-020); undefined khi băng dùng được. */
+function tapeGap(b: FactorBreakdown): string | undefined {
+  const coverage = num(b.depth_tape_volume_coverage);
+  const minCoverage = num(b.depth_tape_min_coverage);
+  const firstTick = clockOf(b.depth_tape_first_tick_at);
+  switch (textValue(b.depth_tape_status)) {
+    case "tape_incomplete":
+      // No tick at all before the snapshot (e.g. SIP 22/12 09:21, first trade
+      // in the 09:20 bar): there is no coverage to report, say so directly.
+      if (firstTick == null && coverage == null && (num(b.depth_tape_active_trades) ?? 0) === 0) {
+        const snapshot = clockOf(b.depth_tape_observed_at);
+        return `băng giao dịch chưa ghi lệnh khớp nào của mã${snapshot ? ` tới lúc chụp ${snapshot}` : ""}`;
+      }
+      return `băng giao dịch chỉ ghi ${percent(coverage)} khối lượng phiên`
+        + `${firstTick ? ` (bắt đầu ${firstTick})` : ""}${minCoverage != null ? `, cần ≥ ${percent(minCoverage)}` : ""}`;
+    case "tape_missing":
+      return "chưa có băng giao dịch của phiên";
+    case "tape_other_session":
+      return "băng giao dịch không cùng phiên";
+    default:
+      return undefined;
+  }
+}
+
 // SSI depth_wall uses the same-session trade tape as its average-trade-size
 // denominator (ADR-017/020). Explain the actual tape reason, not the legacy one.
 function tapeExclusionReason(b: FactorBreakdown): string | undefined {
   const status = textValue(b.depth_tape_status);
   if (!status || TAPE_SCORED.has(status)) return undefined;
-  const coverage = num(b.depth_tape_volume_coverage);
-  const minCoverage = num(b.depth_tape_min_coverage);
-  const firstTick = clockOf(b.depth_tape_first_tick_at);
+  const gap = tapeGap(b);
+  if (gap) return `thiếu cỡ lệnh trung bình: ${gap}`;
   const active = num(b.depth_tape_active_trades), minActive = num(b.depth_tape_min_active_trades);
   switch (status) {
-    case "tape_incomplete":
-      // No tick at all before the snapshot (e.g. SIP 22/12 09:21, first trade
-      // in the 09:20 bar): there is no coverage to report, say so directly.
-      if (firstTick == null && coverage == null && (active ?? 0) === 0) {
-        const snapshot = clockOf(b.depth_tape_observed_at);
-        return `thiếu cỡ lệnh trung bình: băng giao dịch chưa ghi lệnh khớp nào của mã${snapshot ? ` tới lúc chụp ${snapshot}` : ""}`;
-      }
-      return `thiếu cỡ lệnh trung bình: băng giao dịch chỉ ghi ${percent(coverage)} khối lượng phiên`
-        + `${firstTick ? ` (bắt đầu ${firstTick})` : ""}${minCoverage != null ? `, cần ≥ ${percent(minCoverage)}` : ""}`;
     case "tape_thin":
       return `thiếu cỡ lệnh trung bình: băng giao dịch có ${active ?? 0} lệnh khớp chủ động${minActive != null ? `, cần ≥ ${minActive}` : ""}`;
-    case "tape_missing":
-      return "thiếu cỡ lệnh trung bình: chưa có băng giao dịch của phiên";
-    case "tape_other_session":
-      return "thiếu cỡ lệnh trung bình: băng giao dịch không cùng phiên";
     case "missing_order_book":
       return "không có bid/ask cùng phiên";
     default:
@@ -342,6 +371,23 @@ function sourceStatusReason(key: string, b: FactorBreakdown): string | undefined
     if (status === "missing_order_book")
       return "Không có bid/ask cùng phiên; đã loại khỏi điểm";
     return book ? `${book} · chưa đủ bundle để chấm` : "Chưa có dữ liệu depth đủ để chấm";
+  }
+  switch (key) {
+    case "s_order_size":
+      return "chưa đủ 8 trong 10 phiên trước có số lệnh đặt";
+    case "s_buy_demand":
+      return "chưa đủ 3 phiên trước có số lệnh đặt";
+    case "s_foreign_session": {
+      // Số ròng gồm cả thỏa thuận, giá trị phiên chỉ gồm khớp lệnh: ròng lớn hơn phiên thì tỷ lệ không còn nghĩa.
+      const net = num(b.ff_intra_net), turnover = num(b.adtv_bil);
+      return net != null && turnover != null && Math.abs(net) > turnover * 1e9
+        ? `KN ròng ${vndShort(net)} gồm cả thỏa thuận, lớn hơn giá trị khớp của phiên (${turnover.toFixed(2)} tỷ)`
+        : undefined;
+    }
+    case "s_active_buy":
+      return tapeGap(b) ?? "chưa có lệnh khớp chủ động nào tới giờ chụp";
+    case "s_book_balance":
+      return "không có bid/ask cùng phiên";
   }
   const statusKey = key === "s_prop_5d" ? "proprietary_flow_status"
     : key === "s_insider" ? "insider_deal_status" : undefined;
@@ -490,7 +536,8 @@ function rawAnnot(key: string, b: FactorBreakdown): string | undefined {
       if (quality != null) parts.push(`CFO/LNST ${quality.toFixed(2)}x`);
       return parts.length ? parts.join(" · ") : undefined;
     }
-    case "s_ff_net": {
+    case "s_ff_net":
+    case "s_foreign_session": {
       const net = g("ff_intra_net"), ratio = g("ff_intra_ratio");
       if (net == null) return undefined;
       return `KN ròng ${vndShort(net)}${ratio != null ? ` (${(ratio * 100).toFixed(2)}% GT)` : ""}`;
@@ -594,6 +641,22 @@ function rawAnnot(key: string, b: FactorBreakdown): string | undefined {
       const position = g("position_52w");
       return position != null ? `${(position * 100).toFixed(0)}% biên 52T (0% là đáy, 100% là đỉnh)` : undefined;
     }
+    case "s_order_size": {
+      const ratio = g("order_size_ratio_10");
+      return ratio != null ? `lệnh mua bằng ${ratio.toFixed(2)} lần lệnh bán${ordersUntil(b)}` : undefined;
+    }
+    case "s_buy_demand": {
+      const ratio = g("buy_demand_ratio_3");
+      return ratio != null ? `đặt mua gấp ${ratio.toFixed(2)} lần lượng khớp${ordersUntil(b)}` : undefined;
+    }
+    case "s_active_buy": {
+      const share = g("active_buy_share");
+      return share != null ? `${(share * 100).toFixed(1)}% khối lượng khớp chủ động là mua` : undefined;
+    }
+    case "s_book_balance": {
+      const share = g("book_bid_share_3");
+      return share != null ? `${bookLabelOf(textValue(b.order_book_observed_source))}, bên mua ${(share * 100).toFixed(1)}% lượng chờ` : undefined;
+    }
     case "s_of_phasefix": {
       const spike = g("of_vol_spike_pct");
       if (spike != null)
@@ -605,9 +668,18 @@ function rawAnnot(key: string, b: FactorBreakdown): string | undefined {
       return undefined;
   }
 }
+
+/** Phiên cuối cùng có số lệnh đặt: nguồn chỉ chốt số này vào sáng hôm sau. */
+function ordersUntil(b: FactorBreakdown): string {
+  const [, month, day] = textValue(b.placed_orders_as_of)?.split("-") ?? [];
+  return day ? ` (tới phiên ${day}/${month})` : "";
+}
+
 export interface MissingGroupMemberView { key: string; name: string; reason: string }
 export interface FactorGroupView {
   key: string; label: string; desc: string; norm: number; dir: Dir;
+  /** Có chỉ báo nhưng pipeline không tính nhóm này vào điểm, vì thiếu phần dữ liệu chính. */
+  excluded: boolean;
   rawTotal: number; spanTotal: number; members: GroupMemberView[]; missing: MissingGroupMemberView[];
 }
 
@@ -639,7 +711,8 @@ export function factorGroupViews(b: FactorBreakdown): FactorGroupView[] {
       });
     }
     members.sort((a, z) => Math.abs(z.score) - Math.abs(a.score));
-    return { key: g.key, label: g.label, desc: g.desc, norm, dir: dirOf(norm), rawTotal, spanTotal, members, missing };
+    const excluded = b[g.normKey] === null && members.length > 0;
+    return { key: g.key, label: g.label, desc: g.desc, norm, dir: dirOf(norm), excluded, rawTotal, spanTotal, members, missing };
   });
 }
 
