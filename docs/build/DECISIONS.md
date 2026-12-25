@@ -1581,7 +1581,7 @@
 
 ## ADR-056 — `main` thôi nhận màn hình (gói 2, bước 3, giai đoạn 2b) (2026-12-25)
 
-- **Trạng thái:** ACCEPTED. Owner duyệt gói 2 ngày 24/12 (ADR-051). Không đổi điểm, nhãn hay dữ liệu. Chỉ gộp sau khi ADR-055 đã chạy trên production, vào lúc không có lượt nào đang chạy.
+- **Trạng thái:** ACCEPTED, chạy trên production từ 15:58 ngày 25/12. Owner duyệt gói 2 ngày 24/12 (ADR-051). Không đổi điểm, nhãn hay dữ liệu.
 - **Vấn đề:** dashboard đã đọc màn hình ở hai nhánh riêng, nên bản ghi thêm trên `main` chỉ còn làm repo phình: 77% dung lượng của mỗi lượt chốt ngày.
 - **Quyết định:**
   1. **`main` chỉ nhận sổ cái, số gốc, các file trạng thái nhỏ và một màn hình cho n8n** (`output/serving/ssi/current/today/ssi-v4.17-independent.json`). 435 file màn hình rời bản hiện tại; các bản cũ vẫn ở trong lịch sử của `main`.
@@ -1611,7 +1611,24 @@
   | Luật "phiên đã chốt" cũ và mới, trên 130 lượt xuất bản từ 12/12 | SSI 402/402 quyết định giống nhau. Gen 6 334/378; 44 chỗ khác đều ở 11 lượt ngày 15–21/12, lúc màn hình Gen 6 đang chậm hơn sổ, tức là sổ đúng |
   | Làm lại trên `main` đã có v5.0 (ADR-058), bản thu 14:25 ngày 25/12 | 120/120 màn hình và sổ 400 dòng giống bản đang phục vụ, trừ giờ tạo file và bảng độ ổn định trong phiên; bảng này đổi vì sổ trong phiên có thêm ba lượt sáng 24/12 (E14.8), bỏ ba lượt đó thì giống hệt. `main` chỉ nhận sổ và file Zalo, nhánh đủ 127 file |
 - **Dung lượng:** bản hiện tại của `main` còn 2.279 file, 1.477 MiB (trước đó 2.712 file, 1.597 MiB). Đo trên lịch sử thật, đã nén: tuần 18–25/12 `main` nhận 151,3 MiB, không tính màn hình thì 65,3 MiB, trong đó 12,6 MiB là đáp án mẫu của thư viện chỉ báo chỉ ghi một lần. Phần lặp lại mỗi tuần vì vậy còn khoảng 53 MiB: bản thu số gốc, băng lệnh, ảnh Zalo và hai sổ. Riêng năm lượt trong phiên ngày 25/12, màn hình là 2,9–5,0 MiB mỗi lượt.
-- **Quay lại nếu có sự cố:** revert commit này; web không bị ảnh hưởng vì vẫn đọc hai nhánh, và lượt kế tiếp ghi lại màn hình lên `main`. Muốn revert ADR-055 thì phải revert ADR này trước.
+- **Kết quả trên production:** hai lượt chốt ngày đầu tiên theo cách ghi mới, so với lượt cuối theo cách cũ.
+
+  | | 23:30 ngày 24/12 (cách cũ) | 17:15 ngày 25/12 (chạy tay) | 23:30 ngày 25/12 (tự động) |
+  |---|---|---|---|
+  | `main` nhận thêm, đã nén | 7,0 MiB | 3,6 MiB | 3,3 MiB |
+  | Tải repo, SSI / Gen 6 | 95 / 12 giây | 17 / 18 giây | 16 / 16 giây |
+  | Từ lúc có màn hình mới tới lúc web hiện số, SSI / Gen 6 | ≤ 11 / ≤ 19 giây | 10 / 16 giây | không đo; web nhận lệnh làm mới sau 8 / 12 giây |
+  | Cả lượt, hai bên | 47,2 phút | 47,6 phút | 47,7 phút |
+  | Sổ SSI của phiên | 300 dòng, 3 bản | 400 dòng, 4 bản | 400 dòng, 4 bản |
+
+  - Ở cả hai lượt, `main` chỉ nhận sổ cái, số gốc, file trạng thái và file Zalo; mỗi nhánh màn hình có đúng một commit.
+  - Các ngày cũ trong sổ không đổi, ngoài 900 kết quả vừa đến hạn, khớp 900/900 với số tính tay từ nến ngày.
+  - `/api/dashboard-parity` PASS, log không có lỗi, web 0 lỗi runtime. Chạy code web trên đúng dữ liệu đó ở máy: 32/32 trang mở đúng, 700/700 điểm trên tab Hôm nay khớp sổ.
+  - Chưa có lượt trong phiên nào chạy theo cách ghi mới. Lượt đầu tiên là 09:25 ngày 28/12, dùng chung bước xuất bản với lượt chốt ngày (E14.9).
+- **Quay lại nếu có sự cố:** revert commit này; web không bị ảnh hưởng vì vẫn đọc hai nhánh, và lượt kế tiếp ghi lại màn hình lên `main`. Muốn revert ADR-055 thì phải revert ADR này trước. Đã dựng thử bản lùi trên `main` ngày 25/12, 386 test đạt. Từ PR #226, có bốn file phải sửa tay:
+  - `PROJECT_STATE.md`: giữ bản mới.
+  - `tests/test_ssi_independent_pipeline.py`: giữ cả dòng `CONFIG_PATH` lẫn dòng `WEB_DATA`.
+  - `output/history/ssi-independent/intraday/2026-12-24.jsonl` và `docs/SSI_DATA_COMPLETENESS_20261225.md`: lấy lại từ `main`. Commit này đã thêm hai phần đó, nên revert sẽ xóa mất 9 dòng sổ bù (E14.8).
 
 ## ADR-057 — Thư viện chỉ báo có tên gọi và định nghĩa dễ hiểu (2026-12-25)
 

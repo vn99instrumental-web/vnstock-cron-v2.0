@@ -42,6 +42,8 @@ trên `main` ở `76d254505`, bản thu mới nhất `20261224T163206Z-d980304f`
     24/12: 0/400 tín hiệu và 0/400 khuyến nghị thay đổi.
   - Cửa sổ 20 dòng sẽ liền mạch khoảng 08/01/2027 nếu FHSC không bỏ thêm phiên nào.
   - Chưa hỏi lại FHSC từng ngày một, nên chưa biết có lấy lại được không.
+  - Số của một phiên thường ra vào sáng hôm sau. Trong 10 lượt thu sau 23:00 từ 08/12 đến 25/12, 9 lượt chưa có mã nào cho
+    phiên trong ngày; riêng 24/12 có 52 mã. Vì vậy điểm chốt ngày dùng tự doanh trễ một phiên, owner đã chấp nhận (E9.15).
 - **HT1, NT2, PC1.** FHSC chưa có quý 3/2026; lượt cuối ngày hỏi lại mỗi tối. Ba mã đang dùng bốn quý tới quý 2.
 - **KDC, SJS (24/12).** KDC đóng cửa đúng 50,0 suốt 25 phiên nên dải Bollinger rộng bằng 0. SJS có quá ít lệnh khớp để
   tính tường lệnh. Cả hai là đặc điểm của cổ phiếu, không phải mất số.
