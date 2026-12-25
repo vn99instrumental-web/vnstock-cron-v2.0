@@ -1,6 +1,6 @@
 {
   "source": "SSI",
-  "raw_release_id": "20261224T163206Z-d980304f",
+  "raw_release_id": "20261225T022535Z-5d530ca0",
   "symbol": "DXG",
   "ohlc": [
     {
@@ -6066,14 +6066,22 @@
       "low": 8.99,
       "close": 8.99,
       "volume": 7637200.0
+    },
+    {
+      "date": "2026-12-25",
+      "open": 8.88,
+      "high": 9.09,
+      "low": 8.87,
+      "close": 9.0,
+      "volume": 859100.0
     }
   ],
   "history_provenance": {
     "history_policy_version": "ssi-input-policy-1.2.0",
     "history_source": "ssi_raw",
     "history_fallback_used": false,
-    "history_primary_rows": 758,
-    "history_selected_rows": 758,
+    "history_primary_rows": 759,
+    "history_selected_rows": 759,
     "history_bootstrap_id": null
   }
 }
