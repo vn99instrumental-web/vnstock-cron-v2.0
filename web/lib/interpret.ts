@@ -55,7 +55,7 @@ export const SIGNAL_META: {
   { key: "s_low_vol", name: "Biến động riêng 60 phiên", buy: "giá đi êm, ít giật theo tin riêng của mã", sell: "giá giật mạnh theo tin riêng của mã" },
   { key: "s_zero_return", name: "Tỷ lệ phiên đứng giá", buy: "nhiều phiên đóng cửa đúng giá hôm trước", sell: "hiếm phiên đứng giá" },
   { key: "s_earnings_yield", name: "Lợi nhuận trên giá (E/P)", buy: "rẻ so với lợi nhuận", sell: "đắt so với lợi nhuận hoặc đang lỗ" },
-  { key: "s_pb_value", name: "P/B", buy: "rẻ so với vốn chủ", sell: "đắt so với vốn chủ hoặc vốn chủ âm" },
+  { key: "s_pb_value", name: "Giá trên vốn chủ (P/B)", buy: "rẻ so với vốn chủ", sell: "đắt so với vốn chủ hoặc vốn chủ âm" },
   { key: "s_adx_level", name: "ADX (độ rõ của xu hướng)", buy: "xu hướng rõ, dù lên hay xuống", sell: "không có xu hướng rõ" },
   { key: "s_choppiness", name: "Choppiness 14 phiên", buy: "giá đi một mạch", sell: "giá giằng co" },
   { key: "s_squeeze", name: "Squeeze (biên giá co hẹp)", buy: "—", sell: "giá đang bị nén trong biên hẹp" },
@@ -116,6 +116,14 @@ export const VAR_NAME: Record<string, string> = {
   of_buy_ratio: "Tỷ lệ lệnh mua chủ động",
   foreign_trend_20d: "Xu hướng khối ngoại 20 phiên (tỷ/phiên)",
   foreign_accel_5v20: "Gia tốc khối ngoại 5 vs 20 phiên (tỷ)",
+  adtv_20d_bil: "GTGD trung bình 20 phiên (tỷ)",
+  idio_vol_60: "Biến động riêng 60 phiên (%/phiên)",
+  zero_return_ratio_252: "Tỷ lệ phiên đứng giá, 252 phiên",
+  choppiness_14: "Choppiness (14)",
+  squeeze_on: "Squeeze (1 là đang nén)",
+  linreg_r2_20: "R² đường thẳng 20 phiên (số thô)",
+  growth_profit_yoy: "LNST quý so với cùng kỳ",
+  position_52w: "Vị trí trong biên 52 tuần (số thô)",
   market_cap_bil: "Vốn hóa (tỷ)",
   pe_ttm: "P/E (4 quý)",
   pb: "P/B",
@@ -197,27 +205,36 @@ const V5_GROUPS: FactorGroupMeta[] = [
     members: ["s_pos_52w"], desc: "Giá đang ở đâu trong biên 52 tuần. Hai đầu được cộng, khoảng giữa bị trừ." },
 ];
 
-/** Mỗi công thức có bộ nhóm riêng. Dòng dữ liệu tự cho biết nó thuộc bộ nào qua trường nhóm nó mang. */
-const GROUP_SETS: FactorGroupMeta[][] = [V4_GROUPS, V5_GROUPS];
+/**
+ * Hai công thức web biết cách hiện: v4 (17 chỉ báo) và v5 (10 chỉ báo). Mỗi màn hình chọn nhóm, số thô, lớp biểu đồ
+ * và chú giải theo khóa này. Bản nào dùng công thức nào thì đọc từ nhóm mà dòng dữ liệu mang, không hỏi tên bản.
+ */
+export type Formula = "v4" | "v5";
+export const GROUPS_BY_FORMULA: Record<Formula, FactorGroupMeta[]> = { v4: V4_GROUPS, v5: V5_GROUPS };
+const FORMULAS = Object.keys(GROUPS_BY_FORMULA) as Formula[];
 
-/** Mọi nhóm của mọi công thức; bảng IC chỉ hiện nhóm có số. */
-export const FACTOR_GROUPS: FactorGroupMeta[] = GROUP_SETS.flat();
+/** Mọi nhóm của mọi công thức. */
+export const FACTOR_GROUPS: FactorGroupMeta[] = FORMULAS.flatMap((formula) => GROUPS_BY_FORMULA[formula]);
 
-/** Bộ nhóm của một dòng: đọc từ trường dòng đó mang, không hỏi tên bản. Dòng trống dùng bộ v4 như trước. */
+/** Công thức chấm một dòng. Dòng trống coi như v4, như trước khi có v5. */
+export function formulaOf(b: FactorBreakdown): Formula {
+  return FORMULAS.find((formula) => GROUPS_BY_FORMULA[formula].some((group) => b[group.normKey] !== undefined)) ?? "v4";
+}
+
+/** Như `formulaOf`, cho dòng SSI chưa làm phẳng: đọc từ khóa của `factors`. */
+export function formulaOfGroups(keys: readonly string[]): Formula {
+  return FORMULAS.find((formula) => GROUPS_BY_FORMULA[formula].some((group) => keys.includes(group.key))) ?? "v4";
+}
+
+/** Bộ nhóm của một dòng. */
 export function groupsOf(b: FactorBreakdown): FactorGroupMeta[] {
-  return GROUP_SETS.find((groups) => groups.some((g) => b[g.normKey] !== undefined)) ?? V4_GROUPS;
+  return GROUPS_BY_FORMULA[formulaOf(b)];
 }
 
 /** Tên và cách đọc các chỉ báo của một nhóm, theo thứ tự trong nhóm. */
 export function signalGuide(group: string): (typeof SIGNAL_META)[number][] {
   const members: readonly string[] = FACTOR_GROUPS.find((g) => g.key === group)?.members ?? [];
   return members.flatMap((key) => SIGNAL_META.filter((signal) => signal.key === key));
-}
-
-/** Các nhóm cần hiện cho một bảng IC: trọn bộ v4, thêm bộ khác khi bảng có số của bộ đó. */
-export function groupsWithData(factors: Iterable<string>): FactorGroupMeta[] {
-  const present = new Set(factors);
-  return GROUP_SETS.filter((groups) => groups === V4_GROUPS || groups.some((g) => present.has(g.key))).flat();
 }
 
 export interface IndicatorDetailView {

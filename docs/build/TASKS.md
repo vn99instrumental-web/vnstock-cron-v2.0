@@ -115,7 +115,7 @@
 | E7.6 | App-test + Visual QA | app-test, visual-qa | QA local 22/12 (bản build production, dữ liệu repo thật, Playwright 1280 px và 390 px): `/buy` và `/ssi/buy` 0 tràn ngang. Biểu đồ cần đăng nhập (`/api/chart` trả 401 cho khách, đúng thiết kế; production bật bắt buộc đăng nhập) | **DONE** | E7.3-4 |
 
 ## Cột mốc cập nhật
-- 2026-12-25: E15.1 REVIEW (ADR-058, chờ owner duyệt). Rà 434 hàm của `ssi_quant` và 17 chỉ báo đang chấm trên 501 phiên. Bản v5.0 chạy thử chấm 10 chỉ báo trong 5 nhóm cạnh v4.17–4.19. IC 5 phiên trên quá khứ +0,092 so với −0,004 đến +0,004; số forward chưa có. Điểm production không đổi.
+- 2026-12-25: E15.1 DONE (ADR-058, owner duyệt 25/12: chạy song song và đưa lên dashboard). Rà 434 hàm của `ssi_quant` và 17 chỉ báo đang chấm trên 501 phiên. Bản v5.0 chạy thử chấm 10 chỉ báo trong 5 nhóm cạnh v4.17–4.19. IC 5 phiên trên quá khứ +0,092 so với −0,004 đến +0,004; số forward chưa có. Điểm production không đổi.
 - 2026-12-25: E11.6 DONE (ADR-057). 434 mục của Thư viện chỉ báo có tên thường gọi, định nghĩa bằng lời và cách đọc; tham số, cột kết quả và ký hiệu trong công thức có lời giải nghĩa. Tìm "bollinger", "nến búa", "roe" ra đúng mục ở đầu danh sách. Điểm production không đổi.
 - 2026-12-24: E13.9 DONE (ADR-050). Web lên Next.js 16.5.3 và React 19.3.1, gỡ đoạn chặn tạm của ADR-049 vì lỗi gốc đã được sửa trong bản này. Màn hình giống hệt bản trước, không còn gói nào có lỗ hổng đã biết. Điểm production không đổi.
 - 2026-12-24: E13.8 DONE (ADR-049). Lịch sử SSI lọc được theo ngày, mã, quyết định trên toàn bộ sổ; đăng nhập xong về đúng link đã lưu; Hôm nay Gen 6 nhẹ hơn 62%. Tìm ra và chặn lỗi có sẵn khiến trang đứng im khi chuyển tab (lỗi của React đi kèm Next 15). Bỏ gói B. Điểm production không đổi.
@@ -273,7 +273,7 @@ Owner yêu cầu 25/12. Chạy thử cạnh v4.17–4.19, không thay bản chí
 
 | ID | Task | Skill | Definition of Done | Status |
 |---|---|---|---|---|
-| E15.1 | v5.0 chạy thử: pipeline, sổ dự báo, IC, web (ADR-058) | app-test, visual-qa, security-review | v4.17–4.19 không đổi một giá trị nào; v5.0 đủ 100 mã; v5.0 lỗi không chặn công bố; web hiện đúng 5 nhóm và nhãn "chạy thử" | **REVIEW** — code và kiểm tra xong, chờ owner duyệt để gộp |
+| E15.1 | v5.0 chạy thử: pipeline, sổ dự báo, IC, web (ADR-058) | app-test, visual-qa, security-review | v4.17–4.19 không đổi một giá trị nào; v5.0 đủ 100 mã; v5.0 lỗi không chặn công bố; web hiện đúng 5 nhóm và nhãn "chạy thử"; màn hình v5.0 không còn chỉ báo của v4 | **DONE** — owner duyệt 25/12 |
 | E15.2 | Theo dõi hai lượt thật đầu tiên có v5.0 | app-test | Lượt 23:30 và lượt 09:25 kế tiếp: đủ 4 bản, không cảnh báo, 5 tab SSI mở được | TODO — ngay sau khi gộp |
 | E15.3 | E14.7 làm sớm: bỏ lịch sử khỏi bundle SSI | — | Bundle nén ổn định dưới 1.465 KiB | TODO — trước 07/01/2027 |
 | E15.4 | Rà soát forward: mốc dừng sớm và mốc lên bản chính | — | 30 phiên có kết quả 5 phiên: owner quyết chạy tiếp hay dừng. 100 phiên: đọc 3 điều kiện trong `docs/V5_SCORING.md`, owner quyết lên bản chính hay không | TODO — ước tính 05/02/2027 và 14/05/2027, chưa trừ nghỉ Tết |

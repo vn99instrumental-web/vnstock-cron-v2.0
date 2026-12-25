@@ -4,7 +4,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { buyBreakdown, todayBreakdown } from "../lib/display-fields.ts";
-import { FACTOR_GROUPS, SIGNAL_META, SIGNAL_SPAN, factorGroupViews, groupsOf, groupsWithData, signalGuide, varName } from "../lib/interpret.ts";
+import {
+  FACTOR_GROUPS, GROUPS_BY_FORMULA, SIGNAL_META, SIGNAL_SPAN, factorGroupViews, formulaOf, formulaOfGroups, groupsOf, signalGuide, varName,
+} from "../lib/interpret.ts";
 import { validLatestRows } from "../lib/ssi-latest-rows.ts";
 import { readScreen } from "./screens.mjs";
 
@@ -97,16 +99,32 @@ test("lọc trường trước khi gửi xuống trình duyệt không làm đ�
   assert.deepEqual(todayBreakdown(row).signal_definitions, { earnings_yield: "…", pb_value: "…" });
 });
 
-test("bảng IC thêm cột của v5 chỉ khi có số của v5; mọi nhóm, chỉ báo đều có tên tiếng Việt", () => {
-  const v4Keys = groupsOf({}).map((group) => group.key);
-  assert.deepEqual(groupsWithData([]).map((group) => group.key), v4Keys);
-  assert.deepEqual(groupsWithData(["score_trade", "growth"]).map((group) => group.key), v4Keys);
-  assert.deepEqual(groupsWithData(["score_trade", "risk"]).map((group) => group.key), [...v4Keys, ...Object.keys(V5)]);
+test("công thức của một dòng đọc từ nhóm nó mang, không từ tên bản", () => {
+  assert.equal(formulaOf(flat(v5Rows[0])), "v5");
+  assert.equal(formulaOf(flat({ ...v5Rows[0], scoring_version: "ten-bat-ky" })), "v5");
+  assert.equal(formulaOf(flat(v4Rows[0])), "v4");
+  assert.equal(formulaOf({}), "v4", "dòng trống hiện như trước khi có v5");
+  assert.equal(formulaOf({ trade_risk_norm: null, trade_value_norm: 0.4 }), "v5", "nhóm thiếu dữ liệu vẫn là nhóm của v5");
+  assert.equal(formulaOfGroups(Object.keys(v5Rows[0].factors)), "v5");
+  assert.equal(formulaOfGroups(Object.keys(v4Rows[0].factors)), "v4");
+  assert.equal(formulaOfGroups([]), "v4");
+  // Trường gửi xuống trình duyệt vẫn đủ để nhận ra công thức.
+  for (const cut of [todayBreakdown, buyBreakdown]) {
+    assert.equal(formulaOf(cut(flat(v5Rows[0]))), "v5");
+    assert.equal(formulaOf(cut(flat(v4Rows[0]))), "v4");
+  }
+});
+
+test("mọi nhóm, chỉ báo và số thô của v5 đều có tên tiếng Việt", () => {
+  assert.deepEqual(GROUPS_BY_FORMULA.v5.map((group) => group.key), Object.keys(V5));
   assert.equal(new Set(FACTOR_GROUPS.map((group) => group.key)).size, FACTOR_GROUPS.length, "khóa nhóm không trùng giữa hai công thức");
   assert.equal(new Set(SIGNAL_META.map((signal) => signal.key)).size, 27);
   for (const group of FACTOR_GROUPS) {
     assert.notEqual(varName(group.normKey), group.normKey);
     assert.deepEqual(signalGuide(group.key).map((signal) => signal.key), group.members);
     for (const member of group.members) assert.ok(SIGNAL_SPAN[member] > 0, member);
+  }
+  for (const field of Object.keys(evidence)) {
+    if (field !== "growth_period") assert.notEqual(varName(field), field);
   }
 });

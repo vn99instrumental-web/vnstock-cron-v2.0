@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { groupsWithData } from "@/lib/interpret";
+import { GROUPS_BY_FORMULA, type Formula } from "@/lib/interpret";
 
 export interface FactorVerRow {
   version: string;
@@ -12,7 +12,7 @@ export interface FactorVerRow {
   sampleKind?: "forward" | "retrospective_backfill";
 }
 
-// Tiêu đề cột ngắn; bảng chỉ hiện cột của các bộ nhóm có số (`groupsWithData`).
+// Tiêu đề cột ngắn; bảng chỉ hiện nhóm của công thức đang xem.
 const FACTORS: { key: string; short: string; full: string }[] = [
   { key: "score_trade", short: "Tổng", full: "score_trade — điểm tổng (chất lượng tín hiệu chung)" },
   { key: "mean_reversion", short: "MeanRev", full: "mean_reversion — hồi quy về trung bình (quá bán/quá bán sâu)" },
@@ -47,21 +47,27 @@ function strength(ic: number | null): string {
  * Ma trận IC nhân tố × version (mọi version) — ước lượng pooled, tham chiếu.
  * Hàng = version, cột = nhân tố. Đổi horizon để so ngắn/dài hạn. Dùng để soi
  * factor nào dương ổn định ở nhiều version → combine cho version mới.
+ * Hai công thức không có nhóm nào chung, nên giữa chúng chỉ so được cột Tổng.
  */
 export function FactorVerMatrix({
   rows,
   curVer,
   minN = 30,
+  formula = "v4",
 }: {
   rows: FactorVerRow[];
   curVer: string | null;
   minN?: number;
+  /** Công thức của bản đang xem. */
+  formula?: Formula;
 }) {
   const [hz, setHz] = useState(5);
   const factors = useMemo(() => {
-    const shown = new Set(["score_trade", ...groupsWithData(rows.map((row) => row.factor)).map((group) => group.key)]);
-    return FACTORS.filter((factor) => shown.has(factor.key));
-  }, [rows]);
+    const groups = GROUPS_BY_FORMULA[formula].map((group) => group.key);
+    // Công thức chưa có IC nào thì bỏ các cột nhóm trống, chỉ còn cột Tổng.
+    const measured = rows.some((row) => groups.includes(row.factor));
+    return FACTORS.filter((factor) => factor.key === "score_trade" || (measured && groups.includes(factor.key)));
+  }, [rows, formula]);
 
   // index: version → factor → {ic, n} tại horizon đang chọn
   const { versions, idx } = useMemo(() => {

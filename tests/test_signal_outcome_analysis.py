@@ -124,6 +124,22 @@ class AnalysisTests(unittest.TestCase):
             self.assertNotIn(name, own)
         self.assertFalse([name for name in own if name.startswith("hold_")])
 
+    def test_named_inputs_replace_the_v4_context(self):
+        row = ssi_row(
+            signal_groups={"low_vol": "risk"}, signals={"low_vol": 2.0}, factors={"risk": .5}, hold_factors={},
+            confluence_bonus=0.0, n_supergroups_aligned=1,
+        )
+        row["indicator_evidence"] = {**row["indicator_evidence"], "idio_vol_60": 1.4, "pb": None}
+        own = analysis.variables(row, ("idio_vol_60", "pb"))
+        # The raw input it scores, not the RSI, tape points and HOLD copy of the v4 list;
+        # an input without data stays out instead of becoming zero.
+        self.assertEqual(own, {"trade_risk_norm": .5, "s_low_vol": 2.0, "idio_vol_60": 1.4, "n_supergroups_aligned": 1.0})
+        report = analysis.build_analysis(
+            [row], analysis.BarCache({"FPT": bars([100] * 12)}), version="ssi-v", generated_at="now", source="ssi",
+            inputs=("idio_vol_60", "pb"),
+        )
+        self.assertEqual(report["counts"], {"signals": 1, "matured": 1, "pending": 0, "published": 1})
+
     def test_both_engine_layouts_give_the_same_variables(self):
         ssi, gen6 = analysis.variables(ssi_row()), analysis.variables(gen6_row())
         self.assertEqual(ssi, gen6)

@@ -120,7 +120,9 @@ Tính trước phí, khoảng 40% phần lời đến từ việc nghiêng ngàn
 ## Chạy thử diễn ra thế nào
 
 - Mỗi lượt, pipeline chấm v5.0 trên cùng dữ liệu với ba bản kia và ghi vào sổ dự báo với tên `ssi-v5.0-shadow-independent`.
-- Web có thêm một cột, một bản trong ô chọn và nhãn "chạy thử". Danh sách, thứ tự và số đếm của tab Hôm nay vẫn chỉ theo các bản đang dùng.
+- Web có thêm một cột, một bản trong ô chọn và nhãn "chạy thử". Danh sách, thứ tự và số đếm của tab Hôm nay mặc định vẫn chỉ theo các bản đang dùng.
+- Muốn xem riêng mã v5.0 chọn: tab **Hôm nay**, ô "Theo … bản đang dùng", chọn "Theo SSI v5.0". Hoặc tab **Mua**, chọn bản SSI v5.0.
+- Khi chọn v5.0, mọi tab chỉ hiện 10 chỉ báo và 5 nhóm của nó. Biểu đồ vẽ đỉnh và đáy 52 tuần, đường thẳng 20 phiên và vùng nén giá; không vẽ EMA, Supertrend hay Bollinger vì v5.0 không chấm chúng.
 - Bốn chỉ báo mới (đứng giá, choppiness, squeeze, R²) khai báo `stage: shadow` trong `config/ssi_features.json` và chỉ v5.0 được chấm bằng chúng. Ba chỉ báo nữa (chạm sàn, Hurst, tỷ lệ phiên tăng) chỉ đo.
 - v5.0 lỗi thì lượt chạy vẫn công bố ba bản kia và in cảnh báo.
 

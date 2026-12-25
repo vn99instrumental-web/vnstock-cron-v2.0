@@ -616,6 +616,14 @@ def profile_scorer(profile: dict[str, Any]) -> str:
     return str(profile.get("scorer") or V4_SCORER)
 
 
+def analysis_inputs(profile: dict[str, Any]) -> tuple[str, ...] | None:
+    """Raw fields of the Analysis tab for a scorer with its own formula: what it
+    scores, plus liquidity and size as context. None keeps the v4 list."""
+    if profile_scorer(profile) != v5.SCORER:
+        return None
+    return (*(signal.field for signal in v5.SIGNALS), "adtv_20d_bil", "market_cap_bil")
+
+
 def is_shadow_profile(profile: dict[str, Any]) -> bool:
     return profile.get("stage") == SHADOW_STAGE
 
@@ -1107,6 +1115,7 @@ def _build_profiles(
         ]
         analyses[version] = outcome_analysis(
             version_rows, ssi_bars, version=version, generated_at=generated, source="ssi",
+            inputs=analysis_inputs(config["profiles"][version]),
         )
         version_payloads[version] = {
             "version": version,

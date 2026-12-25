@@ -49,6 +49,9 @@ export interface Levels {
   tp1: number | null;
   tp2: number | null;
   signalDate: string;
+  /** Đỉnh và đáy 52 tuần pipeline ghi trong dòng tín hiệu; biểu đồ của công thức v5 vẽ hai mức này. */
+  high52w?: number | null;
+  low52w?: number | null;
 }
 
 /** MA đơn giản trên giá đóng cửa daily (từ giá snap). null cho tới khi đủ period. */

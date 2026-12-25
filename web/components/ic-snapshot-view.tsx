@@ -1,5 +1,5 @@
 import { PageHeader, EmptyState } from "@/components/ui";
-import { FACTOR_GROUPS, groupsWithData, signalName } from "@/lib/interpret";
+import { FACTOR_GROUPS, GROUPS_BY_FORMULA, signalName, type Formula } from "@/lib/interpret";
 import { FactorVerMatrix, type FactorVerRow } from "@/components/factor-ver-matrix";
 import { FactorICTable, type MargRow } from "@/components/factor-ic-table";
 import { availableReviewVersions } from "@/lib/scoring-versions";
@@ -47,15 +47,25 @@ function groupBrk(rows: BrkRow[]): BrkGroup[] {
 
 const HORIZONS = [3, 5, 10];
 const FACTOR_ORDER = ["score_trade", ...FACTOR_GROUPS.map((group) => group.key)];
-const TECHNICAL_TERMS = [
+/** `only`: thuật ngữ của riêng một công thức; bỏ trống là dùng cho mọi bản. */
+const TECHNICAL_TERMS: { term: string; meaning: string; formula: string; reading: string; only?: Formula }[] = [
   { term: "Spearman (ρ)", meaning: "Đo mức độ hai biến tăng hoặc giảm cùng thứ tự, không yêu cầu quan hệ tuyến tính.", formula: "ρ = 1 − 6Σd² / [n(n²−1)] (khi không có hạng trùng)", reading: "+1: cùng chiều hoàn toàn; 0: không có quan hệ hạng; −1: ngược chiều hoàn toàn." },
   { term: "IC (Information Coefficient)", meaning: "Spearman giữa điểm tín hiệu hôm nay và lợi nhuận tương lai; đo khả năng xếp hạng cổ phiếu.", formula: "IC = Spearman(score, future return)", reading: "|IC| < 0,02: yếu; 0,02–0,05: có tín hiệu; 0,05–0,10: tốt; > 0,10: mạnh. IC âm là dự báo ngược." },
-  { term: "Williams %R", meaning: "Cho biết giá đóng cửa đang nằm gần đỉnh hay đáy của biên giá N phiên.", formula: "%R = −100 × (HighN − Close) / (HighN − LowN)", reading: "Từ −100 đến 0. Dưới −80: quá bán; trên −20: quá mua. Không nên dùng riêng lẻ làm lệnh mua/bán." },
-  { term: "Bollinger Bands / %B", meaning: "Đo vị trí giá so với dải biến động quanh trung bình động.", formula: "%B = (Price − Lower Band) / (Upper Band − Lower Band)", reading: "%B < 0: dưới dải dưới; 0–1: trong dải; > 1: trên dải trên. Cần kết hợp xu hướng và khối lượng." },
-  { term: "EMA", meaning: "Trung bình động đặt trọng số lớn hơn cho giá gần hiện tại.", formula: "EMAₜ = αPriceₜ + (1−α)EMAₜ₋₁; α = 2/(N+1)", reading: "Giá trên EMA thường thiên tăng; dưới EMA thường thiên giảm. Khoảng cách quá xa có thể báo trạng thái quá căng." },
-  { term: "Relative Strength (RS)", meaning: "So sánh hiệu suất của một mã với chỉ số tham chiếu trong cùng giai đoạn.", formula: "RS = (1 + return mã) / (1 + return chỉ số)", reading: "> 1: mã mạnh hơn thị trường; < 1: yếu hơn. RS tăng đều đáng tin hơn một điểm tăng đơn lẻ." },
-  { term: "Breakout", meaning: "Giá vượt vùng cản hoặc đỉnh trước, thường dùng để nhận biết xu hướng mới.", formula: "Price > resistance; xác nhận thường kèm Volume / Volume MA > 1", reading: "Tốt hơn khi đóng cửa trên cản và khối lượng tăng. Vượt cản rồi quay xuống nhanh có thể là breakout giả." },
-  { term: "Order flow", meaning: "Chênh lệch tương đối giữa khối lượng mua chủ động và bán chủ động.", formula: "OF ≈ (Buy active − Sell active) / (Buy active + Sell active)", reading: "> 0: áp lực mua; < 0: áp lực bán; gần 0: cân bằng. Cách phân loại lệnh phụ thuộc nguồn dữ liệu." },
+  { only: "v4", term: "Williams %R", meaning: "Cho biết giá đóng cửa đang nằm gần đỉnh hay đáy của biên giá N phiên.", formula: "%R = −100 × (HighN − Close) / (HighN − LowN)", reading: "Từ −100 đến 0. Dưới −80: quá bán; trên −20: quá mua. Không nên dùng riêng lẻ làm lệnh mua/bán." },
+  { only: "v4", term: "Bollinger Bands / %B", meaning: "Đo vị trí giá so với dải biến động quanh trung bình động.", formula: "%B = (Price − Lower Band) / (Upper Band − Lower Band)", reading: "%B < 0: dưới dải dưới; 0–1: trong dải; > 1: trên dải trên. Cần kết hợp xu hướng và khối lượng." },
+  { only: "v4", term: "EMA", meaning: "Trung bình động đặt trọng số lớn hơn cho giá gần hiện tại.", formula: "EMAₜ = αPriceₜ + (1−α)EMAₜ₋₁; α = 2/(N+1)", reading: "Giá trên EMA thường thiên tăng; dưới EMA thường thiên giảm. Khoảng cách quá xa có thể báo trạng thái quá căng." },
+  { only: "v4", term: "Relative Strength (RS)", meaning: "So sánh hiệu suất của một mã với chỉ số tham chiếu trong cùng giai đoạn.", formula: "RS = (1 + return mã) / (1 + return chỉ số)", reading: "> 1: mã mạnh hơn thị trường; < 1: yếu hơn. RS tăng đều đáng tin hơn một điểm tăng đơn lẻ." },
+  { only: "v4", term: "Breakout", meaning: "Giá vượt vùng cản hoặc đỉnh trước, thường dùng để nhận biết xu hướng mới.", formula: "Price > resistance; xác nhận thường kèm Volume / Volume MA > 1", reading: "Tốt hơn khi đóng cửa trên cản và khối lượng tăng. Vượt cản rồi quay xuống nhanh có thể là breakout giả." },
+  { only: "v4", term: "Order flow", meaning: "Chênh lệch tương đối giữa khối lượng mua chủ động và bán chủ động.", formula: "OF ≈ (Buy active − Sell active) / (Buy active + Sell active)", reading: "> 0: áp lực mua; < 0: áp lực bán; gần 0: cân bằng. Cách phân loại lệnh phụ thuộc nguồn dữ liệu." },
+  { only: "v5", term: "Biến động riêng", meaning: "Mức dao động mỗi phiên của riêng mã, sau khi trừ phần đi theo VN-Index.", formula: "Độ lệch chuẩn của (return mã − β × return VN-Index), 60 phiên", reading: "Thấp là giá đi êm, được cộng điểm. Cao là giá hay giật theo tin riêng, bị trừ." },
+  { only: "v5", term: "Tỷ lệ phiên đứng giá", meaning: "Phần số phiên đóng cửa đúng bằng giá hôm trước.", formula: "Số phiên không đổi giá / 252 phiên", reading: "Cao được cộng điểm, thấp bị trừ. Mã ít giao dịch cũng hay đứng giá, nên đọc cùng thanh khoản." },
+  { only: "v5", term: "E/P (lợi nhuận trên giá)", meaning: "Lợi nhuận bốn quý gần nhất bằng bao nhiêu phần trăm giá cổ phiếu; là số nghịch đảo của P/E.", formula: "E/P = EPS bốn quý / Price = 1 / (P/E)", reading: "Cao là rẻ so với lợi nhuận. Công ty đang lỗ bị trừ hết phần này." },
+  { only: "v5", term: "P/B", meaning: "Giá cổ phiếu gấp mấy lần vốn chủ trên mỗi cổ phiếu.", formula: "P/B = Price / Book value per share", reading: "Thấp là rẻ so với vốn chủ. Vốn chủ âm bị trừ hết phần này." },
+  { only: "v5", term: "ADX", meaning: "Đo xu hướng rõ tới đâu, không cho biết đang lên hay xuống.", formula: "Trung bình Wilder 14 phiên của |DI⁺ − DI⁻| / (DI⁺ + DI⁻) × 100", reading: "Từ 0 đến 100. Cao là xu hướng rõ, thấp là giá đi ngang." },
+  { only: "v5", term: "Choppiness", meaning: "Đo giá đi một mạch hay giằng co trong 14 phiên.", formula: "100 × log₁₀(ΣTrue range / (HighN − LowN)) / log₁₀(N)", reading: "Từ 0 đến 100. Thấp là đi một mạch, cao là giằng co." },
+  { only: "v5", term: "Squeeze", meaning: "Giá bị dồn trong biên hẹp bất thường.", formula: "Bollinger (20, 2) nằm gọn trong Keltner (20, 1,5)", reading: "Đang nén bị trừ điểm, không nén thì 0. Nén không cho biết giá sẽ bung ra chiều nào." },
+  { only: "v5", term: "R² đường thẳng 20 phiên", meaning: "20 giá đóng cửa gần nhất bám sát một đường thẳng tới đâu.", formula: "R² của hồi quy giá đóng cửa theo số phiên", reading: "Từ 0 đến 1. Gần 1 là đi gọn theo một hướng, gần 0 là đi lộn xộn." },
+  { only: "v5", term: "Vị trí trong biên 52 tuần", meaning: "Giá đang ở đâu giữa đáy và đỉnh của một năm.", formula: "(Price − Low52) / (High52 − Low52)", reading: "0% là đáy, 100% là đỉnh. Gần đỉnh hoặc sát đáy được cộng, khoảng giữa bị trừ." },
   { term: "t-stat", meaning: "Đo hệ số ước lượng lớn bao nhiêu so với sai số của chính nó.", formula: "t = coefficient / standard error", reading: "Quy ước |t| ≥ 2: có ý nghĩa thống kê tương đối; |t| nhỏ: chưa đủ bằng chứng. Không đồng nghĩa chắc chắn có lãi." },
   { term: "R²", meaning: "Tỷ lệ biến động của lợi nhuận được mô hình giải thích trên mẫu đã dùng.", formula: "R² = 1 − SSE/SST", reading: "Từ 0 đến 1; cao hơn là khớp mẫu tốt hơn, nhưng quá cao trên mẫu nhỏ có thể là overfit." },
   { term: "Horizon", meaning: "Số phiên từ ngày phát tín hiệu đến ngày đo lợi nhuận.", formula: "ReturnNh = Price(t+N) / Price(t) − 1", reading: "3d phản ánh ngắn hạn; 5d/10d phản ánh độ bền dài hơn. Khung 1d được ẩn khỏi so sánh chất lượng vì nhiễu cao." },
@@ -163,6 +173,7 @@ export function IcSnapshotView({
   officialVersions,
   curVer,
   showHeader = true,
+  formula = "v4",
   notice,
   emptyHint = "Evaluator Python chưa ghi IC cho nguồn này. IC cần ít nhất 3 ngày có outcome đã chín.",
 }: {
@@ -173,10 +184,13 @@ export function IcSnapshotView({
   officialVersions: string[];
   curVer: string;
   showHeader?: boolean;
+  /** Công thức của bản đang xem: quyết định nhóm, thuật ngữ và chú giải được hiện. */
+  formula?: Formula;
   notice?: string | null;
   emptyHint?: string;
 }) {
   const curHasIC = rows.some((row) => row.config_version === curVer);
+  const groups = GROUPS_BY_FORMULA[formula];
   const factorVerRows = rows.map((row) => ({
     version: row.config_version, factor: row.factor, horizon: row.horizon, ic: row.ic, n: row.n, sampleKind: row.sample_kind,
   })) as FactorVerRow[];
@@ -256,7 +270,7 @@ export function IcSnapshotView({
           <span className="ml-auto hidden text-[10px] text-[var(--color-muted)] sm:inline">n≥30 · màu đậm hơn = |IC| lớn hơn</span>
         </summary>
         <div className="border-t border-[var(--color-border)] p-3">
-          <FactorVerMatrix rows={factorVerRows} curVer={curVer} minN={30} />
+          <FactorVerMatrix rows={factorVerRows} curVer={curVer} minN={30} formula={formula} />
         </div>
       </details>
       {coverageRows.length ? (
@@ -294,7 +308,8 @@ export function IcSnapshotView({
       ) : null}
       {verList.map((version) => (
         <FactorICTable
-          key={version}
+          // Đổi bản đang xem thì bảng của bản đó mở, các bảng còn lại đóng.
+          key={`${version}|${version === curVer}`}
           version={version}
           curVer={curVer}
           official={rows.filter((row) => row.config_version === version)}
@@ -387,7 +402,7 @@ export function IcSnapshotView({
         <div className="mt-3 overflow-x-auto rounded-lg border border-[var(--color-border)]">
           <table className="w-full min-w-[760px] text-xs">
             <thead className="bg-black/[0.03] text-[var(--color-muted)] dark:bg-white/[0.03]"><tr><th className="px-3 py-2 text-left">Mã nhân tố</th><th className="px-3 py-2 text-left">Tên</th><th className="px-3 py-2 text-left">Diễn giải</th><th className="px-3 py-2 text-left">Chỉ báo thành viên</th></tr></thead>
-            <tbody>{["score_trade", ...groupsWithData(rows.map((row) => row.factor)).map((group) => group.key)].map((key) => { const info = FACTOR_INFO[key]; return (
+            <tbody>{["score_trade", ...groups.map((group) => group.key)].map((key) => { const info = FACTOR_INFO[key]; return (
               <tr key={key} className="border-t border-[var(--color-border)] align-top"><td className="px-3 py-2 font-mono font-semibold">{key}</td><td className="px-3 py-2 font-medium">{info.label}</td><td className="px-3 py-2 text-[var(--color-muted)]">{info.desc}</td><td className="px-3 py-2 text-[var(--color-muted)]">{info.members.length ? info.members.join(" · ") : "—"}</td></tr>
             ); })}</tbody>
           </table>
@@ -405,10 +420,10 @@ export function IcSnapshotView({
       <details className="card mb-4 p-3">
         <summary className="cursor-pointer select-none text-sm font-semibold">IC theo chỉ số con</summary>
         <div className="mt-3 overflow-x-auto rounded-lg border border-[var(--color-border)]"><table className="w-full min-w-[640px] text-xs"><thead className="bg-black/[0.03] text-[var(--color-muted)] dark:bg-white/[0.03]"><tr><th className="px-3 py-2 text-left">Nội dung</th><th className="px-3 py-2 text-left">Cách đọc</th></tr></thead><tbody>
-          <tr className="border-t border-[var(--color-border)]"><td className="px-3 py-2 font-medium">Nhóm dữ liệu</td><td className="px-3 py-2 text-[var(--color-muted)]">Các chỉ báo thành viên được gom theo nhóm nhân tố như mean_reversion, breakout, flow và các nhóm còn lại.</td></tr>
+          <tr className="border-t border-[var(--color-border)]"><td className="px-3 py-2 font-medium">Nhóm dữ liệu</td><td className="px-3 py-2 text-[var(--color-muted)]">Các chỉ báo thành viên được gom theo nhóm nhân tố như {groups.slice(0, 3).map((group) => group.key).join(", ")} và các nhóm còn lại.</td></tr>
           <tr className="border-t border-[var(--color-border)]"><td className="px-3 py-2 font-medium">Ý nghĩa</td><td className="px-3 py-2 text-[var(--color-muted)]">Xanh là chỉ báo dự báo thuận, đỏ là dự báo nghịch. Đây là ước lượng Spearman pooled toàn kỳ để tham chiếu; rê chuột lên ô để xem n.</td></tr>
         </tbody></table></div>
-        <div className="mt-3 flex flex-col gap-3">{indByFactor.map((factor) => (
+        <div className="mt-3 flex flex-col gap-3">{indByFactor.length ? null : <p className="text-xs text-[var(--color-muted)]">Chưa đủ dữ liệu.</p>}{indByFactor.map((factor) => (
           <div key={factor.key}><div className="mb-1 text-[13px] font-semibold">{factor.label} <span className="font-mono text-[11px] font-normal text-[var(--color-muted)]">{factor.key}</span></div><BreakdownTable groups={factor.members} colLabel="Chỉ báo" nameOf={(key) => signalName(key)} minN={100} /></div>
         ))}</div>
       </details>
@@ -430,7 +445,7 @@ export function IcSnapshotView({
               </tr>
             </thead>
             <tbody>
-              {TECHNICAL_TERMS.map((item) => (
+              {TECHNICAL_TERMS.filter((item) => !item.only || item.only === formula).map((item) => (
                 <tr key={item.term} className="border-t border-[var(--color-border)] align-top">
                   <td className="px-3 py-2 font-semibold">{item.term}</td>
                   <td className="px-3 py-2 text-[var(--color-muted)]">{item.meaning}</td>

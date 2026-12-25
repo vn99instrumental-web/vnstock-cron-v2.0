@@ -7,7 +7,7 @@ import { TrialBadge } from "@/components/ssi-trial-notice";
 import { DecisionBadge, InsightStrip } from "@/components/ui";
 import type { TodayBreakdown } from "@/lib/display-fields";
 import { fmtNum, fmtPct, hmVN, signClass, fmtBil } from "@/lib/format";
-import { DIR_COLOR, DIR_LABEL, factorGroupViews } from "@/lib/interpret";
+import { DIR_COLOR, DIR_LABEL, factorGroupViews, formulaOf, type Formula } from "@/lib/interpret";
 import { versionLabel } from "@/lib/scoring-versions";
 
 export interface TodayPriceStat {
@@ -86,21 +86,36 @@ function matchesSignalMode(decision: string | null | undefined, mode: SignalMode
   return normalized === (mode === "strong" ? "STRONG BUY" : "BUY");
 }
 
+/** Khối số thô dưới các ô nhóm. v5 đã hiện số thô ngay ở từng chỉ báo, nên chỉ còn số không nằm trong ô nào. */
+const RAW_METRICS: Record<Formula, { title: string; items: Array<[keyof TodayBreakdown, string, string?]> }> = {
+  v4: {
+    title: "Chỉ báo tự tính",
+    items: [
+      ["rsi_14", "RSI 14"], ["atr_14", "ATR 14"], ["atr_pct", "ATR %", "%"],
+      ["macd", "MACD"], ["macd_signal", "MACD signal"], ["macd_histogram", "MACD hist"],
+      ["willr_14", "Williams %R"], ["stoch_k", "Stochastic %K"], ["cmf", "CMF"],
+      ["bb_position", "Bollinger %B"], ["vol_ma_ratio", "Volume/TB", "x"],
+      ["adtv_bil", "GTGD phiên", " tỷ"], ["adtv_20d_bil", "GTGD TB20", " tỷ"], ["obv", "OBV"],
+      ["ratio_roe", "ROE"], ["ratio_roa", "ROA"],
+      ["ratio_gross_margin", "Gross margin"], ["ratio_net_margin", "Net margin"],
+      ["ratio_current", "Current ratio"], ["ratio_debt_equity", "D/E"],
+    ],
+  },
+  v5: {
+    title: "Thanh khoản, ATR và biên giá 52 tuần",
+    items: [
+      ["adtv_bil", "GTGD phiên", " tỷ"], ["adtv_20d_bil", "GTGD TB20", " tỷ"],
+      ["atr_14", "ATR 14"], ["atr_pct", "ATR %", "%"],
+      ["high_52w", "Đỉnh 52 tuần"], ["low_52w", "Đáy 52 tuần"],
+    ],
+  },
+};
 
 function SnapshotFactors({ breakdown }: { breakdown: TodayBreakdown }) {
   const groups = factorGroupViews(breakdown);
   const isSsiIndependent = String(breakdown.calculation_engine ?? "").startsWith("ssi_independent");
   const indicatorSource = isSsiIndependent ? "SSI independent / OHLCV" : "vnstock_quant / OHLCV";
-  const metrics: Array<[keyof TodayBreakdown, string, string?]> = [
-    ["rsi_14", "RSI 14"], ["atr_14", "ATR 14"], ["atr_pct", "ATR %", "%"],
-    ["macd", "MACD"], ["macd_signal", "MACD signal"], ["macd_histogram", "MACD hist"],
-    ["willr_14", "Williams %R"], ["stoch_k", "Stochastic %K"], ["cmf", "CMF"],
-    ["bb_position", "Bollinger %B"], ["vol_ma_ratio", "Volume/TB", "x"],
-    ["adtv_bil", "GTGD phiên", " tỷ"], ["adtv_20d_bil", "GTGD TB20", " tỷ"], ["obv", "OBV"],
-    ["ratio_roe", "ROE"], ["ratio_roa", "ROA"],
-    ["ratio_gross_margin", "Gross margin"], ["ratio_net_margin", "Net margin"],
-    ["ratio_current", "Current ratio"], ["ratio_debt_equity", "D/E"],
-  ];
+  const metrics = RAW_METRICS[formulaOf(breakdown)];
   // ADR-025: định giá & BCTC tuyệt đối của feed SSI. ADR-026: P/E, P/B vào fund_core khi định nghĩa của dòng nói vậy.
   const bn = (v: number) => `${(v / 1_000_000_000).toLocaleString("vi-VN", { maximumFractionDigits: 0 })} tỷ`;
   const fixed = (digits: number, suffix = "") => (v: number) => `${v.toLocaleString("vi-VN", { maximumFractionDigits: digits })}${suffix}`;
@@ -141,7 +156,7 @@ function SnapshotFactors({ breakdown }: { breakdown: TodayBreakdown }) {
             {hasExtras
               ? extras.map(([label, points]) => <Fragment key={label}>{" · "}{label} <b>{signed(points)}</b></Fragment>)
               : " · không có điểm cộng ngoài nhóm"}
-            {num(breakdown.of_buy_ratio) != null ? <span className="text-[var(--color-muted)]"> (lệnh mua chủ động {(num(breakdown.of_buy_ratio)! * 100).toFixed(1)}%)</span> : null}
+            {hasExtras && num(breakdown.of_buy_ratio) != null ? <span className="text-[var(--color-muted)]"> (lệnh mua chủ động {(num(breakdown.of_buy_ratio)! * 100).toFixed(1)}%)</span> : null}
             {" → "}Điểm trade <b>{signed(num(breakdown.total_score))}</b>
           </p>
           {guard ? (
@@ -202,10 +217,10 @@ function SnapshotFactors({ breakdown }: { breakdown: TodayBreakdown }) {
           </div>
         ))}
       </div>
-      <section className="rounded-md border border-[var(--color-border)] bg-black/[0.015] p-2 dark:bg-white/[0.02]" aria-label="Chỉ báo tự tính">
-        <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--color-muted)]">Chỉ báo tự tính · {indicatorSource}</p>
+      <section className="rounded-md border border-[var(--color-border)] bg-black/[0.015] p-2 dark:bg-white/[0.02]" aria-label={metrics.title}>
+        <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--color-muted)]">{metrics.title} · {indicatorSource}</p>
         <dl className="grid grid-cols-2 gap-x-3 gap-y-1 sm:grid-cols-4 lg:grid-cols-6">
-          {metrics.map(([key, label, suffix]) => {
+          {metrics.items.map(([key, label, suffix]) => {
             const value = num(breakdown[key]);
             return <div key={key} className="flex min-w-0 items-baseline justify-between gap-2 border-b border-[var(--color-border)]/50 py-1 text-[10px]"><dt className="truncate text-[var(--color-muted)]">{label}</dt><dd className="shrink-0 font-mono tabular font-semibold">{value == null ? (isSsiIndependent ? <MissingDataValue label="Thiếu" title={`${label}: chưa có dữ liệu SSI độc lập`} /> : "—") : `${value.toLocaleString("vi-VN", { maximumFractionDigits: 3 })}${suffix ?? ""}`}</dd></div>;
           })}
@@ -244,6 +259,8 @@ function cellTone(decision: string | null | undefined): string {
 }
 
 const NO_TRIALS: readonly string[] = [];
+/** Danh sách tính trên mọi bản đang dùng (mặc định), hoặc trên đúng một bản được chọn. */
+const IN_USE = "in-use";
 
 export function TodayBoard({ signals, versions, versionDates, priceStats, trialVersions = NO_TRIALS }: {
   signals: TodaySignal[]; versions: readonly string[]; versionDates: Record<string, string>; priceStats: Record<string, TodayPriceStat>;
@@ -259,9 +276,14 @@ export function TodayBoard({ signals, versions, versionDates, priceStats, trialV
   const [openSnap, setOpenSnap] = useState<string | null>(null);
   const [q, setQ] = useState("");
 
-  // ADR-058: bản chạy thử có cột riêng, nhưng không quyết định mã nào hiện, mã nào đứng trước hay mã nào được
-  // đếm là đồng thuận. Danh sách vì thế giống hệt lúc chưa có bản đó.
-  const ranked = useMemo(() => versions.filter((version) => !trialVersions.includes(version)), [versions, trialVersions]);
+  // ADR-058: bản chạy thử có cột riêng, nhưng mặc định không quyết định mã nào hiện, mã nào đứng trước hay mã nào
+  // được đếm là đồng thuận. Muốn xem mã bản đó chọn thì chọn "Theo bản": lọc và sắp xếp chỉ còn tính trên bản ấy.
+  const inUse = useMemo(() => versions.filter((version) => !trialVersions.includes(version)), [versions, trialVersions]);
+  const [viewBy, setViewBy] = useState<string>(IN_USE);
+  const single = versions.includes(viewBy) ? viewBy : null;
+  const ranked = useMemo(() => (single ? [single] : inUse), [single, inUse]);
+  // Cột của bản đang xem đứng ngay cạnh mã, các bản khác vẫn ở lại để so.
+  const columns = single ? [single, ...versions.filter((version) => version !== single)] : versions;
 
   const groups = useMemo<VersionGroup[]>(() => {
     const by = new Map<string, Snap[]>();
@@ -387,17 +409,17 @@ export function TodayBoard({ signals, versions, versionDates, priceStats, trialV
   const commonSymbols = useMemo(() => {
     const versionsBySymbol = new Map<string, Set<string>>();
     for (const group of groups) {
-      if (!ranked.includes(group.version)) continue;
+      if (!inUse.includes(group.version)) continue;
       const versions = versionsBySymbol.get(group.symbol) ?? new Set<string>();
       versions.add(group.version);
       versionsBySymbol.set(group.symbol, versions);
     }
-    return [...versionsBySymbol.values()].filter((symbolVersions) => symbolVersions.size === ranked.length).length;
-  }, [groups, ranked]);
+    return [...versionsBySymbol.values()].filter((symbolVersions) => symbolVersions.size === inUse.length).length;
+  }, [groups, inUse]);
   const sameDecision = useMemo(() => rows.filter((row) => {
-    const decisions = ranked.map((version) => row.byVersion[version]?.latest.decision);
+    const decisions = inUse.map((version) => row.byVersion[version]?.latest.decision);
     return decisions.every(Boolean) && new Set(decisions).size === 1;
-  }).length, [rows, ranked]);
+  }).length, [rows, inUse]);
   const versionStats = versions.map((version) => {
     const versionGroups = groups.filter((group) => group.version === version);
     return {
@@ -414,6 +436,8 @@ export function TodayBoard({ signals, versions, versionDates, priceStats, trialV
     const version = openKey.slice(separator + 1) as TodayCompareVersion;
     return rows.find((row) => row.symbol === symbol)?.byVersion[version] ?? null;
   })() : null;
+  // Công thức v5 không chấm khối ngoại, nên bảng snapshot của nó không có cột này.
+  const showForeign = expanded != null && formulaOf(expanded.latest.breakdown) === "v4";
 
   const renderVersionCell = (row: CompareRow, version: TodayCompareVersion) => {
     const group = row.byVersion[version];
@@ -454,8 +478,8 @@ export function TodayBoard({ signals, versions, versionDates, priceStats, trialV
         <div className="border-t border-[var(--color-border)] p-2.5">
           <InsightStrip metrics={[
             ...versionStats.map((stat) => ({ value: `${stat.currentBuy}/${stat.symbols}`, label: `${versionLabel(stat.version)} BUY`, detail: `${stat.snapshots} snapshot`, tone: stat.currentBuy ? "positive" as const : "default" as const })),
-            { value: commonSymbols, label: `Có ở đủ ${ranked.length}`, detail: `${totalSymbols} mã hợp nhất` },
-            { value: sameDecision, label: `Đồng thuận ${ranked.length} version`, detail: "trên tập đang lọc" },
+            { value: commonSymbols, label: `Có ở đủ ${inUse.length}`, detail: `${totalSymbols} mã hợp nhất` },
+            { value: sameDecision, label: `Đồng thuận ${inUse.length} version`, detail: "trên tập đang lọc" },
           ]} />
         </div>
       </details>
@@ -482,7 +506,19 @@ export function TodayBoard({ signals, versions, versionDates, priceStats, trialV
           <option value="buy">Chỉ BUY</option>
           <option value="all">Tất cả tín hiệu</option>
         </select>
-        <label title={`Khi bật, cả ${ranked.length} version đều phải có tín hiệu đúng với bộ lọc đã chọn.`} className="flex min-h-[32px] cursor-pointer items-center gap-1.5 text-xs font-medium text-[var(--color-ink)]"><input type="checkbox" checked={commonOnly} onChange={(event) => setCommonOnly(event.target.checked)} className="h-4 w-4" />{`Có ở cả ${ranked.length}`}</label>
+        {trialVersions.length ? (
+          <select
+            aria-label="Lọc và sắp xếp theo bản nào"
+            title="Mặc định tính trên các bản đang dùng. Chọn một bản để chỉ xem mã bản đó chọn, xếp theo điểm của nó."
+            value={single ?? IN_USE}
+            onChange={(event) => setViewBy(event.target.value)}
+            className="touch-target min-h-[32px] max-w-full rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-1 text-xs"
+          >
+            <option value={IN_USE}>Theo {inUse.length} bản đang dùng</option>
+            {versions.map((version) => <option key={version} value={version}>Theo {versionLabel(version)}{trialVersions.includes(version) ? " (chạy thử)" : ""}</option>)}
+          </select>
+        ) : null}
+        {single ? null : <label title={`Khi bật, cả ${ranked.length} version đều phải có tín hiệu đúng với bộ lọc đã chọn.`} className="flex min-h-[32px] cursor-pointer items-center gap-1.5 text-xs font-medium text-[var(--color-ink)]"><input type="checkbox" checked={commonOnly} onChange={(event) => setCommonOnly(event.target.checked)} className="h-4 w-4" />{`Có ở cả ${ranked.length}`}</label>}
         <label className="flex min-h-[32px] cursor-pointer items-center gap-1.5 text-xs text-[var(--color-muted)]">
           <input type="checkbox" checked={hideThin} onChange={(event) => setHideThin(event.target.checked)} className="h-4 w-4" />
           Ẩn thanh khoản thấp
@@ -509,7 +545,7 @@ export function TodayBoard({ signals, versions, versionDates, priceStats, trialV
             <thead className="sticky top-0 z-10 bg-[var(--color-surface)] text-left">
               <tr className="border-b border-[var(--color-border)] text-[var(--color-muted)]">
                 <th className="w-20 px-3 py-2 font-medium">Mã</th>
-                {versions.map((version) => <th key={version} className="px-2 py-2 font-medium"><span className="font-mono font-semibold text-[var(--color-ink)]">{versionLabel(version)}</span>{trialVersions.includes(version) ? <TrialBadge /> : null}<span className="ml-2 text-[10px]">{versionDates[version] ?? "chưa có run"}</span></th>)}
+                {columns.map((version) => <th key={version} className="px-2 py-2 font-medium"><span className="font-mono font-semibold text-[var(--color-ink)]">{versionLabel(version)}</span>{trialVersions.includes(version) ? <TrialBadge /> : null}<span className="ml-2 text-[10px]">{versionDates[version] ?? "chưa có run"}</span></th>)}
               </tr>
             </thead>
             <tbody>
@@ -532,7 +568,7 @@ export function TodayBoard({ signals, versions, versionDates, priceStats, trialV
                             : liquidityBySymbol.get(row.symbol)!.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " tỷ"}
                         </div>
                       </td>
-                      {versions.map((version) => <td key={version} className="px-2 py-2">{renderVersionCell(row, version)}</td>)}
+                      {columns.map((version) => <td key={version} className="px-2 py-2">{renderVersionCell(row, version)}</td>)}
                     </tr>
                     {isExpanded && expanded ? (
                       <tr className="border-b border-[var(--color-border)] bg-black/[0.015] dark:bg-white/[0.025]">
@@ -540,12 +576,12 @@ export function TodayBoard({ signals, versions, versionDates, priceStats, trialV
                           <div className="mb-2 flex flex-wrap items-center gap-2"><span className="font-semibold">{expanded.symbol} · {versionLabel(expanded.version)}</span><span className="text-[var(--color-muted)]">{expanded.nSnap} snapshot trong ngày</span><button type="button" onClick={() => setOpenKey(null)} className="ml-auto text-[11px] text-[var(--color-accent)]">Đóng</button></div>
                           <div className="overflow-x-auto">
                             <table className="w-full min-w-[720px] text-xs">
-                              <thead className="text-left text-[11px] text-[var(--color-muted)]"><tr><th className="py-1">Giờ</th><th className="py-1">Quyết định</th><th className="py-1 text-right">Score</th><th className="py-1 text-right">Giá</th><th className="py-1 text-right">Entry/SL/TP</th><th className="py-1 text-right">NN lũy kế</th></tr></thead>
+                              <thead className="text-left text-[11px] text-[var(--color-muted)]"><tr><th className="py-1">Giờ</th><th className="py-1">Quyết định</th><th className="py-1 text-right">Score</th><th className="py-1 text-right">Giá</th><th className="py-1 text-right">Entry/SL/TP</th>{showForeign ? <th className="py-1 text-right">NN lũy kế</th> : null}</tr></thead>
                               <tbody>{expanded.snaps.map((snap, index) => {
                                 const snapKey = `${expanded.symbol}:${expanded.version}:${snap.snap_time ?? index}`;
                                 const snapOpen = openSnap === snapKey;
                                 const ffClass = snap.ffNet == null ? "text-[var(--color-muted)]" : snap.ffNet > 0 ? "text-[var(--color-buy)]" : "text-[var(--color-sell)]";
-                                return <Fragment key={snapKey}><tr tabIndex={0} role="button" aria-expanded={snapOpen} onClick={() => setOpenSnap(snapOpen ? null : snapKey)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") setOpenSnap(snapOpen ? null : snapKey); }} className="cursor-pointer border-t border-[var(--color-border)]/60 hover:bg-black/[0.025] dark:hover:bg-white/[0.025]"><td className="py-1.5 tabular">{snapOpen ? "▴" : "▾"} {hmVN(snap.snap_time)}</td><td className="py-1.5"><DecisionBadge decision={snap.decision} /></td><td className="py-1.5 text-right tabular">{fmtNum(snap.score)}</td><td className="py-1.5 text-right tabular">{fmtNum(snap.price)}</td><td className="py-1.5 text-right tabular">{isBuy(snap.decision) && snap.entry != null ? <span><span className="text-[var(--color-accent)]">{fmtNum(snap.entry)}</span>/<span className="text-[var(--color-sell)]">{fmtNum(snap.stop)}</span>/<span className="text-[var(--color-buy)]">{fmtNum(snap.tp1)}</span></span> : "—"}</td><td className={`py-1.5 text-right tabular ${ffClass}`}>{fmtBil(snap.ffNet)}</td></tr>{snapOpen ? <tr><td colSpan={6}><SnapshotFactors breakdown={snap.breakdown} /></td></tr> : null}</Fragment>;
+                                return <Fragment key={snapKey}><tr tabIndex={0} role="button" aria-expanded={snapOpen} onClick={() => setOpenSnap(snapOpen ? null : snapKey)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") setOpenSnap(snapOpen ? null : snapKey); }} className="cursor-pointer border-t border-[var(--color-border)]/60 hover:bg-black/[0.025] dark:hover:bg-white/[0.025]"><td className="py-1.5 tabular">{snapOpen ? "▴" : "▾"} {hmVN(snap.snap_time)}</td><td className="py-1.5"><DecisionBadge decision={snap.decision} /></td><td className="py-1.5 text-right tabular">{fmtNum(snap.score)}</td><td className="py-1.5 text-right tabular">{fmtNum(snap.price)}</td><td className="py-1.5 text-right tabular">{isBuy(snap.decision) && snap.entry != null ? <span><span className="text-[var(--color-accent)]">{fmtNum(snap.entry)}</span>/<span className="text-[var(--color-sell)]">{fmtNum(snap.stop)}</span>/<span className="text-[var(--color-buy)]">{fmtNum(snap.tp1)}</span></span> : "—"}</td>{showForeign ? <td className={`py-1.5 text-right tabular ${ffClass}`}>{fmtBil(snap.ffNet)}</td> : null}</tr>{snapOpen ? <tr><td colSpan={showForeign ? 6 : 5}><SnapshotFactors breakdown={snap.breakdown} /></td></tr> : null}</Fragment>;
                               })}</tbody>
                             </table>
                           </div>

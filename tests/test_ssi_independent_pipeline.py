@@ -332,6 +332,17 @@ class SsiV5Tests(unittest.TestCase):
             self.assertIn(signal.field, new["indicator_evidence"])
         self.assertNotIn("hurst_rs_126", new["indicator_evidence"])
 
+    def test_the_analysis_tab_of_v5_lists_its_own_inputs_only(self):
+        from scripts.signal_outcome_analysis import variables
+        profiles = self.config["profiles"]
+        self.assertTrue(all(module.analysis_inputs(profiles[version]) is None for version in PUBLISHED))
+        inputs = module.analysis_inputs(profiles[V5])
+        row = module.score_row(self.sample(adtv_20d_bil=120.0, market_cap_bil=9000.0), self.config, V5)
+        self.assertEqual(set(variables(row, inputs)), {
+            *(f"s_{signal.key}" for signal in v5.SIGNALS), *(f"trade_{group}_norm" for group in self.weights),
+            *(signal.field for signal in v5.SIGNALS), "adtv_20d_bil", "market_cap_bil", "n_supergroups_aligned",
+        })
+
     def test_the_market_regime_changes_no_v5_score(self):
         down = {"vnindex_close": 900, "vnindex_ema20": 950, "vnindex_ema50": 1000, "vnindex_ema200": 1100,
                 "vnindex_return_20d": -8}

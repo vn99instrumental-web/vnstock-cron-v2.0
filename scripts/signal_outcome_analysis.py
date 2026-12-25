@@ -35,7 +35,7 @@ import math
 from collections import defaultdict
 from datetime import date, timedelta
 from itertools import combinations
-from typing import Any, Callable, Iterable
+from typing import Any, Callable, Iterable, Sequence
 
 try:  # SSI runs it as the ``scripts`` package, Gen 6 serving as a plain script.
     from scripts.forward_ic_snapshot import factor_value, factors_of, indicator_value, signals_of
@@ -126,8 +126,13 @@ def trade_levels(row: dict[str, Any]) -> dict[str, float | None]:
     return levels
 
 
-def variables(row: dict[str, Any]) -> dict[str, float]:
-    """Numeric diagnostics variables, named as the dashboard groups them."""
+def variables(row: dict[str, Any], inputs: Sequence[str] | None = None) -> dict[str, float]:
+    """Numeric diagnostics variables, named as the dashboard groups them.
+
+    ``inputs`` names the raw fields of a scorer with its own formula (ADR-058).
+    Its table then holds that formula alone: signals, groups and those fields,
+    without the v4 indicators and v4 extra points it never reads.
+    """
     output: dict[str, float] = {}
     pairs = signals_of([row])
     for factor in factors_of(pairs)[1:]:
@@ -141,11 +146,11 @@ def variables(row: dict[str, Any]) -> dict[str, float]:
         value = indicator_value(row, indicator)
         if value is not None:
             output[indicator] = value
-    for name in ROW_FIELDS:
+    for name in ROW_FIELDS if inputs is None else ("n_supergroups_aligned",):
         value = _f(row.get(name))
         if value is not None:
             output[name] = value
-    for name in EVIDENCE_FIELDS:
+    for name in EVIDENCE_FIELDS if inputs is None else inputs:
         value = _f(_evidence(row, name))
         if value is not None:
             output[name] = value
@@ -360,7 +365,8 @@ def forward_returns(row: dict[str, Any], bars: BarCache) -> dict[str, Any]:
     return {**row, **{f"ret_{h}d": outcome[f"ret_{h}d"] for h in RET_HORIZONS}}
 
 
-def analysis_rows(rows: Iterable[dict[str, Any]], bars: BarCache, *, version: str) -> tuple[list[dict[str, Any]], list[dict[str, float]]]:
+def analysis_rows(rows: Iterable[dict[str, Any]], bars: BarCache, *, version: str,
+                  inputs: Sequence[str] | None = None) -> tuple[list[dict[str, Any]], list[dict[str, float]]]:
     """Every daily-last BUY of one version with its outcome, plus its variables."""
     selected = [row for row in daily_last(row for row in rows if row.get("scoring_version") == version)
                 if row.get("decision") in BUY_DECISIONS and row.get("symbol") and row.get("signal_date")]
@@ -383,14 +389,14 @@ def analysis_rows(rows: Iterable[dict[str, Any]], bars: BarCache, *, version: st
             "std_outcome": outcome["std_outcome"], "std_days": outcome["std_days"],
             "std3_outcome": outcome["std3_outcome"], "own_outcome": outcome["own_outcome"], "own_days": outcome["own_days"],
         })
-        values.append(variables(row))
+        values.append(variables(row, inputs))
     return results, values
 
 
 def build_analysis(rows: Iterable[dict[str, Any]], bars: BarCache, *, version: str,
-                   generated_at: str, source: str) -> dict[str, Any]:
+                   generated_at: str, source: str, inputs: Sequence[str] | None = None) -> dict[str, Any]:
     """Analysis snapshot for one scoring version from one engine's rows and bars."""
-    results, values = analysis_rows(rows, bars, version=version)
+    results, values = analysis_rows(rows, bars, version=version, inputs=inputs)
     corr, pairs, split = diagnostics(results, values)
     # Newest day first, symbols alphabetical inside a day; the oldest rows drop past the cap.
     ordered = sorted(results, key=lambda row: str(row.get("symbol")))
