@@ -1,8 +1,10 @@
 """Seed the ADR-044 intraday snapshots from the git history of the SSI serving.
 
-Every published SSI run committed ``output/serving/ssi/current/today/<profile>.json``,
-so the intraday rows that the ledger later replaced are still in git. This one-off
-tool reads them back and appends them with ``source = git_history_backfill``.
+Until ADR-056 (25/12/2026) every published SSI run committed
+``output/serving/ssi/current/today/<profile>.json`` to ``main``, so the intraday rows
+that the ledger later replaced are still in its history. This one-off tool reads them
+back and appends them with ``source = git_history_backfill``. Later runs write their
+own intraday ledger and need no backfill.
 
 * Only intraday rows (``collection_cadence = intraday``, run before 15:00) are taken.
 * A session is skipped when any intraday row was calculated by another

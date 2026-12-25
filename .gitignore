@@ -17,3 +17,13 @@ output/history/v2f_*/
 output/serving/current/
 output/serving/latest.json
 output/shared-raw/
+
+# ADR-056: màn hình nằm ở nhánh serving-ssi và serving-gen6, mỗi nhánh chỉ giữ bản mới nhất. Lấy về bằng
+# `python3 -m scripts.serving_branch restore ssi gen6`. File duy nhất còn trên main có hai luồng Zalo trên n8n đọc.
+/output/serving/ssi/current/*
+!/output/serving/ssi/current/today/
+/output/serving/ssi/current/today/*
+!/output/serving/ssi/current/today/ssi-v4.17-independent.json
+/output/serving/vnstock6/
+# Bản SSI đi kèm web, thôi dùng từ ADR-055.
+/web/data/ssi-independent-dashboard.json

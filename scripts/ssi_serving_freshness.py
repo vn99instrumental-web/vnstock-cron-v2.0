@@ -1,12 +1,15 @@
 """Keep SSI serving monotonic by market observation and keep a closed session final.
 
+What is already official is read from SSI's own ledger: every publish writes the ledger
+and the screens together (ADR-056), so the newest ledger day is what the dashboard shows.
+
 ADR-043: one official version per market session.
 
 * A newer market observation (later day, or later intraday time) always publishes.
 * An older one never does.
 * An equal observation publishes only when it cannot change the official record of
   a closed session:
-  - the serving already comes from this very raw release (calculation-only retry);
+  - the ledger already comes from this very raw release (calculation-only retry);
   - or the release was collected on the market day itself (ICT), e.g. the 23:30
     daily replacing an earlier evening run of the same session;
   - or the owner explicitly asked for a rewrite (``--allow-final-session-rewrite``).
@@ -26,8 +29,6 @@ from typing import Any, Iterable
 ROOT = Path(__file__).resolve().parents[1]
 ICT = timezone(timedelta(hours=7))
 RELEASE_RE = re.compile(r"[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}")
-# Any numbered SSI profile (ADR-058): v4.17 today, v5.0 once the owner makes it primary.
-VERSION_RE = re.compile(r"ssi-v[0-9]{1,2}\.[0-9]{1,2}(?:-shadow)?-independent")
 
 
 def _read(path: Path) -> dict[str, Any]:
@@ -97,36 +98,28 @@ def decide(
     return False, "session_already_final"
 
 
-def current_serving(root: Path) -> tuple[datetime | None, set[str | None]]:
-    serving = root / "output" / "serving" / "ssi" / "current"
-    metadata_path = serving / "metadata.json"
-    if not metadata_path.exists():
-        if serving.exists() and any(serving.iterdir()):
-            raise ValueError("SSI_FRESHNESS_METADATA_MISSING")
+def current_publication(root: Path) -> tuple[datetime | None, set[str | None]]:
+    """Observation and raw release of the newest session in the ledger; (None, empty) before the first one."""
+    days = sorted((root / "output" / "history" / "ssi-independent" / "predictions").glob("*.jsonl"))
+    if not days:
         return None, set()
-    metadata = _read(metadata_path)
-    version = metadata.get("primary_version") or metadata.get("version")
-    if not isinstance(version, str) or not VERSION_RE.fullmatch(version):
-        raise ValueError("SSI_FRESHNESS_INVALID_SERVING_VERSION")
-    today = _read(serving / "today" / f"{version}.json")
-    rows = today.get("signals")
-    if not isinstance(rows, list) or not rows:
-        raise ValueError("SSI_FRESHNESS_EMPTY_SERVING")
-    if len(rows) != sum(isinstance(row, dict) for row in rows):
-        raise ValueError("SSI_FRESHNESS_INCONSISTENT_SERVING_OBSERVATIONS")
+    with days[-1].open(encoding="utf-8") as lines:
+        rows = [json.loads(line) for line in lines if line.strip()]
+    if not rows:
+        raise ValueError(f"SSI_FRESHNESS_EMPTY_LEDGER:{days[-1].name}")
     observations = {observation(row.get("signal_date"), row.get("snap_time")) for row in rows}
     if len(observations) != 1:
-        raise ValueError("SSI_FRESHNESS_INCONSISTENT_SERVING_OBSERVATIONS")
+        raise ValueError(f"SSI_FRESHNESS_INCONSISTENT_LEDGER_OBSERVATIONS:{days[-1].name}")
     current = observations.pop()
-    if metadata.get("signal_date") != current.date().isoformat() or today.get("signal_date") != current.date().isoformat():
-        raise ValueError("SSI_FRESHNESS_SERVING_DATE_MISMATCH")
+    if current.date().isoformat() != days[-1].stem:
+        raise ValueError(f"SSI_FRESHNESS_LEDGER_DATE_MISMATCH:{days[-1].name}")
     return current, {row.get("raw_release_id") for row in rows}
 
 
 def assess(root: Path, raw_release_id: str, *, allow_final_session_rewrite: bool = False) -> dict[str, Any]:
     manifest, candidate = read_candidate(root, raw_release_id)
     collected_date = collected_local_date(manifest, raw_release_id)
-    current, current_release_ids = current_serving(root)
+    current, current_release_ids = current_publication(root)
     publish, reason = decide(
         candidate=candidate, candidate_release_id=raw_release_id, collected_date=collected_date,
         current=current, current_release_ids=current_release_ids,

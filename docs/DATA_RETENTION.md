@@ -4,13 +4,15 @@
 
 Giữ dữ liệu đủ dài để so sánh các scoring version đang được review, đồng thời tránh để Supabase Free tăng dung lượng không kiểm soát.
 
-## Dữ liệu trong Git: phần đang dùng và phần lưu trữ (ADR-053)
+## Dữ liệu trong Git: phần đang dùng và phần lưu trữ (ADR-053, ADR-056)
 
-Không có dữ liệu nào bị xóa khỏi Git. Từ 24/12/2026 bản hiện tại của `main` chỉ mang phần đang dùng:
+Không có dữ liệu nào bị xóa khỏi Git. Từ 25/12/2026 bản hiện tại của `main` chỉ mang phần đang dùng:
 
 | Ở đâu | Gồm những gì |
 |---|---|
-| Bản hiện tại của `main`, đủ mọi ngày | Sổ SSI (`output/history/ssi-independent`), sổ Gen 6 (`output/history/vnstock6`), số gốc SSI (`output/ssi/raw`), giá `output/ohlc`, các file màn hình |
+| Bản hiện tại của `main`, đủ mọi ngày | Sổ SSI (`output/history/ssi-independent`), sổ Gen 6 (`output/history/vnstock6`), số gốc SSI từ phiên 01/12 (`output/ssi/raw`), giá `output/ohlc` |
+| Nhánh `serving-ssi` và `serving-gen6`, chỉ bản mới nhất | Màn hình của dashboard. Bản cũ không giữ vì dựng lại được từ sổ và số gốc ở dòng trên ([GITHUB_SERVING.md](GITHUB_SERVING.md)) |
+| Lịch sử của `main` tới ADR-056 (25/12/2026) | Màn hình của mọi lượt chạy trước đó |
 | Commit lưu trữ `bab9295113e108a9b778c58c8a04b21883f4ddee`, nằm trong lịch sử `main` | Sổ v2/v4 (`v2f_predictions*`, `v2f_outcomes*`, `predictions*`), màn hình v2/v4 (`output/serving/current`), kho `output/shared-raw`: 972 file, 798 MiB, lần ghi cuối từ 06/06 đến 01/12/2026 |
 
 Lấy lại một thư mục cũ, ví dụ sổ v4, vào bản làm việc trên máy (thay tên thư mục ở cuối dòng thứ hai nếu cần thư mục khác):
@@ -20,6 +22,10 @@ git fetch --depth=1 origin bab9295113e108a9b778c58c8a04b21883f4ddee
 git restore --source=bab9295113e108a9b778c58c8a04b21883f4ddee --worktree -- output/history/v2f_predictions_v4
 ```
 
+- Số gốc của ba phiên SSI đầu tiên cũng ở commit lưu trữ. Sổ SSI của 26, 27 và 30/11 trỏ tới bốn bản thu trong
+  `output/shared-raw/ssi-fhsc/releases`: `20261127T080622Z-bd6870bd`, `20261130T022608Z-cf686a42`,
+  `20261130T072957Z-56679bd0` và `20261129T001625Z-5435e39f` (báo cáo tài chính cho 30/11). Tổng 54 MiB; không chương
+  trình nào đọc tới.
 - Các thư mục này nằm trong `.gitignore`, nên lấy về để phân tích thì không bị commit lại do nhầm.
 - Script phân tích v2/v4 (`scripts/diag_*.py`, `eval_forward_ic.py`, `analyze_marginal_ic.py`, `sync_supabase.py`, `export_*_to_supabase.py`, `backtest/`) cần lấy lại sổ trước khi chạy.
 - Commit lưu trữ mất nếu có người viết lại lịch sử `main`. Không làm việc đó.

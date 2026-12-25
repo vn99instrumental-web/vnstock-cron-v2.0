@@ -5,7 +5,7 @@
 
 ## 1. Ưu tiên Gen6, không dùng V4 làm kết quả hiện tại
 
-- Khi người dùng đưa mã chứng khoán hoặc yêu cầu đánh giá cổ phiếu, lấy **tín hiệu Gen6 mới nhất đang có trên branch `main`**, thay vì `output/v2f_signals_v4.json` hay `output/v2f_trade_levels_v4.json`.
+- Khi người dùng đưa mã chứng khoán hoặc yêu cầu đánh giá cổ phiếu, lấy **tín hiệu Gen6 mới nhất đang có trên branch `serving-gen6`** (trước ADR-056 là `main`), thay vì `output/v2f_signals_v4.json` hay `output/v2f_trade_levels_v4.json`.
 - Tại thời điểm ban hành, **cấu hình chính để phân tích kỹ thuật là `v6.4.18`**; `v6.4.19-shadow` chỉ dùng **đối chiếu/thử nghiệm**, không thay production; `v6.4.17` là góc nhìn đối chiếu khi cần.
 - Với các lần phân tích tiếp theo, **kiểm tra `native-status.json` và `metadata.json` trong lần truy cập hiện tại** trước khi chọn version. Nếu production Gen6 được nâng cấp chính thức, chuyển theo version production được xác nhận; không khóa vĩnh viễn ở `v6.4.18`.
 - **Không** tự tính lại hoặc bổ sung điểm Gen6; không hoán đổi score V4/V6, không dùng shadow thay production, không trộn điểm và trade levels từ những version khác nhau.
@@ -13,19 +13,21 @@
 
 ## 2. Đường dẫn chuẩn trên GitHub
 
-Repo: `https://github.com/vn99instrumental-web/vnstock-cron-v2.0` — branch `main`.
+Repo: `https://github.com/vn99instrumental-web/vnstock-cron-v2.0`. Từ ADR-056, màn hình Gen6 nằm ở branch `serving-gen6`, sổ và trạng thái ở branch `main`. Đường dẫn file không đổi.
 
-| Vai trò | Đường dẫn tương đối |
-| --- | --- |
-| Xác nhận version, thời điểm phát hành, chất lượng nguồn | `output/vnstock6/native-status.json` |
-| Metadata và run mới nhất theo version | `output/serving/vnstock6/current/metadata.json` |
-| Kiểm tra release, provenance và dữ liệu đủ bộ | `output/serving/vnstock6/current/manifest.json` |
-| Tín hiệu hiện tại theo version (ưu tiên khi đọc được) | `output/serving/vnstock6/current/today/<version>.json` |
-| Lịch sử tín hiệu (chọn đúng run/date mới nhất) | `output/serving/vnstock6/current/history/<version>.json` |
-| Tín hiệu BUY và factor breakdown chi tiết **chỉ cho mã xuất hiện trong danh sách BUY** | `output/serving/vnstock6/current/buy/<version>.json` |
-| Tóm tắt tín hiệu và kết quả theo mã (không phải nguồn cho mọi indicator) | `output/serving/vnstock6/current/analysis/<version>.json` |
-| Chuỗi giá và timeline của một mã | `output/serving/vnstock6/current/charts/<version>/<TICKER>.json` |
-| Ledger raw Gen6 theo ngày, khi cần đối chiếu | `output/history/vnstock6/predictions/YYYY-MM-DD.jsonl` |
+Ví dụ link tải thẳng: `https://raw.githubusercontent.com/vn99instrumental-web/vnstock-cron-v2.0/serving-gen6/output/serving/vnstock6/current/metadata.json`.
+
+| Vai trò | Đường dẫn tương đối | Branch |
+| --- | --- | --- |
+| Xác nhận version, thời điểm phát hành, chất lượng nguồn | `output/vnstock6/native-status.json` | `main` |
+| Metadata và run mới nhất theo version | `output/serving/vnstock6/current/metadata.json` | `serving-gen6` |
+| Kiểm tra release, provenance và dữ liệu đủ bộ | `output/serving/vnstock6/current/manifest.json` | `serving-gen6` |
+| Tín hiệu hiện tại theo version (ưu tiên khi đọc được) | `output/serving/vnstock6/current/today/<version>.json` | `serving-gen6` |
+| Lịch sử tín hiệu (chọn đúng run/date mới nhất) | `output/serving/vnstock6/current/history/<version>.json` | `serving-gen6` |
+| Tín hiệu BUY và factor breakdown chi tiết **chỉ cho mã xuất hiện trong danh sách BUY** | `output/serving/vnstock6/current/buy/<version>.json` | `serving-gen6` |
+| Tóm tắt tín hiệu và kết quả theo mã (không phải nguồn cho mọi indicator) | `output/serving/vnstock6/current/analysis/<version>.json` | `serving-gen6` |
+| Chuỗi giá và timeline của một mã | `output/serving/vnstock6/current/charts/<version>/<TICKER>.json` | `serving-gen6` |
+| Ledger raw Gen6 theo ngày, khi cần đối chiếu | `output/history/vnstock6/predictions/YYYY-MM-DD.jsonl` | `main` |
 
 Lưu ý: `buy/<version>.json` chỉ chứa danh sách đủ điều kiện BUY; **không thấy mã ở đây không có nghĩa là SELL/NEUTRAL**. Với các mã đó, phải đọc nguồn `today`/`history` hoặc ledger. Khi một tệp bị giới hạn tải/không truy xuất được, ghi rõ hạn chế và kiểm tra nguồn tương đương **trong Gen6**; không âm thầm quay sang V4.
 

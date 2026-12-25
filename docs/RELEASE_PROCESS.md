@@ -8,7 +8,7 @@ Cập nhật: 2026-12-24. Repository `vn99instrumental-web/vnstock-cron-v2.0`; p
 2. Commit và push branch lên GitHub. Merge PR khi các check liên quan PASS; hoặc push trực tiếp lên `main` nếu task được xử lý theo luồng đó. Lấy SHA thực tế của `origin/main` sau thao tác, không dùng SHA local chưa push.
 3. Nếu task thay đổi runtime web, cấu hình deploy hoặc dữ liệu dashboard được đóng gói vào web build, tìm Vercel production deployment của đúng SHA. Chờ `READY`; kiểm tra route/API và UI liên quan trên `https://trading-snapshot-dl.vercel.app`. Nếu `ERROR`, `CANCELED`, hoặc không có deployment phù hợp, task chưa hoàn tất.
 4. Nếu task chỉ thay đổi tài liệu, Vercel có thể hủy build bằng Ignored Build Step. Xác nhận commit đã lên `origin/main`, và deployment `READY` gần nhất vẫn là bản đang phục vụ. Ghi rõ là tài liệu đã push nhưng không có build production mới.
-5. Với task data pipeline: commit chỉ có số không tạo bản web mới (ADR-052), Vercel hiện `CANCELED` là đúng. Bằng chứng cần có là commit đã lên `origin/main` và `/api/dashboard-parity` trên production báo release mới trong khoảng 15 giây.
+5. Với task data pipeline: commit chỉ có số không tạo bản web mới (ADR-052), Vercel hiện `CANCELED` là đúng. Bằng chứng cần có là sổ đã lên `origin/main`, màn hình đã lên `serving-ssi` hoặc `serving-gen6`, và `/api/dashboard-parity` trên production báo release mới trong khoảng 15 giây.
 6. Cập nhật `PROJECT_STATE.md` và backlog liên quan nếu trạng thái task thay đổi. Báo cáo cuối gồm commit/PR, CI, deployment ID/trạng thái, kiểm tra live và phần còn pending.
 
 ## Trạng thái xác minh lúc thiết lập
@@ -20,7 +20,7 @@ Cập nhật: 2026-12-24. Repository `vn99instrumental-web/vnstock-cron-v2.0`; p
 
 ## Khi nào Vercel dựng lại web
 
-Từ ADR-052, web đọc số ở commit mới nhất nên chỉ dựng lại khi code web đổi. `ignoreCommand` trong `web/vercel.json` thoát `1` (dựng) khi commit chạm `web/` hoặc `output/industry_map.json`, và thoát `0` (bỏ qua) với commit chỉ có số, tài liệu, script hay số gốc. File `web/data/ssi-independent-dashboard.json` không tính, vì pipeline ghi nó mỗi lượt.
+Từ ADR-052, web đọc số ở commit mới nhất nên chỉ dựng lại khi code web đổi. `ignoreCommand` trong `web/vercel.json` thoát `1` (dựng) khi commit chạm `web/` hoặc `output/industry_map.json`, và thoát `0` (bỏ qua) với commit chỉ có số, tài liệu, script hay số gốc. Màn hình nằm ở nhánh `serving-ssi` và `serving-gen6` (ADR-056); hai nhánh này mang sẵn cài đặt để Vercel không dựng web khi có số mới.
 
 `github.autoJobCancelation: false` để commit số đến ngay sau một PR web không hủy lượt dựng của PR đó. Sau khi gộp PR web, vẫn phải thấy deployment `READY` của đúng SHA.
 

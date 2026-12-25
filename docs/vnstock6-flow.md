@@ -54,8 +54,8 @@ n8n is the only scheduler. Production GitHub workflows must not define competing
 
 - SSI-owned provider raw: output/ssi/raw/releases. Gen 6 production must use its own `vnstock` collection/cache provenance.
 - SSI historical raw seeds: output/ssi/raw/history-bootstrap and output/ssi/raw/bctc-bootstrap.
-- Gen 6 calculated history/serving: output/history/vnstock6 and output/serving/vnstock6.
-- SSI calculated history/serving: output/history/ssi-independent and output/serving/ssi.
+- Gen 6 calculated history: output/history/vnstock6 on `main`; screens: output/serving/vnstock6 on branch `serving-gen6`, latest version only (ADR-056).
+- SSI calculated history: output/history/ssi-independent on `main`; screens: output/serving/ssi/current on branch `serving-ssi`, latest version only (ADR-056).
 - Past SSI display history: output/serving/ssi/history-bootstrap; display-only and excluded from current score/IC.
 - Missing provider data stays null/yellow in SSI and never reduces Gen 6 benchmark coverage.
 

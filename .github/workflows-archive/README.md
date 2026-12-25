@@ -29,6 +29,13 @@ rời bản hiện tại của `main`. Lịch ngày và lịch tuần do `unifie
 | `vnstock6_daily_maintenance.yml` | 2026-11-27 (19 lượt) | lịch ngày Gen 6 trước PR #102 |
 | `vnstock6_fundamental_refresh.yml` | 2026-11-27 (5 lượt) | lịch tuần Gen 6 trước PR #102 |
 
+Thêm ngày 25/12/2026 (ADR-056): file dưới ghi màn hình Gen 6 thẳng lên `main`, nơi không còn chứa màn hình, và không
+qua luật chốt phiên (ADR-043). Gen 6 production do `gen6_e2e_production.yml` chạy.
+
+| File | Lần chạy cuối (UTC) | Thuộc |
+|---|---|---|
+| `vnstock6_native_production.yml` | 2026-11-27 (77 lượt) | Gen 6 production trước PR #102 |
+
 Giữ lại trong `.github/workflows/` dù ít chạy: `vnstock6_upgrade_probe.yml` (lịch kiểm 06/01/2027),
 `ssi_provider_contract_probe.yml`, `ssi_history_backfill.yml`, `ssi_historical_rescore.yml`,
 `gen6_failed_bctc_retry.yml` và các workflow production.

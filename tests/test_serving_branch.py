@@ -1,4 +1,4 @@
-"""ADR-054: the screens branch holds one version, published together with the ledger or not at all."""
+"""ADR-054, ADR-056: the screens branch holds one version, published together with the ledger or not at all."""
 import contextlib
 import gzip
 import io
@@ -32,7 +32,7 @@ class ServingBranchTests(unittest.TestCase):
         git(self.scratch, "init", "-q", "--bare", "-b", "main", str(self.origin))
         self.run_dir = self.clone("run")
         self.write(self.run_dir, "README.md", "repo\n")
-        # Screens are ignored on main (ADR-055); publishing them must not depend on that.
+        # Screens are ignored on main (ADR-056); publishing them must not depend on that.
         self.write(self.run_dir, ".gitignore", f"/{FOLDER}/\n")
         git(self.run_dir, "add", "-A")
         git(self.run_dir, "commit", "-qm", "start")
@@ -68,6 +68,19 @@ class ServingBranchTests(unittest.TestCase):
                 return sb.publish(where or self.run_dir, "ssi", message, wait_seconds=0, **options)
             finally:
                 self.log = log.getvalue()
+
+    def restore(self, where: Path, **options) -> str:
+        with contextlib.redirect_stdout(io.StringIO()) as log:
+            try:
+                return sb.restore(where, "ssi", wait_seconds=0, **options)
+            finally:
+                self.log = log.getvalue()
+
+    @staticmethod
+    def files(where: Path) -> dict[str, str]:
+        folder = where / FOLDER
+        return {path.relative_to(folder).as_posix(): path.read_text(encoding="utf-8")
+                for path in folder.rglob("*") if path.is_file()}
 
     def head(self, branch: str) -> str:
         return git(self.origin, "for-each-ref", "--format=%(objectname)", f"refs/heads/{branch}")
@@ -204,6 +217,45 @@ class ServingBranchTests(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "No screens"):
             self.publish()
         self.assertEqual(self.head(BRANCH), "")
+
+    def test_restore_brings_back_exactly_what_the_run_left(self):
+        self.calculate(1)
+        self.publish()
+        self.calculate(2)
+        latest = self.publish()
+        # Like a workflow's checkout: one commit deep, with a screen left over from before.
+        reader = self.scratch / "reader"
+        git(self.scratch, "clone", "-q", "--depth=1", self.origin.as_uri(), str(reader))
+        self.write(reader, f"{FOLDER}/charts/GONE.json", "{}")
+        self.assertEqual(self.restore(reader), latest)
+        self.assertEqual(self.files(reader), self.files(self.run_dir))
+        self.assertEqual(git(reader, "status", "--porcelain"), "")
+        self.assertEqual(git(reader, "rev-list", "--count", "HEAD"), "1")
+
+    def test_restored_screens_can_be_published_again_unchanged(self):
+        self.calculate(1)
+        self.publish("same")
+        before = git(self.origin, "rev-parse", f"{BRANCH}^{{tree}}")
+        other = self.clone("other")
+        self.restore(other)
+        self.publish("same", where=other)
+        self.assertEqual(git(self.origin, "rev-parse", f"{BRANCH}^{{tree}}"), before)
+
+    def test_restore_lets_the_run_go_on_when_there_is_no_branch(self):
+        self.calculate(1)
+        before = self.files(self.run_dir)
+        self.assertEqual(self.restore(self.run_dir), "")
+        self.assertIn(f"::warning::{BRANCH} does not exist", self.log)
+        self.assertEqual(self.files(self.run_dir), before)
+
+    def test_restore_fails_when_the_remote_is_out_of_reach(self):
+        self.calculate(1)
+        self.publish()
+        before = self.files(self.run_dir)
+        git(self.run_dir, "remote", "set-url", "origin", str(self.scratch / "nowhere.git"))
+        with self.assertRaisesRegex(SystemExit, "was not fetched after 2 attempts"):
+            self.restore(self.run_dir, attempts=2)
+        self.assertEqual(self.files(self.run_dir), before)
 
 
 if __name__ == "__main__":

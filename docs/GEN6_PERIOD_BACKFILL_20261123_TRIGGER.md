@@ -1,5 +1,9 @@
 # Gen6 source-backed reporting-period repair — 2026-11-23
 
+> 25/12/2026 (ADR-056): the `backfill` job is gone. It repaired the November data once, then published screens
+> to `main`, which no longer carries any. The unit tests of the workflow still run on pull requests. To refresh
+> BCTC today use `gen6_failed_bctc_retry.yml` or the Sunday run. The text below is kept as history.
+
 This file is a **one-time push-to-main trigger** for `vnstock6_period_backfill_20261123.yml`.
 Keep it unchanged after the first merge. Use the manual `workflow_dispatch` to retry
 after fixing source availability or a transient quality failure.
