@@ -6,26 +6,23 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { analysisResult, buyBreakdown, todayBreakdown, todaySignal } from "../lib/display-fields.ts";
-import { factorGroupViews } from "../lib/interpret.ts";
+import { buyPlan, factorGroupViews } from "../lib/interpret.ts";
+import { flatSsiFields } from "../lib/ssi-flat-row.ts";
 import { readScreen } from "./screens.mjs";
 
 const bundle = readScreen("ssi/current/dashboard.json");
 
-const prefixed = (values, name) => Object.fromEntries(Object.entries(values).map(([key, value]) => [name(key), value]));
 /** Dòng đầy đủ như lớp serving SSI dựng trên máy chủ. */
-const rows = bundle.scoring_versions.flatMap((version) => bundle.versions[version].latest).map((row) => ({
-  ...row,
-  ...row.indicator_evidence,
-  ...prefixed(row.signals, (key) => `s_${key}`),
-  ...prefixed(row.factors, (key) => `trade_${key}_norm`),
-}));
+const rows = bundle.scoring_versions.flatMap((version) => bundle.versions[version].latest)
+  .map((row) => ({ ...row, ...row.indicator_evidence, ...flatSsiFields(row) }));
 
-test("các nhóm yếu tố của mọi mã giữ nguyên sau khi lọc, ở cả bảng Hôm nay và bảng Mua", () => {
+test("các nhóm yếu tố và kế hoạch mua của mọi mã giữ nguyên sau khi lọc, ở cả bảng Hôm nay và bảng Mua", () => {
   assert.ok(rows.length >= 80 * bundle.scoring_versions.length);
   for (const row of rows) {
     const expected = factorGroupViews(row);
     assert.deepEqual(factorGroupViews(todayBreakdown(row)), expected, `Hôm nay: ${row.symbol} ${row.scoring_version}`);
     assert.deepEqual(factorGroupViews(buyBreakdown(row)), expected, `Mua: ${row.symbol} ${row.scoring_version}`);
+    for (const cut of [todayBreakdown, buyBreakdown]) assert.deepEqual(buyPlan(cut(row)), buyPlan(row), `Kế hoạch mua: ${row.symbol} ${row.scoring_version}`);
   }
 });
 

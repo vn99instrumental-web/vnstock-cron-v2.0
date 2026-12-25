@@ -27,7 +27,10 @@ from scripts.ssi_normalization import (
 # config/ssi_features.json; the code below still computes them (dual run).
 # 3.9.0 (ADR-059): placed orders of the sessions before this one and the buying
 # pressure inside it, for the v5 scorer. No earlier field changes.
-FORMULA_VERSION = "ssi-raw-features-3.9.0"
+# 3.10.0 (ADR-060): the 60-session fall of a symbol and of the VN-Index, the age of the
+# proprietary data, the exchange and three library-only statement ratios, for the v5
+# scorer. No earlier field changes.
+FORMULA_VERSION = "ssi-raw-features-3.10.0"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -305,6 +308,10 @@ def fundamental_features(
     chosen, parity = feature_engine.reconcile(library, result, library_errors)
     result.update(chosen)
     result["quant_parity_statements"] = {**parity, "library_period": library_period}
+    # Library-only ratios, for ``shadow_features`` beside those of the price bars.
+    result["shadow_statements"], _, _ = feature_engine.statement_values(
+        raw_balance, raw_income, raw_cash, signal_date, industry, stage="shadow", sector_rules=STATEMENT_SECTOR_RULES,
+    )
     direct_operating = finite(result.get("cash_flow_operating"))
     financial = _is_financial(industry)
     result.update({
@@ -572,6 +579,20 @@ def _obv(close: list[float], volume: list[float]) -> float | None:
     return result
 
 
+# ADR-060: how far a series is below its highest close of the last 60 sessions.
+FALL_SESSIONS = 60
+FALL_MIN_SESSIONS = 20
+
+
+def fall_from_high(close: list[float]) -> tuple[float | None, float | None]:
+    """Highest close of the last 60 sessions, the newest included, and the newest close below
+    it in percent (0 at the high). None with fewer than 20 sessions."""
+    if len(close) < FALL_MIN_SESSIONS:
+        return None, None
+    high = max(close[-FALL_SESSIONS:])
+    return high, (close[-1] / high - 1) * 100 if high > 0 else None
+
+
 def technical_features(rows: list[dict[str, Any]], index_return20: float | None, signal_date: str) -> dict[str, Any]:
     data = _normalized_ohlcv(rows, signal_date)
     if not data:
@@ -635,6 +656,8 @@ def technical_features(rows: list[dict[str, Any]], index_return20: float | None,
         "obv": obv, "macd": macd, "macd_signal": macd_signal,
         "macd_histogram": macd - macd_signal if macd is not None and macd_signal is not None else None,
         "return_20d": ret20,
+        "return_60d": (price / close[-FALL_SESSIONS - 1] - 1) * 100 if len(close) > FALL_SESSIONS and close[-FALL_SESSIONS - 1] else None,
+        "drawdown_60d_pct": fall_from_high(close)[1],
         "willr_14": value["willr_14"],
         "stoch_k": value["stoch_k"], "cmf": cmf,
         "bb_mid": mid, "bb_lower": lower, "bb_upper": upper, "bb_position": bb,
@@ -1171,6 +1194,16 @@ def session_pressure_features(
     return result
 
 
+def proprietary_age(proprietary: list[dict[str, Any]], session_dates: Iterable[str], signal_date: str) -> int | None:
+    """Market sessions between the newest proprietary trades and ``signal_date`` (0: the same
+    session). FHSC usually publishes a session the next morning, so 1 is normal (ADR-060)."""
+    days = [_date_text(row).replace("/", "-") for row in proprietary if _net_value(row, "proprietary") is not None]
+    newest = max((day for day in days if day <= signal_date), default=None)
+    if newest is None:
+        return None
+    return sum(newest < day < signal_date for day in set(session_dates)) + (newest < signal_date)
+
+
 def _insider_event_date(row: dict[str, Any]) -> str:
     """Execution date; a registration not yet executed dates from its start."""
     executed = _date_text(row)
@@ -1268,6 +1301,13 @@ def industry_map_from_reference(rows: list[dict[str, Any]]) -> dict[str, str | N
     }
 
 
+def exchange_map_from_reference(rows: list[dict[str, Any]]) -> dict[str, str | None]:
+    return {
+        str(_value(row, "symbol", "ticker", "code") or "").upper(): str(_value(row, "board", "exchange") or "").upper() or None
+        for row in rows
+    }
+
+
 def prior_index_context(rows: list[dict[str, Any]], signal_date: str) -> tuple[dict[str, Any], float | None]:
     data = [row for row in _normalized_ohlcv(rows, signal_date) if row["date"] < signal_date]
     closes = [float(row["close"]) for row in data]
@@ -1276,11 +1316,13 @@ def prior_index_context(rows: list[dict[str, Any]], signal_date: str) -> tuple[d
     library, library_errors = feature_engine.bar_values("index_bars", data)
     chosen, parity = feature_engine.reconcile(library, legacy, library_errors)
     value = {**legacy, **chosen}
+    high60, drawdown60 = fall_from_high(closes)
     return {
         "vnindex_close": closes[-1] if closes else None,
         "vnindex_ema20": value["vnindex_ema20"], "vnindex_ema50": value["vnindex_ema50"],
         "vnindex_ema200": value["vnindex_ema200"], "vnindex_return_20d": return20,
         "vnindex_as_of": data[-1]["date"] if data else None,
+        "vnindex_high_60d": high60, "vnindex_drawdown_60d_pct": drawdown60,
         "vnindex_quant_parity": parity,
     }, return20
 
@@ -1489,6 +1531,7 @@ def build_feature_rows(
     reference_rows = list(reference_values[0].get("rows") or []) if reference_values else []
     industry_map = industry_map_from_reference(reference_rows)
     listed_shares = listed_shares_from_reference(reference_rows)
+    exchanges = exchange_map_from_reference(reference_rows)
     accumulated_ohlcv, accumulated_index = load_ssi_market_history_through(release_dir)
     bootstrap_by_symbol, bootstrap_index, bootstrap_manifest = load_history_bootstrap(release_dir.parents[1])
     bctc_seed_by_symbol, bctc_seed_manifest = load_bctc_history_seed(release_dir.parents[1])
@@ -1583,6 +1626,9 @@ def build_feature_rows(
         flow.update(placed_order_features(
             _rows(maps["session_stats"], symbol), (row["date"] for row in index_history), signal_date,
         ))
+        flow["proprietary_age_sessions"] = proprietary_age(
+            _rows(maps.get("proprietary_flow", {}), symbol), (row["date"] for row in index_history), signal_date,
+        )
         flow.update(session_pressure_features(
             maps.get("trade_tape", {}).get(symbol), flow["of_tape_usable"],
             _rows(maps.get("order_book", {}), symbol), signal_date,
@@ -1594,12 +1640,13 @@ def build_feature_rows(
             flow.get("ff_intra_net"), technical.get("session_turnover_bil"),
         )
         valuation = valuation_features(technical.get("price"), listed_shares.get(symbol), fundamentals)
+        technical["shadow_features"] = {**technical["shadow_features"], **fundamentals.pop("shadow_statements", {})}
         statement_parity = fundamentals.pop("quant_parity_statements", None)
         technical["quant_parity"] = feature_engine.merge_parity(technical.get("quant_parity"), statement_parity)
         if statement_parity:
             technical["quant_parity"]["library_period"] = statement_parity.get("library_period")
         rows.append({
-            "symbol": symbol, "signal_date": signal_date,
+            "symbol": symbol, "exchange": exchanges.get(symbol), "signal_date": signal_date,
             "snap_time": market_session["market_snap_time"],
             "snapshot_at": market_session["market_observed_at"],
             "market_observed_at": market_session["market_observed_at"],

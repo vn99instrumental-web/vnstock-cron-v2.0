@@ -10,7 +10,7 @@ import argparse
 import json
 
 from scripts.ssi_independent_pipeline import (
-    CONFIG_PATH, SSI_HISTORY, check_profiles, is_shadow_profile, load_input_rows, score_row,
+    CONFIG_PATH, SSI_HISTORY, check_profiles, is_shadow_profile, load_input_rows, load_stored_scored_history, score_rows,
 )
 from scripts.ssi_raw_store import RAW_ROOT, RELEASE_RE, load_current_manifest, verify_release
 
@@ -45,7 +45,7 @@ def rescore(raw_release_id: str, *, check_only: bool = False) -> dict[str, objec
     symbols = {str(row["symbol"]) for row in input_rows}
     if len(input_rows) != len(symbols) or len(symbols) < 80:
         raise ValueError("SSI_HISTORICAL_INPUT_COVERAGE_INVALID")
-    rows = [score_row(row, config, version) for row in input_rows for version in versions]
+    rows = score_rows(input_rows, config, versions, load_stored_scored_history(signal_date))
     if len(rows) != len(symbols) * len(versions) or any(
         row["signal_date"] != signal_date or row["raw_release_id"] != raw_release_id
         or not 0 < float(row["price"]) < 1000 for row in rows

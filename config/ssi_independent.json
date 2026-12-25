@@ -75,13 +75,28 @@
       "stage": "shadow",
       "reference_profile": "none",
       "weights": {
-        "risk": 0.175,
-        "value": 0.175,
-        "trend": 0.14,
-        "earnings": 0.105,
-        "position": 0.105,
-        "orders": 0.20,
-        "session": 0.10
+        "risk": 0.16,
+        "value": 0.16,
+        "trend": 0.13,
+        "earnings": 0.09,
+        "quality": 0.05,
+        "position": 0.09,
+        "orders": 0.18,
+        "proprietary": 0.05,
+        "session": 0.09
+      },
+      "market_fall": {
+        "from_pct": 5,
+        "full_pct": 10,
+        "max_weight": 0.20
+      },
+      "trade_plan": {
+        "wait_atr": 0.5,
+        "market_down_pct": 8,
+        "stop_atr": 3,
+        "tp1_atr": 5,
+        "tp2_atr": 8,
+        "max_sessions": 20
       },
       "extras": false
     }

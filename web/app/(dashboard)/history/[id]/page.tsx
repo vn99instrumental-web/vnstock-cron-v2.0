@@ -1,14 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { SessionLight } from "@/components/session-light";
+import { BuyPlan } from "@/components/buy-plan";
+import { RowLights } from "@/components/row-lights";
 import { PageHeader, Card, DecisionBadge } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { fmtNum, fmtPct, signClass, snapHM } from "@/lib/format";
-import { DIR_COLOR, SIGNAL_META, factorGroupViews, formulaOf, groupsOf } from "@/lib/interpret";
+import { DIR_COLOR, SIGNAL_META, factorGroupViews, formulaOf, groupsOf, shareText } from "@/lib/interpret";
 import { fetchGitHubLedgerText, GitHubFileNotFoundError, LEGACY_ARCHIVE_REF, parseJsonLines } from "@/lib/data-source/github-serving";
 import { getDashboardDataSource } from "@/lib/data-source/source";
 import { getVnstock6DashboardManifest } from "@/lib/data-source/vnstock6-serving";
 import { REVIEW_VERSIONS } from "@/lib/scoring-versions";
+import { flatSsiFields } from "@/lib/ssi-flat-row";
 
 
 export const dynamic = "force-dynamic";
@@ -51,11 +53,15 @@ function GroupScores({ row }: { row: Record<string, unknown> }) {
       {factorGroupViews(row).map((group) => (
         <div key={group.key} className="min-w-0 rounded-md border border-[var(--color-border)] p-3">
           <div className="flex items-baseline justify-between gap-2 text-sm">
-            <span className="min-w-0 font-semibold">{group.label}</span>
+            <span className="min-w-0 font-semibold">
+              {group.label}
+              {group.share ? <span className="tabular ml-1.5 whitespace-nowrap text-xs font-normal text-[var(--color-muted)]">{shareText(group.share)} điểm</span> : null}
+            </span>
             <span className="tabular shrink-0 font-semibold" style={{ color: DIR_COLOR[group.dir] }} title="Phần nhóm này góp vào điểm trade">
-              {contributions[group.key] == null ? "không có điểm" : `góp ${signed(contributions[group.key])}`}
+              {contributions[group.key] == null ? (group.excluded ? "không tính vào điểm" : "không có điểm") : `góp ${signed(contributions[group.key])}`}
             </span>
           </div>
+          {group.note ? <p className="mt-1 text-xs text-[var(--color-muted)]">{group.note}</p> : null}
           {group.members.map((member) => (
             <div key={member.key} className="mt-1 flex min-w-0 justify-between gap-2 border-t border-[var(--color-border)] pt-1 text-xs">
               <span className="min-w-0 text-[var(--color-muted)] [overflow-wrap:anywhere]">
@@ -139,9 +145,7 @@ function nextMonth(month: string): string {
 
 /** SSI rows keep points in `signals` (no s_ prefix), norms in `factors`, inputs in `indicator_evidence`. */
 function flattenSsiRow(row: DetailRow): DetailRow {
-  const signals = Object.fromEntries(Object.entries(row.signals ?? {}).map(([key, value]) => [`s_${key}`, value]));
-  const norms = Object.fromEntries(Object.entries(row.factors ?? {}).map(([key, value]) => [`trade_${key}_norm`, value]));
-  return { ...(row.indicator_evidence ?? {}), ...row, ...signals, ...norms };
+  return { ...(row.indicator_evidence ?? {}), ...row, ...flatSsiFields(row) };
 }
 
 async function findEngineSignal(predId: string, date: string): Promise<{ engine: "ssi" | "vnstock6"; row: DetailRow; outcome: DetailRow | null } | null> {
@@ -283,7 +287,7 @@ export default async function SignalDetailPage({
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Card>
           <div className="text-xs text-[var(--color-muted)]">Quyết định</div>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5"><DecisionBadge decision={sig.decision} /><SessionLight value={b.session_light} /></div>
+          <div className="mt-1 flex flex-wrap items-center gap-1.5"><DecisionBadge decision={sig.decision} /><RowLights row={b} /></div>
         </Card>
         <Card>
           <div className="text-xs text-[var(--color-muted)]">Score trade</div>
@@ -319,6 +323,7 @@ export default async function SignalDetailPage({
 
       {/* Trade levels */}
       <Section title="Mức giao dịch">
+        <BuyPlan row={b} className="mb-3" />
         <KV obj={b} keys={["price", "entry", "stop", "tp1", "tp2", "adtv_bil", "size_band", "exchange"]} />
       </Section>
 

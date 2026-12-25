@@ -21,6 +21,7 @@ import {
   type SsiProfiles,
   type SsiScoringVersion,
 } from "@/lib/ssi-independent";
+import { flatSsiFields } from "@/lib/ssi-flat-row";
 import { isSsiProfileName } from "@/lib/ssi-profiles";
 
 const SSI_HISTORY_BOOTSTRAP_ROOT = "output/serving/ssi/history-bootstrap";
@@ -127,8 +128,6 @@ function run(data: Awaited<ReturnType<typeof dashboard>>) {
 }
 
 function breakdown(row: SsiLatestRow): Record<string, unknown> {
-  const signalFields = Object.fromEntries(Object.entries(row.signals).map(([key, value]) => [`s_${key}`, value]));
-  const tradeFactors = Object.fromEntries(Object.entries(row.factors).map(([key, value]) => [`trade_${key}_norm`, value]));
   const unit = row.indicator_evidence.price_unit;
   const canonicalPrice = kvndPrice(row.price, unit);
   const canonicalPrevious = kvndPrice(row.previous_close, unit);
@@ -138,8 +137,7 @@ function breakdown(row: SsiLatestRow): Record<string, unknown> {
   return {
     ...row,
     ...row.indicator_evidence,
-    ...signalFields,
-    ...tradeFactors,
+    ...flatSsiFields(row),
     total_score: row.score_trade,
     price: canonicalPrice,
     previous_close: canonicalPrevious,

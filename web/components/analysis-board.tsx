@@ -120,12 +120,14 @@ function TabButton({ active, onClick, label }: { active: boolean; onClick: () =>
 }
 
 export function AnalysisBoard({
-  results, corr, pairs = [], split = [],
+  results, corr, pairs = [], split = [], planSessions,
 }: {
   results: SignalResult[];
   corr: FactorCorr[];
   pairs?: FactorPair[];
   split?: FactorCorrSplit[];
+  /** Kế hoạch mua của bản đang xem giữ tối đa bao nhiêu phiên; bỏ trống khi bản không có kế hoạch riêng. */
+  planSessions?: number;
 }) {
   const [tab, setTab] = useState<"overall" | "symbol">("overall");
   const [target, setTarget] = useState<TargetKey>("std3_outcome");
@@ -580,6 +582,7 @@ export function AnalysisBoard({
           <p className="text-[10px] italic text-[var(--color-muted)]">
             “Kết quả” = giá chạm mục tiêu chốt hay mức cắt trước, tính theo nến thật trong ~10 phiên sau tín hiệu.
             “TP/SL model” = TP/SL riêng model đặt lúc đó (chỉ có từ T9/2026). MFE/MAE = mức lãi/lỗ tối đa trong cửa sổ.
+            {planSessions ? ` Kế hoạch mua của bản này giữ tới ${planSessions} phiên, dài hơn cửa sổ trên, nên “chưa chạm” ở cột TP/SL model chưa phải kết quả cuối.` : null}
           </p>
         </div>
       )}

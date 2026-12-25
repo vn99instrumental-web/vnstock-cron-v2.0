@@ -1,15 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { BuyPlan, WaitingOrder } from "@/components/buy-plan";
 import { FactorMemberEvidence } from "@/components/factor-member-evidence";
 import { buildCandles, type Candle, type Levels, type PricePoint } from "@/lib/chart";
-import { SessionLight, SessionLightNote } from "@/components/session-light";
 import { PriceChart, IntradayStrip, CHART_PRESETS, type ChartLayerSelection, type BuyMarker } from "@/components/price-chart";
+import { RowLights, RowLightsNote } from "@/components/row-lights";
 import { DecisionBadge, InsightStrip } from "@/components/ui";
 import type { BuyBreakdown } from "@/lib/display-fields";
 import { fmtNum, fmtPct, signClass } from "@/lib/format";
 import {
-  factorGroupViews, formulaOf, signalGuide, CONFIDENCE_LABEL, DIR_COLOR, DIR_LABEL, type FactorGroupView, type Formula,
+  factorGroupViews, formulaOf, marketFallNote, shareText, signalGuide, CONFIDENCE_LABEL, DIR_COLOR, DIR_LABEL, type FactorGroupView, type Formula,
 } from "@/lib/interpret";
 
 export interface BuySignal {
@@ -47,7 +48,7 @@ export interface RobustnessRow {
 }
 
 type SortKey = "score" | "chg_desc" | "chg_asc" | "adtv_desc" | "persist_desc"
-  | "ff_desc" | "ff_asc" | "session_desc" | "pe_asc" | "vol_asc" | "profit_desc";
+  | "ff_desc" | "ff_asc" | "session_desc" | "prop_desc" | "fall_desc" | "quality_desc" | "pe_asc" | "vol_asc" | "profit_desc";
 const COMMON_SORTS: { key: SortKey; label: string }[] = [
   { key: "score", label: "Score ↓" },
   { key: "persist_desc", label: "Bền tín hiệu ↓" },
@@ -63,6 +64,9 @@ const SORT_OPTIONS: Record<Formula, { key: SortKey; label: string }[]> = {
   v5: [
     ...COMMON_SORTS,
     { key: "session_desc", label: "Nhịp trong phiên thuận ↓" },
+    { key: "prop_desc", label: "Tự doanh MUA ↓" },
+    { key: "fall_desc", label: "Rơi sâu hơn trung bình ↓" },
+    { key: "quality_desc", label: "Chất lượng doanh nghiệp ↓" },
     { key: "pe_asc", label: "P/E thấp ↑" },
     { key: "vol_asc", label: "Biến động riêng thấp ↑" },
     { key: "profit_desc", label: "Lợi nhuận tăng ↓" },
@@ -285,20 +289,23 @@ function V4Guide({ groupCount }: { groupCount: number }) {
 }
 
 /** Cách đọc tín hiệu của công thức v5: đúng các chỉ báo được chấm, theo thứ tự nhóm. */
-function V5Guide({ groups }: { groups: FactorGroupView[] }) {
+function V5Guide({ groups, row }: { groups: FactorGroupView[]; row: BuyBreakdown }) {
   return (
     <div className="border-t border-[var(--color-border)] px-3 py-3">
       <p className="mb-2 text-xs text-[var(--color-muted)]">
         Điểm chỉ tính từ các chỉ báo dưới đây. EMA, RSI, MACD và khối lượng không vào điểm của bản này.
       </p>
-      {groups.some((group) => group.key === "session") ? <SessionLightNote className="mb-2" /> : null}
+      <RowLightsNote rows={[row]} className="mb-2" />
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-xs">
           <thead className="bg-black/[0.03] text-left text-[var(--color-muted)] dark:bg-white/[0.03]"><tr><th className="px-3 py-2">Nhóm</th><th className="px-3 py-2">Chỉ báo</th><th className="px-3 py-2">Được cộng khi</th><th className="px-3 py-2">Bị trừ khi</th></tr></thead>
           <tbody className="divide-y divide-[var(--color-border)]">
             {groups.flatMap((group) => signalGuide(group.key).map((signal) => (
               <tr key={signal.key}>
-                <td className="px-3 py-2 font-medium">{group.label}</td>
+                <td className="px-3 py-2 font-medium">
+                  {group.label}
+                  {group.share === undefined ? null : <span className="tabular block text-[10px] font-normal text-[var(--color-muted)]">{shareText(group.share)} điểm ở lượt này</span>}
+                </td>
                 <td className="px-3 py-2 font-semibold">{signal.name}</td>
                 <td className="px-3 py-2 text-[var(--color-buy)]">{signal.buy}</td>
                 <td className="px-3 py-2 text-[var(--color-sell)]">{signal.sell}</td>
@@ -487,6 +494,9 @@ export function BuyBoard({
         case "ff_desc": return cmpNull(ffNum(a), ffNum(b), -1);
         case "ff_asc": return cmpNull(ffNum(a), ffNum(b), 1);
         case "session_desc": return cmpNull(num(a.breakdown?.trade_session_norm), num(b.breakdown?.trade_session_norm), -1);
+        case "prop_desc": return cmpNull(num(a.breakdown?.proprietary_net_5d), num(b.breakdown?.proprietary_net_5d), -1);
+        case "fall_desc": return cmpNull(num(a.breakdown?.trade_rebound_norm), num(b.breakdown?.trade_rebound_norm), -1);
+        case "quality_desc": return cmpNull(num(a.breakdown?.quality_peer_rank), num(b.breakdown?.quality_peer_rank), -1);
         case "pe_asc": return cmpNull(positivePe(a.breakdown ?? {}), positivePe(b.breakdown ?? {}), 1);
         case "vol_asc": return cmpNull(num(a.breakdown?.idio_vol_60), num(b.breakdown?.idio_vol_60), 1);
         case "profit_desc": return cmpNull(num(a.breakdown?.growth_profit_yoy), num(b.breakdown?.growth_profit_yoy), -1);
@@ -528,6 +538,7 @@ export function BuyBoard({
   const entryCandle = candles.find((c) => c.date === sel?.signal_date);
   const b = sel?.breakdown ?? {};
   const groups = useMemo(() => factorGroupViews(sel?.breakdown ?? {}), [sel]);
+  const fallNote = marketFallNote(b);
 
   // 1 dòng mã trong danh sách (dùng chung cho chế độ phẳng & nhóm ngành).
   const symbolRow = (s: BuySignal) => {
@@ -570,7 +581,8 @@ export function BuyBoard({
           </span>
           <span className="flex flex-wrap items-center gap-1.5">
             <LiqBadge adtv={adtvOf(s)} adtv20={adtv20Of(s)} />
-            <SessionLight value={s.breakdown?.session_light} />
+            <WaitingOrder row={s.breakdown ?? {}} />
+            <RowLights row={s.breakdown ?? {}} />
             <PersistChip r={robMap.get(s.symbol)} />
           </span>
         </button>
@@ -753,7 +765,7 @@ export function BuyBoard({
               </h2>
               <DecisionBadge decision={sel.decision} />
               <ConfChip conf={b.confidence} withLabel />
-              <SessionLight value={b.session_light} />
+              <RowLights row={b} />
 
               {/* Keep controls in a single right-aligned row after the Quality badge. */}
               <div className="ml-auto flex max-w-full min-w-0 items-center justify-end gap-1.5 overflow-x-auto whitespace-nowrap text-[10px]">
@@ -794,6 +806,7 @@ export function BuyBoard({
               </div>
             ) : null}
 
+            <BuyPlan row={b} className="mb-2" />
             {candles.length ? (
               // Giữ chart cũ MỜ ĐI khi đang tải mã mới (mượt hơn, không nháy trắng).
               <div className="relative">
@@ -825,12 +838,16 @@ export function BuyBoard({
                   <h3 className="mb-1.5 text-xs font-semibold">{groups.length} nhóm yếu tố — chỉ báo, điểm & lý do
                     <span className="ml-1 font-normal text-[10px] text-[var(--color-muted)]">· giá trị thô ({formula === "v5" ? "P/E, ADX, biên 52 tuần…" : "thanh khoản, khối ngoại…"}) cập nhật theo snapshot ra tín hiệu</span>
                   </h3>
+                  {fallNote ? <p className="mb-1.5 text-[11px] text-[var(--color-muted)]">{fallNote}</p> : null}
                   <div className="grid gap-1.5 lg:grid-cols-2">
                     {groups.map((g) => (
                       <div key={g.key} className="rounded-md border border-[var(--color-border)] p-1.5">
                         {/* header nhóm: tên + tổng điểm + thanh nghiêng + nhãn MUA/BÁN */}
                         <div className="flex items-center gap-2">
-                          <span className="text-[11px] font-semibold">{g.label}</span>
+                          <span className="text-[11px] font-semibold">
+                            {g.label}
+                            {g.share ? <span className="tabular ml-1.5 whitespace-nowrap text-[10px] font-normal text-[var(--color-muted)]" title="Phần của nhóm trong điểm lượt này">{shareText(g.share)} điểm</span> : null}
+                          </span>
                           <span className="tabular shrink-0 text-[10px] font-semibold" style={{ color: DIR_COLOR[g.dir] }} title="Tổng điểm các chỉ báo trong nhóm / tổng span tối đa">
                             {g.rawTotal > 0 ? "+" : ""}{g.rawTotal.toFixed(2)}<span className="font-normal text-[var(--color-muted)]">/±{g.spanTotal}</span>
                           </span>
@@ -889,7 +906,7 @@ export function BuyBoard({
           Cách đọc tín hiệu Buy: {formula === "v4" ? "giá, EMA và " : ""}{groups.length} nhóm yếu tố
           <span className="ml-2 text-[10px] font-normal text-[var(--color-muted)]">(mở để xem hướng dẫn)</span>
         </summary>
-        {formula === "v5" ? <V5Guide groups={groups} /> : <V4Guide groupCount={groups.length} />}
+        {formula === "v5" ? <V5Guide groups={groups} row={b} /> : <V4Guide groupCount={groups.length} />}
       </details>
     </div>
   );

@@ -25,9 +25,12 @@ const FACTORS: { key: string; short: string; full: string }[] = [
   { key: "value", short: "Value", full: "value — định giá (P/E, P/B)" },
   { key: "trend", short: "Trend", full: "trend — chất lượng xu hướng (ADX, choppiness, squeeze, R²)" },
   { key: "earnings", short: "Earnings", full: "earnings — tăng trưởng lợi nhuận quý so với cùng kỳ" },
+  { key: "quality", short: "Quality", full: "quality — chất lượng doanh nghiệp so với các công ty cùng ngành" },
   { key: "position", short: "52W", full: "position — vị trí giá trong biên 52 tuần" },
   { key: "orders", short: "Orders", full: "orders — cung cầu đặt lệnh các phiên trước (cỡ lệnh, lượng đặt mua)" },
+  { key: "proprietary", short: "Prop", full: "proprietary — tự doanh mua bán ròng 5 phiên" },
   { key: "session", short: "Session", full: "session — dòng tiền trong phiên (khối ngoại, mua chủ động, bid/ask)" },
+  { key: "rebound", short: "Rebound", full: "rebound — rơi sâu, chờ bật lại (chỉ vào điểm khi VN-Index đã rơi đủ sâu)" },
 ];
 
 const HZ = [3, 5, 10];

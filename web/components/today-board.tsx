@@ -1,14 +1,15 @@
 "use client";
 
 import { Fragment, useMemo, useState } from "react";
+import { BuyPlan, WaitingOrder } from "@/components/buy-plan";
 import { FactorMemberEvidence } from "@/components/factor-member-evidence";
 import { MissingDataValue } from "@/components/missing-data";
-import { SessionLight, SessionLightNote } from "@/components/session-light";
+import { RowLight, RowLights, RowLightsNote } from "@/components/row-lights";
 import { TrialBadge } from "@/components/ssi-trial-notice";
 import { DecisionBadge, InsightStrip } from "@/components/ui";
 import type { TodayBreakdown } from "@/lib/display-fields";
 import { fmtNum, fmtPct, hmVN, signClass, fmtBil } from "@/lib/format";
-import { DIR_COLOR, DIR_LABEL, factorGroupViews, formulaOf, type Formula } from "@/lib/interpret";
+import { DIR_COLOR, DIR_LABEL, factorGroupViews, formulaOf, marketFallNote, shareText, type Formula } from "@/lib/interpret";
 import { versionLabel } from "@/lib/scoring-versions";
 
 export interface TodayPriceStat {
@@ -134,6 +135,9 @@ function SnapshotFactors({ breakdown }: { breakdown: TodayBreakdown }) {
   const valuationGroup = typeof definitions?.fund_core === "string" && definitions.fund_core.includes("pe_pb") ? "Cơ bản"
     : definitions?.earnings_yield && definitions.pb_value ? "Định giá" : null;
   const core = num(breakdown.score_trade_core);
+  // ADR-060: điểm của các nhóm thường và phần của nhóm Rơi sâu, đều do pipeline ghi ở từng dòng.
+  const base = num(breakdown.score_trade_base), fallShare = num(breakdown.share_rebound);
+  const fallNorm = num(breakdown.trade_rebound_norm), fallNote = marketFallNote(breakdown);
   const extras: Array<[string, number | null]> = [
     ["Đồng thuận", num(breakdown.confluence_bonus)],
     ["Cờ khối ngoại gom/xả trong phiên", num(breakdown.ff_intra_flag_pts)],
@@ -149,17 +153,24 @@ function SnapshotFactors({ breakdown }: { breakdown: TodayBreakdown }) {
   const shadowDecision = typeof breakdown.decision_lowvol === "string" ? breakdown.decision_lowvol : null;
   return (
     <div className="space-y-2 py-2">
+      {/* Bảng rộng hơn màn hình hẹp: khối này bám mép trái khi kéo ngang, để luôn đọc được đủ bốn mức giá. */}
+      <BuyPlan row={breakdown} className="sticky left-3 max-w-[calc(100vw-4rem)] lg:static lg:max-w-none" />
       {core != null ? (
         <section className="rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] p-2 text-[11px]" aria-label="Điểm cộng ngoài nhóm">
           <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--color-muted)]">Cấu thành điểm trade</p>
           <p className="tabular leading-relaxed">
-            Điểm lõi ({groups.length} nhóm) <b>{signed(core)}</b>
+            {base != null && fallShare && fallNorm != null ? (
+              <>{groups.length - 1} nhóm thường <b>{signed(base)}</b> × {shareText(1 - fallShare)} + nhóm Rơi sâu, chờ bật lại <b>{signed(fallNorm * 100)}</b> × {shareText(fallShare)}</>
+            ) : (
+              <>Điểm lõi ({groups.length} nhóm) <b>{signed(core)}</b></>
+            )}
             {hasExtras
               ? extras.map(([label, points]) => <Fragment key={label}>{" · "}{label} <b>{signed(points)}</b></Fragment>)
               : " · không có điểm cộng ngoài nhóm"}
             {hasExtras && num(breakdown.of_buy_ratio) != null ? <span className="text-[var(--color-muted)]"> (lệnh mua chủ động {(num(breakdown.of_buy_ratio)! * 100).toFixed(1)}%)</span> : null}
             {" → "}Điểm trade <b>{signed(num(breakdown.total_score))}</b>
           </p>
+          {fallNote ? <p className="mt-1 text-[10px] text-[var(--color-muted)]">{fallNote}</p> : null}
           {guard ? (
             <p className="mt-1 text-[10px] text-amber-800 dark:text-amber-200">
               Chốt chặn bản cũ: điểm cộng không được tự tạo khuyến nghị mua khi điểm lõi chưa đủ ngưỡng ({guard}).
@@ -187,7 +198,8 @@ function SnapshotFactors({ breakdown }: { breakdown: TodayBreakdown }) {
               <span className="tabular text-[10px] font-semibold" style={{ color: DIR_COLOR[g.dir] }}>
                 {g.rawTotal > 0 ? "+" : ""}{g.rawTotal.toFixed(2)}<span className="font-normal text-[var(--color-muted)]">/±{g.spanTotal}</span>
               </span>
-              <span className="ml-auto text-[10px] font-medium" style={{ color: DIR_COLOR[g.dir] }}>{g.excluded ? "không tính vào điểm" : DIR_LABEL[g.dir]}</span>
+              {g.share ? <span className="tabular text-[10px] text-[var(--color-muted)]" title="Phần của nhóm trong điểm lượt này">{shareText(g.share)} điểm</span> : null}
+              <span className="ml-auto shrink-0 text-[10px] font-medium" style={{ color: DIR_COLOR[g.dir] }}>{g.excluded ? "không tính vào điểm" : DIR_LABEL[g.dir]}</span>
             </div>
             {g.members.length ? (
               <ul className="mt-1 space-y-1">
@@ -437,9 +449,11 @@ export function TodayBoard({ signals, versions, versionDates, priceStats, trialV
     const version = openKey.slice(separator + 1) as TodayCompareVersion;
     return rows.find((row) => row.symbol === symbol)?.byVersion[version] ?? null;
   })() : null;
-  // Dòng mang đèn "Nhịp trong phiên" thì bảng snapshot có thêm một cột.
+  // Dòng mang đèn "Nhịp trong phiên" thì bảng snapshot có thêm một cột. Đèn Tự doanh không đổi trong ngày nên không cần cột.
   const showLight = expanded != null && expanded.latest.breakdown.session_light !== undefined;
-  const hasLights = useMemo(() => groups.some((group) => group.latest.breakdown.session_light !== undefined), [groups]);
+  const latestRows = useMemo(() => groups.map((group) => group.latest.breakdown), [groups]);
+  // Mức rơi của VN-Index là một cho mọi mã trong lượt, nên câu này lấy từ dòng đầu tiên mang nó.
+  const fallen = useMemo(() => groups.find((group) => marketFallNote(group.latest.breakdown)), [groups]);
 
   const renderVersionCell = (row: CompareRow, version: TodayCompareVersion) => {
     const group = row.byVersion[version];
@@ -463,7 +477,8 @@ export function TodayBoard({ signals, versions, versionDates, priceStats, trialV
           <span className="tabular">BUY {group.nBuy}/{group.nSnap}</span>
           <span className="tabular">{hmVN(group.latest.snap_time)}</span>
           <span className="tabular">giá {fmtNum(group.latest.price)}</span>
-          <SessionLight value={group.latest.breakdown.session_light} />
+          <WaitingOrder row={group.latest.breakdown} />
+          <RowLights row={group.latest.breakdown} />
         </div>
       </button>
     );
@@ -540,7 +555,12 @@ export function TodayBoard({ signals, versions, versionDates, priceStats, trialV
           tỷ/phiên
         </label>
         <span className="ml-auto text-[11px] text-[var(--color-muted)]">{rows.length} mã</span>
-        {hasLights ? <SessionLightNote className="w-full" /> : null}
+        <RowLightsNote rows={latestRows} className="w-full" />
+        {fallen ? (
+          <p className="w-full text-[11px] leading-relaxed text-[var(--color-muted)]">
+            <strong className="text-[var(--color-ink)]">Điểm {versionLabel(fallen.version)}:</strong> {marketFallNote(fallen.latest.breakdown)}
+          </p>
+        ) : null}
       </div>
 
       {rows.length === 0 ? <div className="card px-3 py-8 text-center text-sm text-[var(--color-muted)]">Không có mã khớp bộ lọc hiện tại.</div> : (
@@ -578,14 +598,14 @@ export function TodayBoard({ signals, versions, versionDates, priceStats, trialV
                       <tr className="border-b border-[var(--color-border)] bg-black/[0.015] dark:bg-white/[0.025]">
                         <td colSpan={versions.length + 1} className="px-3 py-3">
                           <div className="mb-2 flex flex-wrap items-center gap-2"><span className="font-semibold">{expanded.symbol} · {versionLabel(expanded.version)}</span><span className="text-[var(--color-muted)]">{expanded.nSnap} snapshot trong ngày</span><button type="button" onClick={() => setOpenKey(null)} className="ml-auto text-[11px] text-[var(--color-accent)]">Đóng</button></div>
-                          <div className="overflow-x-auto">
+                          <div>
                             <table className="w-full min-w-[720px] text-xs">
                               <thead className="text-left text-[11px] text-[var(--color-muted)]"><tr><th className="py-1">Giờ</th><th className="py-1">Quyết định</th><th className="py-1 text-right">Score</th><th className="py-1 text-right">Giá</th><th className="py-1 text-right">Entry/SL/TP</th><th className="py-1 text-right">NN lũy kế</th>{showLight ? <th className="py-1 text-right">Nhịp trong phiên</th> : null}</tr></thead>
                               <tbody>{expanded.snaps.map((snap, index) => {
                                 const snapKey = `${expanded.symbol}:${expanded.version}:${snap.snap_time ?? index}`;
                                 const snapOpen = openSnap === snapKey;
                                 const ffClass = snap.ffNet == null ? "text-[var(--color-muted)]" : snap.ffNet > 0 ? "text-[var(--color-buy)]" : "text-[var(--color-sell)]";
-                                return <Fragment key={snapKey}><tr tabIndex={0} role="button" aria-expanded={snapOpen} onClick={() => setOpenSnap(snapOpen ? null : snapKey)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") setOpenSnap(snapOpen ? null : snapKey); }} className="cursor-pointer border-t border-[var(--color-border)]/60 hover:bg-black/[0.025] dark:hover:bg-white/[0.025]"><td className="py-1.5 tabular">{snapOpen ? "▴" : "▾"} {hmVN(snap.snap_time)}</td><td className="py-1.5"><DecisionBadge decision={snap.decision} /></td><td className="py-1.5 text-right tabular">{fmtNum(snap.score)}</td><td className="py-1.5 text-right tabular">{fmtNum(snap.price)}</td><td className="py-1.5 text-right tabular">{isBuy(snap.decision) && snap.entry != null ? <span><span className="text-[var(--color-accent)]">{fmtNum(snap.entry)}</span>/<span className="text-[var(--color-sell)]">{fmtNum(snap.stop)}</span>/<span className="text-[var(--color-buy)]">{fmtNum(snap.tp1)}</span></span> : "—"}</td><td className={`py-1.5 text-right tabular ${ffClass}`}>{fmtBil(snap.ffNet)}</td>{showLight ? <td className="py-1.5 text-right"><SessionLight value={snap.breakdown.session_light} /></td> : null}</tr>{snapOpen ? <tr><td colSpan={showLight ? 7 : 6}><SnapshotFactors breakdown={snap.breakdown} /></td></tr> : null}</Fragment>;
+                                return <Fragment key={snapKey}><tr tabIndex={0} role="button" aria-expanded={snapOpen} onClick={() => setOpenSnap(snapOpen ? null : snapKey)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") setOpenSnap(snapOpen ? null : snapKey); }} className="cursor-pointer border-t border-[var(--color-border)]/60 hover:bg-black/[0.025] dark:hover:bg-white/[0.025]"><td className="py-1.5 tabular">{snapOpen ? "▴" : "▾"} {hmVN(snap.snap_time)}</td><td className="py-1.5"><DecisionBadge decision={snap.decision} /></td><td className="py-1.5 text-right tabular">{fmtNum(snap.score)}</td><td className="py-1.5 text-right tabular">{fmtNum(snap.price)}</td><td className="py-1.5 text-right tabular">{isBuy(snap.decision) && snap.entry != null ? <span><span className="text-[var(--color-accent)]">{fmtNum(snap.entry)}</span>/<span className="text-[var(--color-sell)]">{fmtNum(snap.stop)}</span>/<span className="text-[var(--color-buy)]">{fmtNum(snap.tp1)}</span></span> : "—"}</td><td className={`py-1.5 text-right tabular ${ffClass}`}>{fmtBil(snap.ffNet)}</td>{showLight ? <td className="py-1.5 text-right"><RowLight name="session_light" value={snap.breakdown.session_light} /></td> : null}</tr>{snapOpen ? <tr><td colSpan={showLight ? 7 : 6}><SnapshotFactors breakdown={snap.breakdown} /></td></tr> : null}</Fragment>;
                               })}</tbody>
                             </table>
                           </div>
