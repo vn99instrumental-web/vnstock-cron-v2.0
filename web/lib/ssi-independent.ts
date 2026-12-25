@@ -33,6 +33,8 @@ export type SsiLatestRow = {
   calculation_version: string; market_observed_at?: string | null; collected_at?: string | null;
   signals: Record<string, number | null>; factors: Record<string, number | null>;
   indicator_evidence: Record<string, unknown>;
+  /** Chỉ dòng chấm theo ADR-059 mới có: phiên tới giờ chụp đang thuận hay ngược với bên mua; null khi thiếu dữ liệu. */
+  session_light?: "favourable" | "neutral" | "adverse" | null;
   source_provenance: { market: "SSI"; fundamental: "FHSC"; feature_layer: string; gen6_scores_consumed: false; gen6_signals_consumed: false };
 };
 

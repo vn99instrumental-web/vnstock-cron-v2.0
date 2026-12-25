@@ -25,7 +25,9 @@ from scripts.ssi_normalization import (
 
 # 3.8.0 (ADR-040, E12): indicators come from scripts/ssi_quant through
 # config/ssi_features.json; the code below still computes them (dual run).
-FORMULA_VERSION = "ssi-raw-features-3.8.0"
+# 3.9.0 (ADR-059): placed orders of the sessions before this one and the buying
+# pressure inside it, for the v5 scorer. No earlier field changes.
+FORMULA_VERSION = "ssi-raw-features-3.9.0"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -775,6 +777,17 @@ def _sum_field(rows: list[dict[str, Any]], count: int, *names: str) -> float | N
             values.append(number)
     return sum(values) if values else None
 
+
+def _book_value(book: dict[str, Any], side: str, level: int, field: str) -> float | None:
+    """One price or volume of an order book, from its flat or its nested shape."""
+    flat = finite(_value(book, f"{side}_{field}_{level}", f"{side}_{'vol' if field == 'volume' else field}_{level}"))
+    if flat is not None:
+        return flat
+    levels = _value(book, "bids" if side == "bid" else "asks")
+    nested = levels[level - 1] if isinstance(levels, list) and len(levels) >= level else None
+    return finite(nested.get(field)) if isinstance(nested, dict) else None
+
+
 def flow_features(
     foreign: list[dict[str, Any]], proprietary: list[dict[str, Any]],
     insider: list[dict[str, Any]], order_book: list[dict[str, Any]],
@@ -813,8 +826,8 @@ def flow_features(
             trade_size_source = "SSI_V2_DAILY_STOCK_PRICE"
     if current_session:
         row = current_session[-1]
-        # V3 securitiesSummary totalBuy/totalSell are share volumes and
-        # totalTradeBuy/totalTradeSell are VND values, not trade counts.
+        # V3 securitiesSummary totalBuy/totalSell count placed orders and
+        # totalTradeBuy/totalTradeSell are their shares (ADR-059), not trades.
         # Only explicitly counted SSI observations can supply this denominator.
         volume_value = (finite(_value(row, "total_buy_trade_volume")) or 0) + (finite(_value(row, "total_sell_trade_volume")) or 0)
         count = (finite(_value(row, "total_buy_trade")) or 0) + (finite(_value(row, "total_sell_trade")) or 0)
@@ -849,29 +862,20 @@ def flow_features(
     price = finite(current_price)
     if order_book:
         row = order_book[-1]
-        bids = _value(row, "bids") if isinstance(_value(row, "bids"), list) else []
-        asks = _value(row, "asks") if isinstance(_value(row, "asks"), list) else []
-
-        def book_value(side: str, level: int, field: str) -> float | None:
-            flat = finite(_value(row, f"{side}_{field}_{level}", f"{side}_{'vol' if field == 'volume' else field}_{level}"))
-            levels = bids if side == "bid" else asks
-            nested = levels[level - 1] if len(levels) >= level and isinstance(levels[level - 1], dict) else {}
-            return flat if flat is not None else finite(nested.get(field))
-
-        observed_bid_volume = book_value("bid", 1, "volume")
-        observed_ask_volume = book_value("ask", 1, "volume")
-        observed_bid_price = book_value("bid", 1, "price")
-        observed_ask_price = book_value("ask", 1, "price")
+        observed_bid_volume = _book_value(row, "bid", 1, "volume")
+        observed_ask_volume = _book_value(row, "ask", 1, "volume")
+        observed_bid_price = _book_value(row, "bid", 1, "price")
+        observed_ask_price = _book_value(row, "ask", 1, "price")
         if observed_bid_price and price and observed_bid_price > price * 10:
             observed_bid_price /= 1000
         if observed_ask_price and price and observed_ask_price > price * 10:
             observed_ask_price /= 1000
         if price:
             for level in (1, 2, 3):
-                level_bid_price = book_value("bid", level, "price")
-                level_ask_price = book_value("ask", level, "price")
-                level_bid_volume = book_value("bid", level, "volume")
-                level_ask_volume = book_value("ask", level, "volume")
+                level_bid_price = _book_value(row, "bid", level, "price")
+                level_ask_price = _book_value(row, "ask", level, "price")
+                level_bid_volume = _book_value(row, "bid", level, "volume")
+                level_ask_volume = _book_value(row, "ask", level, "volume")
                 if level_bid_price and level_bid_price > price * 10:
                     level_bid_price /= 1000
                 if level_ask_price and level_ask_price > price * 10:
@@ -1092,6 +1096,78 @@ def tape_depth_features(
         "depth_tape_ask_price": depth["depth_ask_price"], "depth_tape_ask_volume": depth["depth_ask_volume"],
         "depth_tape_bid_multiple": depth["depth_bid_multiple"], "depth_tape_ask_multiple": depth["depth_ask_multiple"],
     })
+    return result
+
+
+# ── ADR-059: placed orders before this session, buying pressure inside it ──
+# SSI's session statistics count every order placed, filled or not: ``total_buy`` /
+# ``total_sell`` orders for ``total_trade_buy`` / ``total_trade_sell`` shares. The
+# provider fills a session in only the next morning (0 until then), so the sessions
+# before ``signal_date`` are used and every run of a day sees the same numbers.
+ORDER_SIZE_SESSIONS = 10
+ORDER_SIZE_MIN_SESSIONS = 8
+BUY_DEMAND_SESSIONS = 3
+PLACED_ORDER_FIELDS = ("order_size_ratio_10", "buy_demand_ratio_3", "placed_orders_as_of")
+SESSION_PRESSURE_FIELDS = ("active_buy_share", "book_bid_share_3")
+BOOK_LEVELS = (1, 2, 3)
+
+
+def placed_order_features(
+    session: list[dict[str, Any]], session_dates: Iterable[str], signal_date: str,
+) -> dict[str, Any]:
+    """Who placed the larger orders, and how much was asked for, before ``signal_date``.
+
+    ``order_size_ratio_10``: shares per placed buy order over shares per placed sell
+    order, geometric mean of the last 10 market sessions, at least 8 with data. Above 1
+    the larger orders are on the buy side.
+    ``buy_demand_ratio_3``: shares placed to buy over shares traded in the last 3 market
+    sessions; all three are needed.
+    ``session_dates`` is the market's calendar, so a session the provider does not have
+    counts as missing instead of pulling an older one in.
+    """
+    result: dict[str, Any] = dict.fromkeys(PLACED_ORDER_FIELDS)
+    by_date = {_date_text(row).replace("/", "-"): row for row in session}
+    days = sorted({day for day in session_dates if day < signal_date})
+    size_logs, bought, traded, demand_days = [], 0.0, 0.0, 0
+    for day in days[-ORDER_SIZE_SESSIONS:]:
+        row = by_date.get(day) or {}
+        placed = [finite(row.get(key)) for key in ("total_buy", "total_sell", "total_trade_buy", "total_trade_sell")]
+        if any(value is None or value <= 0 for value in placed):
+            continue
+        buy_orders, sell_orders, buy_shares, sell_shares = placed
+        size_logs.append(math.log((buy_shares / buy_orders) / (sell_shares / sell_orders)))
+        result["placed_orders_as_of"] = day
+        matched = finite(row.get("total_match"))
+        if day in days[-BUY_DEMAND_SESSIONS:] and matched is not None:
+            bought, traded, demand_days = bought + buy_shares, traded + matched, demand_days + 1
+    if len(size_logs) >= ORDER_SIZE_MIN_SESSIONS:
+        result["order_size_ratio_10"] = round(math.exp(sum(size_logs) / len(size_logs)), 6)
+    if demand_days == BUY_DEMAND_SESSIONS and traded > 0:
+        result["buy_demand_ratio_3"] = round(bought / traded, 6)
+    return result
+
+
+def session_pressure_features(
+    tape: dict[str, Any] | None, tape_usable: bool, order_book: list[dict[str, Any]], signal_date: str,
+) -> dict[str, Any]:
+    """Buyers' share of the trades so far and of the orders waiting now (ADR-059).
+
+    ``active_buy_share``: shares bought at the seller's price over all actively traded
+    shares of the session's tape; only when the tape passes the ADR-020 check.
+    ``book_bid_share_3``: shares waiting to buy over all shares waiting at the three best
+    prices of each side. An empty side is 0 (ceiling or floor price), not missing.
+    """
+    result: dict[str, Any] = dict.fromkeys(SESSION_PRESSURE_FIELDS)
+    if tape_usable:
+        rows = (tape or {}).get("rows") or []
+        row = next((item for item in reversed(rows) if _date_text(item) == signal_date), {})
+        bought, sold = (finite(row.get(key)) or 0 for key in ("total_buy_trade_volume", "total_sell_trade_volume"))
+        if bought + sold > 0:
+            result["active_buy_share"] = round(bought / (bought + sold), 6)
+    if order_book:
+        bid, ask = (sum(_book_value(order_book[-1], side, level, "volume") or 0 for level in BOOK_LEVELS) for side in ("bid", "ask"))
+        if bid + ask > 0:
+            result["book_bid_share_3"] = round(bid / (bid + ask), 6)
     return result
 
 
@@ -1503,6 +1579,13 @@ def build_feature_rows(
         flow.update(tape_depth_features(
             maps.get("trade_tape", {}).get(symbol), _rows(maps.get("order_book", {}), symbol),
             signal_date, technical.get("price"),
+        ))
+        flow.update(placed_order_features(
+            _rows(maps["session_stats"], symbol), (row["date"] for row in index_history), signal_date,
+        ))
+        flow.update(session_pressure_features(
+            maps.get("trade_tape", {}).get(symbol), flow["of_tape_usable"],
+            _rows(maps.get("order_book", {}), symbol), signal_date,
         ))
         flow.update(insider_window_features(
             maps.get("insider_deal", {}).get(symbol), signal_date, release_id=manifest["release_id"],

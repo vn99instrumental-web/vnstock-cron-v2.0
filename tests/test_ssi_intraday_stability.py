@@ -170,6 +170,28 @@ class StabilityTests(unittest.TestCase):
         self.assertIs(summary["production_effect"], False)
         self.assertIsNone(summary["current"])
 
+    def test_a_trial_is_compared_within_one_definition_only(self):
+        # ADR-059: v5.0 changed its definitions under the same name in the middle of 25/12.
+        published, trial = "ssi-v4.19-shadow-independent", "ssi-v5.0-shadow-independent"
+        def run(version, minute, definitions):
+            line = row("2026-12-25", f"14:{minute}", "FPT", "BUY", version=version, release=f"20261225T0725{minute}Z-00000001")
+            return {**line, "signal_definition_version": definitions}
+        path = self.directory / "2026-12-25.jsonl"
+        for version in (published, trial):
+            stability.append_snapshot(self.directory, [run(version, 25, "defs-1"), run(version, 35, "defs-2")])
+        # Lines written before the header had the field carry no definitions.
+        old = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+        for line in old:
+            if line.pop("definitions") == "defs-2":
+                line["definitions"] = "defs-2"
+        path.write_text("".join(json.dumps(line) + "\n" for line in old), encoding="utf-8")
+        finals = [{**row("2026-12-25", "15:00", "FPT", "BUY", version=version, cadence="daily"),
+                   "signal_definition_version": "defs-2"} for version in (published, trial)]
+        summary = stability.stability_summary(self.directory, finals, versions=[published, trial], primary_version=published,
+                                              shadow=None, generated_at="t", trials=[trial])
+        self.assertEqual({version: summary["versions"][version]["all"]["pairs"] for version in (published, trial)},
+                         {published: 2, trial: 1})
+
     def test_current_run_marks_only_intraday_runs_as_provisional(self):
         intraday = stability.current_run([row("2026-12-24", "10:35", "FPT", "BUY")], "ssi-v4.18-independent")
         self.assertEqual((intraday["provisional"], intraday["slot"], intraday["snap_time"]), (True, "10", "10:35"))

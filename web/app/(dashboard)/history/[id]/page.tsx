@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { SessionLight } from "@/components/session-light";
 import { PageHeader, Card, DecisionBadge } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { fmtNum, fmtPct, signClass, snapHM } from "@/lib/format";
@@ -282,7 +283,7 @@ export default async function SignalDetailPage({
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Card>
           <div className="text-xs text-[var(--color-muted)]">Quyết định</div>
-          <div className="mt-1"><DecisionBadge decision={sig.decision} /></div>
+          <div className="mt-1 flex flex-wrap items-center gap-1.5"><DecisionBadge decision={sig.decision} /><SessionLight value={b.session_light} /></div>
         </Card>
         <Card>
           <div className="text-xs text-[var(--color-muted)]">Score trade</div>

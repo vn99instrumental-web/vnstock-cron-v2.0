@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { FactorMemberEvidence } from "@/components/factor-member-evidence";
 import { buildCandles, type Candle, type Levels, type PricePoint } from "@/lib/chart";
+import { SessionLight, SessionLightNote } from "@/components/session-light";
 import { PriceChart, IntradayStrip, CHART_PRESETS, type ChartLayerSelection, type BuyMarker } from "@/components/price-chart";
 import { DecisionBadge, InsightStrip } from "@/components/ui";
 import type { BuyBreakdown } from "@/lib/display-fields";
@@ -46,23 +47,22 @@ export interface RobustnessRow {
 }
 
 type SortKey = "score" | "chg_desc" | "chg_asc" | "adtv_desc" | "persist_desc"
-  | "ff_desc" | "ff_asc" | "pe_asc" | "vol_asc" | "profit_desc";
+  | "ff_desc" | "ff_asc" | "session_desc" | "pe_asc" | "vol_asc" | "profit_desc";
 const COMMON_SORTS: { key: SortKey; label: string }[] = [
   { key: "score", label: "Score ↓" },
   { key: "persist_desc", label: "Bền tín hiệu ↓" },
   { key: "adtv_desc", label: "Thanh khoản ↓" },
   { key: "chg_desc", label: "% tăng nhiều ↓" },
   { key: "chg_asc", label: "% giảm nhiều ↑" },
+  { key: "ff_desc", label: "Khối ngoại MUA ↓" },
+  { key: "ff_asc", label: "Khối ngoại BÁN ↑" },
 ];
 /** Ngoài các cách sắp xếp chung, mỗi công thức chỉ cho sắp theo số nó dùng để chấm. */
 const SORT_OPTIONS: Record<Formula, { key: SortKey; label: string }[]> = {
-  v4: [
-    ...COMMON_SORTS,
-    { key: "ff_desc", label: "Khối ngoại MUA ↓" },
-    { key: "ff_asc", label: "Khối ngoại BÁN ↑" },
-  ],
+  v4: COMMON_SORTS,
   v5: [
     ...COMMON_SORTS,
+    { key: "session_desc", label: "Nhịp trong phiên thuận ↓" },
     { key: "pe_asc", label: "P/E thấp ↑" },
     { key: "vol_asc", label: "Biến động riêng thấp ↑" },
     { key: "profit_desc", label: "Lợi nhuận tăng ↓" },
@@ -289,8 +289,9 @@ function V5Guide({ groups }: { groups: FactorGroupView[] }) {
   return (
     <div className="border-t border-[var(--color-border)] px-3 py-3">
       <p className="mb-2 text-xs text-[var(--color-muted)]">
-        Điểm chỉ tính từ các chỉ báo dưới đây. EMA, RSI, MACD, khối lượng và khối ngoại không vào điểm của bản này.
+        Điểm chỉ tính từ các chỉ báo dưới đây. EMA, RSI, MACD và khối lượng không vào điểm của bản này.
       </p>
+      {groups.some((group) => group.key === "session") ? <SessionLightNote className="mb-2" /> : null}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-xs">
           <thead className="bg-black/[0.03] text-left text-[var(--color-muted)] dark:bg-white/[0.03]"><tr><th className="px-3 py-2">Nhóm</th><th className="px-3 py-2">Chỉ báo</th><th className="px-3 py-2">Được cộng khi</th><th className="px-3 py-2">Bị trừ khi</th></tr></thead>
@@ -485,6 +486,7 @@ export function BuyBoard({
         case "chg_asc": return cmpNull(a.changePct ?? null, b.changePct ?? null, 1);
         case "ff_desc": return cmpNull(ffNum(a), ffNum(b), -1);
         case "ff_asc": return cmpNull(ffNum(a), ffNum(b), 1);
+        case "session_desc": return cmpNull(num(a.breakdown?.trade_session_norm), num(b.breakdown?.trade_session_norm), -1);
         case "pe_asc": return cmpNull(positivePe(a.breakdown ?? {}), positivePe(b.breakdown ?? {}), 1);
         case "vol_asc": return cmpNull(num(a.breakdown?.idio_vol_60), num(b.breakdown?.idio_vol_60), 1);
         case "profit_desc": return cmpNull(num(a.breakdown?.growth_profit_yoy), num(b.breakdown?.growth_profit_yoy), -1);
@@ -566,8 +568,9 @@ export function BuyBoard({
               </span>
             )}
           </span>
-          <span className="flex items-center gap-1.5">
+          <span className="flex flex-wrap items-center gap-1.5">
             <LiqBadge adtv={adtvOf(s)} adtv20={adtv20Of(s)} />
+            <SessionLight value={s.breakdown?.session_light} />
             <PersistChip r={robMap.get(s.symbol)} />
           </span>
         </button>
@@ -750,6 +753,7 @@ export function BuyBoard({
               </h2>
               <DecisionBadge decision={sel.decision} />
               <ConfChip conf={b.confidence} withLabel />
+              <SessionLight value={b.session_light} />
 
               {/* Keep controls in a single right-aligned row after the Quality badge. */}
               <div className="ml-auto flex max-w-full min-w-0 items-center justify-end gap-1.5 overflow-x-auto whitespace-nowrap text-[10px]">
@@ -834,7 +838,7 @@ export function BuyBoard({
                             <div className="absolute top-0 h-2 rounded" style={{ backgroundColor: DIR_COLOR[g.dir], left: g.norm >= 0 ? "50%" : `${50 + g.norm * 50}%`, width: `${Math.min(50, Math.abs(g.norm) * 50)}%` }} />
                             <div className="absolute left-1/2 top-0 h-2 w-px bg-[var(--color-border)]" />
                           </div>
-                          <span className="tabular min-w-16 shrink-0 whitespace-nowrap text-right text-[10px] font-medium" style={{ color: DIR_COLOR[g.dir] }}>{DIR_LABEL[g.dir]}</span>
+                          <span className="tabular min-w-16 shrink-0 whitespace-nowrap text-right text-[10px] font-medium" style={{ color: DIR_COLOR[g.dir] }}>{g.excluded ? "không tính vào điểm" : DIR_LABEL[g.dir]}</span>
                         </div>
                         {/* chỉ báo thành viên */}
                         {g.members.length ? (

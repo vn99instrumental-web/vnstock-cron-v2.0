@@ -5,6 +5,7 @@ import copy
 import importlib.util
 import io
 import json
+import math
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -48,7 +49,7 @@ EXPECTED_PROFILE_SPEC = {
 V5 = "ssi-v5.0-shadow-independent"
 V5_PROFILE = {
     "scorer": "v5", "stage": "shadow", "reference_profile": "none",
-    "weights": {"risk": .25, "value": .25, "trend": .20, "earnings": .15, "position": .15},
+    "weights": {"risk": .175, "value": .175, "trend": .14, "earnings": .105, "position": .105, "orders": .20, "session": .10},
     "extras": False,
 }
 PUBLISHED = list(reversed(EXPECTED_PROFILE_SPEC))
@@ -255,7 +256,7 @@ class SsiIndependentPipelineTests(unittest.TestCase):
 
 
 class SsiV5Tests(unittest.TestCase):
-    """ADR-058: the v5 scorer on its own, and beside the published profiles."""
+    """ADR-058, ADR-059: the v5 scorer on its own, and beside the published profiles."""
 
     @classmethod
     def setUpClass(cls):
@@ -263,13 +264,18 @@ class SsiV5Tests(unittest.TestCase):
         cls.weights = cls.config["profiles"][V5]["weights"]
 
     def sample(self, **overrides):
-        """Inputs whose parts can be checked by hand: every line gives +-0.4, 0.5 or 0.6."""
+        """Inputs whose parts can be checked by hand: every line gives +-0.4, 0.5 or 0.6.
+
+        The two ratios of placed orders sit half-way between 0 and +1 on a log scale."""
         shadow = {"zero_return_ratio_252": .10, "choppiness_14": 43.0, "squeeze_on": 1.0, "linreg_r2_20": .60,
                   "hurst_rs_126": .6}
         shadow.update(overrides.pop("shadow_features", {}))
         return {
             **SsiIndependentPipelineTests.sample(None), "idio_vol_60": 1.4, "pe_ttm": 10.0, "pb": 1.2, "adx": 30.0,
-            "growth_profit_yoy": .10, "position_52w": .85, "shadow_features": shadow, **overrides,
+            "growth_profit_yoy": .10, "position_52w": .85,
+            "order_size_ratio_10": math.sqrt(.78 * 1.05), "buy_demand_ratio_3": math.sqrt(1.75 * 2.2),
+            "placed_orders_as_of": "2026-11-20", "ff_intra_ratio": .06, "active_buy_share": .60, "book_bid_share_3": .375,
+            "shadow_features": shadow, **overrides,
         }
 
     def test_score_by_hand(self):
@@ -285,14 +291,23 @@ class SsiV5Tests(unittest.TestCase):
             "linreg_fit": 1.0,       # (0.60 - 0.45) / 0.3 = 0.5 of 2
             "profit_growth": 2.0,    # 0.10 / 0.25 = 0.4 of 5
             "pos_52w": 2.0,          # 0.80 to 0.95 of the range = 0.5 of 4
+            "order_size": 2.5,       # half-way from 0.78 to 1.05 on a log scale = 0.5 of 5
+            "buy_demand": 1.5,       # half-way from 1.75 to 2.2 on a log scale = 0.5 of 3
+            "foreign_session": 1.2,  # 0.06 / 0.15 = 0.4 of 3
+            "active_buy": 1.0,       # (0.60 - 0.5) / 0.2 = 0.5 of 2
+            "book_balance": -.5,     # (0.375 - 0.5) / 0.25 = -0.5 of 1
         })
-        expected = {"risk": .5, "value": 4.5 / 8, "trend": .2, "earnings": .4, "position": .5}
+        expected = {"risk": .5, "value": 4.5 / 8, "trend": .2, "earnings": .4, "position": .5, "orders": .5,
+                    "session": 1.7 / 6}
+        self.assertEqual(set(row["factors"]), set(expected))
         for group, value in expected.items():
             self.assertAlmostEqual(row["factors"][group], value, places=12)
-        self.assertEqual(self.weights, {"risk": .25, "value": .25, "trend": .20, "earnings": .15, "position": .15})
-        self.assertEqual(row["score_trade"], 44.06)      # 100 x (.125 + .140625 + .04 + .06 + .075)
-        self.assertEqual((row["score_hold"], row["score_trade_core"], row["total_score"]), (44.06,) * 3)
-        self.assertEqual((row["decision"], row["confidence"], row["n_supergroups_aligned"]), ("BUY", "HIGH", 4))
+        self.assertEqual(self.weights, {"risk": .175, "value": .175, "trend": .14, "earnings": .105, "position": .105,
+                                        "orders": .20, "session": .10})
+        # 100 x (.0875 + .0984375 + .028 + .042 + .0525 + .1 + .028333)
+        self.assertEqual(row["score_trade"], 43.68)
+        self.assertEqual((row["score_hold"], row["score_trade_core"], row["total_score"]), (43.68,) * 3)
+        self.assertEqual((row["decision"], row["confidence"], row["n_supergroups_aligned"]), ("BUY", "HIGH", 5))
         self.assertAlmostEqual(sum(row["factor_contributions"].values()), row["score_trade"], places=2)
 
     def test_edges_of_every_part(self):
@@ -309,6 +324,11 @@ class SsiV5Tests(unittest.TestCase):
             "profit_growth": ("growth_profit_yoy", {.25: 5, 0.0: 0, -.25: -5, 9.0: 5, None: None}),
             "pos_52w": ("position_52w", {1.0: 4, .95: 4, .94: 2, .8: 2, .79: 0, .65: 0, .64: -2, .35: -2, .34: 0,
                                          .2: 0, .19: 2, 0.0: 2, None: None}),
+            "order_size": ("order_size_ratio_10", {1.05: 5, .78: 0, .78 ** 2 / 1.05: -5, 3.0: 5, 0.0: None, None: None}),
+            "buy_demand": ("buy_demand_ratio_3", {2.2: 3, 1.75: 0, 1.75 ** 2 / 2.2: -3, 1.0: -3, 0.0: None, None: None}),
+            "foreign_session": ("ff_intra_ratio", {.15: 3, 0.0: 0, -.15: -3, .9: 3, None: None}),
+            "active_buy": ("active_buy_share", {.7: 2, .5: 0, .3: -2, 0.0: -2, None: None}),
+            "book_balance": ("book_bid_share_3", {.75: 1, .5: 0, .25: -1, 1.0: 1, None: None}),
         }
         self.assertEqual(set(cases), {signal.key for signal in v5.SIGNALS})
         for signal in v5.SIGNALS:
@@ -326,19 +346,57 @@ class SsiV5Tests(unittest.TestCase):
 
     def test_missing_input_is_left_out_not_zero_filled(self):
         row = module.score_row(self.sample(idio_vol_60=None, growth_profit_yoy=None), self.config, V5)
-        self.assertEqual((row["signal_coverage"], row["signal_count"]), (8, 10))
+        self.assertEqual((row["signal_coverage"], row["signal_count"]), (13, 15))
         self.assertEqual(row["missing_signals"], ["low_vol", "profit_growth"])
         self.assertAlmostEqual(row["factors"]["risk"], .5, places=12)      # from zero_return alone
         self.assertIsNone(row["factors"]["earnings"])
-        self.assertAlmostEqual(row["available_weight"], .85, places=6)
-        self.assertEqual(row["score_trade"], round(100 * (.125 + .140625 + .04 + .075) / .85, 2))
+        self.assertAlmostEqual(row["available_weight"], .895, places=6)
+        self.assertEqual(row["score_trade"], round(100 * (.0875 + .0984375 + .028 + .0525 + .1 + .17 / 6) / .895, 2))
         with self.assertRaisesRegex(ValueError, "NO_AVAILABLE_SSI_SCORING_FACTORS"):
             v5.score({}, self.weights)
+
+    def test_the_session_group_needs_foreign_flow_and_one_more_input(self):
+        gone = dict.fromkeys(("ff_intra_ratio", "active_buy_share", "book_bid_share_3"))
+        cases = {  # inputs present -> group, light
+            ("ff_intra_ratio", "active_buy_share"): (2.2 / 5, "favourable"),
+            ("ff_intra_ratio", "book_bid_share_3"): (.7 / 4, "neutral"),
+            ("active_buy_share", "book_bid_share_3"): (None, None),
+            ("ff_intra_ratio",): (None, None),
+            (): (None, None),
+        }
+        for present, (value, light) in cases.items():
+            with self.subTest(present=present):
+                row = module.score_row(self.sample(**{key: None for key in gone if key not in present}), self.config, V5)
+                self.assertEqual(row["session_light"], light)
+                if value is None:
+                    self.assertIsNone(row["factors"]["session"])
+                    self.assertAlmostEqual(row["available_weight"], .9, places=6)
+                else:
+                    self.assertAlmostEqual(row["factors"]["session"], value, places=12)
+        # One of the two readings of placed orders is enough for their group.
+        row = module.score_row(self.sample(buy_demand_ratio_3=None), self.config, V5)
+        self.assertAlmostEqual(row["factors"]["orders"], .5, places=12)
+
+    def test_the_light_is_the_session_group_and_nothing_else(self):
+        for value, light in {1.0: "favourable", .3: "favourable", .2999: "neutral", 0.0: "neutral", -.2999: "neutral",
+                             -.3: "adverse", -1.0: "adverse", None: None}.items():
+            with self.subTest(value=value):
+                self.assertEqual(v5.session_light({**dict.fromkeys(v5.GROUPS, .9), "session": value}), light)
+        row = module.score_row(self.sample(ff_intra_ratio=-.15, active_buy_share=.3, book_bid_share_3=.25), self.config, V5)
+        self.assertEqual((row["factors"]["session"], row["session_light"]), (-1.0, "adverse"))
+        # It moves the score by its own weight only: from +1.7/6 to -1 of a tenth.
+        self.assertAlmostEqual(43.68 - row["score_trade"], 10 * (1 + 1.7 / 6), places=1)
+
+    def test_high_confidence_needs_half_of_the_groups_of_the_scorer(self):
+        result = {"available_weight": .9, "n_aligned": 3}
+        self.assertEqual(module._confidence(result), "HIGH")                       # 3 of the 6 v4 groups
+        self.assertEqual(module._confidence(result, len(v5.GROUPS)), "MEDIUM")     # 3 of 7
+        self.assertEqual(module._confidence({**result, "n_aligned": 4}, len(v5.GROUPS)), "HIGH")
 
     def test_row_keeps_the_ledger_shape_and_leaves_v4_fields_empty(self):
         old = module.score_row(self.sample(), self.config, PUBLISHED[0])
         new = module.score_row(self.sample(), self.config, V5)
-        self.assertEqual(set(new) - set(old), {"signal_groups"})
+        self.assertEqual(set(new) - set(old), {"signal_groups", "session_light"})
         self.assertEqual(set(old) - set(new), set())
         for key in (*module.V4_ONLY_ROW_FIELDS, "trade_extras_points", "confluence_bonus", "extras_guard"):
             self.assertIsNone(new[key], key)
@@ -346,9 +404,11 @@ class SsiV5Tests(unittest.TestCase):
         self.assertEqual(new["signal_groups"], v5.SIGNAL_GROUPS)
         self.assertEqual(list(new["signals"]), list(new["signal_groups"]))
         self.assertEqual(set(new["factors"]), set(self.weights))
-        self.assertEqual(new["signal_definition_version"], "ssi-v5-signal-defs-1")
-        # The raw value behind every signal is on the row.
-        self.assertEqual(set(new["indicator_evidence"]) - set(old["indicator_evidence"]), set(v5.SHADOW_INPUTS))
+        self.assertEqual(new["signal_definition_version"], "ssi-v5-signal-defs-2")
+        # The raw value behind every signal is on the row; the v4 rows carry none of its own inputs.
+        self.assertEqual(set(new["indicator_evidence"]) - set(old["indicator_evidence"]),
+                         {*v5.SHADOW_INPUTS, *v5.OWN_INPUTS})
+        self.assertEqual(new["indicator_evidence"]["placed_orders_as_of"], "2026-11-20")
         for signal in v5.SIGNALS:
             self.assertIn(signal.field, new["indicator_evidence"])
         self.assertNotIn("hurst_rs_126", new["indicator_evidence"])
@@ -393,7 +453,8 @@ class SsiV5Tests(unittest.TestCase):
         with patch.object(module.feature_engine, "shadow_fields_of", return_value={"squeeze_on"}), \
                 self.assertRaisesRegex(ValueError, "SSI_V5_INPUTS_NOT_DECLARED"):
             module.check_profiles(self.config)
-        for weights in ({"risk": 1.0}, {**self.weights, "risk": .30}, {**self.weights, "risk": -.25, "value": .75}):
+        old_groups = {"risk": .25, "value": .25, "trend": .20, "earnings": .15, "position": .15}
+        for weights in ({"risk": 1.0}, old_groups, {**self.weights, "risk": .30}, {**self.weights, "risk": -.175, "value": .525}):
             with self.subTest(weights=weights), self.assertRaisesRegex(ValueError, "SSI_V5_WEIGHT"):
                 module.score_row(self.sample(), changed(weights=weights), V5)
 
@@ -465,7 +526,7 @@ class SsiBuildTests(unittest.TestCase):
         self.assertEqual(dashboard["versions"][V5]["stage"], "shadow")
         self.assertNotIn("stage", dashboard["versions"][PUBLISHED[0]])
         summary = dashboard["versions"][V5]["summary"]
-        self.assertEqual((summary["signal_count"], summary["full_17_signal_rows"]), (10, 80))
+        self.assertEqual((summary["signal_count"], summary["full_17_signal_rows"]), (15, 80))
         self.assertEqual(dashboard["summary"]["signal_count"], 17)
         self.assertEqual(len(self.ledger()), 80 * 4)
         ic = self.serving("ic.json")
@@ -492,6 +553,33 @@ class SsiBuildTests(unittest.TestCase):
         for name in ("dashboard.json", "metadata.json"):
             self.assertEqual(self.serving(name)["scoring_versions"], PUBLISHED)
         self.assertEqual(self.serving("ic.json")["version_review"]["trials"], [])
+
+    def test_a_trial_changed_in_place_is_measured_from_its_new_definition(self):
+        # ADR-059: rows of other definitions stay in the ledger as published, outside the forward measures.
+        (self.root / "ledger").mkdir(parents=True)
+        days = {"2026-11-16": "ssi-v5-signal-defs-1", "2026-11-17": v5.SIGNAL_DEFINITION_VERSION}
+        stored = {}
+        for day, definition in days.items():
+            rows = [{**module.score_row(row, self.config, version), "signal_date": day, "pred_id": f"{day}{row['symbol']}{version}"}
+                    for row in self.rows for version in (PUBLISHED[0], V5)]
+            for row in rows:
+                if row["scoring_version"] == V5:
+                    row["signal_definition_version"] = definition
+            stored[day] = rows
+            (self.root / "ledger" / f"{day}.jsonl").write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+        self.build()
+        for day, definition in days.items():
+            for before, after in zip(sorted(stored[day], key=lambda row: row["pred_id"]),
+                                     sorted(self.ledger(day), key=lambda row: row["pred_id"])):
+                left_out = before["scoring_version"] == V5 and definition != v5.SIGNAL_DEFINITION_VERSION
+                self.assertEqual(after.get("shadow_forward_eligible"), False if left_out else None)
+                for key in ("score_trade", "decision", "signals", "signal_definition_version"):
+                    self.assertEqual(after[key], before[key])
+        cohorts = self.serving("ic.json")["cohorts"]
+        dates = {version: next(row["signal_dates"] for row in cohorts[version]["rows"] if row["dimension"] == "all")
+                 for version in (PUBLISHED[0], V5)}
+        self.assertEqual(dates, {PUBLISHED[0]: 3, V5: 2})
+        self.assertNotIn("shadow_forward_eligible", self.ledger()[0])
 
     def test_a_failing_trial_never_stops_the_published_profiles(self):
         earlier = {**module.score_row(self.rows[0], self.config, V5), "signal_date": "2026-11-20"}

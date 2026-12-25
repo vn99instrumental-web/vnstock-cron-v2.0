@@ -22,6 +22,10 @@ const FACTOR_FIELDS = [
   "s_low_vol", "s_zero_return", "s_earnings_yield", "s_pb_value", "s_adx_level", "s_choppiness", "s_squeeze",
   "s_linreg_fit", "s_profit_growth", "s_pos_52w",
   "idio_vol_60", "zero_return_ratio_252", "pe_ttm", "pb", "choppiness_14", "squeeze_on", "linreg_r2_20", "position_52w",
+  // Công thức v5, thêm ở ADR-059: đặt lệnh, dòng tiền trong phiên và đèn "Nhịp trong phiên"
+  "trade_orders_norm", "trade_session_norm",
+  "s_order_size", "s_buy_demand", "s_foreign_session", "s_active_buy", "s_book_balance",
+  "order_size_ratio_10", "buy_demand_ratio_3", "placed_orders_as_of", "active_buy_share", "book_bid_share_3", "session_light",
   // Giá, xu hướng, thanh khoản
   "price", "price_vs_ema200_pct", "ema200", "low_52w", "high_52w", "return_20d", "willr_14", "bb_position",
   "vol_ma_ratio", "adtv_bil", "adx", "supertrend",

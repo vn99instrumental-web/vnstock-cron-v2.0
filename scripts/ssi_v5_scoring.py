@@ -1,4 +1,4 @@
-"""SSI v5.0 scorer (ADR-058, shadow): ten indicators, five groups, one score.
+"""SSI v5.0 scorer (ADR-058, ADR-059, shadow): fifteen indicators, seven groups, one score.
 
 Pure functions on one SSI feature row. Standard library only; opens no file and
 imports no other scorer. ``scripts/ssi_independent_pipeline.py`` calls it for a
@@ -7,22 +7,27 @@ profile whose config says ``"scorer": "v5"``; the v4 profiles never reach it.
 How a score is made:
 
 1. Each raw input becomes a part on -1..+1: one straight line through 0 at its
-   centre, ``(value - centre) / scale``, clipped, or fixed steps where the
-   two-year data has steps. ``points = part x span``; the span is the weight of
-   the indicator inside its group.
+   centre, ``(value - centre) / scale``, clipped, the same on logarithms for a
+   ratio, or fixed steps where the two-year data has steps. ``points = part x
+   span``; the span is the weight of the indicator inside its group.
 2. A group is the sum of its points over the sum of the spans that have data. A
    missing input shrinks the group's evidence; it is never filled with zero.
 3. ``score = 100 x sum(weight x group) / sum(weight)`` over the groups with
    data. The weights belong to the profile in ``config/ssi_independent.json``.
 
+ADR-059 added two groups. ``orders`` reads the orders placed in the sessions
+before this one, so it is the same in every run of a day. ``session`` reads the
+session so far (foreign net, active buying, waiting orders), moves with each run,
+and is also the dashboard's in-session light (``session_light``). Its weight stays
+low on purpose: over 80 sessions 10% helped the intraday runs up to 10 sessions
+ahead and cost the closing run nothing; at 30% the 20-session ranking got worse.
+
 What v4 has and v5 leaves out (change of the 5-session IC when the part is
 taken out of v4.17 / v4.18, 501 sessions):
 
 * market-regime gates: +0.0013 / +0.0004, no effect (t <= 0.7);
-* intraday foreign flag: +0.0015 / +0.0012, it pulls the score down;
 * confluence bonus: -0.0022 / -0.0016, it helps v4 a little; added to v5 it
-  gives nothing on the validation period (-0.0002);
-* tape buy pressure: recorded since 22/12/2026, too short to measure.
+  gives nothing on the validation period (-0.0002).
 
 HOLD is the TRADE score: the weight rule gives the same groups almost the same
 weights over 5 and over 20 sessions, so a second formula would add nothing.
@@ -30,14 +35,20 @@ weights over 5 and over 20 sessions, so a second formula would add nothing.
 from __future__ import annotations
 
 import math
-from typing import Any, Callable, Iterable, NamedTuple
+from typing import Any, Callable, NamedTuple
 
 SCORER = "v5"
-CALCULATION_VERSION = "5.0.0"
+CALCULATION_VERSION = "5.0.1"
 SIGNAL_CONTRACT_VERSION = "ssi-v5-signal-v1"
-SIGNAL_DEFINITION_VERSION = "ssi-v5-signal-defs-1"
+SIGNAL_DEFINITION_VERSION = "ssi-v5-signal-defs-2"
 # A group counts as aligned with the score from this strength, as in v4.
 ALIGNED_MIN = .3
+# Share of a group's spans that must have data, where one input alone would mislead:
+# the session needs the foreign flow and at least one of its other two inputs.
+GROUP_MIN_DATA = {"session": .6}
+# The in-session light is this group; it turns on from this strength on either side.
+LIGHT_GROUP = "session"
+LIGHT_MIN = .3
 
 
 def finite(value: Any) -> float | None:
@@ -55,6 +66,11 @@ def clip(value: float, low: float = -1.0, high: float = 1.0) -> float:
 def _line(centre: float, scale: float) -> Callable[[float], float]:
     """0 at ``centre``, +-1 one ``scale`` away; a negative scale means low is good."""
     return lambda value: (value - centre) / scale
+
+
+def _log_line(centre: float, full: float) -> Callable[[float], float | None]:
+    """For a ratio: 0 at ``centre``, +1 at ``full``, equal steps for equal percentages."""
+    return lambda value: math.log(value / centre) / math.log(full / centre) if value > 0 else None
 
 
 def _earnings_yield(pe: float) -> float | None:
@@ -124,6 +140,18 @@ SIGNALS: tuple[Signal, ...] = (
     # Price position inside the 52-week range.
     Signal("pos_52w", "position", 4, "position_52w", False, _position_52w,
            "position_52w_steps_ends_good_middle_bad"),
+    # Orders placed before this session: larger buy orders than sell orders, and demand left unfilled.
+    Signal("order_size", "orders", 5, "order_size_ratio_10", False, _log_line(.78, 1.05),
+           "placed_buy_over_sell_order_size_10_prior_sessions_log_zero_at_0_78_plus_1_at_1_05"),
+    Signal("buy_demand", "orders", 3, "buy_demand_ratio_3", False, _log_line(1.75, 2.2),
+           "shares_placed_to_buy_over_traded_3_prior_sessions_log_zero_at_1_75_plus_1_at_2_2"),
+    # The session so far: who is buying now.
+    Signal("foreign_session", "session", 3, "ff_intra_ratio", False, _line(0.0, .15),
+           "foreign_net_over_session_turnover_scale_0_15"),
+    Signal("active_buy", "session", 2, "active_buy_share", False, _line(.5, .2),
+           "active_buy_share_of_tape_volume_zero_at_0_5_scale_0_2"),
+    Signal("book_balance", "session", 1, "book_bid_share_3", False, _line(.5, .25),
+           "bid_share_of_3_best_levels_zero_at_0_5_scale_0_25"),
 )
 GROUPS: tuple[str, ...] = tuple(dict.fromkeys(signal.group for signal in SIGNALS))
 SIGNAL_GROUPS: dict[str, str] = {signal.key: signal.group for signal in SIGNALS}
@@ -131,6 +159,10 @@ SIGNAL_DEFINITIONS: dict[str, str] = {signal.key: signal.definition for signal i
 # Library-only inputs this scorer reads; config/ssi_features.json must name the
 # profile in ``used_by`` for exactly these fields (tested).
 SHADOW_INPUTS: tuple[str, ...] = tuple(signal.field for signal in SIGNALS if signal.shadow)
+# Inputs of this scorer alone (ADR-059): shown in its own evidence, not in the v4 rows.
+OWN_INPUTS: tuple[str, ...] = (
+    "order_size_ratio_10", "buy_demand_ratio_3", "placed_orders_as_of", "active_buy_share", "book_bid_share_3",
+)
 
 
 def raw_input(row: dict[str, Any], signal: Signal) -> float | None:
@@ -139,7 +171,7 @@ def raw_input(row: dict[str, Any], signal: Signal) -> float | None:
 
 
 def signal_points(row: dict[str, Any]) -> dict[str, float | None]:
-    """Points of the ten indicators, -span..+span; None where the input is missing."""
+    """Points of the indicators, -span..+span; None where the input is missing."""
     points: dict[str, float | None] = {}
     for signal in SIGNALS:
         value = raw_input(row, signal)
@@ -150,17 +182,27 @@ def signal_points(row: dict[str, Any]) -> dict[str, float | None]:
 
 
 def group_values(points: dict[str, float | None]) -> dict[str, float | None]:
-    """Each group on -1..+1 over the indicators that have data; None when none has."""
+    """Each group on -1..+1 over the indicators that have data; None when too few have."""
     values: dict[str, float | None] = {}
     for group in GROUPS:
-        present = [signal for signal in SIGNALS if signal.group == group and points.get(signal.key) is not None]
+        members = [signal for signal in SIGNALS if signal.group == group]
+        present = [signal for signal in members if points.get(signal.key) is not None]
         spans = sum(signal.span for signal in present)
-        values[group] = clip(sum(float(points[signal.key]) for signal in present) / spans) if spans else None  # type: ignore[arg-type]
+        enough = spans > 0 and spans >= GROUP_MIN_DATA.get(group, 0) * sum(signal.span for signal in members)
+        values[group] = clip(sum(float(points[signal.key]) for signal in present) / spans) if enough else None  # type: ignore[arg-type]
     return values
 
 
+def session_light(groups: dict[str, float | None]) -> str | None:
+    """Is this moment with or against a buyer: ``favourable``, ``neutral``, ``adverse``; None without data."""
+    value = groups.get(LIGHT_GROUP)
+    if value is None:
+        return None
+    return "favourable" if value >= LIGHT_MIN else "adverse" if value <= -LIGHT_MIN else "neutral"
+
+
 def checked_weights(weights: dict[str, Any]) -> dict[str, float]:
-    """The profile's group weights: exactly the five groups, none negative, sum 1."""
+    """The profile's group weights: exactly the scorer's groups, none negative, sum 1."""
     if set(weights) != set(GROUPS):
         raise ValueError(f"SSI_V5_WEIGHT_GROUPS:{sorted(weights)}")
     values = {group: finite(weights[group]) for group in GROUPS}
@@ -189,10 +231,10 @@ def score(row: dict[str, Any], weights: dict[str, Any]) -> dict[str, Any]:
     """Signals, groups and score of one feature row."""
     signals = signal_points(row)
     groups = group_values(signals)
-    return {"signals": signals, "groups": groups, **score_groups(groups, weights)}
+    return {"signals": signals, "groups": groups, "light": session_light(groups), **score_groups(groups, weights)}
 
 
-def evidence(row: dict[str, Any], fields: Iterable[str] = SHADOW_INPUTS) -> dict[str, Any]:
-    """The library-only raw values behind the score, for the row's evidence block."""
+def evidence(row: dict[str, Any]) -> dict[str, Any]:
+    """The raw values behind the score that no v4 row carries, for the row's evidence block."""
     shadow = row.get("shadow_features") or {}
-    return {field: shadow.get(field) for field in fields}
+    return {**{field: shadow.get(field) for field in SHADOW_INPUTS}, **{field: row.get(field) for field in OWN_INPUTS}}
