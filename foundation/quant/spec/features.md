@@ -34,7 +34,7 @@ Năm hóa: × 252 (tỷ suất) hoặc × √252 (biến động). Mọi phép c
 | `price_to_low` | 252 | trend | ratio | `C_t / min C` trên cửa sổ |
 | `days_since_high` | 252 | trend | sessions | số phiên từ lần **gần nhất** đạt đỉnh của cửa sổ |
 | `trend_slope` | 63 | trend | ratio | hệ số góc OLS của `ln C` theo `0…w−1`, × 252 |
-| `trend_r2` | 63 | trend | ratio | `r²` của hồi quy trên |
+| `trend_r2` | 63 | trend | ratio | `r²` của hồi quy OLS `ln C` theo `0…w−1` |
 | `autocorrelation` | 252 | trend | ratio | tương quan Pearson giữa `r_t` và `r_{t−1}` (`w − 1` cặp trong cửa sổ `w` lợi suất) |
 | `variance_ratio` | 252 | trend | times | Lo–MacKinlay `VR(5)` trên `ℓ`: tổng chồng lấn 5 phiên, `Σ(S − 5μ)²/m / σ²(ℓ)`, `m = q(n−q+1)(1 − q/n)` |
 | `hurst_rs` | 126, 252 | trend | ratio | số mũ Hurst R/S hiệu chỉnh Anis–Lloyd–Peters trên `ℓ` (§4) |
@@ -45,13 +45,15 @@ Năm hóa: × 252 (tỷ suất) hoặc × √252 (biến động). Mọi phép c
 | `limit_hit_ratio` | 252 | liquidity | ratio | tỷ lệ phiên `|r| ≥ 0.07 − 0.0022` (chạm trần/sàn, biên độ HOSE 7%) |
 | `floor_hit_ratio` | 252 | liquidity | ratio | tỷ lệ phiên `r ≤ −(0.07 − 0.0022)` |
 | `beta` | 252 | market | times | `cov(r, m)/var(m)` |
-| `down_beta`, `up_beta` | 252 | market | times | beta chỉ trên các phiên `m < 0` (hoặc `m > 0`); cần ≥ 3 phiên |
+| `down_beta` | 252 | market | times | `cov(r, m)/var(m)` chỉ trên các phiên `m < 0`; cần ≥ 3 phiên |
+| `up_beta` | 252 | market | times | `cov(r, m)/var(m)` chỉ trên các phiên `m > 0`; cần ≥ 3 phiên |
 | `correlation` | 252 | market | ratio | Pearson `r`, `m` |
 | `idiosyncratic_volatility` | 252 | market | ratio | độ lệch chuẩn phần dư của `r = α + βm` (chia `n − 2`), × √252 |
 | `relative_return` | 63, 252 | market | ratio | `(C_t/C_{t−w} − 1) − (B_t/B_{t−w} − 1)` |
-| `up_capture`, `down_capture` | 252 | market | times | trên các phiên chỉ số tăng (giảm): lợi suất năm hóa kép của mã / của chỉ số, `Π(1+x)^(252/k) − 1` |
+| `up_capture` | 252 | market | times | trên `k` phiên chỉ số tăng: lợi suất năm hóa kép của mã / của chỉ số, mỗi bên tính `Π(1+x)^(252/k) − 1` |
+| `down_capture` | 252 | market | times | trên `k` phiên chỉ số giảm: lợi suất năm hóa kép của mã / của chỉ số, mỗi bên tính `Π(1+x)^(252/k) − 1` |
 | `max_drawdown` | 252 | drawdown | ratio | sụt giảm sâu nhất của chuỗi tài sản `W = Π(1 + r)` tính từ 1 ở đầu cửa sổ: `min(W/max(1, W đã qua) − 1)` |
-| `ulcer_index` | 252 | drawdown | ratio | `√(Σ dd²/w)` với `dd` theo chuỗi tài sản như trên |
+| `ulcer_index` | 252 | drawdown | ratio | `√(Σ dd²/w)`, `dd = W/max(1, W đã qua) − 1` của chuỗi tài sản `W = Π(1 + r)` tính từ 1 ở đầu cửa sổ |
 | `shock_asymmetry` | 252 | volatility | ratio | `(#{r < μ − 2σ} − #{r > μ + 2σ})/w` |
 
 Ngoài thẻ (`EXTRA`, không vào `profile`):
@@ -59,7 +61,7 @@ Ngoài thẻ (`EXTRA`, không vào `profile`):
 | Đặc tính | Cửa sổ | Nhóm | Đơn vị | Định nghĩa |
 |---|---|---|---|---|
 | `garman_klass` | 21 | volatility | ratio | `√(max(mean(½ln(H/L)² − (2ln2 − 1)ln(C/O)²), 0)·252)` |
-| `rogers_satchell` | 21 | volatility | ratio | `√(max(mean(RS), 0)·252)`, `RS` như `yang_zhang` |
+| `rogers_satchell` | 21 | volatility | ratio | `√(max(mean(RS), 0)·252)`, `RS = ln(H/C)ln(H/O) + ln(L/C)ln(L/O)` |
 
 **Percentile (profile)**: `(số giá trị lịch sử < hiện tại + ½·số bằng) / số điểm lịch sử`, so sánh bằng tuyệt đối.
 Hai giá trị bằng nhau thật (cùng tập dữ liệu) được tính là hòa.

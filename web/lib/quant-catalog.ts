@@ -1,6 +1,7 @@
 // Thư viện chỉ báo (ADR-038): đọc foundation/quant/catalog.json do Python sinh ra
 // (`python -m scripts.ssi_quant catalog --write`, CI kiểm không lệch code/spec/golden).
-// File này CHỈ đọc và trình bày: không tính lại công thức nào bằng TS.
+// Tên gọi, định nghĩa và lời giải nghĩa nằm ở foundation/quant/spec/glossary.md (ADR-057), không viết trong web/.
+// File này tải và khai báo kiểu dữ liệu; phần dựng tên, tìm kiếm ở quant-view.ts. Không tính lại công thức nào bằng TS.
 import { fetchGitHubLedgerText } from "@/lib/data-source/github-serving";
 
 export const QUANT_CATALOG_PATH = "foundation/quant/catalog.json";
@@ -14,6 +15,7 @@ export interface QuantParam {
   name: string;
   default?: unknown;
   required?: boolean;
+  label?: string;
 }
 
 export interface QuantEntry {
@@ -21,19 +23,27 @@ export interface QuantEntry {
   group: string;
   group_label: string;
   name: string;
+  /** Tên thường gọi, tên quốc tế, định nghĩa bằng lời và cách đọc phổ biến (ADR-057). */
   title?: string;
+  title_en?: string;
+  plain?: string;
+  reading?: string;
   status: QuantStatus;
   category?: string;
+  /** Công thức hoặc định nghĩa kỹ thuật từ spec; phần trong dấu `…` là ký hiệu. */
   summary: string;
+  /** Ký hiệu có trong công thức → nghĩa, theo thứ tự xuất hiện. */
+  symbols?: Record<string, string>;
   spec?: string;
   inputs?: string[];
+  input_labels?: Record<string, string>;
   data?: string;
   params?: QuantParam[];
   returns: string;
   unit?: string;
   reference?: string;
   confidence?: string;
-  outputs?: Array<{ name: string; first: number | null }>;
+  outputs?: Array<{ name: string; first: number | null; label?: string }>;
   extra?: Record<string, unknown>;
   parity: { status: QuantParityStatus; answers?: string[]; note?: string };
   usage: {
@@ -48,6 +58,7 @@ export interface QuantEntry {
 export interface QuantGroupCoverage {
   key: string;
   label: string;
+  description?: string;
   spec: string;
   entries: number;
   implemented: number;
@@ -83,6 +94,7 @@ export interface QuantCatalog {
     stage: Record<string, string>;
     confidence: Record<string, string>;
     returns: Record<string, string>;
+    units?: Record<string, string>;
     inputs: Record<string, string>;
   };
   groups: QuantGroupCoverage[];
@@ -96,9 +108,11 @@ export interface QuantListItem {
   group: string;
   groupLabel: string;
   name: string;
-  title: string | null;
+  title: string;
+  titleEn: string | null;
+  /** Định nghĩa bằng lời; mục chưa có thì dùng công thức. */
+  text: string;
   category: string;
-  summary: string;
   status: QuantStatus;
   parity: QuantParityStatus;
   gen6: boolean;
@@ -112,23 +126,6 @@ export async function getQuantCatalog(): Promise<QuantCatalog> {
     throw new Error(`Quant catalog schema ${String(catalog?.schema_version)} is not ${QUANT_CATALOG_SCHEMA}`);
   }
   return catalog;
-}
-
-export function toListItems(catalog: QuantCatalog): QuantListItem[] {
-  return catalog.entries.map((entry) => ({
-    id: entry.id,
-    group: entry.group,
-    groupLabel: entry.group_label,
-    name: entry.name,
-    title: entry.title ?? null,
-    category: entry.category ?? "",
-    summary: entry.summary,
-    status: entry.status,
-    parity: entry.parity.status,
-    gen6: Boolean(entry.usage.gen6),
-    production: Boolean(entry.usage.production_fields?.length),
-    ssi: entry.usage.stage === "production",
-  }));
 }
 
 const ENTRY_ID = /^[a-z]+\.[A-Za-z0-9_]+$/;
@@ -186,9 +183,9 @@ export function cliSnippet(entry: QuantEntry): string | null {
 
 export const FA_TEMPLATE_LABELS: Record<string, string> = {
   dn: "Doanh nghiệp",
-  tctd: "Ngân hàng (TCTD)",
+  tctd: "Ngân hàng",
   ctck: "Công ty chứng khoán",
-  dnpnt: "Bảo hiểm (DNPNT)",
+  dnpnt: "Bảo hiểm",
 };
 
 export const DATA_ROLE_LABELS: Record<string, string> = {
@@ -200,8 +197,3 @@ export const DATA_ROLE_LABELS: Record<string, string> = {
   "returns+value": "Lợi suất + giá trị giao dịch",
   book: "Báo cáo tài chính + giá + số cổ phiếu",
 };
-
-/** Bỏ dấu tiếng Việt + chữ thường, để tìm "dong luong" ra "động lượng". */
-export function foldText(value: string): string {
-  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
-}

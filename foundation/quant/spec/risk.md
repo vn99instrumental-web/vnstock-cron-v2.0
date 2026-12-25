@@ -14,8 +14,8 @@ Code: `scripts/ssi_quant/risk.py`. Quy ước: `00-conventions.md`.
 |---|---|
 | `returns` (giá đóng cửa) | `C_t/C_{t−1} − 1`, bỏ phiên đầu (chuỗi ngắn hơn giá 1 phần tử) |
 | `summary` (`r`, `m` tùy chọn) | bảng 33 thước đo theo `SUMMARY_ORDER`; thiếu `m` thì 21 thước đo một chuỗi |
-| `var` (mức 0.95) | bí danh của `var_historical` |
-| `cvar` (mức 0.95) | bí danh của `cvar_historical` |
+| `var` (mức 0.95) | bí danh của `var_historical`: `−Q(r, 1 − mức)` |
+| `cvar` (mức 0.95) | bí danh của `cvar_historical`: `−mean(r ≤ Q(r, 1 − mức))` |
 
 ## 2. Một chuỗi
 
@@ -31,12 +31,13 @@ Code: `scripts/ssi_quant/risk.py`. Quy ước: `00-conventions.md`.
 | `max_drawdown` | `min(0, min drawdowns)` (số âm) |
 | `calmar_ratio` | `annual_return / |max_drawdown|` |
 | `ulcer_index` | `√mean(drawdown²)` |
-| `skew`, `kurtosis` | như `features.md` (hiệu chỉnh cỡ mẫu; kurtosis là phần **thừa**) |
+| `skew` | `g·√(n(n−1))/(n−2)`, `g = m3/m2^1.5` (mô-men trung tâm chia `n`; có hiệu chỉnh cỡ mẫu, như `features.md`) |
+| `kurtosis` | phần **thừa**: `((n+1)(g−3) + 6)(n−1)/((n−2)(n−3))`, `g = m4/m2²` (có hiệu chỉnh cỡ mẫu, như `features.md`) |
 | `var_historical` (mức 0.95) | `−Q(r, 1 − mức)`; `Q` = phân vị nội suy tuyến tính giữa thống kê thứ tự (vị trí `q·(n−1)`) |
 | `var_normal` | `−(mean + z·σ)`, `z = Φ⁻¹(1 − mức)` |
-| `var_cornish_fisher` | như `var_normal` với `z_cf = z + (z² − 1)s/6 + (z³ − 3z)k/24 − (2z³ − 5z)s²/36` (`s` skew, `k` kurtosis thừa) |
+| `var_cornish_fisher` | `−(mean + z_cf·σ)`, `z_cf = z + (z² − 1)s/6 + (z³ − 3z)k/24 − (2z³ − 5z)s²/36`, `z = Φ⁻¹(1 − mức)` (`s` skew, `k` kurtosis thừa) |
 | `cvar_historical` | `−mean(r ≤ Q(r, 1 − mức))` |
-| `cvar_normal` | `−(mean − σ·φ(z)/(1 − mức))` |
+| `cvar_normal` | `−(mean − σ·φ(z)/(1 − mức))`, `z = Φ⁻¹(1 − mức)` |
 | `zero_return_ratio` | tỷ lệ `r = 0` |
 | `limit_hit_ratio` | tỷ lệ `|r| ≥ 0.07 − 0.005` |
 | `omega_ratio` (ngưỡng 0) | `Σ(r − τ)⁺ / Σ(τ − r)⁺` |
@@ -50,7 +51,8 @@ Code: `scripts/ssi_quant/risk.py`. Quy ước: `00-conventions.md`.
 | Mã | Định nghĩa |
 |---|---|
 | `beta` | `cov(r, m)/var(m)` |
-| `down_beta`, `up_beta` | beta trên các phiên `m < 0` (`m > 0`); cần ≥ 3 phiên |
+| `down_beta` | `cov(r, m)/var(m)` chỉ trên các phiên `m < 0`; cần ≥ 3 phiên |
+| `up_beta` | `cov(r, m)/var(m)` chỉ trên các phiên `m > 0`; cần ≥ 3 phiên |
 | `dimson_beta` (lags 1) | tổng hệ số góc của **một** hồi quy `r_t = a + Σ_{k=−1..1} b_k·m_{t+k}` (bình phương tối thiểu, giải hệ chuẩn bằng Gauss–Jordan) — điều chỉnh cho cổ phiếu giao dịch không liên tục |
 | `alpha` | `mean(r − β·m)·252` (Jensen, năm hóa cộng) |
 | `alpha_compounded` | `(1 + mean(r − β·m))^252 − 1` |

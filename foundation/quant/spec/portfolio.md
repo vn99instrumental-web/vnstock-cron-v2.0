@@ -45,7 +45,8 @@ Giải **chính xác** bằng phương pháp tập ràng buộc hoạt động (
 | `ex_ante_tracking_error` | `√((w − b)ᵀΣ(w − b))` |
 | `concentration` | HHI, `1/HHI`, tỷ trọng lớn nhất, tổng 5 tỷ trọng lớn nhất |
 | `diversification_ratio_cfa` | biến động danh mục tỷ trọng đều ÷ biến động trung bình từng mã (cách đọc CFA) |
-| `stress`, `taa_contribution` | `wᵢ·cú sốc`; `(wᵢ − bᵢ)·rᵢ` |
+| `stress` | từng mã `wᵢ·cú sốcᵢ`; cả danh mục `Σ wᵢ·cú sốcᵢ` |
+| `taa_contribution` | từng mã `(wᵢ − bᵢ)·rᵢ` |
 | `scenario_replay` | lợi nhuận tích lũy của danh mục mua-và-giữ qua một đoạn lịch sử |
 | `contribution` | tỷ trọng đầu kỳ × lợi suất, từng kỳ từng mã |
 | `risk_decomposition` | mô hình một chỉ số: β, phương sai tổng, hệ thống `β²σ²_m`, riêng, tỷ phần hệ thống |
@@ -77,7 +78,8 @@ Giải **chính xác** bằng phương pháp tập ràng buộc hoạt động (
 | `fcff` | PV dòng tiền + giá trị cuối kỳ `CF_T(1 + g)/(r − g)`; vốn chủ = EV − nợ + tiền; trên mỗi cổ phiếu |
 | `residual_income` | `RIₜ = (ROEₜ − r)·BVₜ₋₁`, `BVₜ = BVₜ₋₁(1 + ROEₜ(1 − payout))`; sau năm cuối RI giảm theo `ω`: cuối kỳ `RI_T·ω/(1 + r − ω)` |
 | `sum_of_parts` | `Σ giá trị·tỷ lệ sở hữu − nợ ròng − chi phí holding`, trừ chiết khấu holding |
-| `implied_return`, `implied_growth` | Gordon đảo: `D₀(1 + g)/P + g`; `(rP − D₀)/(P + D₀)` |
+| `implied_return` | Gordon đảo: `D₀(1 + g)/P + g` |
+| `implied_growth` | Gordon đảo: `(rP − D₀)/(P + D₀)` |
 | `justified_pe` | forward `payout/(r − g)`; trailing nhân thêm `(1 + g)` |
 | `pe_implied` | lợi nhuận yêu cầu ngầm định từ P/E forward: `payout/PE + g` |
 

@@ -10,9 +10,10 @@
 | Lớp | Ở đâu | Là gì | Phụ thuộc vnstock? |
 |---|---|---|---|
 | Spec (định nghĩa) | `foundation/quant/spec/*.md` | Công thức, tham số mặc định, đơn vị, quy ước, nguồn chuẩn công khai | Không. Viết bằng lời của dự án |
+| Tên gọi và định nghĩa | `foundation/quant/spec/glossary.md` | Tên thường gọi, định nghĩa bằng lời và cách đọc của từng hàm; nghĩa của tham số, đầu vào, cột kết quả, ký hiệu (ADR-057) | Không |
 | Golden (đáp án mẫu) | `foundation/quant/golden/vnstock_quant-<version>/` | Đầu vào cố định từ dữ liệu SSI + đáp án vnstock_quant tính trên đúng đầu vào đó | Chỉ lúc chụp (CI, trước 21/03/2027). Sau đó chỉ là file JSON |
 | Thư viện | `scripts/ssi_quant/` | Code Python chỉ dùng thư viện chuẩn, chạy trong SSI runtime | Không (bị `validate_ssi_standalone.py` chặn) |
-| Danh mục tri thức | `foundation/quant/catalog.json` | Mỗi hàm một mục: định nghĩa, tham số mặc định, đầu vào, đầu ra, mức khớp golden, nơi dùng. Sinh từ 3 lớp trên, không sửa tay (ADR-038) | Không |
+| Danh mục tri thức | `foundation/quant/catalog.json` | Mỗi hàm một mục: tên gọi, định nghĩa, công thức, tham số mặc định, đầu vào, đầu ra, mức khớp golden, nơi dùng. Sinh từ các lớp trên, không sửa tay (ADR-038) | Không |
 
 Vòng kiểm: **spec → code `ssi_quant` → test so với golden → mới được dùng trong điểm**.
 Golden là "đề thi có đáp án" để SSI tự chấm bài của mình mãi về sau.
@@ -61,16 +62,18 @@ foundation/quant/
     portfolio.md            ← tối ưu danh mục, đo lường lợi nhuận, định giá
     backtest.md             ← bước giá, trần/sàn, Deflated Sharpe, máy chạy tài khoản tiền mặt VN
     fhsc_fields.md          ← map trường FHSC → mã chuẩn của SSI (sinh từ code)
+    glossary.md             ← tên gọi, định nghĩa dễ hiểu, cách đọc của 434 hàm
   golden/
     README.md               ← định dạng, toàn vẹn, cách chụp lại
     vnstock_quant-1.3.0/    ← đáp án mẫu đóng băng
   catalog.json              ← danh mục 434 hàm, sinh bằng `python -m scripts.ssi_quant catalog --write`
 scripts/ssi_quant/          ← thư viện: ta, candles, cdl, features, risk, fa, prices, micro, portfolio, backtest, fhsc_fields
   registry.py               ← danh mục + gọi theo mã: catalog / describe / compute / compute_many
+  glossary.py               ← đọc spec/glossary.md; chỉ dùng khi tra cứu, không dùng khi tính
   data.py                   ← ssi_data(): nến, VN-Index, BCTC, số cổ phiếu từ release SSI (ghi release_id)
   __main__.py               ← CLI: list / describe / compute / catalog
 tests/test_ssi_quant_parity.py   ← so với golden
-tests/test_ssi_quant_catalog.py  ← catalog không lệch code/spec/golden; production chỉ import thư viện qua scripts/ssi_feature_engine.py
+tests/test_ssi_quant_catalog.py  ← catalog không lệch code/spec/golden, đủ tên và định nghĩa; production chỉ import thư viện qua scripts/ssi_feature_engine.py
 config/ssi_features.json        ← trường production gọi thư viện: mã, tham số quy ước, giai đoạn, vai trò (ADR-040)
 scripts/ssi_feature_engine.py   ← cầu nối production → thư viện, chạy kép với code cũ, ghi quant_parity
 web/app/(dashboard)/thu-vien/    ← tab "Thư viện chỉ báo" (chỉ đọc catalog.json, không tính lại bằng TS)
@@ -78,8 +81,9 @@ web/app/(dashboard)/thu-vien/    ← tab "Thư viện chỉ báo" (chỉ đọc 
 
 ## 5. Cách dùng
 
-- Tra cứu: tab **Thư viện chỉ báo** trên dashboard (`/thu-vien`, tìm không dấu, lọc theo nhóm, mức khớp, nơi dùng),
-  hoặc `python -m scripts.ssi_quant list --search rsi` và `describe ta.rsi`. Spec gốc: `spec/<nhóm>.md`.
+- Tra cứu: tab **Thư viện chỉ báo** trên dashboard (`/thu-vien`, tìm theo tên không cần gõ dấu, lọc theo nhóm, mức
+  khớp, nơi dùng), hoặc `python -m scripts.ssi_quant list --search bollinger` và `describe ta.bbands`. Công thức gốc:
+  `spec/<nhóm>.md`; tên gọi và định nghĩa: `spec/glossary.md`.
 - Tính trên dữ liệu SSI, mặc định release mới nhất (ghi `release_id` để tái lập):
 
   ```
@@ -97,9 +101,11 @@ web/app/(dashboard)/thu-vien/    ← tab "Thư viện chỉ báo" (chỉ đọc 
 
   Mã hoặc tham số sai trả `QuantError` có mã (`SSI_QUANT_UNKNOWN`, `SSI_QUANT_PARAM`, `SSI_QUANT_INPUT`,
   `SSI_QUANT_NOT_IMPLEMENTED`) và gợi ý mã gần đúng.
-- Thêm hoặc đổi hàm: sửa code + bảng spec (+ golden nếu có), rồi `python -m scripts.ssi_quant catalog --write`;
-  CI báo lỗi nếu `catalog.json` cũ hơn code.
-- Kiểm code SSI: `python -m unittest tests.test_ssi_quant_parity tests.test_ssi_quant_catalog` (15 + 17 test, không
+- Thêm hoặc đổi hàm: sửa code + bảng spec + một dòng trong `spec/glossary.md` (+ golden nếu có), rồi
+  `python -m scripts.ssi_quant catalog --write`; CI báo lỗi nếu `catalog.json` cũ hơn code, hoặc hàm chưa có tên và
+  định nghĩa.
+- Sửa cách gọi tên hoặc lời giải nghĩa: chỉ sửa `spec/glossary.md` rồi chạy lại lệnh trên. Trang web tự đọc bản mới.
+- Kiểm code SSI: `python -m unittest tests.test_ssi_quant_parity tests.test_ssi_quant_catalog` (20 + 24 test, không
   cần mạng, ~30 giây).
 - Thư viện nằm trong danh sách runtime của SSI (`scripts/validate_ssi_standalone.py`): chỉ thư viện chuẩn Python,
   cấm import vnstock.
