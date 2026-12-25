@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { GROUPS_BY_FORMULA, type Formula } from "@/lib/interpret";
 
 export interface FactorVerRow {
   version: string;
@@ -11,6 +12,7 @@ export interface FactorVerRow {
   sampleKind?: "forward" | "retrospective_backfill";
 }
 
+// Tiêu đề cột ngắn; bảng chỉ hiện nhóm của công thức đang xem.
 const FACTORS: { key: string; short: string; full: string }[] = [
   { key: "score_trade", short: "Tổng", full: "score_trade — điểm tổng (chất lượng tín hiệu chung)" },
   { key: "mean_reversion", short: "MeanRev", full: "mean_reversion — hồi quy về trung bình (quá bán/quá bán sâu)" },
@@ -19,6 +21,11 @@ const FACTORS: { key: string; short: string; full: string }[] = [
   { key: "fundamental", short: "Fund", full: "fundamental — cơ bản (định giá, dòng tiền DN)" },
   { key: "growth", short: "Growth", full: "growth — tăng trưởng" },
   { key: "context", short: "Context", full: "context — bối cảnh thị trường chung" },
+  { key: "risk", short: "Risk", full: "risk — rủi ro thấp (giá đi êm, hay đứng giá)" },
+  { key: "value", short: "Value", full: "value — định giá (P/E, P/B)" },
+  { key: "trend", short: "Trend", full: "trend — chất lượng xu hướng (ADX, choppiness, squeeze, R²)" },
+  { key: "earnings", short: "Earnings", full: "earnings — tăng trưởng lợi nhuận quý so với cùng kỳ" },
+  { key: "position", short: "52W", full: "position — vị trí giá trong biên 52 tuần" },
 ];
 
 const HZ = [3, 5, 10];
@@ -40,17 +47,27 @@ function strength(ic: number | null): string {
  * Ma trận IC nhân tố × version (mọi version) — ước lượng pooled, tham chiếu.
  * Hàng = version, cột = nhân tố. Đổi horizon để so ngắn/dài hạn. Dùng để soi
  * factor nào dương ổn định ở nhiều version → combine cho version mới.
+ * Hai công thức không có nhóm nào chung, nên giữa chúng chỉ so được cột Tổng.
  */
 export function FactorVerMatrix({
   rows,
   curVer,
   minN = 30,
+  formula = "v4",
 }: {
   rows: FactorVerRow[];
   curVer: string | null;
   minN?: number;
+  /** Công thức của bản đang xem. */
+  formula?: Formula;
 }) {
   const [hz, setHz] = useState(5);
+  const factors = useMemo(() => {
+    const groups = GROUPS_BY_FORMULA[formula].map((group) => group.key);
+    // Công thức chưa có IC nào thì bỏ các cột nhóm trống, chỉ còn cột Tổng.
+    const measured = rows.some((row) => groups.includes(row.factor));
+    return FACTORS.filter((factor) => factor.key === "score_trade" || (measured && groups.includes(factor.key)));
+  }, [rows, formula]);
 
   // index: version → factor → {ic, n} tại horizon đang chọn
   const { versions, idx } = useMemo(() => {
@@ -95,7 +112,7 @@ export function FactorVerMatrix({
           <thead className="bg-black/[0.03] text-xs text-[var(--color-muted)] dark:bg-white/[0.03]">
             <tr>
               <th className="sticky left-0 z-10 bg-[var(--color-surface)] px-2.5 py-2 text-left">Version</th>
-              {FACTORS.map((f) => (
+              {factors.map((f) => (
                 <th key={f.key} className="cursor-help px-2 py-2 text-center" title={f.full}>
                   {f.short}
                 </th>
@@ -114,7 +131,7 @@ export function FactorVerMatrix({
                   {v === curVer ? " ●" : ""}
                   {idx.get(v)?.get("score_trade")?.sampleKind === "retrospective_backfill" ? <span className="ml-1 font-sans text-[9px] text-[var(--color-muted)]">backfill</span> : null}
                 </td>
-                {FACTORS.map((f) => {
+                {factors.map((f) => {
                   const c = idx.get(v)?.get(f.key);
                   const ic = c?.ic ?? null;
                   const { bg, fg } = cell(ic);

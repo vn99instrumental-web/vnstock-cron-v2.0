@@ -7,12 +7,14 @@ import { SignalsTable, type SignalRow } from "@/components/signals-table";
 import { SsiIcCohorts } from "@/components/ssi-ic-cohorts";
 import { SsiPaperPortfolio } from "@/components/ssi-paper-portfolio";
 import { SsiIntradayNotice } from "@/components/ssi-intraday-notice";
+import { SsiTrialNotice } from "@/components/ssi-trial-notice";
 import { SsiVersionReview } from "@/components/ssi-version-review";
 import { SsiShadowIc } from "@/components/ssi-shadow-ic";
 import { IcSnapshotView } from "@/components/ic-snapshot-view";
 import type { MargRow } from "@/components/factor-ic-table";
 import { EmptyState, InsightStrip, PageHeader } from "@/components/ui";
 import { getCompanyName } from "@/lib/company-names";
+import { formulaOfGroups } from "@/lib/interpret";
 import { analysisResult, buyBreakdown } from "@/lib/display-fields";
 import { ssiServing } from "@/lib/data-source/ssi-serving";
 import { historyPage, parseHistoryQuery, type HistorySearchParams } from "@/lib/history-query";
@@ -100,6 +102,8 @@ export async function SsiAlignedDashboard({
   );
   const dashboard = await getSsiIndependentDashboard(currentVersion);
   if (!dashboard) throw new Error("SSI dashboard source/schema validation failed");
+  // ADR-058: bản chạy thử do pipeline đánh dấu, không suy từ tên bản.
+  const trials = dashboard.stage === "shadow" ? [currentVersion] : [];
 
   if (tab === "buy") {
     const [data, stability] = await Promise.all([ssiServing.buy(currentVersion), ssiServing.intradayStability()]);
@@ -121,6 +125,7 @@ export async function SsiAlignedDashboard({
         <PageHeader title="Mua" desc={`${signals.length} tín hiệu BUY/STRONG BUY · ${observationLabel(dashboard.latest, dashboard.signal_date)}`} actions={<VersionAction tab={tab} currentVersion={currentVersion} versions={versions} dates={versionDates} />} />
         <MissingDataNotice items={missing} />
         <SourceNotice />
+        <SsiTrialNotice versions={trials} />
         <SsiIntradayNotice stability={stability} versions={[currentVersion]} />
         <BuyBoard
           signals={signals}
@@ -150,6 +155,7 @@ export async function SsiAlignedDashboard({
         <PageHeader title="Phân tích" desc={`SSI độc lập · ${dashboard.summary.history_rows} dự báo`} actions={<VersionAction tab={tab} currentVersion={currentVersion} versions={versions} dates={versionDates} />} />
         <MissingDataNotice items={missing} />
         <SourceNotice />
+        <SsiTrialNotice versions={trials} />
         <AnalysisBoard
           results={data.results.map(analysisResult) as unknown as SignalResult[]}
           corr={data.corr as unknown as FactorCorr[]}
@@ -175,6 +181,7 @@ export async function SsiAlignedDashboard({
         ]} />
         <HistoryBootstrapNotice count={bootstrapCount} />
         <SourceNotice />
+        <SsiTrialNotice versions={trials} />
         <HistoryFilters path={ROUTES.history} query={query} currentVersion={currentVersion} versions={versions} dates={versionDates} />
         {rows.length ? (
           <>
@@ -187,6 +194,9 @@ export async function SsiAlignedDashboard({
   }
 
   const horizons = [3, 5, 10] as const;
+  // 17 chỉ báo ở công thức v4, 10 ở v5: đọc từ dòng dữ liệu, không ghi cứng.
+  const signalCount = dashboard.latest[0].signal_count;
+  const formula = formulaOfGroups(Object.keys(dashboard.latest[0].factors));
   // ADR-028: official daily-mean Spearman IC by factor, signal and industry from
   // the SSI pipeline's own ic.json; the web only displays it.
   const icSnapshot = await ssiServing.ic();
@@ -205,13 +215,14 @@ export async function SsiAlignedDashboard({
       <PageHeader title="Chất lượng (IC)" desc="SSI độc lập · outcome forward theo horizon" actions={<VersionAction tab={tab} currentVersion={currentVersion} versions={versions} dates={versionDates} />} />
       <MissingDataNotice items={icMissing} />
       <SourceNotice />
+      <SsiTrialNotice versions={trials} />
       <InsightStrip
         className="sm:grid-cols-4"
         metrics={[
           { label: "Phiên nguồn", value: dashboard.summary.history_dates },
           { label: "Dự báo", value: dashboard.summary.history_rows },
-          { label: "Đủ 17/17", value: dashboard.summary.full_17_signal_rows },
-          { label: "Coverage thấp nhất", value: `${dashboard.summary.minimum_signal_coverage}/17`, tone: dashboard.summary.minimum_signal_coverage === 17 ? "positive" : "warning" },
+          { label: `Đủ ${signalCount}/${signalCount}`, value: dashboard.summary.full_17_signal_rows },
+          { label: "Coverage thấp nhất", value: `${dashboard.summary.minimum_signal_coverage}/${signalCount}`, tone: dashboard.summary.minimum_signal_coverage === signalCount ? "positive" : "warning" },
         ]}
       />
       <section className="grid gap-3 sm:grid-cols-3">
@@ -231,7 +242,8 @@ export async function SsiAlignedDashboard({
       <SsiIcCohorts report={dashboard.ic_cohorts} />
       <SsiVersionReview review={icSnapshot?.version_review} />
       <SsiPaperPortfolio report={icSnapshot?.paper_portfolio} />
-      <SsiShadowIc report={icSnapshot?.shadow} />
+      {/* ADR-030 thử tính biến động thấp vào điểm v4; công thức v5 đã có sẵn chỉ báo đó. */}
+      {formula === "v4" ? <SsiShadowIc report={icSnapshot?.shadow} /> : null}
       {icRows.length ? (
         <section className="mt-4">
           <IcSnapshotView
@@ -240,7 +252,8 @@ export async function SsiAlignedDashboard({
             industryResults={icVersions.map((version) => ({ version, data: icIndustry.filter((row) => row.version === version), error: icSnapshot?.industry_errors[version] ?? null }))}
             coverageRows={icSnapshot?.coverage ?? []}
             officialVersions={icVersions}
-            curVer={icVersions.includes(currentVersion) ? currentVersion : (icVersions[0] ?? currentVersion)}
+            curVer={currentVersion}
+            formula={formula}
             showHeader={false}
           />
         </section>

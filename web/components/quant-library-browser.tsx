@@ -7,7 +7,7 @@ import { ParityBadge, QuantText, StatusBadge, UsageBadge } from "@/components/qu
 import type { QuantGroupCoverage, QuantListItem } from "@/lib/quant-catalog";
 import { searchItems, searchText } from "@/lib/quant-view";
 
-type UseFilter = "" | "gen6" | "production" | "missing";
+type UseFilter = "" | "gen6" | "production" | "trial" | "missing";
 
 // Vẽ trước 60 dòng (HTML nhẹ trên mobile); bấm "Xem thêm" để hiện tiếp.
 const PAGE_SIZE = 60;
@@ -16,12 +16,14 @@ const PAGE_SIZE = 60;
 const USE_LABELS: Record<Exclude<UseFilter, "">, string> = {
   gen6: "Gen 6 đang gọi",
   production: "SSI đang dùng",
+  trial: "SSI chạy thử",
   missing: "Chưa có ở SSI",
 };
 
 function matchesUse(item: QuantListItem, use: UseFilter): boolean {
   if (use === "gen6") return item.gen6;
   if (use === "production") return item.production;
+  if (use === "trial") return item.trial;
   if (use === "missing") return item.status === "planned" || item.status === "not_needed";
   return true;
 }
@@ -137,6 +139,7 @@ export function QuantLibraryBrowser({
   const useCounts = useMemo(() => ({
     gen6: items.filter((item) => item.gen6).length,
     production: items.filter((item) => item.production).length,
+    trial: items.filter((item) => item.trial).length,
     missing: items.filter((item) => matchesUse(item, "missing")).length,
   }), [items]);
 
@@ -246,6 +249,7 @@ export function QuantLibraryBrowser({
                   {item.status !== "implemented" ? <StatusBadge status={item.status} label={statusLabels[item.status] ?? item.status} /> : null}
                   {item.gen6 ? <UsageBadge kind="gen6" /> : null}
                   {item.ssi ? <UsageBadge kind="ssi" /> : item.production ? <UsageBadge kind="production" /> : null}
+                  {item.trial ? <UsageBadge kind="trial" /> : null}
                   <ParityBadge status={item.parity} label={parityLabels[item.parity] ?? item.parity} />
                 </div>
               </Link>

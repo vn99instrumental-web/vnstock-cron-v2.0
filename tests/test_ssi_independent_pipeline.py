@@ -1,12 +1,18 @@
 from __future__ import annotations
 
+import contextlib
 import copy
 import importlib.util
+import io
 import json
 import tempfile
 import unittest
 from unittest.mock import patch
 from pathlib import Path
+
+from scripts import rescore_ssi_historical_release as rescore
+from scripts import ssi_intraday_snapshot_backfill as intraday_backfill
+from scripts import ssi_v5_scoring as v5
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,6 +43,10 @@ EXPECTED_PROFILE_SPEC = {
         "extras": False,
     },
 }
+
+
+V5 = "ssi-v5.0-shadow-independent"
+PUBLISHED = list(reversed(EXPECTED_PROFILE_SPEC))
 
 
 class SsiIndependentPipelineTests(unittest.TestCase):
@@ -149,6 +159,7 @@ class SsiIndependentPipelineTests(unittest.TestCase):
             "ssi-v4.19-shadow-independent",
             "ssi-v4.18-independent",
             "ssi-v4.17-independent",
+            V5,
         ])
         for ssi_version, expected in EXPECTED_PROFILE_SPEC.items():
             with self.subTest(ssi_version=ssi_version):
@@ -168,7 +179,7 @@ class SsiIndependentPipelineTests(unittest.TestCase):
 
     def test_versions_share_features_but_have_distinct_score_identity(self):
         rows = [module.score_row(self.sample(), self.config, version) for version in self.config["scoring_versions"]]
-        self.assertEqual(len({row["pred_id"] for row in rows}), 3)
+        self.assertEqual(len({row["pred_id"] for row in rows}), len(self.config["scoring_versions"]))
         self.assertEqual({row["raw_release_id"] for row in rows}, {"20261123T083000Z-deadbeef"})
         self.assertTrue(all(row["source_provenance"]["gen6_dependencies"] == [] for row in rows))
     def test_non_trading_signal_date_is_rejected(self):
@@ -220,5 +231,259 @@ class SsiIndependentPipelineTests(unittest.TestCase):
         ):
             selected = module.load_stored_scored_history("2026-11-27")
         self.assertEqual(selected, [older])
+
+
+class SsiV5Tests(unittest.TestCase):
+    """ADR-058: the v5 scorer on its own, and beside the published profiles."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.config = json.loads((ROOT / "config" / "ssi_independent.json").read_text(encoding="utf-8"))
+        cls.weights = cls.config["profiles"][V5]["weights"]
+
+    def sample(self, **overrides):
+        """Inputs whose parts can be checked by hand: every line gives +-0.4, 0.5 or 0.6."""
+        shadow = {"zero_return_ratio_252": .10, "choppiness_14": 43.0, "squeeze_on": 1.0, "linreg_r2_20": .60,
+                  "hurst_rs_126": .6}
+        shadow.update(overrides.pop("shadow_features", {}))
+        return {
+            **SsiIndependentPipelineTests.sample(None), "idio_vol_60": 1.4, "pe_ttm": 10.0, "pb": 1.2, "adx": 30.0,
+            "growth_profit_yoy": .10, "position_52w": .85, "shadow_features": shadow, **overrides,
+        }
+
+    def test_score_by_hand(self):
+        row = module.score_row(self.sample(), self.config, V5)
+        self.assertEqual(row["signals"], {
+            "low_vol": 2.0,          # (1.7 - 1.4) / 0.6 = 0.5 of 4 points
+            "zero_return": 2.0,      # (0.10 - 0.08) / 0.04 = 0.5 of 4
+            "earnings_yield": 3.0,   # (1/10 - 0.07) / 0.05 = 0.6 of 5
+            "pb_value": 1.5,         # (1.8 - 1.2) / 1.2 = 0.5 of 3
+            "adx_level": 2.0,        # (30 - 24) / 12 = 0.5 of 4
+            "choppiness": 1.0,       # (48 - 43) / 10 = 0.5 of 2
+            "squeeze": -2.0,         # squeeze on = -1 of 2
+            "linreg_fit": 1.0,       # (0.60 - 0.45) / 0.3 = 0.5 of 2
+            "profit_growth": 2.0,    # 0.10 / 0.25 = 0.4 of 5
+            "pos_52w": 2.0,          # 0.80 to 0.95 of the range = 0.5 of 4
+        })
+        expected = {"risk": .5, "value": 4.5 / 8, "trend": .2, "earnings": .4, "position": .5}
+        for group, value in expected.items():
+            self.assertAlmostEqual(row["factors"][group], value, places=12)
+        self.assertEqual(self.weights, {"risk": .25, "value": .25, "trend": .20, "earnings": .15, "position": .15})
+        self.assertEqual(row["score_trade"], 44.06)      # 100 x (.125 + .140625 + .04 + .06 + .075)
+        self.assertEqual((row["score_hold"], row["score_trade_core"], row["total_score"]), (44.06,) * 3)
+        self.assertEqual((row["decision"], row["confidence"], row["n_supergroups_aligned"]), ("BUY", "HIGH", 4))
+        self.assertAlmostEqual(sum(row["factor_contributions"].values()), row["score_trade"], places=2)
+
+    def test_edges_of_every_part(self):
+        cases = {
+            "low_vol": ("idio_vol_60", {0.5: 4, 1.7: 0, 2.3: -4, 9.0: -4, None: None}),
+            "zero_return": ("zero_return_ratio_252", {.12: 4, .08: 0, .04: -4, 0.0: -4, None: None}),
+            # A loss is the worst earnings yield; a P/E of exactly 0 is a missing number.
+            "earnings_yield": ("pe_ttm", {5.0: 5, 1 / .07: 0, 60.0: -5, -12.0: -5, 0.0: None, None: None}),
+            "pb_value": ("pb", {.6: 3, 1.8: 0, 3.0: -3, -2.0: -3, 0.0: None, None: None}),
+            "adx_level": ("adx", {36.0: 4, 24.0: 0, 12.0: -4, None: None}),
+            "choppiness": ("choppiness_14", {38.0: 2, 48.0: 0, 58.0: -2, None: None}),
+            "squeeze": ("squeeze_on", {1.0: -2, 0.0: 0, None: None}),
+            "linreg_fit": ("linreg_r2_20", {.75: 2, .45: 0, .15: -2, None: None}),
+            "profit_growth": ("growth_profit_yoy", {.25: 5, 0.0: 0, -.25: -5, 9.0: 5, None: None}),
+            "pos_52w": ("position_52w", {1.0: 4, .95: 4, .94: 2, .8: 2, .79: 0, .65: 0, .64: -2, .35: -2, .34: 0,
+                                         .2: 0, .19: 2, 0.0: 2, None: None}),
+        }
+        self.assertEqual(set(cases), {signal.key for signal in v5.SIGNALS})
+        for signal in v5.SIGNALS:
+            field, expected = cases[signal.key]
+            self.assertEqual(signal.field, field)
+            for value, points in expected.items():
+                with self.subTest(signal=signal.key, value=value):
+                    row = {"shadow_features": {field: value}} if signal.shadow else {field: value}
+                    result = v5.signal_points(row)[signal.key]
+                    if points is None:
+                        self.assertIsNone(result)
+                    else:
+                        self.assertAlmostEqual(result, points, places=3)
+                        self.assertLessEqual(abs(result), signal.span)
+
+    def test_missing_input_is_left_out_not_zero_filled(self):
+        row = module.score_row(self.sample(idio_vol_60=None, growth_profit_yoy=None), self.config, V5)
+        self.assertEqual((row["signal_coverage"], row["signal_count"]), (8, 10))
+        self.assertEqual(row["missing_signals"], ["low_vol", "profit_growth"])
+        self.assertAlmostEqual(row["factors"]["risk"], .5, places=12)      # from zero_return alone
+        self.assertIsNone(row["factors"]["earnings"])
+        self.assertAlmostEqual(row["available_weight"], .85, places=6)
+        self.assertEqual(row["score_trade"], round(100 * (.125 + .140625 + .04 + .075) / .85, 2))
+        with self.assertRaisesRegex(ValueError, "NO_AVAILABLE_SSI_SCORING_FACTORS"):
+            v5.score({}, self.weights)
+
+    def test_row_keeps_the_ledger_shape_and_leaves_v4_fields_empty(self):
+        old = module.score_row(self.sample(), self.config, PUBLISHED[0])
+        new = module.score_row(self.sample(), self.config, V5)
+        self.assertEqual(set(new) - set(old), {"signal_groups"})
+        self.assertEqual(set(old) - set(new), set())
+        for key in (*module.V4_ONLY_ROW_FIELDS, "trade_extras_points", "confluence_bonus", "extras_guard"):
+            self.assertIsNone(new[key], key)
+        self.assertEqual((new["hold_factors"], new["legacy_signals"]), ({}, {}))
+        self.assertEqual(new["signal_groups"], v5.SIGNAL_GROUPS)
+        self.assertEqual(list(new["signals"]), list(new["signal_groups"]))
+        self.assertEqual(set(new["factors"]), set(self.weights))
+        self.assertEqual(new["signal_definition_version"], "ssi-v5-signal-defs-1")
+        # The raw value behind every signal is on the row.
+        self.assertEqual(set(new["indicator_evidence"]) - set(old["indicator_evidence"]), set(v5.SHADOW_INPUTS))
+        for signal in v5.SIGNALS:
+            self.assertIn(signal.field, new["indicator_evidence"])
+        self.assertNotIn("hurst_rs_126", new["indicator_evidence"])
+
+    def test_the_analysis_tab_of_v5_lists_its_own_inputs_only(self):
+        from scripts.signal_outcome_analysis import variables
+        profiles = self.config["profiles"]
+        self.assertTrue(all(module.analysis_inputs(profiles[version]) is None for version in PUBLISHED))
+        inputs = module.analysis_inputs(profiles[V5])
+        row = module.score_row(self.sample(adtv_20d_bil=120.0, market_cap_bil=9000.0), self.config, V5)
+        self.assertEqual(set(variables(row, inputs)), {
+            *(f"s_{signal.key}" for signal in v5.SIGNALS), *(f"trade_{group}_norm" for group in self.weights),
+            *(signal.field for signal in v5.SIGNALS), "adtv_20d_bil", "market_cap_bil", "n_supergroups_aligned",
+        })
+
+    def test_the_market_regime_changes_no_v5_score(self):
+        down = {"vnindex_close": 900, "vnindex_ema20": 950, "vnindex_ema50": 1000, "vnindex_ema200": 1100,
+                "vnindex_return_20d": -8}
+        up, bear = (module.score_row(self.sample(**extra), self.config, V5) for extra in ({}, down))
+        self.assertNotEqual(up["regime"], bear["regime"])
+        self.assertEqual(up["score_trade"], bear["score_trade"])
+
+    def test_a_shadow_field_enters_no_published_score(self):
+        strong = {"zero_return_ratio_252": 0.0, "choppiness_14": 70.0, "squeeze_on": 0.0, "linreg_r2_20": 0.0}
+        for version in PUBLISHED:
+            before = module.score_row(self.sample(), self.config, version)
+            after = module.score_row(self.sample(shadow_features=strong), self.config, version)
+            self.assertEqual({k: v for k, v in before.items() if k != "shadow_features"},
+                             {k: v for k, v in after.items() if k != "shadow_features"})
+
+    def test_bad_profiles_are_refused_before_scoring(self):
+        def changed(**profile):
+            config = copy.deepcopy(self.config)
+            config["profiles"][V5].update(profile)
+            return config
+
+        self.assertEqual(module.check_profiles(self.config), self.config["scoring_versions"])
+        with self.assertRaisesRegex(ValueError, "PRIMARY_PROFILE_IN_SHADOW_STAGE"):
+            module.check_profiles({**self.config, "version": V5})
+        with self.assertRaisesRegex(ValueError, "UNSUPPORTED_SSI_SCORER"):
+            module.check_profiles(changed(scorer="v9"))
+        with patch.object(module.feature_engine, "shadow_fields_of", return_value={"squeeze_on"}), \
+                self.assertRaisesRegex(ValueError, "SSI_V5_INPUTS_NOT_DECLARED"):
+            module.check_profiles(self.config)
+        for weights in ({"risk": 1.0}, {**self.weights, "risk": .30}, {**self.weights, "risk": -.25, "value": .75}):
+            with self.subTest(weights=weights), self.assertRaisesRegex(ValueError, "SSI_V5_WEIGHT"):
+                module.score_row(self.sample(), changed(weights=weights), V5)
+
+    def test_past_dates_are_never_back_filled_with_a_trial(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(rescore, "SSI_HISTORY", Path(folder)):
+            self.assertEqual(rescore.versions_to_repair(self.config, "2026-12-01"), PUBLISHED)
+            lines = [json.dumps({"scoring_version": version}) for version in PUBLISHED]
+            (Path(folder) / "2026-12-02.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+            self.assertEqual(rescore.versions_to_repair(self.config, "2026-12-02"), PUBLISHED)
+            (Path(folder) / "2026-12-03.jsonl").write_text("\n".join([*lines, json.dumps({"scoring_version": V5})]),
+                                                           encoding="utf-8")
+            self.assertEqual(rescore.versions_to_repair(self.config, "2026-12-03"), [*PUBLISHED, V5])
+
+    def test_the_volume_curve_backfill_skips_v5_rows(self):
+        curve = {"anchors": [(570.0, .1), (895.0, 1.0)]}
+        row = module.score_row(self.sample(), self.config, V5)
+        self.assertIsNone(intraday_backfill.rebuild_shadow(row, self.config, curve))
+        old = module.score_row(self.sample(), self.config, PUBLISHED[0])
+        self.assertIsNotNone(intraday_backfill.rebuild_shadow(old, self.config, curve))
+
+
+class SsiBuildTests(unittest.TestCase):
+    """A whole ``build`` on synthetic rows: what is published with the trial, and without it."""
+
+    DAY = "2026-11-23"
+
+    def setUp(self):
+        self.config = json.loads((ROOT / "config" / "ssi_independent.json").read_text(encoding="utf-8"))
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        base = SsiV5Tests.sample(SsiV5Tests)
+        self.rows = [{**base, "symbol": f"S{index:02d}", "adx": 12.0 + index % 25, "pe_ttm": 6.0 + index % 17,
+                      "price": 20.0 + index} for index in range(80)]
+        days = [f"2026-11-{day:02d}" for day in (16, 17, 18, 19, 20, 23)]
+        ohlc = {row["symbol"]: [{"date": day, "open": row["price"], "high": row["price"] + 1, "low": row["price"] - 1,
+                                 "close": row["price"], "volume": 1e6} for day in days] for row in self.rows}
+        for name, value in {
+            "load_input_rows": lambda *args, **kwargs: self.rows, "load_release_ohlc": lambda *args, **kwargs: ohlc,
+            "SSI_SERVING": self.root / "serving", "SSI_HISTORY": self.root / "ledger",
+            "SSI_INTRADAY_HISTORY": self.root / "intraday", "WEB_DATA": self.root / "web.json",
+        }.items():
+            patcher = patch.object(module, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def build(self):
+        log = io.StringIO()
+        with contextlib.redirect_stdout(log):
+            dashboard = module.build()
+        return dashboard, log.getvalue()
+
+    def ledger(self, day=DAY):
+        text = (self.root / "ledger" / f"{day}.jsonl").read_text(encoding="utf-8")
+        return [json.loads(line) for line in text.splitlines()]
+
+    def serving(self, name):
+        return json.loads((self.root / "serving" / name).read_text(encoding="utf-8"))
+
+    def test_the_trial_is_published_beside_the_default_profile(self):
+        dashboard, log = self.build()
+        self.assertEqual(log, "")
+        self.assertEqual(dashboard["scoring_versions"], [*PUBLISHED, V5])
+        self.assertEqual(dashboard["primary_version"], PUBLISHED[0])
+        self.assertEqual(dashboard["versions"][V5]["stage"], "shadow")
+        self.assertNotIn("stage", dashboard["versions"][PUBLISHED[0]])
+        summary = dashboard["versions"][V5]["summary"]
+        self.assertEqual((summary["signal_count"], summary["full_17_signal_rows"]), (10, 80))
+        self.assertEqual(dashboard["summary"]["signal_count"], 17)
+        self.assertEqual(len(self.ledger()), 80 * 4)
+        ic = self.serving("ic.json")
+        self.assertEqual([entry["version"] for entry in ic["version_review"]["versions"]], PUBLISHED)
+        self.assertEqual([entry["version"] for entry in ic["version_review"]["trials"]], [V5])
+        self.assertEqual({row["version"] for row in ic["shadow"]["rows"]}, set(PUBLISHED))
+        self.assertTrue((self.root / "serving" / "today" / f"{V5}.json").exists())
+        # The trial's history is in its own file only, so the bundle does not grow with it.
+        for version in [*PUBLISHED, V5]:
+            rows = self.serving(f"history/{version}.json")["rows"]
+            self.assertEqual({row["pred_id"] for row in rows}, {row["pred_id"] for row in self.ledger() if row["scoring_version"] == version})
+            self.assertEqual(self.serving("dashboard.json")["versions"][version]["history"], [] if version == V5 else rows)
+
+    def test_a_failing_trial_never_stops_the_published_profiles(self):
+        earlier = {**module.score_row(self.rows[0], self.config, V5), "signal_date": "2026-11-20"}
+        (self.root / "ledger").mkdir(parents=True)
+        (self.root / "ledger" / "2026-11-20.jsonl").write_text(json.dumps(earlier) + "\n", encoding="utf-8")
+        # Once while scoring, once after half of the files are written.
+        for target, name in ((module.v5, "score"), (module, "version_review_report")):
+            real = getattr(target, name)
+
+            def broken(*args, **kwargs):
+                if name == "score" or kwargs.get("trials"):
+                    raise RuntimeError("trial\nboom")
+                return real(*args, **kwargs)
+
+            with self.subTest(name), patch.object(target, name, broken):
+                dashboard, log = self.build()
+                self.assertEqual(dashboard["scoring_versions"], PUBLISHED)
+                self.assertEqual({row["scoring_version"] for row in self.ledger()}, set(PUBLISHED))
+                self.assertEqual(self.serving("dashboard.json")["scoring_versions"], PUBLISHED)
+                self.assertTrue(log.startswith("::error title="))
+                self.assertEqual(log.count("\n"), 1)       # one annotation line, whatever the message holds
+                self.assertIn(f"{V5} lỗi", log)
+                self.assertIn("RuntimeError: trial boom", log)
+                # What the trial recorded before stays recorded.
+                self.assertEqual([row["scoring_version"] for row in self.ledger("2026-11-20")], [V5])
+
+    def test_a_failure_of_the_published_profiles_still_stops_the_run(self):
+        with patch.object(module, "attach_outcomes", side_effect=RuntimeError("no prices")), \
+                contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(RuntimeError, "no prices"):
+            module.build()
+
+
 if __name__ == "__main__":
     unittest.main()

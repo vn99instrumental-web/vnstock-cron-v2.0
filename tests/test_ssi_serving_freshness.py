@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from scripts import gen6_serving_freshness
-from scripts.ssi_serving_freshness import assess
+from scripts.ssi_serving_freshness import VERSION_RE, assess
 
 
 class SsiServingFreshnessTests(unittest.TestCase):
@@ -45,6 +45,13 @@ class SsiServingFreshnessTests(unittest.TestCase):
                 {"symbol": "SSI", "signal_date": day, "snap_time": snap, "raw_release_id": release},
             ],
         })
+
+    def test_any_numbered_ssi_profile_can_be_the_primary_one(self):
+        for name in ("ssi-v4.17-independent", "ssi-v4.19-shadow-independent", "ssi-v5.0-independent",
+                     "ssi-v5.0-shadow-independent"):
+            self.assertTrue(VERSION_RE.fullmatch(name), name)
+        for name in ("v6.4.18", "ssi-v5-independent", "ssi-v5.0", "ssi-v4.18-independent/../x", ""):
+            self.assertFalse(VERSION_RE.fullmatch(name), name)
 
     def test_older_market_day_is_not_published_even_if_collected_later(self):
         self.candidate("2026-12-03", "15:00")

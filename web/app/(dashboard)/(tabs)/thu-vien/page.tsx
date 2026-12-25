@@ -34,12 +34,13 @@ export default async function QuantLibraryPage() {
   const gen6Matched = gen6.filter((item) => item.parity === "matched").length;
   const available = (totals.implemented ?? 0) + (totals.partial ?? 0);
   const ssiCalls = items.filter((item) => item.ssi).length;
+  const trialCalls = items.filter((item) => item.trial).length;
 
   return (
     <div className="space-y-2">
       <PageHeader
         title="Thư viện chỉ báo"
-        desc={`${items.length} chỉ báo, mẫu nến và tỷ số, mỗi mục có tên gọi, định nghĩa và cách đọc. Bấm một dòng để xem công thức và nơi dùng. SSI đang gọi ${ssiCalls} hàm trong các lượt chạy; hàm mới muốn vào điểm phải chạy thử song song ít nhất 30 phiên.`}
+        desc={`${items.length} chỉ báo, mẫu nến và tỷ số, mỗi mục có tên gọi, định nghĩa và cách đọc. Bấm một dòng để xem công thức và nơi dùng. SSI đang gọi ${ssiCalls} hàm trong các lượt chạy${trialCalls ? ` và chạy thử thêm ${trialCalls} hàm` : ""}; hàm mới muốn vào điểm phải chạy thử song song ít nhất 30 phiên.`}
       />
       <InsightStrip
         metrics={[

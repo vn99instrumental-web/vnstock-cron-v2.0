@@ -11,6 +11,10 @@ dated checkpoint instead of an opinion:
   have ``min_independent_windows`` non-overlapping windows; a first review is due;
 * stage ``statistical_review_due``: both are met for the BUY and the rank baskets.
 
+A profile still in its trial (``stage: shadow`` in ``config/ssi_independent.json``,
+ADR-058) has its own checkpoint under ``trials``: same measures, same thresholds,
+its own stage and dates. It never delays the checkpoint of the published profiles.
+
 It reports the current standings without ranking them as a decision: the owner
 decides, nothing is switched automatically. Dates are estimates in weekdays, not
 counting holidays. Standard library only.
@@ -45,6 +49,26 @@ def _paper(rows: Iterable[dict[str, Any]], version: str, basket: str, horizon: i
 def build_review(
     ic_snapshot: dict[str, Any], paper_portfolio: dict[str, Any], *, versions: Iterable[str], primary_version: str,
     as_of: str, generated_at: str, horizon: int = REVIEW_HORIZON, min_ic_days: int = MIN_IC_DAYS,
+    trials: Iterable[str] = (),
+) -> dict[str, Any]:
+    review = _checkpoint(
+        ic_snapshot, paper_portfolio, versions=versions, primary_version=primary_version, as_of=as_of,
+        generated_at=generated_at, horizon=horizon, min_ic_days=min_ic_days,
+    )
+    review["trials"] = [
+        {"version": version, "stage": own["stage"], "estimated_dates": own["estimated_dates"], **own["versions"][0]}
+        for version in trials
+        for own in [_checkpoint(
+            ic_snapshot, paper_portfolio, versions=[version], primary_version=primary_version, as_of=as_of,
+            generated_at=generated_at, horizon=horizon, min_ic_days=min_ic_days,
+        )]
+    ]
+    return review
+
+
+def _checkpoint(
+    ic_snapshot: dict[str, Any], paper_portfolio: dict[str, Any], *, versions: Iterable[str], primary_version: str,
+    as_of: str, generated_at: str, horizon: int, min_ic_days: int,
 ) -> dict[str, Any]:
     names = list(versions)
     need_windows = int(paper_portfolio.get("min_independent_windows") or 20)

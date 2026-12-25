@@ -1,5 +1,5 @@
 // ADR-046, ADR-049: bỏ bớt trường trước khi gửi xuống trình duyệt không được làm đổi bất cứ điều gì trên màn hình.
-// Kiểm trên toàn bộ dòng của màn hình SSI và Gen 6 mới nhất: phần diễn giải 6 nhóm trước và sau khi lọc phải giống hệt nhau.
+// Kiểm trên toàn bộ dòng của màn hình SSI và Gen 6 mới nhất: phần diễn giải các nhóm trước và sau khi lọc phải giống hệt nhau.
 // (Trường mới mà bảng đọc nhưng chưa khai báo thì `npm run typecheck` chặn.)
 // Chạy: npm test.
 import assert from "node:assert/strict";
@@ -20,7 +20,7 @@ const rows = bundle.scoring_versions.flatMap((version) => bundle.versions[versio
   ...prefixed(row.factors, (key) => `trade_${key}_norm`),
 }));
 
-test("6 nhóm yếu tố của mọi mã giữ nguyên sau khi lọc, ở cả bảng Hôm nay và bảng Mua", () => {
+test("các nhóm yếu tố của mọi mã giữ nguyên sau khi lọc, ở cả bảng Hôm nay và bảng Mua", () => {
   assert.ok(rows.length >= 80 * bundle.scoring_versions.length);
   for (const row of rows) {
     const expected = factorGroupViews(row);
@@ -51,7 +51,10 @@ test("không gửi khối dữ liệu lồng nhau; định nghĩa chỉ báo ch�
   const nested = (value) => value !== null && typeof value === "object";
   for (const row of rows) {
     const { signal_definitions: definitions, ...today } = todayBreakdown(row);
-    assert.deepEqual(definitions, { fund_core: row.signal_definitions.fund_core });
+    // P/E, P/B vào điểm Cơ bản (v4) hoặc là hai chỉ báo riêng (v5, ADR-058): bảng chỉ cần đúng các định nghĩa đó.
+    const expected = ["fund_core", "earnings_yield", "pb_value"].filter((key) => key in row.signal_definitions);
+    assert.ok(expected.length > 0, row.scoring_version);
+    assert.deepEqual(definitions, Object.fromEntries(expected.map((key) => [key, row.signal_definitions[key]])));
     assert.deepEqual(Object.entries(today).filter(([, value]) => nested(value)), []);
     assert.deepEqual(Object.entries(buyBreakdown(row)).filter(([, value]) => nested(value)), []);
   }

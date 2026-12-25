@@ -3,6 +3,7 @@ import { MissingDataNotice } from "@/components/missing-data";
 import { PageHeader, EmptyState, QueryErrorState } from "@/components/ui";
 import { TodayBoard, type TodayPriceStat, type TodaySignal } from "@/components/today-board";
 import { SsiIntradayNotice } from "@/components/ssi-intraday-notice";
+import { SsiTrialNotice } from "@/components/ssi-trial-notice";
 import { getLatestVersionRuns } from "@/lib/dashboard-data";
 import { createCachedPublicClient } from "@/lib/supabase/cached-public";
 import { todaySignal } from "@/lib/display-fields";
@@ -187,7 +188,9 @@ export async function TodayPageView({ forcedSource }: { forcedSource?: Dashboard
   ].filter((value): value is string => !!value) : [];
 
   // ADR-044: label an intraday SSI run as provisional, with the pipeline's own stability numbers.
-  const intradayStability = metadata.source === "ssi" ? await ssiServing.intradayStability() : null;
+  const [intradayStability, trialVersions] = metadata.source === "ssi"
+    ? await Promise.all([ssiServing.intradayStability(), ssiServing.profiles().then((profiles) => profiles.trials)])
+    : [null, []];
 
   return (
     <>
@@ -195,7 +198,8 @@ export async function TodayPageView({ forcedSource }: { forcedSource?: Dashboard
       <DataStatusPanel items={statusItems} />
       <MissingDataNotice items={missingData} />
       <SsiIntradayNotice stability={intradayStability} versions={activeVersions} />
-      {signals.length ? <TodayBoard signals={signals.map(todaySignal)} versions={activeVersions} versionDates={versionDates} priceStats={priceStats} /> : <EmptyState title="Chưa có dữ liệu cho nguồn đã chọn" hint="Cần ít nhất một run scoring hợp lệ cho nguồn đã chọn." />}
+      <SsiTrialNotice versions={trialVersions} />
+      {signals.length ? <TodayBoard signals={signals.map(todaySignal)} versions={activeVersions} versionDates={versionDates} priceStats={priceStats} trialVersions={trialVersions} /> : <EmptyState title="Chưa có dữ liệu cho nguồn đã chọn" hint="Cần ít nhất một run scoring hợp lệ cho nguồn đã chọn." />}
     </>
   );
 }

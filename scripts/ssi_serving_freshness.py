@@ -26,7 +26,8 @@ from typing import Any, Iterable
 ROOT = Path(__file__).resolve().parents[1]
 ICT = timezone(timedelta(hours=7))
 RELEASE_RE = re.compile(r"[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}")
-VERSION_RE = re.compile(r"ssi-v4\.(?:17|18|19)(?:-shadow)?-independent")
+# Any numbered SSI profile (ADR-058): v4.17 today, v5.0 once the owner makes it primary.
+VERSION_RE = re.compile(r"ssi-v[0-9]{1,2}\.[0-9]{1,2}(?:-shadow)?-independent")
 
 
 def _read(path: Path) -> dict[str, Any]:

@@ -65,6 +65,12 @@ def factor_value(row: dict[str, Any], factor: str) -> float | None:
     return _f(_nested(row, f"s_{factor}"))
 
 
+def _scores(row: dict[str, Any], factor: str) -> bool:
+    """Whether the row's version has this factor at all, with or without a value."""
+    signals = row.get("signals")
+    return (isinstance(signals, dict) and factor in signals) or _nested(row, f"s_{factor}") is not None
+
+
 def _ledger_return(row: dict[str, Any], horizon: int) -> Any:
     return row.get(f"ret_{horizon}d")
 
@@ -97,9 +103,15 @@ def cohort_ic(
     rows: Iterable[dict[str, Any]], *, horizons: Iterable[int] = (3, 5, 10),
     returns: Callable[[dict[str, Any], int], Any] = _ledger_return,
 ) -> dict[str, Any]:
-    """IC per (dimension, cohort, factor, horizon) on daily-last rows."""
+    """IC per (dimension, cohort, factor, horizon) on daily-last rows.
+
+    A factor that no row has is left out: a version may not score insider or tape
+    depth (ADR-058), and "0 days so far" would promise a number that never comes.
+    """
     eligible = daily_last([row for row in rows if row.get("shadow_forward_eligible") is not False])
     horizons = tuple(horizons)
+    factors = [factor for factor in FACTORS if factor == "score_trade" or not eligible
+               or any(_scores(row, factor) for row in eligible)]
     result: list[dict[str, Any]] = []
     for dimension in (ALL, *COHORT_DIMENSIONS):
         groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -108,7 +120,7 @@ def cohort_ic(
         for cohort in sorted(groups):
             members = groups[cohort]
             dates = sorted({str(row.get("signal_date")) for row in members})
-            for factor in FACTORS:
+            for factor in factors:
                 for horizon in horizons:
                     result.append({
                         "dimension": dimension, "cohort": cohort, "factor": factor, "horizon": horizon,
@@ -121,7 +133,7 @@ def cohort_ic(
         "min_days": MIN_DAYS,
         "min_symbols_per_day": MIN_SYMBOLS_PER_DAY,
         "dimensions": [ALL, *COHORT_DIMENSIONS],
-        "factors": list(FACTORS),
+        "factors": factors,
         "horizons": list(horizons),
         "rows": result,
     }

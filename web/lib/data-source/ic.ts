@@ -113,6 +113,8 @@ export interface ICVersionReview {
   estimated_dates: { ic_review: string; statistical_review: string; basis: string };
   standings: { highest_ic_version: string | null; rank_better_than_buy_versions: string[]; conclusive: boolean };
   versions: ICVersionReviewEntry[];
+  /** ADR-058: bản chạy thử có mốc riêng, không nằm trong `versions` và không dời ngày rà soát của các bản kia. */
+  trials?: Array<ICVersionReviewEntry & Pick<ICVersionReview, "stage" | "estimated_dates">>;
   production_effect: false;
 }
 

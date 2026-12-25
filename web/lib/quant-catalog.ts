@@ -51,6 +51,7 @@ export interface QuantEntry {
     gen6?: string;
     // ADR-040: file "config/ssi_features.json" = production gọi thư viện; file
     // "scripts/ssi_raw_features.py" (stage "own_code") = code riêng của SSI.
+    // ADR-058: stage "shadow" = SSI tính và đo mỗi lượt, chưa vào điểm bản chính.
     production_fields?: Array<{ field: string; file: string; note: string; stage?: string }>;
   };
 }
@@ -118,6 +119,7 @@ export interface QuantListItem {
   gen6: boolean;
   production: boolean;
   ssi: boolean;
+  trial: boolean;
 }
 
 export async function getQuantCatalog(): Promise<QuantCatalog> {

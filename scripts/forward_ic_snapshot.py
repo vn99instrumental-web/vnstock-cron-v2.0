@@ -10,10 +10,11 @@ Methodology is the official evaluator's (``eval_forward_ic``), unchanged:
 * ``metrics``: Spearman rank IC inside each signal day (at least 5 symbols),
   averaged over days; published only with at least 3 matured days. Same rule as
   ``export_ic_to_supabase.compute_ic_rows``; ``n`` counts matured observations.
-* ``indicators``: the same daily-mean IC for each of the 17 signals.
+* ``indicators``: the same daily-mean IC for each signal of the version: the 17
+  v4 signals, or the ones its rows declare in ``signal_groups`` (ADR-058).
 * ``industry``: the same daily mean inside each industry
   (``export_ic_industry_to_supabase.compute_rows``).
-* ``marginal``: cross-sectionally demeaned, z-scored OLS of returns on the 17
+* ``marginal``: cross-sectionally demeaned, z-scored OLS of returns on those
   signals (``analyze_marginal_ic.analyze_version``) ported to the standard
   library so the SSI runtime needs no numpy. A reference estimate, not the
   official IC. Ties in its pooled univariate IC use average ranks, as in the
@@ -51,12 +52,30 @@ INDICATOR_FACTOR = (
     ("s_mkt_context", "context"),
 )
 INDICATORS = tuple(name for name, _ in INDICATOR_FACTOR)
-FACTOR_OF = dict(INDICATOR_FACTOR)
 # Marginal regression thresholds (analyze_marginal_ic).
 MARGINAL_MIN_OBS = 150
 MARGINAL_MIN_COVERAGE = 0.40
 
 Returns = Callable[[dict[str, Any], int], Any]
+
+
+def signals_of(rows: Iterable[dict[str, Any]]) -> tuple[tuple[str, str], ...]:
+    """(signal, factor group) pairs these rows were scored with.
+
+    A scorer with its own groups writes them on every row as ``signal_groups``
+    (ADR-058); the newest such row speaks for its version. Rows without the field
+    are the 17 v4 signals, for SSI and Gen 6 alike.
+    """
+    declared = [row for row in rows if isinstance(row.get("signal_groups"), dict) and row["signal_groups"]]
+    if not declared:
+        return INDICATOR_FACTOR
+    newest = max(declared, key=lambda row: (str(row.get("signal_date")), str(row.get("snap_time"))))
+    return tuple((f"s_{name}", str(group)) for name, group in newest["signal_groups"].items())
+
+
+def factors_of(pairs: tuple[tuple[str, str], ...]) -> tuple[str, ...]:
+    """``score_trade`` and the factor groups of ``signals_of``, in the scorer's order."""
+    return FACTORS if pairs == INDICATOR_FACTOR else ("score_trade", *dict.fromkeys(group for _, group in pairs))
 
 
 def factor_value(row: dict[str, Any], factor: str) -> float | None:
@@ -121,7 +140,7 @@ def official_metrics(rows: list[dict[str, Any]], version: str, returns: Returns,
                      computed_at: str, horizons: Iterable[int] = HORIZONS) -> list[dict[str, Any]]:
     """Daily-mean IC per (factor, horizon); rows already daily-last for one version."""
     result = []
-    for factor in FACTORS:
+    for factor in factors_of(signals_of(rows)):
         for horizon in horizons:
             by_day, matured = _paired(rows, lambda row: factor_value(row, factor), returns, horizon)
             ic, days = _daily_mean(by_day)
@@ -135,13 +154,13 @@ def official_metrics(rows: list[dict[str, Any]], version: str, returns: Returns,
 def indicator_metrics(rows: list[dict[str, Any]], version: str, returns: Returns,
                       horizons: Iterable[int] = HORIZONS) -> list[dict[str, Any]]:
     result = []
-    for indicator in INDICATORS:
+    for indicator, factor in signals_of(rows):
         for horizon in horizons:
             by_day, matured = _paired(rows, lambda row: indicator_value(row, indicator), returns, horizon)
             ic, days = _daily_mean(by_day)
             if ic is None:
                 continue
-            result.append({"version": version, "indicator": indicator, "factor": FACTOR_OF[indicator],
+            result.append({"version": version, "indicator": indicator, "factor": factor,
                            "horizon": horizon, "ic": ic, "n": matured, "days": days})
     return result
 
@@ -151,7 +170,7 @@ def industry_metrics(rows: list[dict[str, Any]], version: str, returns: Returns,
                      horizons: Iterable[int] = HORIZONS) -> list[dict[str, Any]]:
     """Daily-mean IC inside each industry (export_ic_industry_to_supabase rule)."""
     result = []
-    for factor in FACTORS:
+    for factor in factors_of(signals_of(rows)):
         for horizon in horizons:
             groups: dict[str, dict[str, tuple[list[float], list[float]]]] = defaultdict(lambda: defaultdict(lambda: ([], [])))
             for row in rows:
@@ -205,28 +224,30 @@ def _invert(matrix: list[list[float]]) -> list[list[float]] | None:
 def marginal_ic(rows: list[dict[str, Any]], version: str, returns: Returns,
                 horizon: int) -> list[dict[str, Any]]:
     """analyze_marginal_ic.analyze_version on one version's daily-last rows."""
+    factor_of = dict(signals_of(rows))
+    names = tuple(factor_of)
     by_day: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for row in rows:
         realised = _f(returns(row, horizon))
         if realised is None:
             continue
-        item = {"ret": realised, **{name: indicator_value(row, name) for name in INDICATORS}}
+        item = {"ret": realised, **{name: indicator_value(row, name) for name in names}}
         by_day[str(row.get("signal_date"))].append(item)
     x_rows: list[list[float]] = []
     y_rows: list[float] = []
-    cover = {name: 0 for name in INDICATORS}
+    cover = {name: 0 for name in names}
     for day in sorted(by_day):
         items = by_day[day]
         if len(items) < MIN_SYMBOLS_PER_DAY:
             continue
         ret_mean = _mean([item["ret"] for item in items])
         day_mean = {}
-        for name in INDICATORS:
+        for name in names:
             present = [item[name] for item in items if item[name] is not None]
             day_mean[name] = _mean(present) if present else 0.0
         for item in items:
             x_row = []
-            for name in INDICATORS:
+            for name in names:
                 if item[name] is None:
                     x_row.append(0.0)
                 else:
@@ -237,9 +258,9 @@ def marginal_ic(rows: list[dict[str, Any]], version: str, returns: Returns,
     n = len(y_rows)
     if n < MARGINAL_MIN_OBS:
         return []
-    columns = [[x_row[i] for x_row in x_rows] for i in range(len(INDICATORS))]
+    columns = [[x_row[i] for x_row in x_rows] for i in range(len(names))]
     column_std = [_std(column) for column in columns]
-    keep = [i for i, name in enumerate(INDICATORS)
+    keep = [i for i, name in enumerate(names)
             if cover[name] >= MARGINAL_MIN_COVERAGE * n and column_std[i] > 1e-9]
     if len(keep) < 2:
         return []
@@ -263,7 +284,7 @@ def marginal_ic(rows: list[dict[str, Any]], version: str, returns: Returns,
     r2 = 1.0 - sse / sst if sst > 0 else 0.0
     result = []
     for j, index in enumerate(keep):
-        name = INDICATORS[index]
+        name = names[index]
         se = math.sqrt(max(inverse[j][j] * sigma2, 0.0))
         xs, ys = [], []
         for day in sorted(by_day):
@@ -275,7 +296,7 @@ def marginal_ic(rows: list[dict[str, Any]], version: str, returns: Returns,
                     xs.append(item[name])
                     ys.append(item["ret"])
         univariate = _spearman(xs, ys) if len(xs) >= MIN_SYMBOLS_PER_DAY else None
-        result.append({"version": version, "indicator": name, "factor": FACTOR_OF[name], "horizon": horizon,
+        result.append({"version": version, "indicator": name, "factor": factor_of[name], "horizon": horizon,
                        "coef": round(beta[j], 4), "tstat": round(beta[j] / se, 2) if se > 0 else 0.0,
                        "univar_ic": None if univariate is None else round(univariate, 3), "n": n})
     result.append({"version": version, "indicator": "_model_r2", "factor": None, "horizon": horizon,

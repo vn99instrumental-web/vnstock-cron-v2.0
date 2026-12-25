@@ -3,10 +3,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Candle, Levels } from "@/lib/chart";
 import { computeBB, computeEMA, computeSupertrend } from "@/lib/chart";
+import { fitLine, squeezeSessions } from "@/lib/chart-shapes";
+import type { Formula } from "@/lib/interpret";
 
 // Chart nến custom SVG (interactive). Hover → crosshair + tooltip. Ctrl+lăn = zoom
 // quanh con trỏ, kéo = pan (kiểu TradingView).
-// Overlay: Entry + đường ±3/±6% (màu xanh/đỏ theo hướng), EMA50/EMA200, Bollinger(20,2).
+// Overlay: Entry + đường ±3/±6% (màu xanh/đỏ theo hướng), cộng lớp của công thức đang xem (CHART_PRESETS):
+// v4 có EMA, Supertrend, Bollinger; v5 có đỉnh/đáy 52 tuần, đường thẳng 20 phiên, vùng nén giá.
 // KHÔNG còn TP/SL (thay bằng ±3/6%). ◆ hồng = điểm tín hiệu BUY.
 
 const W = 820;
@@ -24,6 +27,9 @@ const STU = "#059669"; // Supertrend xanh (uptrend)
 const STD = "#e11d48"; // Supertrend đỏ (downtrend)
 const BUYC = "#9333ea"; // tím — marker tín hiệu BUY (phân biệt với nến đỏ/xanh)
 const BBC = "#64748b";
+const RANGEC = "#64748b"; // đỉnh/đáy 52 tuần
+const FITC = "#0891b2"; // đường thẳng 20 phiên
+const SQUEEZEC = "#f59e0b"; // vùng nén giá
 // màu đường % (đậm dần theo mức)
 const PCT_COLOR: Record<number, string> = { 6: "#15803d", 3: "#4ade80", [-3]: "#f87171", [-6]: "#dc2626" };
 
@@ -34,42 +40,76 @@ function clamp(v: number, lo: number, hi: number) { return Math.max(lo, Math.min
 
 export interface BuyMarker { date: string; price: number; strong: boolean; adjusted?: boolean; historical?: boolean }
 
-export const CHART_SIMPLE_LAYERS = { ema20: false, ema50: true, ema200: true, stLine: false, stBg: false, bb: false, pct: true, entry: true, zones: false };
-export type ChartLayerSelection = { [K in keyof typeof CHART_SIMPLE_LAYERS]: boolean };
-export const CHART_ADVANCED_LAYERS: ChartLayerSelection = { ema20: true, ema50: true, ema200: true, stLine: true, stBg: true, bb: true, pct: true, entry: true, zones: false };
-export const CHART_LAYER_OPTIONS = [
-  { k: "ema20", lb: "EMA20" }, { k: "ema50", lb: "EMA50" }, { k: "ema200", lb: "EMA200" },
-  { k: "stLine", lb: "Supertrend" }, { k: "stBg", lb: "Nền Supertrend" },
-  { k: "bb", lb: "Bollinger" }, { k: "pct", lb: "±3/6%" }, { k: "entry", lb: "Entry" },
-  { k: "zones", lb: "Vùng lệch Bollinger" },
-] as const;
+export type ChartLayer = "ema20" | "ema50" | "ema200" | "stLine" | "stBg" | "bb" | "zones" | "range52" | "fit20" | "squeeze" | "pct" | "entry";
+export type ChartLayerSelection = Partial<Record<ChartLayer, boolean>>;
 
+export interface ChartPreset {
+  simple: ChartLayerSelection;
+  advanced: ChartLayerSelection;
+  options: { k: ChartLayer; lb: string }[];
+  /** Nút chọn nhanh số phiên, và số phiên mở sẵn (bỏ trống là tất cả). */
+  sessions: number[];
+  opening?: number;
+}
+
+/** Mỗi công thức chỉ vẽ thứ nó dùng để chấm, cộng Entry và ±3/6%. */
+export const CHART_PRESETS: Record<Formula, ChartPreset> = {
+  v4: {
+    simple: { ema20: false, ema50: true, ema200: true, stLine: false, stBg: false, bb: false, pct: true, entry: true, zones: false },
+    advanced: { ema20: true, ema50: true, ema200: true, stLine: true, stBg: true, bb: true, pct: true, entry: true, zones: false },
+    options: [
+      { k: "ema20", lb: "EMA20" }, { k: "ema50", lb: "EMA50" }, { k: "ema200", lb: "EMA200" },
+      { k: "stLine", lb: "Supertrend" }, { k: "stBg", lb: "Nền Supertrend" },
+      { k: "bb", lb: "Bollinger" }, { k: "pct", lb: "±3/6%" }, { k: "entry", lb: "Entry" },
+      { k: "zones", lb: "Vùng lệch Bollinger" },
+    ],
+    sessions: [10, 20, 30, 40, 50, 60, 200],
+  },
+  v5: {
+    simple: { range52: true, fit20: true, squeeze: false, pct: true, entry: true },
+    advanced: { range52: true, fit20: true, squeeze: true, pct: true, entry: true },
+    options: [
+      { k: "range52", lb: "Đỉnh/đáy 52 tuần" }, { k: "fit20", lb: "Đường thẳng 20 phiên" }, { k: "squeeze", lb: "Vùng nén giá" },
+      { k: "pct", lb: "±3/6%" }, { k: "entry", lb: "Entry" },
+    ],
+    // 252 phiên là 52 tuần, đúng khoảng mà chỉ báo vị trí giá đang nhìn.
+    sessions: [20, 40, 60, 120, 252],
+    opening: 252,
+  },
+};
 
 export function PriceChart({
   candles,
   levels,
   buyMarkers = [],
   layers,
+  formula = "v4",
 }: {
   candles: Candle[];
   levels: Levels;
   buyMarkers?: BuyMarker[];
   layers?: ChartLayerSelection;
+  /** Công thức chấm mã đang xem: quyết định lớp vẽ, chú giải và các ô "Vị trí giá". */
+  formula?: Formula;
 }) {
   const n = candles.length;
+  const preset = CHART_PRESETS[formula];
   const wrapRef = useRef<HTMLDivElement>(null);
-  const [view, setView] = useState({ start: 0, count: n });
+  const openingCount = Math.min(preset.opening ?? n, n);
+  const openingView = { start: n - openingCount, count: openingCount };
+  const [view, setView] = useState(openingView);
   // Layer selection is controlled by the Buy tab toolbar above the chart.
-  const show = layers ?? CHART_SIMPLE_LAYERS;
+  const show = layers ?? preset.simple;
   const [hover, setHover] = useState<number | null>(null);
   const [pos, setPos] = useState<{ x: number; y: number; w: number; h: number } | null>(null); // vị trí con trỏ (px trong svg)
   const drag = useRef<{ active: boolean } | null>(null);
 
-  // Số nến đổi (chọn mã khác) thì xem lại toàn bộ.
-  const [viewFor, setViewFor] = useState(n);
-  if (viewFor !== n) {
-    setViewFor(n);
-    setView({ start: 0, count: n });
+  // Số nến đổi (chọn mã khác) hoặc đổi công thức thì về khung mở sẵn.
+  const viewKey = `${formula}|${n}`;
+  const [viewFor, setViewFor] = useState(viewKey);
+  if (viewFor !== viewKey) {
+    setViewFor(viewKey);
+    setView(openingView);
   }
 
   const plotW = W - M.left - M.right;
@@ -89,6 +129,8 @@ export function PriceChart({
   const ema200 = useMemo(() => computeEMA(candles, 200), [candles]);
   const bb = useMemo(() => computeBB(candles, 20, 2), [candles]);
   const supertrend = useMemo(() => computeSupertrend(candles, 10, 3), [candles]);
+  const fit = useMemo(() => fitLine(candles), [candles]);
+  const squeeze = useMemo(() => squeezeSessions(candles), [candles]);
 
   // Zoom helpers (dùng cho nút chạm).
   const showAll = () => setView({ start: 0, count: n });
@@ -255,6 +297,24 @@ export function PriceChart({
     flush(end - 1);
   }
 
+  // Vùng nén giá: gộp các phiên liền nhau thành một dải.
+  const squeezeBands: { x: number; w: number }[] = [];
+  for (let g = start, from = -1; g <= end; g++) {
+    const on = g < end && squeeze[g];
+    if (on && from < 0) from = g;
+    if (!on && from >= 0) {
+      squeezeBands.push({ x: cx(from - start) - slot / 2, w: (g - from) * slot });
+      from = -1;
+    }
+  }
+  const fitPoints: (number | null)[] = fit
+    ? candles.map((_, g) => (g < fit.from ? null : fit.first + ((fit.last - fit.first) * (g - fit.from)) / (n - 1 - fit.from)))
+    : [];
+  const range52 = [
+    { label: "Đỉnh 52 tuần", value: levels.high52w, dy: -3 },
+    { label: "Đáy 52 tuần", value: levels.low52w, dy: 9 },
+  ];
+
   // Bollinger fill band (upper→lower) trong vùng xem.
   const bbUpper: (number | null)[] = bb.map((b) => b.upper);
   const bbLower: (number | null)[] = bb.map((b) => b.lower);
@@ -357,6 +417,16 @@ export function PriceChart({
             fill={band.up ? STU : STD} opacity={0.06} />
         )) : null}
 
+        {/* Vùng nén giá (công thức v5) */}
+        {show.squeeze ? squeezeBands.map((band) => (
+          <rect key={`sq${band.x}`} x={band.x} y={M.top} width={band.w} height={plotH} fill={SQUEEZEC} opacity={0.12} />
+        )) : null}
+
+        {/* Đỉnh, đáy 52 tuần (công thức v5) */}
+        {show.range52 ? range52.map(({ label, value }) => (inY(value) ? (
+          <line key={label} x1={M.left} x2={M.left + plotW} y1={y(value)} y2={y(value)} stroke={RANGEC} strokeWidth={1} strokeDasharray="6 3" />
+        ) : null)) : null}
+
         {/* Bollinger band (nền mờ) */}
         {show.bb ? (
           <>
@@ -397,6 +467,11 @@ export function PriceChart({
         {show.ema20 ? line(ema20, EMA20C) : null}
         {show.ema50 ? line(ema50, EMA50C) : null}
         {show.ema200 ? line(ema200, EMA200C) : null}
+        {show.fit20 ? line(fitPoints, FITC, 2) : null}
+        {show.range52 ? range52.map(({ label, value, dy }) => (inY(value) ? (
+          <text key={label} x={M.left + 70} y={y(value) + dy} fontSize={9} fill="var(--color-ink)" stroke="var(--color-surface)" strokeWidth={2.5}
+            paintOrder="stroke" className="tabular">{label} {fmt(value)}</text>
+        ) : null)) : null}
 
         {sigLocal >= 0 ? (
           <line x1={cx(sigLocal)} x2={cx(sigLocal)} y1={M.top} y2={M.top + plotH} stroke={ACCENT} strokeWidth={0.5} strokeDasharray="2 2" opacity={0.5} />
@@ -490,8 +565,28 @@ export function PriceChart({
           className="touch-target h-7 w-7 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)]/95 text-sm font-semibold text-[var(--color-muted)] active:bg-black/10 dark:active:bg-white/10">+</button>
       </div>
 
-      {/* Vị trí giá so với EMA/Supertrend — nhận diện xu hướng nhanh */}
-      {(() => {
+      {/* Vị trí giá so với các mốc của công thức — nhận diện nhanh */}
+      {formula === "v5" ? (() => {
+        // Theo giá mới nhất và đỉnh/đáy 52 tuần pipeline ghi, không theo khung đang xem.
+        const price = candles[n - 1].close;
+        const pct = (value: number) => `${value.toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+        const drift = fit ? (fit.last / fit.first - 1) * 100 : null;
+        const chip = "rounded border border-[var(--color-border)] px-1.5 py-0.5 tabular";
+        return (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px]">
+            <span className="text-[var(--color-muted)]">Vị trí giá:</span>
+            {levels.high52w ? <span className={chip} title={`Đỉnh 52 tuần ${fmt(levels.high52w)}`}>dưới đỉnh 52 tuần {pct((1 - price / levels.high52w) * 100)}</span> : null}
+            {levels.low52w ? <span className={chip} title={`Đáy 52 tuần ${fmt(levels.low52w)}`}>trên đáy 52 tuần {pct((price / levels.low52w - 1) * 100)}</span> : null}
+            {fit && drift != null ? (
+              <span className="rounded border px-1.5 py-0.5 font-medium tabular"
+                style={{ borderColor: drift >= 0 ? STU : STD, color: drift >= 0 ? STU : STD }}
+                title={`Đường thẳng khớp 20 giá đóng cửa gần nhất đi từ ${fmt(fit.first)} tới ${fmt(fit.last)}. Nhóm Chất lượng xu hướng chỉ chấm độ gọn, không chấm chiều lên hay xuống.`}>
+                20 phiên {drift >= 0 ? "▲ dốc lên" : "▼ dốc xuống"} {pct(Math.abs(drift))}
+              </span>
+            ) : null}
+          </div>
+        );
+      })() : (() => {
         const lastGlobal = end - 1;
         const lastClose = vis[m - 1]?.close;
         if (lastClose == null) return null;
@@ -531,13 +626,7 @@ export function PriceChart({
       <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
         <span className="text-[10px] text-[var(--color-muted)]">Xem (phiên):</span>
         {[
-          { lb: "10", k: 10 },
-          { lb: "20", k: 20 },
-          { lb: "30", k: 30 },
-          { lb: "40", k: 40 },
-          { lb: "50", k: 50 },
-          { lb: "60", k: 60 },
-          { lb: "200", k: 200 },
+          ...preset.sessions.map((k) => ({ lb: String(k), k })),
           { lb: "Tất cả", k: n },
         ].map((o) => {
           const active = o.k >= n ? count >= n : count === Math.min(o.k, n) && start === Math.max(0, n - o.k);
@@ -552,12 +641,22 @@ export function PriceChart({
       </div>
 
       <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-[10px] text-[var(--color-muted)]">
-        {emaHas.e20 ? <span><span style={{ color: EMA20C }}>—</span> EMA20</span> : null}
-        {emaHas.e50 ? <span><span style={{ color: EMA50C }}>—</span> EMA50</span> : null}
-        {emaHas.e200 ? <span><span style={{ color: EMA200C }}>—</span> EMA200</span>
-          : <span className="italic">EMA200 cần ≥200 phiên (hiện {n})</span>}
-        {stHas ? <span><span style={{ color: STU }}>—</span>/<span style={{ color: STD }}>—</span> Supertrend</span> : null}
-        <span><span style={{ color: BBC }}>▭</span> Bollinger(20,2)</span>
+        {formula === "v5" ? (
+          <>
+            <span><span style={{ color: RANGEC }}>┅</span> Đỉnh/đáy 52 tuần</span>
+            {fit ? <span><span style={{ color: FITC }}>—</span> Đường thẳng 20 phiên</span> : null}
+            <span title="Dải Bollinger nằm gọn trong kênh Keltner: giá bị dồn trong biên hẹp"><span style={{ color: SQUEEZEC }}>▮</span> Vùng nén giá</span>
+          </>
+        ) : (
+          <>
+            {emaHas.e20 ? <span><span style={{ color: EMA20C }}>—</span> EMA20</span> : null}
+            {emaHas.e50 ? <span><span style={{ color: EMA50C }}>—</span> EMA50</span> : null}
+            {emaHas.e200 ? <span><span style={{ color: EMA200C }}>—</span> EMA200</span>
+              : <span className="italic">EMA200 cần ≥200 phiên (hiện {n})</span>}
+            {stHas ? <span><span style={{ color: STU }}>—</span>/<span style={{ color: STD }}>—</span> Supertrend</span> : null}
+            <span><span style={{ color: BBC }}>▭</span> Bollinger(20,2)</span>
+          </>
+        )}
         <span><span style={{ color: ACCENT }}>—</span> Entry</span>
         <span><span style={{ color: PCT_COLOR[3] }}>┈</span> +3/+6% · <span style={{ color: PCT_COLOR[-3] }}>┈</span> −3/−6%</span>
         <span><span style={{ color: BUYC }}>◆</span> BUY</span>

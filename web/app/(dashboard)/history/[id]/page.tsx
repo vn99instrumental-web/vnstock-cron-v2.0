@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { PageHeader, Card, DecisionBadge } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { fmtNum, fmtPct, signClass, snapHM } from "@/lib/format";
+import { DIR_COLOR, SIGNAL_META, factorGroupViews, formulaOf, groupsOf } from "@/lib/interpret";
 import { fetchGitHubLedgerText, GitHubFileNotFoundError, LEGACY_ARCHIVE_REF, parseJsonLines } from "@/lib/data-source/github-serving";
 import { getDashboardDataSource } from "@/lib/data-source/source";
 import { getVnstock6DashboardManifest } from "@/lib/data-source/vnstock6-serving";
@@ -12,16 +13,7 @@ import { REVIEW_VERSIONS } from "@/lib/scoring-versions";
 export const dynamic = "force-dynamic";
 
 // Nhóm field trong breakdown để hiển thị có cấu trúc. Chỉ render key có mặt.
-const FACTOR_SCORES = [
-  "s_willr_mr", "s_bb_mr", "s_overext_ema", "s_rs_reversal", "s_deep_dd",
-  "s_dist_52w", "s_vol_ratio_h", "s_ff_net", "s_of_phasefix", "s_prop_5d",
-  "s_insider", "s_fund_core", "s_growth_core", "s_mkt_context", "s_trend_st",
-  "s_depth_wall", "s_cf_core",
-];
-const NORMS = [
-  "trade_mean_reversion_norm", "trade_breakout_norm", "trade_flow_norm",
-  "trade_fundamental_norm", "trade_growth_norm", "trade_context_norm",
-];
+const FACTOR_SCORES = SIGNAL_META.map((signal) => signal.key);
 const RANKS = [
   "rank_fund_grp", "rank_fund_uni", "rank_trend_grp", "rank_ff_grp",
   "rank_cf_grp", "rank_growth_grp",
@@ -43,6 +35,37 @@ function KV({ obj, keys }: { obj: Record<string, unknown>; keys: string[] }) {
         <div key={k} className="flex min-w-0 justify-between gap-2 border-b border-[var(--color-border)] py-1">
           <span className="min-w-0 text-xs text-[var(--color-muted)] [overflow-wrap:anywhere]">{k}</span>
           <span className="tabular min-w-0 text-right font-medium [overflow-wrap:anywhere]">{displayValue(obj[k])}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Công thức v5: từng nhóm góp bao nhiêu điểm (số của pipeline), và số thô đứng sau điểm của từng chỉ báo. */
+function GroupScores({ row }: { row: Record<string, unknown> }) {
+  const contributions = (row.factor_contributions ?? {}) as Record<string, unknown>;
+  const signed = (value: unknown) => `${Number(value) > 0 ? "+" : ""}${fmtNum(value)}`;
+  return (
+    <div className="grid gap-3 lg:grid-cols-2">
+      {factorGroupViews(row).map((group) => (
+        <div key={group.key} className="min-w-0 rounded-md border border-[var(--color-border)] p-3">
+          <div className="flex items-baseline justify-between gap-2 text-sm">
+            <span className="min-w-0 font-semibold">{group.label}</span>
+            <span className="tabular shrink-0 font-semibold" style={{ color: DIR_COLOR[group.dir] }} title="Phần nhóm này góp vào điểm trade">
+              {contributions[group.key] == null ? "không có điểm" : `góp ${signed(contributions[group.key])}`}
+            </span>
+          </div>
+          {group.members.map((member) => (
+            <div key={member.key} className="mt-1 flex min-w-0 justify-between gap-2 border-t border-[var(--color-border)] pt-1 text-xs">
+              <span className="min-w-0 text-[var(--color-muted)] [overflow-wrap:anywhere]">
+                {member.name}{member.raw ? <>: <span className="tabular font-medium text-[var(--color-ink)]">{member.raw}</span></> : null}
+              </span>
+              <span className="tabular shrink-0 font-medium" style={{ color: DIR_COLOR[member.dir] }}>{signed(member.score)}<span className="font-normal text-[var(--color-muted)]">/±{member.span}</span></span>
+            </div>
+          ))}
+          {group.missing.map((member) => (
+            <p key={member.key} className="mt-1 border-t border-[var(--color-border)] pt-1 text-xs text-[var(--color-muted)]">{member.name}: loại khỏi điểm, {member.reason}</p>
+          ))}
         </div>
       ))}
     </div>
@@ -243,6 +266,7 @@ export default async function SignalDetailPage({
   }
 
   const gates = (b.gates ?? {}) as Record<string, unknown>;
+  const norms = groupsOf(b).map((group) => group.normKey);
 
   return (
     <>
@@ -297,38 +321,46 @@ export default async function SignalDetailPage({
         <KV obj={b} keys={["price", "entry", "stop", "tp1", "tp2", "adtv_bil", "size_band", "exchange"]} />
       </Section>
 
-      {/* Gates */}
-      <Section title="Gate theo regime (hệ số nhân)">
-        <KV obj={gates} keys={Object.keys(gates)} />
-      </Section>
+      {formulaOf(b) === "v5" ? (
+        <Section title={`Điểm theo ${norms.length} nhóm và chỉ báo`}>
+          <GroupScores row={b} />
+        </Section>
+      ) : (
+        <>
+          {/* Gates */}
+          <Section title="Gate theo regime (hệ số nhân)">
+            <KV obj={gates} keys={Object.keys(gates)} />
+          </Section>
 
-      {/* Factor scores */}
-      <Section title="Điểm factor (s_*)">
-        <KV obj={b} keys={FACTOR_SCORES} />
-      </Section>
+          {/* Factor scores */}
+          <Section title="Điểm factor (s_*)">
+            <KV obj={b} keys={FACTOR_SCORES} />
+          </Section>
 
-      {/* Supergroup norms */}
-      <Section title="Điểm chuẩn hoá 6 nhóm (trade)">
-        <KV obj={b} keys={NORMS} />
-      </Section>
+          {/* Supergroup norms */}
+          <Section title={`Điểm chuẩn hoá ${norms.length} nhóm (trade)`}>
+            <KV obj={b} keys={norms} />
+          </Section>
 
-      {/* Ranks */}
-      <Section title="Xếp hạng (rank)">
-        <KV obj={b} keys={RANKS} />
-      </Section>
+          {/* Ranks */}
+          <Section title="Xếp hạng (rank)">
+            <KV obj={b} keys={RANKS} />
+          </Section>
 
-      {/* Shadow */}
-      <Section title="Shadow (đối chứng)">
-        <KV
-          obj={b}
-          keys={[
-            "score_trade_nomr", "decision_nomr", "_nomr_delta",
-            "score_trade_altfund", "decision_altfund", "_altfund_delta",
-            "score_trade_rank", "decision_rank", "_rank_delta",
-            "score_trade_gate1", "decision_gate1", "_gate1_delta",
-          ]}
-        />
-      </Section>
+          {/* Shadow */}
+          <Section title="Shadow (đối chứng)">
+            <KV
+              obj={b}
+              keys={[
+                "score_trade_nomr", "decision_nomr", "_nomr_delta",
+                "score_trade_altfund", "decision_altfund", "_altfund_delta",
+                "score_trade_rank", "decision_rank", "_rank_delta",
+                "score_trade_gate1", "decision_gate1", "_gate1_delta",
+              ]}
+            />
+          </Section>
+        </>
+      )}
     </>
   );
 }

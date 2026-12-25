@@ -3,15 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { FactorMemberEvidence } from "@/components/factor-member-evidence";
 import { buildCandles, type Candle, type Levels, type PricePoint } from "@/lib/chart";
-import {
-  PriceChart, IntradayStrip, CHART_SIMPLE_LAYERS, CHART_ADVANCED_LAYERS,
-  CHART_LAYER_OPTIONS, type ChartLayerSelection, type BuyMarker,
-} from "@/components/price-chart";
+import { PriceChart, IntradayStrip, CHART_PRESETS, type ChartLayerSelection, type BuyMarker } from "@/components/price-chart";
 import { DecisionBadge, InsightStrip } from "@/components/ui";
 import type { BuyBreakdown } from "@/lib/display-fields";
 import { fmtNum, fmtPct, signClass } from "@/lib/format";
 import {
-  factorGroupViews, CONFIDENCE_LABEL, DIR_COLOR, DIR_LABEL,
+  factorGroupViews, formulaOf, signalGuide, CONFIDENCE_LABEL, DIR_COLOR, DIR_LABEL, type FactorGroupView, type Formula,
 } from "@/lib/interpret";
 
 export interface BuySignal {
@@ -48,16 +45,35 @@ export interface RobustnessRow {
   consecutive_buy_days?: number | string | null;
 }
 
-type SortKey = "score" | "chg_desc" | "chg_asc" | "ff_desc" | "ff_asc" | "adtv_desc" | "persist_desc";
-const SORT_OPTIONS: { key: SortKey; label: string }[] = [
+type SortKey = "score" | "chg_desc" | "chg_asc" | "adtv_desc" | "persist_desc"
+  | "ff_desc" | "ff_asc" | "pe_asc" | "vol_asc" | "profit_desc";
+const COMMON_SORTS: { key: SortKey; label: string }[] = [
   { key: "score", label: "Score ↓" },
   { key: "persist_desc", label: "Bền tín hiệu ↓" },
   { key: "adtv_desc", label: "Thanh khoản ↓" },
   { key: "chg_desc", label: "% tăng nhiều ↓" },
   { key: "chg_asc", label: "% giảm nhiều ↑" },
-  { key: "ff_desc", label: "Khối ngoại MUA ↓" },
-  { key: "ff_asc", label: "Khối ngoại BÁN ↑" },
 ];
+/** Ngoài các cách sắp xếp chung, mỗi công thức chỉ cho sắp theo số nó dùng để chấm. */
+const SORT_OPTIONS: Record<Formula, { key: SortKey; label: string }[]> = {
+  v4: [
+    ...COMMON_SORTS,
+    { key: "ff_desc", label: "Khối ngoại MUA ↓" },
+    { key: "ff_asc", label: "Khối ngoại BÁN ↑" },
+  ],
+  v5: [
+    ...COMMON_SORTS,
+    { key: "pe_asc", label: "P/E thấp ↑" },
+    { key: "vol_asc", label: "Biến động riêng thấp ↑" },
+    { key: "profit_desc", label: "Lợi nhuận tăng ↓" },
+  ],
+};
+
+/** P/E chỉ xếp hạng được khi công ty có lãi. */
+function positivePe(b: BuyBreakdown): number | null {
+  const pe = num(b.pe_ttm);
+  return pe != null && pe > 0 ? pe : null;
+}
 
 /** Giá trị giao dịch của phiên/snapshot hiện tại (tỷ VND). */
 function adtvOf(s: BuySignal): number | null {
@@ -202,6 +218,7 @@ function GuideSketch({ kind, indicator }: { kind: "ema" | "momentum" | "reversio
     </div>
   );
 }
+/** Bảng giải nghĩa của công thức v4; công thức v5 dùng `signalGuide`. */
 const FACTOR_GUIDE = [
   ["Mean reversion", "Williams %R", "Vị trí giá đóng cửa trong biên cao–thấp 14 phiên.", "< −80 và quay lên: quá bán đang hồi.", "> −20 hoặc tiếp tục giảm dưới −80.", "momentum"],
   ["Mean reversion", "Bollinger %B", "Vị trí giá trong dải Bollinger: 0=dải dưới, 1=dải trên.", "%B < 0 rồi quay vào dải.", "%B > 1 quá nóng hoặc < 0 tiếp tục mở rộng.", "reversion"],
@@ -221,6 +238,78 @@ const FACTOR_GUIDE = [
   ["Growth", "Growth core", "Tăng trưởng doanh thu/lợi nhuận qua kỳ.", "Tăng trưởng dương và tăng tốc.", "Âm, giảm tốc hoặc nền thấp bất thường.", "fundamental"],
   ["Context", "Market context", "Regime thị trường và độ rộng VN100.", "Uptrend/breadth tích cực.", "Downtrend/deep-down, số mã giảm áp đảo.", "trend"],
 ] as const;
+
+/** Cách đọc tín hiệu của công thức v4. */
+function V4Guide({ groupCount }: { groupCount: number }) {
+  return (
+    <>
+      <div className="overflow-x-auto border-t border-[var(--color-border)]">
+        <table className="w-full min-w-[860px] text-xs">
+          <thead className="bg-black/[0.03] text-left text-[var(--color-muted)] dark:bg-white/[0.03]">
+            <tr>
+              <th className="px-3 py-2">Nhóm / vị trí giá</th>
+              <th className="px-3 py-2">Tốt / ủng hộ BUY</th>
+              <th className="px-3 py-2">Cảnh báo / xấu</th>
+              <th className="px-3 py-2">Cách đọc mức độ</th><th className="px-3 py-2">Minh họa</th></tr></thead><tbody className="divide-y divide-[var(--color-border)]">
+            <tr><td className="px-3 py-2 font-medium">Giá so với EMA</td><td className="px-3 py-2">Giá trên EMA50 và EMA200; EMA50 dốc lên, EMA50 nằm trên EMA200.</td><td className="px-3 py-2">Giá dưới EMA200 hoặc EMA50 cắt xuống EMA200; giá cách EMA quá xa dễ bị kéo về.</td><td className="px-3 py-2 text-[var(--color-muted)]">Trên cả hai EMA = xu hướng khỏe; chỉ trên EMA50 = hồi phục ngắn hạn; dưới EMA200 = ưu tiên thận trọng.</td><td className="px-3 py-2"><GuideSketch kind="ema" /></td></tr>
+            <tr><td className="px-3 py-2 font-medium">Xu hướng (trend)</td><td className="px-3 py-2">Higher-high/higher-low, giá giữ trên vùng hỗ trợ động.</td><td className="px-3 py-2">Lower-high/lower-low, phá hỗ trợ và EMA dốc xuống.</td><td className="px-3 py-2 text-[var(--color-muted)]">Tốt khi nhiều chỉ báo cùng xác nhận; một chỉ báo đơn lẻ chỉ là tín hiệu yếu.</td><td className="px-3 py-2"><GuideSketch kind="trend" /></td></tr>
+            <tr><td className="px-3 py-2 font-medium">Động lượng (momentum)</td><td className="px-3 py-2">RSI/MACD tăng từ vùng thấp, động lượng dương nhưng chưa quá nóng.</td><td className="px-3 py-2">Phân kỳ giảm, RSI quá cao rồi quay đầu, MACD cắt xuống.</td><td className="px-3 py-2 text-[var(--color-muted)]">Tăng vừa phải = tích cực; tăng quá nóng = không nên đuổi giá.</td><td className="px-3 py-2"><GuideSketch kind="momentum" /></td></tr>
+            <tr><td className="px-3 py-2 font-medium">Mean reversion</td><td className="px-3 py-2">Giá bật lên từ vùng lệch thấp, quay về gần đường trung bình với lực bán giảm.</td><td className="px-3 py-2">Giá tiếp tục rơi dưới dải thấp hoặc chưa có dấu hiệu cân bằng.</td><td className="px-3 py-2 text-[var(--color-muted)]">Tín hiệu tốt nhất khi có điểm bật + nhóm trend/flow xác nhận.</td><td className="px-3 py-2"><GuideSketch kind="reversion" /></td></tr>
+            <tr><td className="px-3 py-2 font-medium">Breakout / biến động</td><td className="px-3 py-2">Vượt kháng cự với thanh khoản tăng, biên độ xác nhận và giữ được vùng breakout.</td><td className="px-3 py-2">Breakout giả, nến rút chân, biến động tăng nhưng không có thanh khoản.</td><td className="px-3 py-2 text-[var(--color-muted)]">Vượt + giữ + volume xác nhận = mạnh; chỉ vượt trong một snapshot = yếu.</td><td className="px-3 py-2"><GuideSketch kind="breakout" /></td></tr>
+            <tr><td className="px-3 py-2 font-medium">Dòng tiền (flow)</td><td className="px-3 py-2">Khối lượng/OBV/khối ngoại cùng cải thiện, dòng tiền mua chủ động chiếm ưu thế.</td><td className="px-3 py-2">Giá tăng nhưng dòng tiền giảm, bán chủ động hoặc khối ngoại rút.</td><td className="px-3 py-2 text-[var(--color-muted)]">Flow xác nhận giá thì đáng tin hơn; giá tăng không có flow là cảnh báo.</td><td className="px-3 py-2"><GuideSketch kind="flow" /></td></tr>
+            <tr><td className="px-3 py-2 font-medium">Cơ bản / bối cảnh</td><td className="px-3 py-2">Tăng trưởng lợi nhuận, định giá và ngành hỗ trợ; thị trường ở regime thuận lợi.</td><td className="px-3 py-2">Kết quả suy yếu, định giá cao, ngành/market regime bất lợi.</td><td className="px-3 py-2 text-[var(--color-muted)]">Dùng để lọc độ bền của tín hiệu, không dùng thay thế điểm vào.</td><td className="px-3 py-2"><GuideSketch kind="fundamental" /></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div className="border-t border-[var(--color-border)] px-3 py-3">
+        <h4 className="mb-2 text-xs font-semibold">Factor trong {groupCount} nhóm và cách diễn giải nhanh</h4>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[1080px] text-xs">
+            <thead className="bg-black/[0.03] text-left text-[var(--color-muted)] dark:bg-white/[0.03]"><tr><th className="px-3 py-2">Nhóm</th><th className="px-3 py-2">Factor / định nghĩa</th><th className="px-3 py-2">Tốt khi</th><th className="px-3 py-2">Xấu khi</th><th className="px-3 py-2">Minh họa + legend</th></tr></thead>
+            <tbody className="divide-y divide-[var(--color-border)]">
+              {FACTOR_GUIDE.map(([group, factor, meaning, good, bad, sketch]) => (
+                <tr key={factor}>
+                  <td className="px-3 py-2 font-medium">{group}</td>
+                  <td className="px-3 py-2"><b>{factor}</b><p className="mt-0.5 text-[var(--color-muted)]">{meaning}</p></td>
+                  <td className="px-3 py-2 text-[var(--color-buy)]">{good}</td>
+                  <td className="px-3 py-2 text-[var(--color-sell)]">{bad}</td>
+                  <td className="px-3 py-2"><GuideSketch kind={sketch} indicator={factor} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** Cách đọc tín hiệu của công thức v5: đúng các chỉ báo được chấm, theo thứ tự nhóm. */
+function V5Guide({ groups }: { groups: FactorGroupView[] }) {
+  return (
+    <div className="border-t border-[var(--color-border)] px-3 py-3">
+      <p className="mb-2 text-xs text-[var(--color-muted)]">
+        Điểm chỉ tính từ các chỉ báo dưới đây. EMA, RSI, MACD, khối lượng và khối ngoại không vào điểm của bản này.
+      </p>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[640px] text-xs">
+          <thead className="bg-black/[0.03] text-left text-[var(--color-muted)] dark:bg-white/[0.03]"><tr><th className="px-3 py-2">Nhóm</th><th className="px-3 py-2">Chỉ báo</th><th className="px-3 py-2">Được cộng khi</th><th className="px-3 py-2">Bị trừ khi</th></tr></thead>
+          <tbody className="divide-y divide-[var(--color-border)]">
+            {groups.flatMap((group) => signalGuide(group.key).map((signal) => (
+              <tr key={signal.key}>
+                <td className="px-3 py-2 font-medium">{group.label}</td>
+                <td className="px-3 py-2 font-semibold">{signal.name}</td>
+                <td className="px-3 py-2 text-[var(--color-buy)]">{signal.buy}</td>
+                <td className="px-3 py-2 text-[var(--color-sell)]">{signal.sell}</td>
+              </tr>
+            )))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 export function BuyBoard({
   signals,
   robustness = [],
@@ -254,22 +343,30 @@ export function BuyBoard({
   const loading = sel != null
     && (loadedFor?.sel !== sel || loadedFor.version !== currentVersion || loadedFor.source !== dataSource);
   const [q, setQ] = useState("");
+  // Lớp biểu đồ, cách sắp xếp và chú giải đi theo công thức chấm các mã này (v4 hay v5).
+  const formula = formulaOf((sel ?? signals[0])?.breakdown ?? {});
+  const chartPreset = CHART_PRESETS[formula];
   // Shared chart display state: controls sit beside Quality; layers apply to PriceChart.
   const [chartMode, setChartMode] = useState<"simple" | "advanced" | "custom">("simple");
-  const [chartLayers, setChartLayers] = useState<ChartLayerSelection>({ ...CHART_SIMPLE_LAYERS });
+  const [chartLayers, setChartLayers] = useState<ChartLayerSelection>(chartPreset.simple);
   const [showIndicatorOptions, setShowIndicatorOptions] = useState(false);
-  const allChartLayersSelected = CHART_LAYER_OPTIONS.every(({ k }) => chartLayers[k]);
+  const allChartLayersSelected = chartPreset.options.every(({ k }) => chartLayers[k]);
   const chooseChartMode = (next: "simple" | "advanced") => {
     setChartMode(next);
-    setChartLayers(next === "simple" ? { ...CHART_SIMPLE_LAYERS } : { ...CHART_ADVANCED_LAYERS });
+    setChartLayers(chartPreset[next]);
   };
   const selectAllChartLayers = (checked: boolean) => {
     setChartMode("custom");
-    setChartLayers((current) => Object.fromEntries(
-      Object.keys(current).map((key) => [key, checked]),
-    ) as ChartLayerSelection);
+    setChartLayers(Object.fromEntries(chartPreset.options.map(({ k }) => [k, checked])));
   };
-  const [sortKey, setSortKey] = useState<SortKey>("score");
+  const [chosenSort, setSortKey] = useState<SortKey>("score");
+  const sortKey = SORT_OPTIONS[formula].some(({ key }) => key === chosenSort) ? chosenSort : "score";
+  // Đổi sang bản dùng công thức khác thì về bộ lớp mặc định của công thức đó.
+  const [layersFor, setLayersFor] = useState(formula);
+  if (layersFor !== formula) {
+    setLayersFor(formula);
+    chooseChartMode("simple");
+  }
   const [showList, setShowList] = useState(true);
   const [hideThin, setHideThin] = useState(false); // D — ẩn mã thanh khoản < 10 tỷ
   const [byIndustry, setByIndustry] = useState(true); // nhóm danh sách theo ngành
@@ -352,7 +449,10 @@ export function BuyBoard({
   const levels: Levels | null = useMemo(() => {
     if (!sel) return null;
     const b = sel.breakdown ?? {};
-    return { entry: num(b.entry), stop: num(b.stop), tp1: num(b.tp1), tp2: num(b.tp2), signalDate: sel.signal_date };
+    return {
+      entry: num(b.entry), stop: num(b.stop), tp1: num(b.tp1), tp2: num(b.tp2), signalDate: sel.signal_date,
+      high52w: num(b.high_52w), low52w: num(b.low_52w),
+    };
   }, [sel]);
 
   const ffNum = (s: BuySignal): number | null => {
@@ -385,6 +485,9 @@ export function BuyBoard({
         case "chg_asc": return cmpNull(a.changePct ?? null, b.changePct ?? null, 1);
         case "ff_desc": return cmpNull(ffNum(a), ffNum(b), -1);
         case "ff_asc": return cmpNull(ffNum(a), ffNum(b), 1);
+        case "pe_asc": return cmpNull(positivePe(a.breakdown ?? {}), positivePe(b.breakdown ?? {}), 1);
+        case "vol_asc": return cmpNull(num(a.breakdown?.idio_vol_60), num(b.breakdown?.idio_vol_60), 1);
+        case "profit_desc": return cmpNull(num(a.breakdown?.growth_profit_yoy), num(b.breakdown?.growth_profit_yoy), -1);
         case "adtv_desc": return cmpNull(adtvOf(a), adtvOf(b), -1);
         case "persist_desc": return cmpNull(persistScore(a), persistScore(b), -1);
         default: return cmpNull(a.score_trade ?? null, b.score_trade ?? null, -1);
@@ -429,6 +532,7 @@ export function BuyBoard({
     const active = sel?.id === s.id;
     const chg = s.changePct;
     const ff = ffNum(s);
+    const pe = num(s.breakdown?.pe_ttm), pb = num(s.breakdown?.pb);
     return (
       <li key={s.id}>
         <button
@@ -452,9 +556,15 @@ export function BuyBoard({
           <span className="flex items-center gap-2 text-[11px] tabular">
             <span>{fmtNum((s.breakdown ?? {}).price)}</span>
             <span className={signClass(chg)}>{chg == null ? "—" : fmtPct(chg)}</span>
-            <span className="ml-auto" title="Khối ngoại ròng phiên (mua−bán)" style={{ color: ff == null ? "var(--color-muted)" : ff >= 0 ? "var(--color-buy)" : "var(--color-sell)" }}>
-              KN {fmtBil(ff)}
-            </span>
+            {formula === "v5" ? (
+              <span className="ml-auto text-[var(--color-muted)]" title="Giá so với lợi nhuận bốn quý và so với vốn chủ">
+                P/E {fmtNum(pe)} · P/B {fmtNum(pb)}
+              </span>
+            ) : (
+              <span className="ml-auto" title="Khối ngoại ròng phiên (mua−bán)" style={{ color: ff == null ? "var(--color-muted)" : ff >= 0 ? "var(--color-buy)" : "var(--color-sell)" }}>
+                KN {fmtBil(ff)}
+              </span>
+            )}
           </span>
           <span className="flex items-center gap-1.5">
             <LiqBadge adtv={adtvOf(s)} adtv20={adtv20Of(s)} />
@@ -544,7 +654,7 @@ export function BuyBoard({
             className="touch-target min-h-[30px] rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-1.5 py-1 text-[12px]"
             title="Sắp xếp"
           >
-            {SORT_OPTIONS.map((o) => (
+            {SORT_OPTIONS[formula].map((o) => (
               <option key={o.key} value={o.key}>{o.label}</option>
             ))}
           </select>
@@ -667,9 +777,9 @@ export function BuyBoard({
             </div>
             {showIndicatorOptions ? (
               <div id="buy-chart-indicators" className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-[var(--color-border)] bg-black/[0.02] px-3 py-2 text-[11px] dark:bg-white/[0.02]">
-                {CHART_LAYER_OPTIONS.map((option) => (
+                {chartPreset.options.map((option) => (
                   <label key={option.k} className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap">
-                    <input type="checkbox" checked={chartLayers[option.k]}
+                    <input type="checkbox" checked={!!chartLayers[option.k]}
                       onChange={(event) => {
                         setChartMode("custom");
                         setChartLayers((current) => ({ ...current, [option.k]: event.target.checked }));
@@ -684,7 +794,7 @@ export function BuyBoard({
               // Giữ chart cũ MỜ ĐI khi đang tải mã mới (mượt hơn, không nháy trắng).
               <div className="relative">
                 <div className={loading ? "pointer-events-none opacity-40 transition-opacity duration-200" : "transition-opacity duration-200"}>
-                  <PriceChart candles={candles} levels={levels} buyMarkers={markers} layers={chartLayers} />
+                  <PriceChart candles={candles} levels={levels} buyMarkers={markers} layers={chartLayers} formula={formula} />
                   <div className="mt-1.5">
                     <IntradayStrip candle={entryCandle} />
                   </div>
@@ -706,10 +816,10 @@ export function BuyBoard({
               </p>
             )}
 
-            {/* 6 NHÓM YẾU TỐ — từ breakdown, hiện NGAY (không chờ tải giá) */}
+            {/* CÁC NHÓM YẾU TỐ — từ breakdown, hiện NGAY (không chờ tải giá) */}
             <div className="mt-2 border-t border-[var(--color-border)] pt-1.5">
-                  <h3 className="mb-1.5 text-xs font-semibold">6 nhóm yếu tố — chỉ báo, điểm & lý do
-                    <span className="ml-1 font-normal text-[10px] text-[var(--color-muted)]">· giá trị thô (thanh khoản, khối ngoại…) cập nhật theo snapshot ra tín hiệu</span>
+                  <h3 className="mb-1.5 text-xs font-semibold">{groups.length} nhóm yếu tố — chỉ báo, điểm & lý do
+                    <span className="ml-1 font-normal text-[10px] text-[var(--color-muted)]">· giá trị thô ({formula === "v5" ? "P/E, ADX, biên 52 tuần…" : "thanh khoản, khối ngoại…"}) cập nhật theo snapshot ra tín hiệu</span>
                   </h3>
                   <div className="grid gap-1.5 lg:grid-cols-2">
                     {groups.map((g) => (
@@ -772,46 +882,10 @@ export function BuyBoard({
 
       <details className="card mt-3 overflow-hidden">
         <summary className="cursor-pointer select-none px-3 py-2 text-sm font-semibold text-[var(--color-ink)]">
-          Cách đọc tín hiệu Buy: giá, EMA và 6 nhóm yếu tố
+          Cách đọc tín hiệu Buy: {formula === "v4" ? "giá, EMA và " : ""}{groups.length} nhóm yếu tố
           <span className="ml-2 text-[10px] font-normal text-[var(--color-muted)]">(mở để xem hướng dẫn)</span>
         </summary>
-        <div className="overflow-x-auto border-t border-[var(--color-border)]">
-          <table className="w-full min-w-[860px] text-xs">
-            <thead className="bg-black/[0.03] text-left text-[var(--color-muted)] dark:bg-white/[0.03]">
-              <tr>
-                <th className="px-3 py-2">Nhóm / vị trí giá</th>
-                <th className="px-3 py-2">Tốt / ủng hộ BUY</th>
-                <th className="px-3 py-2">Cảnh báo / xấu</th>
-                <th className="px-3 py-2">Cách đọc mức độ</th><th className="px-3 py-2">Minh họa</th></tr></thead><tbody className="divide-y divide-[var(--color-border)]">
-              <tr><td className="px-3 py-2 font-medium">Giá so với EMA</td><td className="px-3 py-2">Giá trên EMA50 và EMA200; EMA50 dốc lên, EMA50 nằm trên EMA200.</td><td className="px-3 py-2">Giá dưới EMA200 hoặc EMA50 cắt xuống EMA200; giá cách EMA quá xa dễ bị kéo về.</td><td className="px-3 py-2 text-[var(--color-muted)]">Trên cả hai EMA = xu hướng khỏe; chỉ trên EMA50 = hồi phục ngắn hạn; dưới EMA200 = ưu tiên thận trọng.</td><td className="px-3 py-2"><GuideSketch kind="ema" /></td></tr>
-              <tr><td className="px-3 py-2 font-medium">Xu hướng (trend)</td><td className="px-3 py-2">Higher-high/higher-low, giá giữ trên vùng hỗ trợ động.</td><td className="px-3 py-2">Lower-high/lower-low, phá hỗ trợ và EMA dốc xuống.</td><td className="px-3 py-2 text-[var(--color-muted)]">Tốt khi nhiều chỉ báo cùng xác nhận; một chỉ báo đơn lẻ chỉ là tín hiệu yếu.</td><td className="px-3 py-2"><GuideSketch kind="trend" /></td></tr>
-              <tr><td className="px-3 py-2 font-medium">Động lượng (momentum)</td><td className="px-3 py-2">RSI/MACD tăng từ vùng thấp, động lượng dương nhưng chưa quá nóng.</td><td className="px-3 py-2">Phân kỳ giảm, RSI quá cao rồi quay đầu, MACD cắt xuống.</td><td className="px-3 py-2 text-[var(--color-muted)]">Tăng vừa phải = tích cực; tăng quá nóng = không nên đuổi giá.</td><td className="px-3 py-2"><GuideSketch kind="momentum" /></td></tr>
-              <tr><td className="px-3 py-2 font-medium">Mean reversion</td><td className="px-3 py-2">Giá bật lên từ vùng lệch thấp, quay về gần đường trung bình với lực bán giảm.</td><td className="px-3 py-2">Giá tiếp tục rơi dưới dải thấp hoặc chưa có dấu hiệu cân bằng.</td><td className="px-3 py-2 text-[var(--color-muted)]">Tín hiệu tốt nhất khi có điểm bật + nhóm trend/flow xác nhận.</td><td className="px-3 py-2"><GuideSketch kind="reversion" /></td></tr>
-              <tr><td className="px-3 py-2 font-medium">Breakout / biến động</td><td className="px-3 py-2">Vượt kháng cự với thanh khoản tăng, biên độ xác nhận và giữ được vùng breakout.</td><td className="px-3 py-2">Breakout giả, nến rút chân, biến động tăng nhưng không có thanh khoản.</td><td className="px-3 py-2 text-[var(--color-muted)]">Vượt + giữ + volume xác nhận = mạnh; chỉ vượt trong một snapshot = yếu.</td><td className="px-3 py-2"><GuideSketch kind="breakout" /></td></tr>
-              <tr><td className="px-3 py-2 font-medium">Dòng tiền (flow)</td><td className="px-3 py-2">Khối lượng/OBV/khối ngoại cùng cải thiện, dòng tiền mua chủ động chiếm ưu thế.</td><td className="px-3 py-2">Giá tăng nhưng dòng tiền giảm, bán chủ động hoặc khối ngoại rút.</td><td className="px-3 py-2 text-[var(--color-muted)]">Flow xác nhận giá thì đáng tin hơn; giá tăng không có flow là cảnh báo.</td><td className="px-3 py-2"><GuideSketch kind="flow" /></td></tr>
-              <tr><td className="px-3 py-2 font-medium">Cơ bản / bối cảnh</td><td className="px-3 py-2">Tăng trưởng lợi nhuận, định giá và ngành hỗ trợ; thị trường ở regime thuận lợi.</td><td className="px-3 py-2">Kết quả suy yếu, định giá cao, ngành/market regime bất lợi.</td><td className="px-3 py-2 text-[var(--color-muted)]">Dùng để lọc độ bền của tín hiệu, không dùng thay thế điểm vào.</td><td className="px-3 py-2"><GuideSketch kind="fundamental" /></td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div className="border-t border-[var(--color-border)] px-3 py-3">
-          <h4 className="mb-2 text-xs font-semibold">Factor trong 6 nhóm và cách diễn giải nhanh</h4>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1080px] text-xs">
-              <thead className="bg-black/[0.03] text-left text-[var(--color-muted)] dark:bg-white/[0.03]"><tr><th className="px-3 py-2">Nhóm</th><th className="px-3 py-2">Factor / định nghĩa</th><th className="px-3 py-2">Tốt khi</th><th className="px-3 py-2">Xấu khi</th><th className="px-3 py-2">Minh họa + legend</th></tr></thead>
-              <tbody className="divide-y divide-[var(--color-border)]">
-                {FACTOR_GUIDE.map(([group, factor, meaning, good, bad, sketch]) => (
-                  <tr key={factor}>
-                    <td className="px-3 py-2 font-medium">{group}</td>
-                    <td className="px-3 py-2"><b>{factor}</b><p className="mt-0.5 text-[var(--color-muted)]">{meaning}</p></td>
-                    <td className="px-3 py-2 text-[var(--color-buy)]">{good}</td>
-                    <td className="px-3 py-2 text-[var(--color-sell)]">{bad}</td>
-                    <td className="px-3 py-2"><GuideSketch kind={sketch} indicator={factor} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        {formula === "v5" ? <V5Guide groups={groups} /> : <V4Guide groupCount={groups.length} />}
       </details>
     </div>
   );

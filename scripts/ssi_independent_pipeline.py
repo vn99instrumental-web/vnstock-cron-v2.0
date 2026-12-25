@@ -21,6 +21,7 @@ from scripts.signal_outcome_analysis import BarCache, build_analysis as outcome_
 from scripts.ic_cohorts import cohort_ic
 from scripts import ssi_feature_engine as feature_engine
 from scripts import ssi_intraday_stability as intraday_stability
+from scripts import ssi_v5_scoring as v5
 from scripts.ssi_raw_store import RAW_ROOT, RELEASE_RE, load_current_manifest
 from scripts.ssi_raw_features import (
     FORMULA_VERSION, IDIO_VOL_FIELDS, INSIDER_WINDOW_FIELDS, LIVE_INDEX_FIELDS, LIVE_REGIME_FALLBACK_METHOD,
@@ -36,6 +37,7 @@ WEB_DATA = ROOT / "web" / "data" / "ssi-independent-dashboard.json"
 VOLUME_CURVE_SHADOW_PATH = ROOT / "config" / "ssi_volume_curve_shadow.json"
 SSI_INTRADAY_HISTORY = ROOT / "output" / "history" / "ssi-independent" / "intraday"
 
+CALCULATION_VERSION = "2.11.0"
 SIGNAL_CONTRACT_VERSION = "gen6-ssi-signal-v1"
 
 SIGNAL_SPANS = {
@@ -113,6 +115,11 @@ LOW_VOL_SHADOW = {
     "definition": "idio_vol_60_prior_sessions_le_1_5_plus4_gt_2_0_minus4_v1",
     "low_max_pct": 1.5, "high_min_pct": 2.0, "points": 4,
 }
+# ADR-058: a profile picks its scorer with ``scorer`` (absent: the v4 formula in
+# this file; ``v5``: scripts/ssi_v5_scoring.py). ``stage: shadow`` marks a
+# profile that is scored and measured forward but may not be the primary one.
+V4_SCORER = "v4"
+SHADOW_STAGE = "shadow"
 # ADR-030 promotion test, read on SSI's own forward rows (golden rule 5).
 LOW_VOL_PROMOTION = {
     "min_days": 30, "horizon": 5,
@@ -605,6 +612,138 @@ def _confidence(trade: dict[str, Any]) -> str:
     return "MEDIUM" if trade["available_weight"] >= .5 else "LOW"
 
 
+def profile_scorer(profile: dict[str, Any]) -> str:
+    return str(profile.get("scorer") or V4_SCORER)
+
+
+def analysis_inputs(profile: dict[str, Any]) -> tuple[str, ...] | None:
+    """Raw fields of the Analysis tab for a scorer with its own formula: what it
+    scores, plus liquidity and size as context. None keeps the v4 list."""
+    if profile_scorer(profile) != v5.SCORER:
+        return None
+    return (*(signal.field for signal in v5.SIGNALS), "adtv_20d_bil", "market_cap_bil")
+
+
+def is_shadow_profile(profile: dict[str, Any]) -> bool:
+    return profile.get("stage") == SHADOW_STAGE
+
+
+def check_profiles(config: dict[str, Any]) -> list[str]:
+    """The registered versions, after the checks that must hold before any row is scored."""
+    versions = list(config.get("scoring_versions") or [config["version"]])
+    profiles = config.get("profiles") or {}
+    unknown_versions = [version for version in versions if version not in profiles]
+    if unknown_versions:
+        raise ValueError(f"UNSUPPORTED_SSI_SCORING_PROFILES:{unknown_versions}")
+    if config["version"] not in versions:
+        raise ValueError("SSI_PRIMARY_SCORING_VERSION_NOT_REGISTERED")
+    if is_shadow_profile(profiles[config["version"]]):
+        raise ValueError(f"SSI_PRIMARY_PROFILE_IN_SHADOW_STAGE:{config['version']}")
+    for version in versions:
+        scorer = profile_scorer(profiles[version])
+        if scorer not in (V4_SCORER, v5.SCORER):
+            raise ValueError(f"UNSUPPORTED_SSI_SCORER:{version}:{scorer}")
+        if scorer == v5.SCORER and not set(v5.SHADOW_INPUTS) <= feature_engine.shadow_fields_of(version):
+            raise ValueError(f"SSI_V5_INPUTS_NOT_DECLARED:{version}")
+    return versions
+
+
+def _row_identity(
+    row: dict[str, Any], scoring_version: str, profile: dict[str, Any], *, calculation_version: str,
+    contract_version: str, definition_version: str, definitions: dict[str, str], regime: str,
+) -> dict[str, Any]:
+    """Who, when, from which release and with which definitions: the same for every scorer."""
+    signal_date, snap_time = str(row.get("signal_date") or ""), str(row.get("snap_time") or "")
+    symbol = str(row.get("symbol") or "")
+    digest = hashlib.sha256(f"ssi|{symbol}|{signal_date}|{snap_time}|{scoring_version}".encode()).hexdigest()[:20]
+    return {
+        "pred_id": f"ssi_{digest}", "symbol": symbol,
+        "signal_date": signal_date, "snap_time": snap_time,
+        "snapshot_at": row.get("snapshot_at"), "market_observed_at": row.get("market_observed_at"),
+        "collected_at": row.get("collected_at"), "collection_cadence": row.get("collection_cadence"),
+        "scoring_version": scoring_version,
+        "reference_profile": profile["reference_profile"], "profile_extras": bool(profile["extras"]),
+        "pipeline_generation": "SSI_INDEPENDENT_2", "market_source": "SSI",
+        "fundamental_source": "FHSC", "data_origin": "ssi_raw_independent_calculation",
+        "calculation_engine": "ssi_independent_python", "calculation_version": calculation_version,
+        "signal_contract_version": contract_version,
+        "signal_definition_version": definition_version,
+        "signal_definitions": dict(definitions),
+        "input_feature_version": row.get("feature_version") or FORMULA_VERSION,
+        "raw_release_id": row.get("raw_release_id"), "input_layer": "ssi_independent_raw",
+        "raw_input_release_ids": row.get("raw_input_release_ids") or {},
+        "price": finite(row.get("price")), "previous_close": finite(row.get("previous_close")),
+        "regime": regime, "market_regime": regime, "regime_method": regime_method(row),
+    }
+
+
+def _source_provenance(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "market": "SSI", "fundamental": "FHSC",
+        "feature_layer": row.get("feature_version") or FORMULA_VERSION,
+        "raw_release_id": row.get("raw_release_id"),
+        "raw_input_release_ids": row.get("raw_input_release_ids") or {},
+        "input_layer": "ssi_independent_raw", "bctc_engine": "ssi",
+        "bctc_history_bootstrap_id": row.get("bctc_history_bootstrap_id"),
+        "bctc_history_bootstrap_used": bool(row.get("cash_flow_bootstrap_used")),
+        "standalone": True, "gen6_dependencies": [],
+        "gen6_scores_consumed": False, "gen6_signals_consumed": False,
+    }
+
+
+# Row fields only the v4 formula produces: counterfactual scores for the Gen 6
+# comparison (ADR-017), the low-volatility (ADR-030) and volume-curve (ADR-044) shadows.
+V4_ONLY_ROW_FIELDS = (
+    "score_trade_legacy_insider", "decision_legacy_insider", "_legacy_insider_delta",
+    "score_trade_legacy_depth", "decision_legacy_depth", "_legacy_depth_delta",
+    "score_trade_legacy", "decision_legacy", "_legacy_delta",
+    "score_hold_legacy", "n_supergroups_aligned_legacy", "confidence_legacy",
+    "low_vol_points", "score_trade_lowvol", "decision_lowvol", "_lowvol_delta", "shadow_contract",
+    "of_phasefix_curve_shadow", "score_trade_curve_shadow", "decision_curve_shadow", "_curve_shadow_delta",
+    "curve_shadow_contract", "legacy_contract",
+)
+
+
+def _score_row_v5(
+    row: dict[str, Any], config: dict[str, Any], scoring_version: str, profile: dict[str, Any],
+    evidence: dict[str, Any], regime: str,
+) -> dict[str, Any]:
+    """ADR-058: one row of the v5 scorer, in the ledger shape of the v4 rows.
+
+    Fields that only exist in the v4 formula (extras, confluence, legacy and
+    shadow variants) are null here, not 0: they were not calculated."""
+    result = v5.score(row, profile["weights"])
+    signals, factors = result["signals"], result["groups"]
+    return {
+        **_row_identity(
+            row, scoring_version, profile, calculation_version=v5.CALCULATION_VERSION,
+            contract_version=v5.SIGNAL_CONTRACT_VERSION, definition_version=v5.SIGNAL_DEFINITION_VERSION,
+            definitions=v5.SIGNAL_DEFINITIONS, regime=regime,
+        ),
+        # One score for both horizons (see the module docstring of ssi_v5_scoring).
+        "score_trade": result["score"], "total_score": result["score"], "score_hold": result["score"],
+        "decision": _decision(result["score"], config["decision_thresholds"]),
+        "score_trade_core": result["score"], "trade_extras_points": None,
+        "ff_intra_flag_pts": None, "of_bp_pts": None, "of_buy_ratio": None,
+        "session_fraction": session_fraction(row.get("snap_time")), "extras_guard": None,
+        "confidence": _confidence(result),
+        "available_weight": result["available_weight"],
+        "configured_weight": round(sum(profile["weights"].values()), 6),
+        "missing_data_policy": config["missing_data_policy"],
+        "signal_coverage": sum(value is not None for value in signals.values()), "signal_count": len(v5.SIGNALS),
+        "missing_signals": [name for name, value in signals.items() if value is None],
+        "signals": signals, "signal_groups": dict(v5.SIGNAL_GROUPS), "factors": factors, "hold_factors": {},
+        "indicator_evidence": {**evidence, **v5.evidence(row)},
+        "factor_contributions": result["contributions"], "hold_factor_contributions": {},
+        "n_supergroups_aligned": result["n_aligned"], "confluence_bonus": None,
+        "legacy_signals": {},
+        "quant_parity": _compact_parity(row.get("quant_parity")),
+        "shadow_features": dict(row.get("shadow_features") or {}),
+        **{key: None for key in V4_ONLY_ROW_FIELDS},
+        "source_provenance": _source_provenance(row),
+    }
+
+
 def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None = None) -> dict[str, Any]:
     scoring_version = version or str(config["version"])
     profiles = config.get("profiles") or {}
@@ -624,6 +763,8 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
     evidence = {key: row.get(key) for key in INDICATOR_EVIDENCE_FIELDS}
     evidence["industry"] = (row.get("fundamental_metrics") or {}).get("industry")
     regime = independent_regime(row)
+    if profile_scorer(profile) == v5.SCORER:
+        return _score_row_v5(row, config, scoring_version, profile, evidence, regime)
     signals = independent_signals(row, regime)
     trade_factors = factor_values(signals, "trade", include_extras=include_extras)
     hold_factors = factor_values(signals, "hold", include_extras=include_extras)
@@ -689,28 +830,13 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
     legacy["score_hold_legacy"] = legacy_hold["score"]
     legacy["n_supergroups_aligned_legacy"] = legacy_trade["n_aligned"]
     legacy["confidence_legacy"] = _confidence(legacy_trade)
-    snap_time = str(row.get("snap_time") or "")
-    symbol = str(row.get("symbol") or "")
-    digest = hashlib.sha256(f"ssi|{symbol}|{signal_date}|{snap_time}|{scoring_version}".encode()).hexdigest()[:20]
     non_null = sum(value is not None for value in signals.values())
     return {
-        "pred_id": f"ssi_{digest}", "symbol": symbol,
-        "signal_date": signal_date, "snap_time": snap_time,
-        "snapshot_at": row.get("snapshot_at"), "market_observed_at": row.get("market_observed_at"),
-        "collected_at": row.get("collected_at"), "collection_cadence": row.get("collection_cadence"),
-        "scoring_version": scoring_version,
-        "reference_profile": profile["reference_profile"], "profile_extras": include_extras,
-        "pipeline_generation": "SSI_INDEPENDENT_2", "market_source": "SSI",
-        "fundamental_source": "FHSC", "data_origin": "ssi_raw_independent_calculation",
-        "calculation_engine": "ssi_independent_python", "calculation_version": "2.11.0",
-        "signal_contract_version": SIGNAL_CONTRACT_VERSION,
-        "signal_definition_version": SIGNAL_DEFINITION_VERSION,
-        "signal_definitions": dict(SIGNAL_DEFINITIONS),
-        "input_feature_version": row.get("feature_version") or FORMULA_VERSION,
-        "raw_release_id": row.get("raw_release_id"), "input_layer": "ssi_independent_raw",
-        "raw_input_release_ids": row.get("raw_input_release_ids") or {},
-        "price": finite(row.get("price")), "previous_close": finite(row.get("previous_close")),
-        "regime": regime, "market_regime": regime, "regime_method": regime_method(row),
+        **_row_identity(
+            row, scoring_version, profile, calculation_version=CALCULATION_VERSION,
+            contract_version=SIGNAL_CONTRACT_VERSION, definition_version=SIGNAL_DEFINITION_VERSION,
+            definitions=SIGNAL_DEFINITIONS, regime=regime,
+        ),
         "score_trade": final["score"], "total_score": final["score"], "score_hold": hold["score"],
         "decision": final["decision"],
         # Points shown are the points applied: profiles without extras (v4.19) get 0.
@@ -740,17 +866,7 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
         **curve_shadow,
         "legacy_contract": {"adr": "ADR-017", "production_effect": False, "purpose": "gen6_comparison",
                             "variants": dict(LEGACY_VARIANTS)},
-        "source_provenance": {
-            "market": "SSI", "fundamental": "FHSC",
-            "feature_layer": row.get("feature_version") or FORMULA_VERSION,
-            "raw_release_id": row.get("raw_release_id"),
-            "raw_input_release_ids": row.get("raw_input_release_ids") or {},
-            "input_layer": "ssi_independent_raw", "bctc_engine": "ssi",
-            "bctc_history_bootstrap_id": row.get("bctc_history_bootstrap_id"),
-            "bctc_history_bootstrap_used": bool(row.get("cash_flow_bootstrap_used")),
-            "standalone": True, "gen6_dependencies": [],
-            "gen6_scores_consumed": False, "gen6_signals_consumed": False,
-        },
+        "source_provenance": _source_provenance(row),
     }
 
 def _compact_parity(record: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -902,16 +1018,42 @@ def _write_json(path: Path, value: Any) -> None:
 
 
 def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
-    config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
-    versions = list(config.get("scoring_versions") or [config["version"]])
-    unknown_versions = [version for version in versions if version not in (config.get("profiles") or {})]
-    if unknown_versions:
-        raise ValueError(f"UNSUPPORTED_SSI_SCORING_PROFILES:{unknown_versions}")
-    if config["version"] not in versions:
-        raise ValueError("SSI_PRIMARY_SCORING_VERSION_NOT_REGISTERED")
+    """Score, measure and publish every profile of the config on one raw release.
 
+    ADR-058: a shadow profile must never stop the published ones. If anything
+    fails while it takes part, the same inputs are published again without it and
+    the reason goes to the run log; its rows of earlier days stay in the ledger."""
+    config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+    versions = check_profiles(config)
     chart_history: dict[str, dict[str, Any]] = {}
     input_rows = load_input_rows(config, required_raw_release_id, chart_history=chart_history)
+    published = [version for version in versions if not is_shadow_profile(config["profiles"][version])]
+    try:
+        return _build_profiles(config, versions, input_rows, chart_history, required_raw_release_id)
+    except Exception as error:  # noqa: BLE001 - any failure, whatever its type, is retried without the trial
+        if published == versions:
+            raise
+        print(trial_failure_annotation([version for version in versions if version not in published], error))
+    return _build_profiles(config, published, input_rows, chart_history, required_raw_release_id)
+
+
+def trial_failure_annotation(trials: list[str], error: Exception) -> str:
+    """GitHub annotation: which shadow profiles this run left out, and why."""
+    detail = " ".join(f"{type(error).__name__}: {error}".split())[:300]
+    return (f"::error title=Bản chạy thử bị bỏ khỏi lượt này::{', '.join(trials)} lỗi nên lượt này chỉ công bố "
+            f"các bản còn lại: {detail}")
+
+
+def _build_profiles(
+    config: dict[str, Any], versions: list[str], input_rows: list[dict[str, Any]],
+    chart_history: dict[str, dict[str, Any]], required_raw_release_id: str | None,
+) -> dict[str, Any]:
+    # ADR-058: a shadow profile is scored and measured like the others, but the
+    # owner's checkpoint for the published profiles (ADR-045) does not wait for it.
+    published = [version for version in versions if not is_shadow_profile(config["profiles"][version])]
+    trials = [version for version in versions if version not in published]
+    v4_versions = [version for version in versions if profile_scorer(config["profiles"][version]) == V4_SCORER]
+
     current_scored = [
         score_row(row, config, version)
         for row in input_rows
@@ -953,7 +1095,10 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
             "symbols": len(latest), "history_dates": len(dates), "history_rows": len(version_rows),
             "buy": sum(row["decision"] in {"BUY", "STRONG BUY"} for row in latest),
             "sell": sum(row["decision"] in {"SELL", "STRONG SELL"} for row in latest),
-            "full_17_signal_rows": sum(row["signal_coverage"] == 17 for row in latest),
+            # Rows with every signal of their own scorer (17 for v4, 10 for v5);
+            # the old key keeps its name for the readers that already use it.
+            "full_17_signal_rows": sum(row["signal_coverage"] == row["signal_count"] for row in latest),
+            "signal_count": latest[0]["signal_count"],
             "minimum_signal_coverage": min(row["signal_coverage"] for row in latest),
             "scored_symbols": len(latest),
         }
@@ -970,10 +1115,12 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
         ]
         analyses[version] = outcome_analysis(
             version_rows, ssi_bars, version=version, generated_at=generated, source="ssi",
+            inputs=analysis_inputs(config["profiles"][version]),
         )
         version_payloads[version] = {
             "version": version,
             "reference_profile": config["profiles"][version]["reference_profile"],
+            **({"stage": SHADOW_STAGE} if version in trials else {}),
             "signal_date": latest_date,
             "summary": summary,
             "latest": latest,
@@ -1011,7 +1158,12 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
         "latest": primary["latest"],
         "history": primary["history"],
         "ic": primary["ic"],
-        "versions": version_payloads,
+        # The web reads every history from its own file (ADR-055). A trial's stays out
+        # of the bundle, whose compressed size is close to what the web can cache.
+        "versions": {
+            version: {**payload, "history": []} if version in trials else payload
+            for version, payload in version_payloads.items()
+        },
         # ADR-040: library vs old code on this release's features.
         "quant_parity": feature_engine.summarize(input_rows, input_rows[0].get("vnindex_quant_parity")),
     }
@@ -1072,8 +1224,9 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
         industry_of=lambda row: (row.get("indicator_evidence") or {}).get("industry"),
     )
     # ADR-030: production score vs the low-volatility shadow on the same rows.
+    # Only the v4 formula carries that shadow.
     shadow_rows = shadow_comparison(
-        scored, versions=versions, baseline="score_trade", candidate="score_trade_lowvol",
+        scored, versions=v4_versions, baseline="score_trade", candidate="score_trade_lowvol",
         inputs={
             "idio_vol_60": lambda row: finite((row.get("indicator_evidence") or {}).get("idio_vol_60")),
             # ADR-040: every shadow field of config/ssi_features.json is measured here.
@@ -1090,8 +1243,8 @@ def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
     )
     # ADR-045: a dated checkpoint for reviewing the default profile and the rank rule.
     version_review = version_review_report(
-        ic_snapshot, paper_portfolio, versions=versions, primary_version=config["version"],
-        as_of=max(row["signal_date"] for row in scored), generated_at=generated,
+        ic_snapshot, paper_portfolio, versions=published, primary_version=config["version"],
+        as_of=max(row["signal_date"] for row in scored), generated_at=generated, trials=trials,
     )
     _write_json(
         SSI_SERVING / "ic.json",

@@ -3,6 +3,7 @@ import { cache } from "react";
 import { isCommit, processWide } from "@/lib/data-source/branch-heads";
 import { fetchPackedJson, latestRef } from "@/lib/data-source/github-serving";
 import { createBundleLoader, type PublishedBundle } from "@/lib/ssi-bundle-loader";
+import { validLatestRows } from "@/lib/ssi-latest-rows";
 import {
   parseSsiProfileSet,
   type SsiProfileSet,
@@ -19,13 +20,6 @@ const RETRY_AFTER_MS = 15_000;
 const DOWNLOAD_TIMEOUT_MS = 8_000;
 // ADR-039: danh sách profile và bản chính đọc từ bundle pipeline (primary_version, scoring_versions),
 // không ghi cứng ở đây.
-
-const SSI_REQUIRED_INDICATOR_FIELDS = [
-  "rsi_14", "atr_14", "atr_pct", "macd", "macd_signal", "macd_histogram",
-  "willr_14", "stoch_k", "cmf", "bb_position", "vol_ma_ratio", "adtv_bil",
-  "adtv_20d_bil", "obv", "ratio_roe", "ratio_roa", "ratio_gross_margin",
-  "ratio_net_margin", "ratio_current", "ratio_debt_equity",
-] as const;
 
 export type SsiDecision = "STRONG BUY" | "BUY" | "NEUTRAL" | "SELL" | "STRONG SELL";
 export type SsiLatestRow = {
@@ -58,6 +52,8 @@ export type SsiIcCohortReport = {
 };
 export type SsiVersionPayload = {
   version: SsiScoringVersion; reference_profile: string; signal_date: string;
+  /** Chỉ có ở bản chạy thử (ADR-058): pipeline tính và đo, chủ dự án chưa duyệt để dùng. */
+  stage?: "shadow";
   summary: SsiSummary; latest: SsiLatestRow[]; history: SsiHistoryRow[];
   ic: Record<"ret_3d" | "ret_5d" | "ret_10d", { n: number; pearson: number | null }>;
   expectancy?: Array<Record<string, unknown>>;
@@ -87,23 +83,6 @@ export type SsiIndependentDashboard = SsiVersionPayload & {
   scoring_versions: SsiScoringVersion[];
   source_provenance: SsiIndependentBundle["source_provenance"];
 };
-
-function validLatestRows(rows: unknown, version: SsiScoringVersion): rows is SsiLatestRow[] {
-  if (!Array.isArray(rows) || rows.length < 80) return false;
-  const symbols = new Set<string>();
-  for (const candidate of rows) {
-    if (!candidate || typeof candidate !== "object") return false;
-    const row = candidate as Partial<SsiLatestRow>;
-    if (!/^[A-Z0-9]{2,12}$/.test(row.symbol ?? "") || symbols.has(row.symbol ?? "")) return false;
-    if (row.scoring_version !== version || !Number.isFinite(row.score_trade) || !Number.isFinite(row.score_hold)) return false;
-    if ((row.signal_coverage ?? -1) < 0 || (row.signal_coverage ?? 18) > 17 || row.signal_count !== 17) return false;
-    if (row.source_provenance?.gen6_scores_consumed !== false || row.source_provenance?.gen6_signals_consumed !== false) return false;
-    if (!row.indicator_evidence || typeof row.indicator_evidence !== "object") return false;
-    if (SSI_REQUIRED_INDICATOR_FIELDS.some((key) => !(key in row.indicator_evidence!))) return false;
-    symbols.add(row.symbol!);
-  }
-  return true;
-}
 
 function validBundle(data: unknown): data is SsiIndependentBundle {
   if (!data || typeof data !== "object") return false;
@@ -161,6 +140,8 @@ export async function getSsiIndependentBundle(): Promise<SsiIndependentBundle | 
 export interface SsiProfiles extends SsiProfileSet {
   /** Bản Gen 6 tương ứng của từng profile SSI, do pipeline ghi (`reference_profile`). */
   referenceProfiles: Record<string, string>;
+  /** Bản chạy thử (`stage: "shadow"`), do pipeline ghi. */
+  trials: SsiScoringVersion[];
 }
 
 /** Profile SSI hiện có, theo đúng thứ tự và bản chính pipeline khai báo. */
@@ -174,7 +155,8 @@ export async function getSsiProfiles(): Promise<SsiProfiles | null> {
     const reference = bundle.versions[version]?.reference_profile;
     if (typeof reference === "string") referenceProfiles[version] = reference;
   }
-  return { ...profiles, referenceProfiles };
+  const trials = profiles.versions.filter((version) => bundle.versions[version]?.stage === "shadow");
+  return { ...profiles, referenceProfiles, trials };
 }
 
 /** Không truyền version thì lấy bản chính pipeline khai báo. */

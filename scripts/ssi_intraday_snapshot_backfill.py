@@ -25,8 +25,8 @@ from typing import Any
 
 from scripts import ssi_intraday_stability as stability
 from scripts.ssi_independent_pipeline import (
-    CONFIG_PATH, SSI_HISTORY, SSI_INTRADAY_HISTORY, curve_fraction, expected_fraction, factor_values,
-    finalize_trade, finite, phase_points, score_factors, volume_curve_shadow,
+    CONFIG_PATH, SSI_HISTORY, SSI_INTRADAY_HISTORY, V4_SCORER, curve_fraction, expected_fraction, factor_values,
+    finalize_trade, finite, phase_points, profile_scorer, score_factors, volume_curve_shadow,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -40,7 +40,8 @@ def _git(*args: str) -> str:
 def rebuild_shadow(row: dict[str, Any], config: dict[str, Any], curve: dict[str, Any]) -> dict[str, Any] | None:
     profile = (config.get("profiles") or {}).get(row.get("scoring_version"))
     signals = row.get("signals")
-    if not profile or not isinstance(signals, dict):
+    # The volume-curve shadow only exists in the v4 formula (ADR-058: v5 has no ``of_phasefix``).
+    if not profile or not isinstance(signals, dict) or profile_scorer(profile) != V4_SCORER:
         return None
     include_extras = bool(profile["extras"])
     weights, thresholds = profile["weights"], config["decision_thresholds"]

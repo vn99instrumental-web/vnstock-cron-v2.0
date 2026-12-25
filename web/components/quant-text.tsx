@@ -58,7 +58,15 @@ export function StatusBadge({ status, label }: { status: QuantStatus; label: str
   );
 }
 
-export function UsageBadge({ kind }: { kind: "gen6" | "ssi" | "production" }) {
+export function UsageBadge({ kind }: { kind: "gen6" | "ssi" | "production" | "trial" }) {
+  if (kind === "trial") {
+    // ADR-058: khai báo stage shadow trong config/ssi_features.json.
+    return (
+      <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-dashed border-emerald-600/60 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-emerald-700 dark:text-emerald-300">
+        SSI chạy thử
+      </span>
+    );
+  }
   if (kind === "ssi") {
     // ADR-040: production SSI gọi hàm này qua config/ssi_features.json.
     return (

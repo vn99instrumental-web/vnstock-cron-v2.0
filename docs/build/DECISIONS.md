@@ -1596,3 +1596,50 @@
   - Danh sách nặng thêm 7,5 KiB khi truyền tải (26,3 → 33,8 KiB), thời gian trả trang như cũ.
 - **Sửa kèm:** tham số `d` của `ta.stoch` và `ta.stochrsi` trước đây bị ẩn và bị từ chối khi gọi theo mã, giờ dùng được. Production không truyền tham số này nên không bị ảnh hưởng.
 - **Quay lại nếu có sự cố:** revert commit này. Chỉ trang Thư viện và lệnh tra cứu đổi theo.
+
+## ADR-058 — v5.0 chạy thử: 10 chỉ báo trong 5 nhóm, chấm cạnh v4.17–4.19 (2026-12-25)
+
+- **Trạng thái:** ACCEPTED. Owner yêu cầu ngày 25/12: rà chỉ báo của `ssi_quant` chưa có trong điểm, chỉ báo nên bỏ, cách chia nhóm, và tạo bản 5.0. Cùng ngày, sau khi đọc kết quả đo, owner duyệt cho v5.0 chạy song song với các bản đang dùng, đưa ngay lên dashboard, và màn hình nào còn hiện chỉ báo của bản khác thì đổi cho đúng v5.0. Bản chính vẫn là v4.19; điểm và nhãn của v4.17–4.19 không đổi.
+- **Vấn đề** (tính lại mọi chỉ báo cho 100 mã trong 501 phiên từ 12/2024 đến 12/2026, chỉ dùng số đã có tại ngày chấm):
+  - Ba bản v4 không xếp hạng được cổ phiếu: IC 5 phiên từ −0,004 đến +0,004.
+  - Trọng số khai báo khác trọng số thật (phần mà nhóm đóng góp vào chênh lệch điểm giữa các mã trong một phiên). Ở v4.18, Hồi về trung bình khai 50% nhưng thật 75%; ở v4.19, Tăng trưởng khai 35% nhưng thật 68%.
+  - Hai nhóm chống nhau: Hồi về trung bình và Bứt phá tương quan thứ hạng −0,64, ngược dấu ở 74% số lượt chấm.
+  - `fund_core` thưởng nợ vay cao: thành phần D/E có IC −0,034 (t −2,5), tức chấm ngược.
+- **Quyết định:**
+  1. **Thêm profile `ssi-v5.0-shadow-independent`**, chấm trên cùng dữ liệu ở mỗi lượt. Công thức nằm ở file riêng `scripts/ssi_v5_scoring.py`; trọng số nằm ở `config/ssi_independent.json`. Lý do chọn từng chỉ báo: `docs/V5_SCORING.md`.
+  2. **Profile có nhãn chạy thử (`stage: shadow`).** Trường chạy thử của ADR-040 vốn không được vào điểm. Từ nay một profile chạy thử được chấm bằng trường chạy thử, với điều kiện trường đó khai tên profile trong `used_by`. Profile còn nhãn này không thể là bản chính; test chặn cả hai điều.
+  3. **Bản chạy thử không được làm hỏng bản đang dùng.** v5.0 lỗi thì lượt chạy công bố ba bản kia và in cảnh báo. Lịch sử v5.0 nằm ở file riêng, không vào bundle.
+  4. **Trên web, v5.0 chỉ thêm chứ không đổi.** Có cột, ô chọn và nhãn "chạy thử" riêng. Danh sách, thứ tự và số đếm của tab Hôm nay mặc định vẫn tính trên các bản đang dùng. Ô "Theo bản" cho xem riêng mã mà một bản chọn, xếp theo điểm của bản đó.
+  5. **Màn hình của một bản chỉ hiện thứ bản đó dùng để chấm.** Web nhận ra công thức từ nhóm mà dòng dữ liệu mang (`formulaOf` trong `web/lib/interpret.ts`), không hỏi tên bản. Khi chọn v5.0:
+     - Biểu đồ vẽ đỉnh và đáy 52 tuần, đường thẳng 20 phiên và vùng nén giá, thay cho EMA, Supertrend và Bollinger. Mở sẵn 252 phiên, đúng khoảng mà chỉ báo vị trí giá đang nhìn. Hình chỉ để xem; số vào điểm luôn đọc từ pipeline.
+     - Danh sách tab Mua hiện P/E và P/B thay cho khối ngoại; sắp được theo P/E, biến động riêng và mức tăng lợi nhuận.
+     - Tab Hôm nay bỏ khối 20 số thô của v4 (RSI, MACD, OBV…), còn thanh khoản, ATR và biên 52 tuần. Trang chi tiết tín hiệu hiện 5 nhóm với phần điểm mỗi nhóm góp.
+     - Tab Phân tích chỉ xét 10 số thô mà v5.0 chấm, cộng thanh khoản và vốn hóa. Tab Chất lượng (IC) chỉ giải nghĩa nhóm và thuật ngữ của v5.0.
+  6. **Lên bản chính là quyết định khác, owner duyệt riêng.** Đề xuất: mốc 30 phiên chỉ để dừng sớm, mốc 100 phiên mới xét lên. Trượt các điều kiện đề xuất trên 501 phiên đã đo: ở 30 phiên, công thức tốt đỗ 61% còn công thức vô dụng đỗ 27%; ở 100 phiên là 84% và 6%. Chi tiết trong `docs/V5_SCORING.md`.
+- **Đã cân nhắc:**
+
+  | Phương án | Được | Mất |
+  |---|---|---|
+  | **Cả v5.0 chạy thử cạnh v4** (chọn) | Đo được cả công thức trên số forward; bản đang dùng không bị đụng | Thêm một bản phải theo dõi; số forward cho IC từng chỉ báo nhưng không tách được tác động của từng thay đổi |
+  | Sửa v4.18 từng chỉ báo, mỗi chu kỳ một thay đổi | Biết rõ từng thay đổi | Khoảng 15 thay đổi × 30 phiên là gần hai năm |
+  | Thay ngay bản chính | Dùng được ngay | Trái quy tắc chạy thử trước; v4.19 từng có IC +0,222 trên mẫu 21 phiên, đo 501 phiên còn +0,004 |
+- **Kết quả đo trên quá khứ:** IC 5 phiên +0,092 (t 7,2); riêng từ 01/04/2026 là +0,085 (t 4,7). Nhóm 20% điểm cao nhất lời hơn thị trường 0,36% mỗi 5 phiên sau phí (t 3,8), ba bản v4 lỗ 0,23–0,40%. Rổ BUY chỉ hơn 0,13% (t 1,5), chưa đủ chắc. Lặp lại đúng quy trình chọn mà chỉ dùng số quá khứ thì IC là +0,042 đến +0,057, nên kỳ vọng khoảng +0,04 đến +0,06.
+- **Đã thử** (một lượt production đầy đủ trên release `20261225T042539Z-b94e0df6`, code cũ và code mới cạnh nhau):
+
+  | Kiểm tra | Kết quả |
+  |---|---|
+  | Điểm, nhãn, lịch sử, IC của v4.17–4.19 | Không giá trị nào đổi |
+  | v5.0 ngày 25/12, 11:25 | 100/100 mã đủ 10 chỉ báo; 17 STRONG BUY, 35 BUY, 33 NEUTRAL, 9 SELL, 6 STRONG SELL |
+  | Tab Hôm nay, 48 cách lọc và sắp xếp | Cùng danh sách, cùng thứ tự |
+  | Biểu đồ của v4 và Gen 6, web cũ và web mới, 10 trạng thái bấm × 3 trang | Giống hệt từng ký tự |
+  | Hình vẽ của v5.0 so với số pipeline | 100/100 mã khớp đỉnh, đáy, R² và cờ nén; cờ nén khớp ở cả 73.864 phiên-mã |
+  | Cố ý làm v5.0 lỗi (test tự động) | Ba bản kia vẫn công bố, có dòng cảnh báo |
+  | Code cũ chạy trên sổ đã có dòng v5.0 | Chạy bình thường, công bố ba bản |
+  | Web **cũ** đọc dữ liệu có v5.0 | **5 tab SSI báo lỗi**, vì web cũ đòi mọi bản đủ 17 chỉ báo |
+- **Thứ tự lên bản là bắt buộc: web trước, pipeline sau.** Gộp sau khi lượt 14:25 đã công bố (khoảng 14:45) và trước 22:30; chờ Vercel báo READY và mở thử `/ssi/today`; lượt 23:30 là lượt đầu tiên có v5.0. Nếu Vercel lỗi thì revert trước 23:30.
+- **Đánh đổi:**
+  - **Đây là ngoại lệ của quy tắc "mỗi chu kỳ đúng 1 thay đổi"** (CLAUDE.md): v5.0 đổi cả bộ chỉ báo, nhóm và trọng số cùng lúc. Lý do chấp nhận: v5.0 đứng cạnh, không sửa bản nào đang dùng. Owner đã duyệt ngoại lệ này ngày 25/12.
+  - **v5.0 nghiêng về ngân hàng:** 49% rổ 20% điểm cao nhất là ngân hàng, trong khi ngân hàng chiếm 18/100 mã. Khoảng 40% phần lời gộp đến từ việc nghiêng ngành này. So từng mã với đúng ngành của nó thì rổ vẫn lời ròng 0,17% mỗi 5 phiên (t 2,8).
+  - Bundle SSI nén từ 980 lên 1.134 KiB. Trần cảnh báo 1.465 KiB sẽ tới sau khoảng 9–14 phiên thay vì khoảng 15/01/2027, nên E14.7 cần làm sớm hơn, trước 07/01/2027.
+  - Sổ dự báo mỗi ngày thêm 100 dòng, khoảng 1,2 MB (nén 84 KiB).
+- **Quay lại nếu có sự cố:** revert commit này. Lượt sau chỉ công bố ba bản cũ; web cũ đọc được vì dữ liệu không còn v5.0. Dòng v5.0 của các ngày trước vẫn ở trong sổ; dòng của đúng ngày đang chạy bị bỏ khi file ngày đó được ghi lại, và còn trong lịch sử Git.

@@ -3,7 +3,8 @@
   "scoring_versions": [
     "ssi-v4.19-shadow-independent",
     "ssi-v4.18-independent",
-    "ssi-v4.17-independent"
+    "ssi-v4.17-independent",
+    "ssi-v5.0-shadow-independent"
   ],
   "input_layer": "ssi_independent_raw",
   "raw_namespace": "ssi-independent-raw",
@@ -66,6 +67,19 @@
         "fundamental": 0.25,
         "growth": 0.35,
         "context": 0.0
+      },
+      "extras": false
+    },
+    "ssi-v5.0-shadow-independent": {
+      "scorer": "v5",
+      "stage": "shadow",
+      "reference_profile": "none",
+      "weights": {
+        "risk": 0.25,
+        "value": 0.25,
+        "trend": 0.20,
+        "earnings": 0.15,
+        "position": 0.15
       },
       "extras": false
     }

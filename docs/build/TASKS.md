@@ -115,6 +115,7 @@
 | E7.6 | App-test + Visual QA | app-test, visual-qa | QA local 22/12 (bản build production, dữ liệu repo thật, Playwright 1280 px và 390 px): `/buy` và `/ssi/buy` 0 tràn ngang. Biểu đồ cần đăng nhập (`/api/chart` trả 401 cho khách, đúng thiết kế; production bật bắt buộc đăng nhập) | **DONE** | E7.3-4 |
 
 ## Cột mốc cập nhật
+- 2026-12-25: E15.1 DONE (ADR-058, owner duyệt 25/12: chạy song song và đưa lên dashboard). Rà 434 hàm của `ssi_quant` và 17 chỉ báo đang chấm trên 501 phiên. Bản v5.0 chạy thử chấm 10 chỉ báo trong 5 nhóm cạnh v4.17–4.19. IC 5 phiên trên quá khứ +0,092 so với −0,004 đến +0,004; số forward chưa có. Điểm production không đổi.
 - 2026-12-25: E11.6 DONE (ADR-057). 434 mục của Thư viện chỉ báo có tên thường gọi, định nghĩa bằng lời và cách đọc; tham số, cột kết quả và ký hiệu trong công thức có lời giải nghĩa. Tìm "bollinger", "nến búa", "roe" ra đúng mục ở đầu danh sách. Điểm production không đổi.
 - 2026-12-24: E13.9 DONE (ADR-050). Web lên Next.js 16.5.3 và React 19.3.1, gỡ đoạn chặn tạm của ADR-049 vì lỗi gốc đã được sửa trong bản này. Màn hình giống hệt bản trước, không còn gói nào có lỗ hổng đã biết. Điểm production không đổi.
 - 2026-12-24: E13.8 DONE (ADR-049). Lịch sử SSI lọc được theo ngày, mã, quyết định trên toàn bộ sổ; đăng nhập xong về đúng link đã lưu; Hôm nay Gen 6 nhẹ hơn 62%. Tìm ra và chặn lỗi có sẵn khiến trang đứng im khi chuyển tab (lỗi của React đi kèm Next 15). Bỏ gói B. Điểm production không đổi.
@@ -265,3 +266,16 @@ Owner duyệt 24/12 với điều kiện giữ đủ dữ liệu quá khứ và 
 | E14.5 | Lịch sử Gen 6 hiện đủ kết quả đã có trong sổ | — | 4.996 dòng mỗi bản có lại kết quả; kết quả không còn phụ thuộc thứ tự đọc file | 24/12. `eval_forward_ic._load` đọc file tháng theo thứ tự tên. Trước đó máy chủ liệt kê file tháng 11 sau tháng 12 nên lần chấm cũ đè lần chấm mới (8/9 lượt daily 17–24/12). Chỉ ảnh hưởng màn hình Lịch sử; điểm, IC, kỳ vọng BUY và phân tích đọc theo cách khác nên không đổi. **DONE** — lượt thật 23:30: số dòng có kết quả D+10 từ 4.194 lên 9.190 |
 | E14.6 | Lịch sử Gen 6 chỉ giữ hai tháng file gần nhất (có sẵn từ trước) | — | Owner chọn cách giữ các tháng cũ trên màn hình; sổ cái không đổi | CHỜ OWNER — từ lượt đầu tiên của tháng 01/2027, màn hình bỏ tháng 11/2026 (5.596 dòng mỗi bản). Sổ trên `main` vẫn đủ. Không nâng số tháng được ngay vì file đã 10,2 MB, trần của trình dựng là 20 MiB |
 | E14.7 | Bỏ lịch sử khỏi bundle SSI (`dashboard.json`) | — | Bundle không lớn dần theo số phiên; web và mọi nơi đọc bundle không đổi số | TODO — web đã đọc lịch sử từ file riêng (ADR-055). Bundle nén đang 969 KiB, bỏ lịch sử còn khoảng 565 KiB. Cần xong trước khoảng 15/01/2027: sau đó bundle quá cỡ của cache, máy chủ vừa bật lúc GitHub hỏng sẽ không còn số SSI |
+
+## E15 — Công thức chấm điểm v5.0 (ADR-058)
+
+Owner yêu cầu 25/12. Chạy thử cạnh v4.17–4.19, không thay bản chính.
+
+| ID | Task | Skill | Definition of Done | Status |
+|---|---|---|---|---|
+| E15.1 | v5.0 chạy thử: pipeline, sổ dự báo, IC, web (ADR-058) | app-test, visual-qa, security-review | v4.17–4.19 không đổi một giá trị nào; v5.0 đủ 100 mã; v5.0 lỗi không chặn công bố; web hiện đúng 5 nhóm và nhãn "chạy thử"; màn hình v5.0 không còn chỉ báo của v4 | **DONE** — owner duyệt 25/12 |
+| E15.2 | Theo dõi hai lượt thật đầu tiên có v5.0 | app-test | Lượt 23:30 và lượt 09:25 kế tiếp: đủ 4 bản, không cảnh báo, 5 tab SSI mở được | TODO — ngay sau khi gộp |
+| E15.3 | E14.7 làm sớm: bỏ lịch sử khỏi bundle SSI | — | Bundle nén ổn định dưới 1.465 KiB | TODO — trước 07/01/2027 |
+| E15.4 | Rà soát forward: mốc dừng sớm và mốc lên bản chính | — | 30 phiên có kết quả 5 phiên: owner quyết chạy tiếp hay dừng. 100 phiên: đọc 3 điều kiện trong `docs/V5_SCORING.md`, owner quyết lên bản chính hay không | TODO — ước tính 05/02/2027 và 14/05/2027, chưa trừ nghỉ Tết |
+| E15.5 | Đo lại ba chỉ báo chưa được xác nhận (P/B, LNST so với cùng kỳ, vị trí 52 tuần) và ba chỉ báo chỉ quan sát (chạm sàn, Hurst, tỷ lệ phiên tăng) | — | IC forward từng chỉ báo; giữ, giảm trọng số hoặc bỏ | TODO — cùng lúc E15.4 |
+| E15.6 | Đo tự doanh 5 phiên và tường thanh khoản khi sổ đủ dài | — | ≥ 60 phiên mỗi chỉ báo; kết luận đưa vào v5 hay không | TODO — hiện có 25 và 9–11 phiên |

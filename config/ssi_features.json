@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
-  "spec_version": "ssi-features-1.0.0",
+  "spec_version": "ssi-features-1.1.0",
   "adr": "ADR-040",
   "engine": "scripts.ssi_quant",
-  "description": "Chỉ báo production SSI tính bằng thư viện scripts/ssi_quant (giống Gen 6 gọi vnstock_quant). Mỗi dòng: trường production, hàm thư viện, tham số khóa đúng định nghĩa đang chạy, giai đoạn. Thêm chỉ báo mới: thêm một dòng stage=shadow; chỉ vào điểm sau ≥30 phiên forward và chủ dự án duyệt.",
+  "description": "Chỉ báo production SSI tính bằng thư viện scripts/ssi_quant (giống Gen 6 gọi vnstock_quant). Mỗi dòng: trường production, hàm thư viện, tham số khóa đúng định nghĩa đang chạy, giai đoạn. Thêm chỉ báo mới: thêm một dòng stage=shadow; chỉ vào điểm của bản chính sau ≥30 phiên forward và chủ dự án duyệt. Một profile chạy thử được chấm bằng trường shadow có ghi tên nó trong used_by (ADR-058).",
   "parity": {
     "mode": "dual_run",
     "relative_tolerance": 1e-09,
@@ -47,6 +47,13 @@
     {"field": "ratio_gross_margin", "data": "statements", "entry": "fa.RT_PRT_GROSS_MARGIN", "params": {}, "none_for": ["insurance_or_personal_finance"], "stage": "production", "role": "score"},
     {"field": "ratio_net_margin", "data": "statements", "entry": "fa.RT_PRT_NET_MARGIN", "params": {}, "none_for": ["bank", "insurance_or_personal_finance"], "stage": "production", "role": "score"},
     {"field": "ratio_current", "data": "statements", "entry": "fa.RT_LQD_CR", "params": {}, "stage": "production", "role": "score"},
-    {"field": "ratio_debt_equity", "data": "statements", "entry": "fa.RT_LEV_DE", "params": {}, "stage": "production", "role": "score"}
+    {"field": "ratio_debt_equity", "data": "statements", "entry": "fa.RT_LEV_DE", "params": {}, "stage": "production", "role": "score"},
+    {"field": "zero_return_ratio_252", "data": "bars", "entry": "features.zero_return_ratio", "params": {"window": 252}, "output": "zero_return_ratio_252", "min_bars": 253, "stage": "shadow", "role": "evidence", "used_by": ["ssi-v5.0-shadow-independent"]},
+    {"field": "choppiness_14", "data": "bars", "entry": "ta.choppiness", "params": {"length": 14}, "output": "CHOP_14", "min_bars": 15, "stage": "shadow", "role": "evidence", "used_by": ["ssi-v5.0-shadow-independent"]},
+    {"field": "squeeze_on", "data": "bars", "entry": "ta.squeeze", "params": {"bb_length": 20, "bb_std": 2.0, "kc_length": 20, "kc_scalar": 1.5}, "output": "SQZ_ON", "min_bars": 21, "stage": "shadow", "role": "evidence", "used_by": ["ssi-v5.0-shadow-independent"]},
+    {"field": "linreg_r2_20", "data": "bars", "entry": "ta.linreg_r2", "params": {"length": 20}, "output": "LINREG_R2_20", "min_bars": 20, "stage": "shadow", "role": "evidence", "used_by": ["ssi-v5.0-shadow-independent"]},
+    {"field": "floor_hit_ratio_120", "data": "bars", "entry": "features.floor_hit_ratio", "params": {"window": 120, "limit": 0.07}, "output": "floor_hit_ratio_120", "min_bars": 121, "stage": "shadow", "role": "evidence"},
+    {"field": "hurst_rs_126", "data": "bars", "entry": "features.hurst_rs", "params": {"window": 126}, "output": "hurst_rs_126", "min_bars": 127, "stage": "shadow", "role": "evidence"},
+    {"field": "up_ratio_252", "data": "bars", "entry": "features.up_ratio", "params": {"window": 252}, "output": "up_ratio_252", "min_bars": 253, "stage": "shadow", "role": "evidence"}
   ]
 }
