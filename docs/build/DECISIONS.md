@@ -1549,3 +1549,32 @@
   | GitHub từ chối nhánh màn hình | Lùi về đẩy `main`, lượt chạy vẫn xanh kèm cảnh báo; lượt sau tự đuổi kịp |
   | Cố ý làm hỏng từng khóa an toàn trong code | Test tương ứng báo đỏ (4/4) |
 - **Quay lại nếu có sự cố:** revert commit này; hai nhánh có thể xóa mà không mất dữ liệu.
+
+## ADR-055 — Dashboard đọc màn hình ở nhánh riêng (gói 2, bước 3, giai đoạn 2a) (2026-12-25)
+
+- **Trạng thái:** ACCEPTED (chỉ web; điểm, nhãn và dữ liệu không đổi). Owner duyệt gói 2 ngày 24/12 (ADR-051). Chỉ gộp sau khi một lượt chạy thật cho thấy hai nhánh giống hệt `main`, đúng điều kiện của ADR-054.
+- **Vấn đề:**
+  - `main` chỉ thôi nhận màn hình được khi không còn trang nào đọc màn hình ở đó.
+  - Bản SSI đi kèm web là một file mà pipeline ghi vào `web/` mỗi lượt, nên cũng phải bỏ. Nhưng nó đang là chỗ dựa duy nhất khi máy chủ vừa bật đúng lúc GitHub hỏng. Gen 6 thì không có chỗ dựa nào.
+  - Cache của Next từ chối mục trên 2 MB, nên mỗi lần mở Lịch sử Gen 6 là một lần tải lại file 7 MB.
+- **Quyết định:**
+  1. **Màn hình ở nhánh nào thì đọc ở nhánh đó** (`branchOf` trong `web/lib/data-source/branch-heads.ts`): SSI ở `serving-ssi`, Gen 6 ở `serving-gen6`, phần còn lại ở `main`. Một câu hỏi lấy commit của cả ba nhánh. Test giữ bảng này khớp với script xuất bản.
+  2. **Bỏ bản SSI đi kèm web.** Thay vào đó, cache của Next nhớ commit gần nhất đã hỏi được và các file đã đọc ở commit đó. Cache này nằm ngoài máy chủ, nên máy chủ vừa bật vẫn có số, cho cả SSI lẫn Gen 6.
+  3. **File lớn đọc qua bản nén** mà pipeline ghi cạnh nó, để cache giữ được.
+  4. **Lịch sử SSI đọc từ file riêng của từng bản chấm điểm**, cùng commit với bundle. Bundle giữ lịch sử mọi phiên nên bản nén thêm 24–38 KiB mỗi phiên; để chung thì khoảng 15–25 phiên nữa quá cỡ của cache. File riêng chỉ thêm 4,5 KiB mỗi phiên, tức còn khoảng 300 phiên. Pipeline bỏ phần lịch sử khỏi bundle ở PR sau (E14.7).
+- **Khi GitHub trục trặc:**
+
+  | Tình huống | Web làm gì |
+  |---|---|
+  | Hỏi commit lỗi hoặc treo | Dùng tiếp commit đang có, chờ tối đa 3 giây, 15 giây sau hỏi lại |
+  | Bundle ở commit mới lỗi, treo hay sai schema | Giữ nguyên bản đang có, cả IC và biểu đồ, 15 giây sau thử lại |
+  | Máy chủ vừa bật và GitHub hỏng hẳn | SSI và Gen 6 hiện số của lượt gần nhất mà trang đó đã được mở |
+  | Như trên, và cache cũng trống | Báo lỗi rõ ràng; GitHub chạy lại là tự lên số |
+  | Thiếu một nhánh | Chỉ bộ tính của nhánh đó báo lỗi, bộ còn lại chạy bình thường |
+- **Đã thử** (web cũ và web mới chạy cạnh nhau trên màn hình thật của lượt 23:30 ngày 24/12, GitHub giả lập có đủ ba nhánh):
+  - 71 trang và 602 lời gọi biểu đồ giống hệt, không lệch một chữ số nào. JavaScript và CSS gửi xuống trình duyệt giống từng byte.
+  - 9 kịch bản hỏng đúng như bảng trên.
+  - Pipeline xuất bản khi web đang chạy: số mới lên trang sau 14,0–14,7 giây; xuất bản SSI không động tới Gen 6.
+  - Mở Lịch sử Gen 6 nhiều lần: trước đây lần nào cũng tải lại file 7 MB, giờ chỉ lần đầu tải bản nén 0,8 MB.
+  - Lượt mở đầu tiên của máy chủ vừa bật: 1.061 → 758 ms khi cache còn, 1.182 → 1.323 ms khi cache trống. Các lượt sau như cũ. Gói máy chủ của web 53 → 23 MB.
+- **Quay lại nếu có sự cố:** revert commit này, miễn là `main` còn nhận màn hình. Sau khi `main` thôi nhận thì phải revert phần đó trước.

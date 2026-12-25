@@ -24,8 +24,9 @@ npm run check
 
 ## Dữ liệu và cache
 
-- Số đọc thẳng từ GitHub ở commit mới nhất của nhánh `main` (ADR-052). Máy chủ hỏi commit tối đa 15 giây một lần, nên số mới lên trang trong khoảng 15 giây sau khi pipeline xuất bản, không cần dựng lại web.
-- Mọi file của một trang đọc ở cùng một commit. File ở một commit không đổi nên được giữ lâu.
+- Số đọc thẳng từ GitHub ở commit mới nhất của nhánh giữ nó (ADR-052, ADR-055): màn hình SSI ở `serving-ssi`, màn hình Gen 6 ở `serving-gen6`, sổ cái và phần còn lại ở `main`. Máy chủ hỏi commit tối đa 15 giây một lần, nên số mới lên trang trong khoảng 15 giây sau khi pipeline xuất bản, không cần dựng lại web.
+- Mọi màn hình của một trang đọc ở cùng một commit. File ở một commit không đổi nên được giữ lâu.
+- `npm test` đọc màn hình thật trong `output/serving/`.
 - Supabase chỉ còn dùng cho đăng nhập và cài đặt.
 - `POST /api/revalidate` (bearer token `REVALIDATE_SECRET`; phía GitHub Actions là secret `DASHBOARD_REVALIDATE_SECRET`) chỉ còn tác dụng khi web phải đọc theo tên nhánh vì không hỏi được commit.
 

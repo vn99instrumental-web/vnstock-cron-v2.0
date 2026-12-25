@@ -1,7 +1,7 @@
 import { cache } from "react";
 
 import { isCommit, processWide } from "@/lib/data-source/branch-heads";
-import { latestPublishedRef, repositoryFileUrl } from "@/lib/data-source/github-serving";
+import { fetchPackedJson, latestRef } from "@/lib/data-source/github-serving";
 import { createBundleLoader, type PublishedBundle } from "@/lib/ssi-bundle-loader";
 import {
   parseSsiProfileSet,
@@ -11,13 +11,11 @@ import {
 
 export type { SsiScoringVersion } from "@/lib/ssi-profiles";
 
-const SSI_DASHBOARD_PATH = "output/serving/ssi/current/dashboard.json";
-// ~2 KB, pipeline ghi cùng lượt và cùng commit với bundle: đủ để biết commit mới có bundle mới không.
-const SSI_POINTER_PATH = "output/serving/ssi/current/metadata.json";
+const SSI_ROOT = "output/serving/ssi/current";
+const SSI_DASHBOARD_PATH = `${SSI_ROOT}/dashboard.json`;
 const RETRY_AFTER_MS = 15_000;
-// Mọi lượt xem chờ chung một lần tải, nên một kết nối treo phải có điểm dừng. Bình thường con trỏ về
-// trong ~0,2 giây, bundle (1,1 MB khi nén) trong 0,1–0,5 giây.
-const POINTER_TIMEOUT_MS = 3_000;
+// Mọi lượt xem chờ chung một lần tải, nên một kết nối treo phải có điểm dừng. Bình thường bundle (~1 MB khi nén)
+// về trong 0,1–0,5 giây.
 const DOWNLOAD_TIMEOUT_MS = 8_000;
 // ADR-039: danh sách profile và bản chính đọc từ bundle pipeline (primary_version, scoring_versions),
 // không ghi cứng ở đây.
@@ -121,34 +119,29 @@ function validBundle(data: unknown): data is SsiIndependentBundle {
     const payload = value.versions?.[version];
     return payload?.version === version
       && /^\d{4}-\d{2}-\d{2}$/.test(payload.signal_date)
-      && Array.isArray(payload.history)
       && validLatestRows(payload.latest, version);
   });
 }
 
-async function fetchJsonAt(ref: string, path: string, timeoutMs: number): Promise<unknown> {
-  const response = await fetch(repositoryFileUrl(ref, path), {
-    cache: "no-store",
-    signal: AbortSignal.timeout(timeoutMs),
-  });
-  return response.ok ? await response.json() : null;
+/**
+ * Bundle ở commit `ref`, kèm lịch sử từng bản chấm điểm lấy từ file riêng ở cùng commit. Lịch sử dài thêm mỗi
+ * phiên; để chung thì bundle sẽ vượt cỡ mà cache của Next nhận.
+ */
+async function downloadBundle(ref: string): Promise<SsiIndependentBundle | null> {
+  const bundle = await fetchPackedJson(SSI_DASHBOARD_PATH, ref, DOWNLOAD_TIMEOUT_MS);
+  if (!validBundle(bundle)) return null;
+  await Promise.all(bundle.scoring_versions.map(async (version) => {
+    const file = await fetchPackedJson(`${SSI_ROOT}/history/${version}.json`, ref, DOWNLOAD_TIMEOUT_MS) as { version?: unknown; rows?: unknown } | null;
+    if (file?.version !== version || !Array.isArray(file.rows)) throw new Error(`SSI history of ${version} is unreadable`);
+    bundle.versions[version]!.history = file.rows;
+  }));
+  return bundle;
 }
 
 const loadSnapshot = () => processWide("ssi-bundle", () => createBundleLoader<SsiIndependentBundle>({
-  latestRef: latestPublishedRef,
+  latestRef: () => latestRef(SSI_DASHBOARD_PATH),
   isImmutable: isCommit,
-  stampAt: async (ref) => {
-    const pointer = await fetchJsonAt(ref, SSI_POINTER_PATH, POINTER_TIMEOUT_MS) as { generated_at?: unknown } | null;
-    return typeof pointer?.generated_at === "string" ? pointer.generated_at : null;
-  },
-  downloadAt: async (ref) => {
-    const remote = await fetchJsonAt(ref, SSI_DASHBOARD_PATH, DOWNLOAD_TIMEOUT_MS);
-    return validBundle(remote) ? remote : null;
-  },
-  bundled: async () => {
-    const stored: unknown = (await import("@/data/ssi-independent-dashboard.json")).default;
-    return validBundle(stored) ? { ref: process.env.VERCEL_GIT_COMMIT_SHA ?? await latestPublishedRef(), bundle: stored } : null;
-  },
+  downloadAt: downloadBundle,
   onError: (error, ref) => console.warn(`[data] không lên được bundle SSI ở ${ref}, dùng tiếp bản đang có:`, String(error)),
   retryAfterMs: RETRY_AFTER_MS,
 }))();

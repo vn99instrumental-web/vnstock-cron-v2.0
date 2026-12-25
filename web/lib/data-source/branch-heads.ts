@@ -1,6 +1,22 @@
-// ADR-052: web đọc số ở commit mới nhất của nhánh dữ liệu, không đọc ở commit đã dựng web.
+// ADR-052: web đọc số ở commit mới nhất của nhánh giữ số đó, không đọc ở commit đã dựng web.
 // Commit là bất biến, nên mọi file của một trang đọc cùng một commit thì không bao giờ trộn hai lượt chạy.
 // Không import gì để test chạy thẳng bằng Node (`npm test`).
+
+/** Sổ cái, số gốc, cấu hình và các file trạng thái nhỏ. */
+export const LEDGER_BRANCH = "main";
+/**
+ * ADR-054, ADR-055: màn hình của mỗi bộ tính nằm ở nhánh riêng, chỉ giữ bản mới nhất.
+ * Khớp với `ENGINES` trong scripts/serving_branch.py (test kiểm).
+ */
+export const SCREEN_BRANCHES = [
+  { folder: "output/serving/ssi/current/", branch: "serving-ssi" },
+  { folder: "output/serving/vnstock6/", branch: "serving-gen6" },
+] as const;
+
+/** Nhánh giữ `path`. */
+export function branchOf(path: string): string {
+  return SCREEN_BRANCHES.find(({ folder }) => path.startsWith(folder))?.branch ?? LEDGER_BRANCH;
+}
 
 const COMMIT = /^[0-9a-f]{40}$/;
 
@@ -37,6 +53,11 @@ export function parseLsRefs(text: string): Map<string, string> {
 export interface PollerSource<T> {
   /** Đọc giá trị mới; ném lỗi thì giữ giá trị đang có. */
   read: () => Promise<T>;
+  /**
+   * Giá trị nhớ ngoài tiến trình, chỉ dùng khi máy chủ vừa bật mà `read` lỗi. Vẫn được gọi ở mọi lần đọc, để
+   * bản nhớ theo kịp bản mới.
+   */
+  remembered?: () => Promise<T>;
   /** Ghi lại một lần đọc lỗi, để nhật ký máy chủ cho biết nguồn từ chối bao nhiêu lần. */
   onError?: (error: unknown) => void;
   checkEveryMs: number;
@@ -45,23 +66,26 @@ export interface PollerSource<T> {
 
 /**
  * Giữ một giá trị trong bộ nhớ máy chủ và đọc lại tối đa một lần mỗi `checkEveryMs`. Các lượt xem đến
- * cùng lúc chờ chung một lần đọc. Trả null khi chưa đọc được lần nào.
+ * cùng lúc chờ chung một lần đọc. Trả null khi chưa đọc được lần nào và cũng không có bản nhớ.
  */
-export function createPoller<T>({ read, onError, checkEveryMs, now = Date.now }: PollerSource<T>): () => Promise<T | null> {
+export function createPoller<T>({ read, remembered, onError, checkEveryMs, now = Date.now }: PollerSource<T>): () => Promise<T | null> {
   let current: T | null = null;
   let nextCheckAt = 0;
   let reading: Promise<void> | null = null;
 
-  return async function load(): Promise<T | null> {
-    if (!reading && now() >= nextCheckAt) {
-      reading = read()
-        .then((value) => { current = value; })
-        .catch((error: unknown) => onError?.(error))
-        .finally(() => {
-          nextCheckAt = now() + checkEveryMs;
-          reading = null;
-        });
+  async function refresh(): Promise<void> {
+    const kept = remembered?.().catch(() => null);
+    try {
+      current = await read();
+    } catch (error) {
+      onError?.(error);
+      current ??= await kept ?? null;
     }
+    nextCheckAt = now() + checkEveryMs;
+  }
+
+  return async function load(): Promise<T | null> {
+    if (!reading && now() >= nextCheckAt) reading = refresh().finally(() => { reading = null; });
     if (reading) await reading;
     return current;
   };

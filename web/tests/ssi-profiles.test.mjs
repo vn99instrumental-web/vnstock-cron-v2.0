@@ -12,11 +12,12 @@ import {
   parseSsiProfileSet,
   ssiProfileLabel,
 } from "../lib/ssi-profiles.ts";
+import { readScreen } from "./screens.mjs";
 
 const readJson = (relative) => JSON.parse(readFileSync(new URL(relative, import.meta.url), "utf8"));
 
-test("dữ liệu SSI đang commit qua được bước kiểm profile của web", () => {
-  const bundle = readJson("../data/ssi-independent-dashboard.json");
+test("màn hình SSI mới nhất qua được bước kiểm profile của web", () => {
+  const bundle = readScreen("ssi/current/dashboard.json");
   const profiles = parseSsiProfileSet(bundle.primary_version, bundle.scoring_versions);
   assert.ok(profiles, "primary_version / scoring_versions trong bundle không đúng hợp đồng");
   assert.equal(bundle.version, profiles.primary);
@@ -107,8 +108,8 @@ test("ghép Gen 6 ↔ SSI theo reference_profile; profile chỉ có ở SSI khô
   });
 });
 
-test("cặp Gen 6 ↔ SSI trên dữ liệu đang commit khớp danh sách Gen 6", () => {
-  const bundle = readJson("../data/ssi-independent-dashboard.json");
+test("cặp Gen 6 ↔ SSI trên màn hình mới nhất khớp danh sách Gen 6", () => {
+  const bundle = readScreen("ssi/current/dashboard.json");
   const gen6 = readJson("../../config/vnstock6.json");
   const profiles = parseSsiProfileSet(bundle.primary_version, bundle.scoring_versions);
   const references = Object.fromEntries(profiles.versions.map((version) => [version, bundle.versions[version].reference_profile]));
