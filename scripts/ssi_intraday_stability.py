@@ -15,7 +15,9 @@ It measures, per scoring profile and per intraday slot (hour of the run):
   as BUY/STRONG BUY at that slot;
 * ``phase_same_rate``: ``of_phasefix`` points equal the official ones;
 
-for production and, where the row carries it, the ADR-044 volume-curve shadow.
+for production and, where the row carries it, the ADR-044 volume-curve shadow. A
+trial may change its definitions under the same name (ADR-059), so its runs count
+only against an official row of the same definitions.
 Read-only: nothing here feeds a score or a decision. Standard library only.
 """
 from __future__ import annotations
@@ -43,6 +45,7 @@ def snapshot_lines(rows: Iterable[dict[str, Any]], *, source: str = "live") -> l
         line = grouped.setdefault(key, {
             "raw_release_id": release, "signal_date": row.get("signal_date"), "snap_time": row.get("snap_time"),
             "cadence": row.get("collection_cadence"), "version": row.get("scoring_version"), "source": source,
+            "definitions": row.get("signal_definition_version"),
             "columns": list(COLUMNS), "rows": [],
         })
         line["rows"].append([
@@ -95,7 +98,7 @@ def read_snapshots(directory: Path) -> list[dict[str, Any]]:
             if not text.strip():
                 continue
             line = json.loads(text)
-            header = {key: line.get(key) for key in ("raw_release_id", "signal_date", "snap_time", "cadence", "version", "source")}
+            header = {key: line.get(key) for key in ("raw_release_id", "signal_date", "snap_time", "cadence", "version", "source", "definitions")}
             columns = line.get("columns") or list(COLUMNS)
             for values in line.get("rows") or []:
                 records.append({**header, **dict(zip(columns, values))})
@@ -148,8 +151,9 @@ def current_run(rows: Iterable[dict[str, Any]], primary_version: str) -> dict[st
 def stability_summary(
     directory: Path, scored: Iterable[dict[str, Any]], *, versions: Iterable[str], primary_version: str,
     shadow: dict[str, Any] | None, generated_at: str, recent_days: int = RECENT_DAYS,
-    current_rows: Iterable[dict[str, Any]] = (),
+    current_rows: Iterable[dict[str, Any]] = (), trials: Iterable[str] = (),
 ) -> dict[str, Any]:
+    trials = set(trials)
     finals = {
         (str(row.get("signal_date")), str(row.get("scoring_version")), str(row.get("symbol"))): row
         for row in scored if row.get("snap_time") == FINAL_SNAP
@@ -159,8 +163,11 @@ def stability_summary(
         if record.get("cadence") != "intraday" or _slot(record.get("snap_time")) is None:
             continue
         final = finals.get((str(record.get("signal_date")), str(record.get("version")), str(record.get("symbol"))))
-        if final is not None:
-            pairs.append((record, final))
+        if final is None:
+            continue
+        if record["version"] in trials and record["definitions"] != final.get("signal_definition_version"):
+            continue
+        pairs.append((record, final))
     window = sorted({str(record["signal_date"]) for record, _ in pairs})[-recent_days:]
     in_window = set(window)
     counters: dict[tuple[str, str], Counter] = defaultdict(Counter)

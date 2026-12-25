@@ -542,6 +542,9 @@ class SsiRawFeatureTests(unittest.TestCase):
                 "growth_revenue_yoy", "foreign_net_5d", "depth_bid_multiple",
             ):
                 self.assertIsNotNone(row[key], key)
+            # ADR-059: the book of the release reaches the row; the provider sent no placed orders and no tape.
+            self.assertEqual(row["book_bid_share_3"], .8)
+            self.assertLessEqual({*features.PLACED_ORDER_FIELDS, "active_buy_share"}, set(row))
 
     def test_exact_session_turnover_and_foreign_ratio_follow_gen6(self):
         self.assertAlmostEqual(features._exact_session_turnover_bil([
@@ -719,6 +722,54 @@ class SsiRawFeatureTests(unittest.TestCase):
         self.assertIsNone(flow["depth_average_trade_size"])
         self.assertIsNone(flow["depth_wall_score"])
         self.assertEqual(flow["depth_status"], "missing_trade_size")
+
+    def test_placed_orders_use_the_sessions_before_this_one(self):
+        # ADR-059. Twelve market sessions; every session: 100 buy orders for 2,000 shares, 100 sell
+        # orders for 1,000 shares, 1,000 shares traded.
+        days = [f"2026-12-{day:02d}" for day in (1, 2, 3, 4, 7, 8, 9, 10, 11, 14, 15, 16)]
+        def session(day, **changes):
+            return {"trading_date": day.replace("-", "/"), "total_buy": 100, "total_trade_buy": 2_000,
+                    "total_sell": 100, "total_trade_sell": 1_000, "total_match": 1_000, **changes}
+        def run(rows, today="2026-12-16"):
+            return features.placed_order_features(rows, days, today)
+
+        full = [session(day) for day in days]
+        self.assertEqual(run(full), {"order_size_ratio_10": 2.0, "buy_demand_ratio_3": 2.0, "placed_orders_as_of": "2026-12-15"})
+        # The session itself never counts, whether the provider still sends 0 or already sends totals.
+        for today in (session("2026-12-16", total_buy=0, total_trade_buy=0, total_sell=0, total_trade_sell=0),
+                      session("2026-12-16", total_trade_buy=90_000)):
+            self.assertEqual(run([*full[:-1], today]), run(full))
+        # Order size: geometric mean, the ten sessions before today, at least eight with data.
+        mixed = [session(day, total_trade_buy=500 if index % 2 else 2_000) for index, day in enumerate(days)]
+        self.assertEqual(run(mixed)["order_size_ratio_10"], 1.0)
+        self.assertEqual(run([session(days[0], total_trade_buy=9e9), *full[1:]])["order_size_ratio_10"], 2.0)
+        self.assertEqual(run([row for row in full if row["trading_date"] not in ("2026/12/02", "2026/12/03")])["order_size_ratio_10"], 2.0)
+        short = run([row for row in full if row["trading_date"] not in ("2026/12/02", "2026/12/03", "2026/12/04")])
+        self.assertEqual((short["order_size_ratio_10"], short["buy_demand_ratio_3"]), (None, 2.0))
+        # Buy demand: all three sessions before today. A gap is a gap, an older session does not fill it.
+        late = run([row for row in full if row["trading_date"] != "2026/12/15"])
+        self.assertEqual(late, {"order_size_ratio_10": 2.0, "buy_demand_ratio_3": None, "placed_orders_as_of": "2026-12-14"})
+        self.assertIsNone(run([{**row, "total_match": 0} for row in full])["buy_demand_ratio_3"])
+        self.assertEqual(run([]), dict.fromkeys(features.PLACED_ORDER_FIELDS))
+
+    def test_session_pressure_reads_the_tape_and_three_book_levels(self):
+        tape = {"status": "success", "rows": [
+            {"trading_date": "2026-12-15", "total_buy_trade_volume": 9, "total_sell_trade_volume": 1},
+            {"trading_date": "2026-12-16", "total_buy_trade_volume": 300, "total_sell_trade_volume": 700},
+        ]}
+        def level(volume):
+            return {"price": 10_000, "volume": volume}
+        book = [{"bids": [level(100), level(200), level(300), level(9_999)], "asks": [level(150), level(50), level(200)]}]
+        self.assertEqual(features.session_pressure_features(tape, True, book, "2026-12-16"),
+                         {"active_buy_share": .3, "book_bid_share_3": .6})
+        # A tape that failed the ADR-020 check is not read, and there may be no book at all.
+        self.assertEqual(features.session_pressure_features(tape, False, [], "2026-12-16"),
+                         {"active_buy_share": None, "book_bid_share_3": None})
+        # At the ceiling nobody sells: an empty side is 0. An empty book is missing.
+        self.assertEqual(features.session_pressure_features(None, False, [{"bids": [level(500)], "asks": []}], "2026-12-16")["book_bid_share_3"], 1.0)
+        self.assertIsNone(features.session_pressure_features(None, False, [{"bids": [], "asks": []}], "2026-12-16")["book_bid_share_3"])
+        flat = [{"bid_vol_1": 10, "bid_volume_2": 20, "ask_volume_1": 10}]
+        self.assertEqual(features.session_pressure_features(None, False, flat, "2026-12-16")["book_bid_share_3"], .75)
 
     def test_order_book_reused_from_earlier_release_is_labelled_cache(self):
         # A daily release has no order-book file; the reader then resolves the

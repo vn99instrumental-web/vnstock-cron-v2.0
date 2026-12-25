@@ -75,11 +75,13 @@
       "stage": "shadow",
       "reference_profile": "none",
       "weights": {
-        "risk": 0.25,
-        "value": 0.25,
-        "trend": 0.20,
-        "earnings": 0.15,
-        "position": 0.15
+        "risk": 0.175,
+        "value": 0.175,
+        "trend": 0.14,
+        "earnings": 0.105,
+        "position": 0.105,
+        "orders": 0.20,
+        "session": 0.10
       },
       "extras": false
     }

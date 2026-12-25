@@ -605,8 +605,9 @@ def finalize_trade(
     return {"score": score, "decision": decision, "extras_points": points, "extras_guard": guard}
 
 
-def _confidence(trade: dict[str, Any]) -> str:
-    if trade["available_weight"] >= .7 and trade["n_aligned"] >= 3:
+def _confidence(trade: dict[str, Any], groups: int = len(GATES)) -> str:
+    """HIGH: most of the weight has data and at least half of the scorer's groups agree."""
+    if trade["available_weight"] >= .7 and trade["n_aligned"] >= math.ceil(groups / 2):
         return "HIGH"
     return "MEDIUM" if trade["available_weight"] >= .5 else "LOW"
 
@@ -725,7 +726,7 @@ def _score_row_v5(
         "score_trade_core": result["score"], "trade_extras_points": None,
         "ff_intra_flag_pts": None, "of_bp_pts": None, "of_buy_ratio": None,
         "session_fraction": session_fraction(row.get("snap_time")), "extras_guard": None,
-        "confidence": _confidence(result),
+        "confidence": _confidence(result, len(factors)),
         "available_weight": result["available_weight"],
         "configured_weight": round(sum(profile["weights"].values()), 6),
         "missing_data_policy": config["missing_data_policy"],
@@ -735,6 +736,8 @@ def _score_row_v5(
         "indicator_evidence": {**evidence, **v5.evidence(row)},
         "factor_contributions": result["contributions"], "hold_factor_contributions": {},
         "n_supergroups_aligned": result["n_aligned"], "confluence_bonus": None,
+        # ADR-059: whether the session so far is with or against a buyer; the web shows it as a light.
+        "session_light": result["light"],
         "legacy_signals": {},
         "quant_parity": _compact_parity(row.get("quant_parity")),
         "shadow_features": dict(row.get("shadow_features") or {}),
@@ -929,6 +932,23 @@ def load_stored_scored_history(before_date: str) -> list[dict[str, Any]]:
                 latest[(signal_date, symbol, version)] = row
     return [latest[key] for key in sorted(latest)]
 
+
+def restart_changed_trials(
+    rows: list[dict[str, Any]], current_rows: list[dict[str, Any]], trials: Iterable[str],
+) -> None:
+    """ADR-059: a trial whose definitions changed in place is measured from zero again.
+
+    A new scoring version starts a new forward bucket by its name (golden rule 4). A trial
+    changed under its old name does not, so its rows scored under other definitions than
+    this run's leave the forward measures; their score and decision stay as published."""
+    trials = set(trials)
+    current = {row["scoring_version"]: row["signal_definition_version"] for row in current_rows}
+    for row in rows:
+        version = row.get("scoring_version")
+        if version in trials and row.get("signal_definition_version") != current[version]:
+            row["shadow_forward_eligible"] = False
+
+
 def attach_outcomes(rows: list[dict[str, Any]], ohlc_by_symbol: dict[str, list[dict[str, Any]]]) -> None:
     """Measure close-to-close returns on one SSI OHLC adjustment basis.
 
@@ -1062,6 +1082,7 @@ def _build_profiles(
         raise RuntimeError("NO_IMMUTABLE_SHARED_RAW_SSI_FHSC_INPUT_ROWS")
     current_date = max(row["signal_date"] for row in current_scored)
     scored = load_stored_scored_history(current_date) + current_scored
+    restart_changed_trials(scored, current_scored, trials)
     raw_release_id = str(current_scored[0].get("raw_release_id") or "")
     if not RELEASE_RE.fullmatch(raw_release_id):
         raise RuntimeError(f"SSI_RAW_RELEASE_ID_INVALID:{raw_release_id}")
@@ -1094,7 +1115,7 @@ def _build_profiles(
             "symbols": len(latest), "history_dates": len(dates), "history_rows": len(version_rows),
             "buy": sum(row["decision"] in {"BUY", "STRONG BUY"} for row in latest),
             "sell": sum(row["decision"] in {"SELL", "STRONG SELL"} for row in latest),
-            # Rows with every signal of their own scorer (17 for v4, 10 for v5);
+            # Rows with every signal of their own scorer (17 for v4, 15 for v5);
             # the old key keeps its name for the readers that already use it.
             "full_17_signal_rows": sum(row["signal_coverage"] == row["signal_count"] for row in latest),
             "signal_count": latest[0]["signal_count"],
@@ -1268,7 +1289,7 @@ def _build_profiles(
         SSI_SERVING / "intraday-stability.json",
         intraday_stability.stability_summary(
             SSI_INTRADAY_HISTORY, scored, versions=versions, primary_version=config["version"],
-            shadow=volume_curve_shadow(), generated_at=generated, current_rows=current_scored,
+            shadow=volume_curve_shadow(), generated_at=generated, current_rows=current_scored, trials=trials,
         ),
     )
 
