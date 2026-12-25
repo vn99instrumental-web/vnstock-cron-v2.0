@@ -413,7 +413,7 @@ class SsiBuildTests(unittest.TestCase):
         for name, value in {
             "load_input_rows": lambda *args, **kwargs: self.rows, "load_release_ohlc": lambda *args, **kwargs: ohlc,
             "SSI_SERVING": self.root / "serving", "SSI_HISTORY": self.root / "ledger",
-            "SSI_INTRADAY_HISTORY": self.root / "intraday", "WEB_DATA": self.root / "web.json",
+            "SSI_INTRADAY_HISTORY": self.root / "intraday",
         }.items():
             patcher = patch.object(module, name, value)
             patcher.start()
@@ -478,6 +478,19 @@ class SsiBuildTests(unittest.TestCase):
                 self.assertIn("RuntimeError: trial boom", log)
                 # What the trial recorded before stays recorded.
                 self.assertEqual([row["scoring_version"] for row in self.ledger("2026-11-20")], [V5])
+
+    def test_a_day_whose_last_run_lost_the_trial_keeps_one_observation(self):
+        # ADR-056 reads the official session from the ledger and refuses a day with two times:
+        # rows of a trial left over from an intraday run would block every later run.
+        self.rows = [{**row, "snap_time": "14:25"} for row in self.rows]
+        self.build()
+        self.assertEqual({(row["scoring_version"], row["snap_time"]) for row in self.ledger()},
+                         {(version, "14:25") for version in [*PUBLISHED, V5]})
+        self.rows = [{**row, "snap_time": "15:00"} for row in self.rows]
+        with patch.object(module.v5, "score", side_effect=RuntimeError("boom")):
+            self.build()
+        self.assertEqual({(row["scoring_version"], row["snap_time"]) for row in self.ledger()},
+                         {(version, "15:00") for version in PUBLISHED})
 
     def test_a_failure_of_the_published_profiles_still_stops_the_run(self):
         with patch.object(module, "attach_outcomes", side_effect=RuntimeError("no prices")), \

@@ -1,4 +1,4 @@
-"""Publish one engine's dashboard screens on a branch that keeps only the latest version (ADR-054).
+"""Dashboard screens live on a branch that keeps only the latest version (ADR-054, ADR-056).
 
 Screens are rebuilt from the ledger on every run, so their old versions are worth
 nothing, yet on ``main`` they made up most of the repository's growth. ``serving-ssi``
@@ -8,6 +8,9 @@ The ledger keeps its full history on ``main``.
 ``publish`` moves ``main`` (the ledger commit already made by the workflow) and the
 screens branch in one all-or-nothing push: a reader never finds a session in the ledger
 whose screens are missing, or the other way round.
+
+``restore`` puts the latest published screens back into the work folder, for a step that
+compares both engines, for tests and for reading them by hand.
 """
 from __future__ import annotations
 
@@ -15,6 +18,7 @@ import argparse
 import gzip
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 import time
@@ -31,7 +35,7 @@ README = """# Bản hiển thị mới nhất
 Nhánh này do workflow production ghi, chỉ giữ đúng một bản: bản mới nhất. Mỗi lượt chạy thay cả nhánh.
 Đừng sửa tay và đừng merge. Sổ cái và toàn bộ lịch sử nằm ở nhánh `main`; mọi file ở đây dựng lại được từ sổ.
 
-Tài liệu: `docs/GITHUB_SERVING.md` và ADR-054 trên nhánh `main`.
+Tài liệu: `docs/GITHUB_SERVING.md` và ADR-054, ADR-056 trên nhánh `main`.
 """
 # Vercel reads this file from the pushed commit: publishing screens never builds the web app.
 NO_DEPLOYMENT = '{"git": {"deploymentEnabled": false}}\n'
@@ -137,6 +141,33 @@ def publish(root: Path, engine: str, message: str, *, attempts: int = 5, wait_se
     raise SystemExit(f"{screens.branch} and {MAIN} were not published after {attempts} attempts")
 
 
+def restore(root: Path, engine: str, *, attempts: int = 3, wait_seconds: float = 3) -> str:
+    """Replace the engine's work folder with its latest published screens; return their commit.
+
+    The folder ends up as a run leaves it: the packed copies made for the web are not
+    brought back. Without a branch there is nothing to restore and the run goes on, so
+    the next publish can create the branch again.
+    """
+    screens = ENGINES[engine]
+    for attempt in range(1, attempts + 1):
+        try:
+            if not _remote_head(root, screens.branch):
+                print(f"::warning::{screens.branch} does not exist; no {engine} screens to restore")
+                return ""
+            # The branch is one commit without a parent, so this brings no history along.
+            _git(root, *GIVE_UP_WHEN_STALLED, "fetch", "--no-tags", "origin", f"refs/heads/{screens.branch}")
+            break
+        except GitError as error:
+            print(f"Attempt {attempt}/{attempts} did not fetch {screens.branch}: {error}")
+        if attempt == attempts:
+            raise SystemExit(f"{screens.branch} was not fetched after {attempts} attempts")
+        time.sleep(attempt * wait_seconds)
+    commit = _git(root, "rev-parse", "FETCH_HEAD")
+    shutil.rmtree(root / screens.folder, ignore_errors=True)
+    _git(root, "restore", f"--source={commit}", "--worktree", "--", screens.folder, ":(exclude)*.gz")
+    return commit
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -144,10 +175,16 @@ def main() -> int:
     publishing.add_argument("engine", choices=sorted(ENGINES))
     publishing.add_argument("--message", required=True)
     publishing.add_argument("--attempts", type=int, default=5)
+    restoring = commands.add_parser("restore", help="replace the work folder with the latest published screens")
+    restoring.add_argument("engines", nargs="+", choices=sorted(ENGINES))
     args = parser.parse_args()
     started = time.monotonic()
-    commit = publish(ROOT, args.engine, args.message, attempts=args.attempts)
-    print(f"{ENGINES[args.engine].branch} is at {commit} ({time.monotonic() - started:.1f}s)")
+    if args.command == "publish":
+        done = {args.engine: publish(ROOT, args.engine, args.message, attempts=args.attempts)}
+    else:
+        done = {engine: restore(ROOT, engine) for engine in args.engines}
+    for engine, commit in done.items():
+        print(f"{ENGINES[engine].branch} is at {commit or 'no commit'} ({time.monotonic() - started:.1f}s)")
     return 0
 
 

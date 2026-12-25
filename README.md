@@ -22,7 +22,7 @@ Quy trình commit/push và xác minh deployment production sau mỗi task: [docs
 
 ## Nguồn kỹ thuật mặc định cho phân tích cổ phiếu (từ 17/11/2026)
 
-Khi phân tích một mã cổ phiếu, đọc **Gen6** tại `output/serving/vnstock6/current/`; xác nhận version hiện hành trong `output/vnstock6/native-status.json` và `output/serving/vnstock6/current/metadata.json`. Tại mốc cập nhật: profile chính `v6.4.18`; `v6.4.19-shadow` chỉ để đối chiếu. **Không dùng tín hiệu/score V4 cũ làm dữ liệu kỹ thuật hiện tại.** Quy trình và các đường dẫn: [docs/STOCK_ANALYSIS_GEN6_SOURCE.md](docs/STOCK_ANALYSIS_GEN6_SOURCE.md).
+Khi phân tích một mã cổ phiếu, đọc **Gen6** tại `output/serving/vnstock6/current/` trên nhánh [`serving-gen6`](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/tree/serving-gen6/output/serving/vnstock6/current) (từ ADR-056 màn hình không còn nằm trên `main`); xác nhận version hiện hành trong `output/vnstock6/native-status.json` (nhánh `main`) và `output/serving/vnstock6/current/metadata.json` (nhánh `serving-gen6`). Tại mốc cập nhật: profile chính `v6.4.18`; `v6.4.19-shadow` chỉ để đối chiếu. **Không dùng tín hiệu/score V4 cũ làm dữ liệu kỹ thuật hiện tại.** Quy trình và các đường dẫn: [docs/STOCK_ANALYSIS_GEN6_SOURCE.md](docs/STOCK_ANALYSIS_GEN6_SOURCE.md).
 
 Chính sách trên áp dụng cho **bài phân tích cổ phiếu/agent nghiên cứu**, không tự sửa công thức hoặc chuyển đổi deployment của pipeline. Các kết quả V4 cũ vẫn giữ lại để tra cứu lịch sử.
 

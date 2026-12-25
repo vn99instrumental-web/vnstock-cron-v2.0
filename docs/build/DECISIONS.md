@@ -1579,6 +1579,40 @@
   - Lượt mở đầu tiên của máy chủ vừa bật: 1.061 → 758 ms khi cache còn, 1.182 → 1.323 ms khi cache trống. Các lượt sau như cũ. Gói máy chủ của web 53 → 23 MB.
 - **Quay lại nếu có sự cố:** revert commit này, miễn là `main` còn nhận màn hình. Sau khi `main` thôi nhận thì phải revert phần đó trước.
 
+## ADR-056 — `main` thôi nhận màn hình (gói 2, bước 3, giai đoạn 2b) (2026-12-25)
+
+- **Trạng thái:** ACCEPTED. Owner duyệt gói 2 ngày 24/12 (ADR-051). Không đổi điểm, nhãn hay dữ liệu. Chỉ gộp sau khi ADR-055 đã chạy trên production, vào lúc không có lượt nào đang chạy.
+- **Vấn đề:** dashboard đã đọc màn hình ở hai nhánh riêng, nên bản ghi thêm trên `main` chỉ còn làm repo phình: 77% dung lượng của mỗi lượt chốt ngày.
+- **Quyết định:**
+  1. **`main` chỉ nhận sổ cái, số gốc, các file trạng thái nhỏ và một màn hình cho n8n** (`output/serving/ssi/current/today/ssi-v4.17-independent.json`). 435 file màn hình rời bản hiện tại; các bản cũ vẫn ở trong lịch sử của `main`.
+  2. **Sổ và màn hình lên GitHub trong một lần đẩy, hoặc cả hai hoặc không gì cả.** Bỏ đường lùi "chỉ đẩy `main`" của giai đoạn 1, vì nó sẽ để sổ đi trước màn hình. Nếu đẩy hỏng cả 5 lần thì lượt chạy báo đỏ. Số gốc đã lưu từ trước, nên lượt kế tiếp, hoặc chạy lại đúng bản thu đó, sẽ xuất bản đủ.
+  3. **Luật "phiên đã chốt" (ADR-043) đọc phiên đang phục vụ từ sổ cái**, không từ màn hình nữa.
+  4. **Gen 6 lấy màn hình mới nhất của cả hai bên về trước khi tính:** của mình để giữ danh sách MUA gần nhất khi một bản chấm không còn mã MUA nào, của SSI để đối chiếu. SSI chỉ cần màn hình Gen 6 cho bước giám sát, và bước này không chặn: SSI vẫn chạy khi Gen 6 tắt hoặc lỗi.
+  5. **Dọn hai workflow cũ:** `vnstock6_native_production.yml` (chạy lần cuối 27/11, ghi thẳng màn hình lên `main`, không có luật chốt phiên) vào `workflows-archive/`; bỏ job sửa dữ liệu một lần của ngày 23/11.
+- **Ai đang đọc màn hình trên `main`, và sau ADR này ra sao:**
+
+  | Nơi đọc | Sau ADR này |
+  |---|---|
+  | Dashboard | Hai nhánh màn hình (ADR-055) |
+  | Hai luồng Zalo trên n8n | Không đổi, file vẫn ở `main` và cập nhật mỗi lượt |
+  | Hai workflow production, web CI | Lấy về bằng `python -m scripts.serving_branch restore` |
+  | Quy trình phân tích cổ phiếu (`AGENTS.md`, `docs/STOCK_ANALYSIS_GEN6_SOURCE.md`) | Tài liệu đã đổi sang nhánh `serving-gen6`, đường dẫn file giữ nguyên |
+  | Công cụ ngoài repo trỏ thẳng vào `main` | Nhận lỗi 404, không nhận nhầm số cũ; `output/serving/README.md` chỉ chỗ mới |
+- **Đã thử** (chạy nguyên văn các bước của hai workflow trên một bản GitHub dựng ở máy, với bản thu và màn hình thật của lượt 23:30 ngày 24/12):
+
+  | Tình huống | Kết quả |
+  |---|---|
+  | SSI tính trong bản tải không có màn hình | 116/116 file, mọi số giống bản đang phục vụ; chỉ ba giờ dựng trong `ic.json` khác |
+  | Gen 6 dựng trong bản tải không có màn hình | 315/315 file, giống như trên; đối chiếu với SSI lệch 0 |
+  | Nhánh của Gen 6 hoặc của SSI bị xóa | Gen 6 vẫn xuất bản đủ 315 file và tự tạo lại nhánh của mình; thiếu nhánh SSI thì chỉ bước đối chiếu báo thiếu |
+  | GitHub từ chối nhánh màn hình | `main` và nhánh đều giữ nguyên bản trước, lượt chạy báo đỏ |
+  | Có người đẩy vào `main` giữa chừng | Cả hai commit đều còn, màn hình đúng lượt mới |
+  | Dashboard khi `main` không còn màn hình | 71 trang và 602 lời gọi biểu đồ giống hệt bản đang chạy |
+  | Luật "phiên đã chốt" cũ và mới, trên 130 lượt xuất bản từ 12/12 | SSI 402/402 quyết định giống nhau. Gen 6 334/378; 44 chỗ khác đều ở 11 lượt ngày 15–21/12, lúc màn hình Gen 6 đang chậm hơn sổ, tức là sổ đúng |
+  | Làm lại trên `main` đã có v5.0 (ADR-058), bản thu 14:25 ngày 25/12 | 120/120 màn hình và sổ 400 dòng giống bản đang phục vụ, trừ giờ tạo file và bảng độ ổn định trong phiên; bảng này đổi vì sổ trong phiên có thêm ba lượt sáng 24/12 (E14.8), bỏ ba lượt đó thì giống hệt. `main` chỉ nhận sổ và file Zalo, nhánh đủ 127 file |
+- **Dung lượng:** bản hiện tại của `main` còn 2.279 file, 1.477 MiB (trước đó 2.712 file, 1.597 MiB). Đo trên lịch sử thật, đã nén: tuần 18–25/12 `main` nhận 151,3 MiB, không tính màn hình thì 65,3 MiB, trong đó 12,6 MiB là đáp án mẫu của thư viện chỉ báo chỉ ghi một lần. Phần lặp lại mỗi tuần vì vậy còn khoảng 53 MiB: bản thu số gốc, băng lệnh, ảnh Zalo và hai sổ. Riêng năm lượt trong phiên ngày 25/12, màn hình là 2,9–5,0 MiB mỗi lượt.
+- **Quay lại nếu có sự cố:** revert commit này; web không bị ảnh hưởng vì vẫn đọc hai nhánh, và lượt kế tiếp ghi lại màn hình lên `main`. Muốn revert ADR-055 thì phải revert ADR này trước.
+
 ## ADR-057 — Thư viện chỉ báo có tên gọi và định nghĩa dễ hiểu (2026-12-25)
 
 - **Trạng thái:** ACCEPTED (chỉ phần chữ và trang web; công thức, điểm và nhãn không đổi). Owner yêu cầu ngày 25/12: chỉ báo đã có trên web nhưng chưa có tên (ví dụ Bollinger) và định nghĩa dễ hiểu hơn.

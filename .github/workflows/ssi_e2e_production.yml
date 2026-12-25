@@ -172,7 +172,10 @@ jobs:
       - name: Monitor independent Gen6/SSI drift
         if: steps.freshness.outputs.publish == 'true'
         continue-on-error: true
-        run: python -m scripts.monitor_gen6_ssi_drift
+        # ADR-056: Gen 6's screens live on their own branch; only the two monitors read them.
+        run: |
+          python -m scripts.serving_branch restore gen6
+          python -m scripts.monitor_gen6_ssi_drift
       - name: Record SSI independent run health
         if: steps.freshness.outputs.publish == 'true'
         env:
@@ -198,20 +201,13 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- output/history/ssi-independent output/serving/ssi web/data/ssi-independent-dashboard.json output/calculation-status/ssi.json output/calculation-status/pair.json
-          git diff --cached --quiet && exit 0
-          git commit -m "data: publish SSI standalone scores from $RAW_RELEASE_ID"
-          # ADR-054, trial phase: the same screens also go to the serving-ssi branch,
-          # which keeps only the latest version. The dashboard still reads main, so a
-          # failure here falls back to publishing main exactly as before.
-          if python -m scripts.serving_branch publish ssi --attempts 3 --message "SSI screens from $RAW_RELEASE_ID"; then exit 0; fi
-          echo "::warning::serving-ssi was not updated; publishing main only"
-          for attempt in 1 2 3 4 5; do
-            if git pull --rebase --autostash origin main && git push; then exit 0; fi
-            git rebase --abort 2>/dev/null || true
-            sleep $((attempt * 3))
-          done
-          exit 1
+          # ADR-056: the ledger goes to main and the screens to serving-ssi, in one push:
+          # both or neither. After a failure the raw release is already saved, so the next
+          # run or a retry of this release publishes the session. One screen also stays on
+          # main because two n8n flows (Zalo) read it there.
+          git add -- output/history/ssi-independent output/calculation-status/ssi.json output/calculation-status/pair.json output/serving/ssi/current/today/ssi-v4.17-independent.json
+          git diff --cached --quiet || git commit -m "data: publish SSI standalone scores from $RAW_RELEASE_ID"
+          python -m scripts.serving_branch publish ssi --message "SSI screens from $RAW_RELEASE_ID"
       - name: Revalidate SSI dashboard
         if: steps.freshness.outputs.publish == 'true'
         env:

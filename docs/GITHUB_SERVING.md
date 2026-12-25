@@ -1,6 +1,6 @@
 # GitHub serving cho dashboard
 
-## Nhánh màn hình (ADR-054, ADR-055)
+## Nhánh màn hình (ADR-054, ADR-055, ADR-056)
 
 | Nhánh | Nội dung | Ai ghi |
 |---|---|---|
@@ -8,8 +8,11 @@
 | `serving-gen6` | `output/serving/vnstock6/` bản mới nhất, kèm bản nén của các file Lịch sử | `gen6_e2e_production.yml` |
 
 - Mỗi nhánh chỉ có một commit. Lượt chạy sau thay cả nhánh, cùng một lần đẩy với sổ cái trên `main`.
-- Dashboard đọc màn hình ở hai nhánh này (ADR-055); sổ cái và các file còn lại ở `main`. `main` tạm thời vẫn nhận một bản màn hình giống hệt, cho tới bước cuối của gói 2.
-- Lấy một file về xem: `git fetch --depth=1 origin serving-ssi && git show FETCH_HEAD:output/serving/ssi/current/metadata.json`.
+- Dashboard đọc màn hình ở hai nhánh này (ADR-055); sổ cái và các file còn lại ở `main`.
+- `main` không nhận màn hình nữa (ADR-056), trừ `output/serving/ssi/current/today/ssi-v4.17-independent.json` cho hai luồng Zalo trên n8n.
+- Lấy màn hình về thư mục repo đang mở: `python3 -m scripts.serving_branch restore ssi gen6`. Các file này nằm trong `.gitignore` nên không bị commit nhầm. Chạy `npm test` của web cần bước này trước.
+- Xem một file không cần lấy về: `https://raw.githubusercontent.com/vn99instrumental-web/vnstock-cron-v2.0/serving-ssi/output/serving/ssi/current/metadata.json`. Link theo tên nhánh có thể chậm tới 5 phút so với lượt mới nhất.
+- Đẩy hỏng thì cả sổ lẫn màn hình đều giữ nguyên bản trước và lượt chạy báo đỏ. Số gốc đã lưu từ trước, nên chạy lại đúng bản thu đó là đủ.
 - Lỡ xóa nhánh thì không mất dữ liệu: lượt chạy kế tiếp tạo lại từ sổ cái.
 
 ## Đường cũ v2/v4

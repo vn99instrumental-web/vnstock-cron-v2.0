@@ -19,6 +19,8 @@ RETIRED_FOLDERS = (
     "output/history/performance", "output/history/predictions", "output/history/v2f_",
     "output/serving/current", "output/serving/latest.json", "output/shared-raw",
 )
+# ADR-056: the only screen left on main; two live n8n flows (Zalo) read it there.
+ZALO_SCREEN = "output/serving/ssi/current/today/ssi-v4.17-independent.json"
 
 
 class N8nScheduleContractTests(unittest.TestCase):
@@ -407,29 +409,45 @@ class N8nScheduleContractTests(unittest.TestCase):
             self.assertIn("Unusable previous download", run(hand, broken))
             self.assertFalse((broken / ".git").exists())
 
-    def test_screens_branch_is_published_with_the_ledger_and_main_is_the_safety_net(self):
-        # ADR-054, trial phase: a refused screens branch must never cost a session.
-        for path, engine, name in (
-            (SSI, "ssi", "Publish only SSI calculation storage"),
-            (GEN6, "gen6", "Publish only Gen6 storage"),
+    def test_ledger_and_screens_are_published_in_one_push(self):
+        # ADR-056: the ledger goes to main and the screens to their branch, both or neither.
+        for path, engine, name, screens_on_main in (
+            (SSI, "ssi", "Publish only SSI calculation storage", [ZALO_SCREEN]),
+            (GEN6, "gen6", "Publish only Gen6 storage", []),
         ):
             step = self._step(path.read_text(encoding="utf-8"), name)
-            commit = step.index("git commit -m")
-            publish = step.index(f"if python -m scripts.serving_branch publish {engine} ")
-            fallback = step.index("git pull --rebase --autostash origin main && git push")
-            self.assertTrue(commit < publish < fallback, name)
-            self.assertIn("; then exit 0; fi\n", step[publish:fallback])
+            staged = next(line for line in step.splitlines() if "git add -- " in line).split()
+            self.assertIn("output/history/ssi-independent" if engine == "ssi" else "output/history/vnstock6", staged)
+            self.assertEqual([item for item in staged if item.startswith("output/serving")], screens_on_main, name)
+            self.assertLess(step.index("git commit -m"), step.index(f"python -m scripts.serving_branch publish {engine} "))
+            self.assertNotIn("git push", step)
+
+    def test_steps_that_read_the_other_engine_get_its_screens_first(self):
+        ssi, gen6 = SSI.read_text(encoding="utf-8"), GEN6.read_text(encoding="utf-8")
+        # SSI never waits for Gen 6: only the non-blocking monitor fetches its screens.
+        monitor = self._step(ssi, "Monitor independent Gen6/SSI drift")
+        self.assertLess(monitor.index("serving_branch restore gen6"), monitor.index("scripts.monitor_gen6_ssi_drift"))
+        self.assertIn("- name: Monitor independent Gen6/SSI drift\n        if: steps.freshness.outputs.publish == 'true'\n"
+                      "        continue-on-error: true", ssi)
+        self.assertEqual(ssi.count("serving_branch restore"), 1)
+        self.assertLess(gen6.index("serving_branch restore gen6 ssi"), gen6.index("Collect and calculate Gen6 through vnstock"))
+        self.assertLess(gen6.index("serving_branch restore gen6 ssi"), gen6.index("scripts.validate_gen6_ssi_parity"))
+
+    def test_main_carries_no_screen_but_the_one_zalo_reads(self):
+        tracked = subprocess.run(
+            ["git", "-C", str(ROOT), "ls-files", "output/serving/ssi/current", "output/serving/vnstock6",
+             "web/data/ssi-independent-dashboard.json"],
+            check=True, capture_output=True, text=True,
+        ).stdout.split()
+        self.assertEqual(tracked, [ZALO_SCREEN])
 
     def test_legacy_workflows_are_unscheduled(self):
-        for filename in (
-            "vnstock6_native_production.yml",
-            "ssi_independent_production.yml",
-        ):
-            workflow = (ROOT / ".github" / "workflows" / filename).read_text(encoding="utf-8")
-            self.assertNotIn("\n  schedule:", workflow)
-        # These two could only recompute a release of output/shared-raw, so they left
-        # with it: GitHub runs nothing outside .github/workflows (ADR-053).
-        for filename in ("vnstock6_daily_maintenance.yml", "vnstock6_fundamental_refresh.yml"):
+        workflow = (ROOT / ".github" / "workflows" / "ssi_independent_production.yml").read_text(encoding="utf-8")
+        self.assertNotIn("\n  schedule:", workflow)
+        # GitHub runs nothing outside .github/workflows. The first two could only
+        # recompute a release of output/shared-raw (ADR-053); the third published Gen 6
+        # screens straight to main, without the closed-session rule (ADR-056).
+        for filename in ("vnstock6_daily_maintenance.yml", "vnstock6_fundamental_refresh.yml", "vnstock6_native_production.yml"):
             self.assertFalse((ROOT / ".github" / "workflows" / filename).exists(), filename)
             self.assertTrue((WORKFLOW_ARCHIVE / filename).exists(), filename)
 
@@ -441,19 +459,21 @@ class N8nScheduleContractTests(unittest.TestCase):
             for folder in RETIRED_FOLDERS:
                 self.assertNotIn(folder, workflow, f"{path.name} still uses {folder}")
 
-    def test_retired_folders_cannot_be_committed_by_accident(self):
-        # The Gen 6 builder still writes output/serving/current as a work folder, and
-        # an analyst may bring an old ledger back from the archive commit.
+    def test_retired_folders_and_screens_cannot_be_committed_by_accident(self):
+        # The Gen 6 builder still writes output/serving/current as a work folder, an
+        # analyst may bring an old ledger back from the archive commit, and every run
+        # leaves its screens in the work folder.
         for path in (
             "output/serving/current/manifest.json", "output/serving/latest.json",
             "output/history/v2f_predictions_v4/2026-10.jsonl", "output/history/v2f_outcomes/2026-10.jsonl",
             "output/history/predictions/2026-06.jsonl", "output/shared-raw/ssi-fhsc/current.json",
+            "output/serving/vnstock6/current/manifest.json", "output/serving/ssi/current/metadata.json",
+            "output/serving/ssi/current/today/ssi-v4.18-independent.json", "web/data/ssi-independent-dashboard.json",
         ):
             self.assertEqual(self._ignored(path), 0, path)
         for path in (
-            "output/serving/vnstock6/current/manifest.json", "output/serving/ssi/current/metadata.json",
             "output/history/vnstock6/predictions/2026-12.jsonl", "output/history/ssi-independent/predictions/x.jsonl",
-            "output/ssi/raw/current.json",
+            "output/ssi/raw/current.json", "output/serving/ssi/history-bootstrap/current.json", ZALO_SCREEN,
         ):
             self.assertEqual(self._ignored(path), 1, path)
 

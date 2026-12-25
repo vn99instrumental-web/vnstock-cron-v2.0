@@ -5,6 +5,7 @@ on:
     paths:
       - 'web/**'
       - '.github/workflows/web_ci.yml'
+      - 'scripts/serving_branch.py'
       # ADR-039: web đọc profile SSI do pipeline khai báo; đổi config profile phải chạy test hợp đồng.
       - 'config/ssi_independent.json'
       - 'config/vnstock6.json'
@@ -13,6 +14,7 @@ on:
     paths:
       - 'web/**'
       - '.github/workflows/web_ci.yml'
+      - 'scripts/serving_branch.py'
       # ADR-039: web đọc profile SSI do pipeline khai báo; đổi config profile phải chạy test hợp đồng.
       - 'config/ssi_independent.json'
       - 'config/vnstock6.json'
@@ -43,5 +45,8 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      # ADR-056: test đối chiếu với màn hình thật, nằm ở nhánh serving-ssi và serving-gen6.
+      - run: python3 -m scripts.serving_branch restore ssi gen6
+        working-directory: .
       - run: npm test
       - run: npm run build

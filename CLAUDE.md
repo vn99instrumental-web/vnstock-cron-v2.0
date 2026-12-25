@@ -11,7 +11,7 @@
 - **Repo:** `vn99instrumental-web/vnstock-cron-v2.0` (public). App sống trong subfolder `web/`.
 - **Stack:** Next.js (App Router) + TypeScript · Supabase (Postgres 17 + Auth + RLS) · Vercel · Recharts.
 - **Pipeline Python:** giữ nguyên, chạy trên GitHub Actions, trigger bởi n8n 5×/ngày. **Nguồn chân lý duy nhất** cho mọi con số điểm/IC.
-- **Nguồn dữ liệu:** GitHub JSONL ledger (`output/history/ssi-independent/`, `output/history/vnstock6/`) = sổ cái append-only. Sổ v2/v4 cũ nằm trong lịch sử Git (ADR-053, `docs/DATA_RETENTION.md`). Supabase = bản mirror để app query.
+- **Nguồn dữ liệu:** GitHub JSONL ledger (`output/history/ssi-independent/`, `output/history/vnstock6/`) = sổ cái append-only. Sổ v2/v4 cũ nằm trong lịch sử Git (ADR-053, `docs/DATA_RETENTION.md`). Màn hình (`output/serving/ssi/current/`, `output/serving/vnstock6/`) không nằm trên `main` mà ở nhánh `serving-ssi` và `serving-gen6`, chỉ giữ bản mới nhất; lấy về bằng `python3 -m scripts.serving_branch restore ssi gen6` (ADR-056). Supabase = bản mirror để app query.
 
 ## 2. Golden rules (bắt buộc, không thương lượng)
 

@@ -33,7 +33,6 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = ROOT / "config" / "ssi_independent.json"
 SSI_SERVING = ROOT / "output" / "serving" / "ssi" / "current"
 SSI_HISTORY = ROOT / "output" / "history" / "ssi-independent" / "predictions"
-WEB_DATA = ROOT / "web" / "data" / "ssi-independent-dashboard.json"
 VOLUME_CURVE_SHADOW_PATH = ROOT / "config" / "ssi_volume_curve_shadow.json"
 SSI_INTRADAY_HISTORY = ROOT / "output" / "history" / "ssi-independent" / "intraday"
 
@@ -1262,7 +1261,6 @@ def _build_profiles(
             "cohorts": {version: payload["ic_cohorts"] for version, payload in version_payloads.items()},
         },
     )
-    _write_json(WEB_DATA, dashboard)
     # ADR-044: every published run keeps a compact append-only snapshot, so an
     # intraday decision can be compared with the session's official daily one.
     intraday_stability.append_snapshot(SSI_INTRADAY_HISTORY, current_scored)
