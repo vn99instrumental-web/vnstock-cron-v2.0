@@ -1681,3 +1681,53 @@
   - Bundle SSI nén từ 980 lên 1.134 KiB. Trần cảnh báo 1.465 KiB sẽ tới sau khoảng 9–14 phiên thay vì khoảng 15/01/2027, nên E14.7 cần làm sớm hơn, trước 07/01/2027.
   - Sổ dự báo mỗi ngày thêm 100 dòng, khoảng 1,2 MB (nén 84 KiB).
 - **Quay lại nếu có sự cố:** gỡ `ssi-v5.0-shadow-independent` khỏi `scoring_versions` và `profiles` trong `config/ssi_independent.json`, rồi chạy một lượt tính lại trên bản thu đang phục vụ (khoảng 2,5 phút) hoặc chờ lượt kế tiếp. Không phải đụng tới web; trong lúc chờ, web vẫn hiện màn hình đã công bố. Đã diễn tập ngày 25/12 trên `2592635` với dữ liệu production: 198 test của lượt chạy đạt, 300 dòng của ba bản v4 giống bản đang công bố ở mọi trường, màn hình không còn file nào của v5.0, 5 tab SSI mở được, link cũ trỏ vào v5.0 mở ra v4.19. Đừng revert `4a0199c`: từ khi có ADR-056, lệnh này xung đột ở 5 file. Dòng v5.0 của các ngày trước vẫn ở trong sổ; dòng của đúng ngày đang chạy bị bỏ khi file ngày đó được ghi lại, và còn trong lịch sử Git.
+
+## ADR-059 — v5.0 chấm thêm cung cầu đặt lệnh và dòng tiền trong phiên: 15 chỉ báo, 7 nhóm, đèn "Nhịp trong phiên" (2026-12-25)
+
+- **Trạng thái:** ACCEPTED. Ngày 25/12 owner nêu: khối ngoại và bid/ask trong phiên là chỉ báo quan trọng, v5.0 đang có ít chỉ báo, cần phương án tốt hơn. Trong bốn phương án (A: chỉ thêm đèn; B: chỉ thêm nhóm đặt lệnh; C: cả hai; D: đưa thẳng khối ngoại và bid/ask vào điểm), owner chọn **C và D, sửa thẳng vào bản hiện tại**. Bản hiện tại được hiểu là v5.0 đang chạy thử. Bản chính vẫn là v4.19; điểm và nhãn của v4.17–4.19 không đổi.
+- **Vấn đề:** v5.0 không đọc gì từ sổ lệnh và dòng tiền. Ở lượt trong phiên, điểm chỉ đổi theo giá, trong khi khối ngoại, khớp chủ động và bid/ask được thu ở mọi lượt mà không dùng.
+- **Quyết định:**
+  1. **Nhóm Cung cầu đặt lệnh (20% điểm)** đọc lệnh đặt của các phiên trước: cỡ lệnh mua so với cỡ lệnh bán (10 phiên, ±5) và lượng đặt mua so với lượng khớp (3 phiên, ±3). Nguồn chốt số này vào sáng hôm sau, nên không dùng số của chính ngày chấm.
+  2. **Nhóm Dòng tiền trong phiên (10% điểm):** khối ngoại ròng trên giá trị khớp (±3), phần mua chủ động (±2), bid/ask ba mức giá (±1). Phải có khối ngoại và thêm ít nhất một chỉ báo, không đủ thì bỏ cả nhóm. Năm nhóm cũ giữ nguyên tỷ lệ với nhau và nhận 70% còn lại.
+  3. **Đèn "Nhịp trong phiên"** là giá trị của nhóm trên: Thuận từ +0,30, Ngược từ −0,30, còn lại Trung tính. Pipeline ghi trường `session_light`; web chỉ đổi thành chữ và màu.
+  4. **Sửa v5.0 tại chỗ, không tạo v5.1.** Định nghĩa đổi thành `ssi-v5-signal-defs-2`, tính theo `5.0.1`. Dòng v5.0 chấm theo định nghĩa cũ rời khỏi số forward (`shadow_forward_eligible = false` lúc đo); sổ không bị sửa. Đồng hồ 30 và 100 phiên đếm từ phiên đầu tiên có lượt chốt chấm theo định nghĩa mới.
+  5. **Độ tin cậy HIGH cần ít nhất nửa số nhóm cùng hướng:** 4/7 với v5.0, vẫn 3/6 với v4. Nếu giữ ngưỡng 3, số mã HIGH của v5.0 ở lượt 17:15 tăng từ 65 lên 85 chỉ vì có thêm nhóm; với ngưỡng mới là 48.
+  6. **Độ ổn định trong phiên của bản chạy thử chỉ so các lượt cùng định nghĩa.** Mỗi dòng snapshot ghi thêm `definitions`.
+  7. **Web lấy nhóm từ chính dòng dữ liệu.** Dòng v5.0 chấm trước ADR này vẫn hiện 5 nhóm. Nhóm có chỉ báo nhưng pipeline không tính thì ghi "không tính vào điểm" kèm lý do.
+- **Đã cân nhắc:**
+
+  | Phương án | Được | Mất |
+  |---|---|---|
+  | **Cả hai nhóm, 20% và 10%, cộng đèn** (chọn) | Tốt hơn ở cả lượt trong phiên lẫn lượt chốt | Khối ngoại làm IC 5 phiên của lượt chốt giảm 0,003 |
+  | Chỉ thêm đèn | Không đụng tới điểm | Khối ngoại và bid/ask không vào điểm, trái ý owner |
+  | Khối ngoại 20% điểm | Nặng ký đúng như cảm nhận | IC 5 phiên của lượt chốt giảm từ +0,103 còn +0,084 |
+  | Dòng tiền trong phiên 20–30% | Lượt trong phiên nhạy hơn | Xếp hạng 20 phiên xấu đi; ở 30%, lượt chốt giảm 0,016 (t −2,4) |
+  | Tạo v5.1 chạy cạnh v5.0 | So được hai công thức trên số forward | Thêm một bản phải theo dõi; owner yêu cầu sửa thẳng. v5.0 mới có một ngày số nên không mất gì đáng kể |
+- **Kết quả đo trên quá khứ** (chi tiết ở `docs/V5_SCORING.md`):
+
+  | Phép đo | 10 chỉ báo | 15 chỉ báo |
+  |---|---:|---:|
+  | Lượt chốt, 501 phiên: IC 5 phiên | +0,092 | +0,104 (chênh t 2,7) |
+  | Lượt chốt, 501 phiên: IC 20 phiên | +0,156 | +0,172 (chênh t 2,8) |
+  | Rổ BUY hơn thị trường sau 5 phiên, sau phí | +0,13% (t 1,5) | +0,31% (t 3,1) |
+  | Lượt trong phiên, 80 phiên: IC tới giá đóng cửa | +0,054 | +0,096 (chênh t 7,4) |
+  | Lượt trong phiên, 80 phiên: IC 5 phiên | +0,081 | +0,107 (chênh t 2,8) |
+
+  Hai dòng 501 phiên chưa có nhóm Dòng tiền trong phiên vì nhóm này chưa đủ hai năm số liệu.
+- **Đã thử** (dựng trọn một lượt production trên release `20261225T101648Z-5c734815` của lượt 17:15 ngày 25/12):
+
+  | Kiểm tra | Kết quả |
+  |---|---|
+  | Điểm và nhãn của v4.17–4.19, 300 dòng | Không giá trị nào đổi |
+  | Độ phủ của v5.0 | 99/100 mã đủ 15 chỉ báo; VIC thiếu khối ngoại vì giao dịch thỏa thuận lớn hơn giá trị khớp |
+  | Nhãn v5.0, 10 → 15 chỉ báo | STRONG BUY 15 → 3, BUY 33 → 33, NEUTRAL 34 → 52, SELL 11 → 10, STRONG SELL 7 → 2; 39 mã đổi nhãn |
+  | Đèn lúc 17:15 | 35 Thuận, 46 Trung tính, 18 Ngược, 1 thiếu dữ liệu |
+  | Số pipeline so với bộ tính độc lập lúc nghiên cứu | Mọi số hai bên cùng có đều bằng nhau (lệch lớn nhất 5e-07). Đèn lượt 14:25 trùng 100/100 mã; lượt 09:25 trùng 83/98, xem dòng dưới |
+  | Mua chủ động ở lượt 09:25 | Bản nghiên cứu bỏ chỉ báo này khi khớp chủ động chưa tới nửa khối lượng, thường do khớp mở cửa ATO. Pipeline vẫn dùng vì sổ khớp lệnh đã đủ. Đo trên 75 lượt 09:xx, hai cách cho IC như nhau (chênh dưới 0,007, \|t\| ≤ 1,8) |
+  | Web, dữ liệu mới và dữ liệu đang chạy, 1.280 và 390 px, sáng và tối | 0 lỗi, 0 tràn ngang; đèn trên màn hình trùng số pipeline ở 36/36 mã BUY; v4 và dòng cũ không có đèn |
+- **Đánh đổi:**
+  - **Ngoại lệ của quy tắc "Bump `SCORING_VERSION`"** (CLAUDE.md): công thức đổi mà tên bản giữ nguyên, theo yêu cầu của owner. Chấp nhận được vì v5.0 đang chạy thử, mới có một ngày trong sổ, và mục 4 đưa các dòng cũ ra khỏi số đo.
+  - Hai chỉ báo đặt lệnh được chọn sau khi đã nhìn kỳ kiểm chứng, và dòng tiền trong phiên mới có 80 phiên. Kỳ vọng thực tế vẫn là IC khoảng +0,04 đến +0,06.
+  - Nhãn BUY và STRONG BUY ít hơn. Rổ BUY phải thay 37% mỗi 5 phiên, trước là 27%.
+  - Bundle SSI nén tăng 17 KiB (1.155 lên 1.172 KiB), nên hạn của E14.7 vẫn là trước 07/01/2027.
+- **Quay lại nếu có sự cố:** tắt riêng v5.0 bằng cấu hình như ADR-058, hoặc revert commit của ADR này để về công thức 10 chỉ báo rồi chạy một lượt tính lại.

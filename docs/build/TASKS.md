@@ -115,6 +115,7 @@
 | E7.6 | App-test + Visual QA | app-test, visual-qa | QA local 22/12 (bản build production, dữ liệu repo thật, Playwright 1280 px và 390 px): `/buy` và `/ssi/buy` 0 tràn ngang. Biểu đồ cần đăng nhập (`/api/chart` trả 401 cho khách, đúng thiết kế; production bật bắt buộc đăng nhập) | **DONE** | E7.3-4 |
 
 ## Cột mốc cập nhật
+- 2026-12-25: E15.7 (ADR-059, owner chọn phương án C và D). v5.0 lên 15 chỉ báo trong 7 nhóm: thêm Cung cầu đặt lệnh (20% điểm) và Dòng tiền trong phiên (10% điểm: khối ngoại, mua chủ động, bid/ask), cộng đèn "Nhịp trong phiên" trên web. IC 5 phiên trên quá khứ +0,092 → +0,104. Điểm và nhãn của v4.17–4.19 không đổi.
 - 2026-12-25: E15.1 DONE (ADR-058, owner duyệt 25/12: chạy song song và đưa lên dashboard). Rà 434 hàm của `ssi_quant` và 17 chỉ báo đang chấm trên 501 phiên. Bản v5.0 chạy thử chấm 10 chỉ báo trong 5 nhóm cạnh v4.17–4.19. IC 5 phiên trên quá khứ +0,092 so với −0,004 đến +0,004; số forward chưa có. Điểm production không đổi.
 - 2026-12-25: E11.6 DONE (ADR-057). 434 mục của Thư viện chỉ báo có tên thường gọi, định nghĩa bằng lời và cách đọc; tham số, cột kết quả và ký hiệu trong công thức có lời giải nghĩa. Tìm "bollinger", "nến búa", "roe" ra đúng mục ở đầu danh sách. Điểm production không đổi.
 - 2026-12-24: E13.9 DONE (ADR-050). Web lên Next.js 16.5.3 và React 19.3.1, gỡ đoạn chặn tạm của ADR-049 vì lỗi gốc đã được sửa trong bản này. Màn hình giống hệt bản trước, không còn gói nào có lỗ hổng đã biết. Điểm production không đổi.
@@ -268,15 +269,17 @@ Owner duyệt 24/12 với điều kiện giữ đủ dữ liệu quá khứ và 
 | E14.7 | Bỏ lịch sử khỏi bundle SSI (`dashboard.json`) | — | Bundle không lớn dần theo số phiên; web và mọi nơi đọc bundle không đổi số | TODO — web đã đọc lịch sử từ file riêng (ADR-055). Bundle nén đang 969 KiB, bỏ lịch sử còn khoảng 565 KiB. Cần xong trước khoảng 15/01/2027: sau đó bundle quá cỡ của cache, máy chủ vừa bật lúc GitHub hỏng sẽ không còn số SSI |
 | E14.8 | Soát độ đủ dữ liệu SSI | — | Mọi sổ, số gốc và màn hình SSI được đếm theo phiên và theo mã; chỗ thiếu có nguyên nhân, tác động, cách xử lý | **DONE** — 25/12, [biên bản](../SSI_DATA_COMPLETENESS_20261225.md). Sổ 28/29 phiên, 15.000/15.000 kết quả đến hạn, 115/115 bản thu đúng mã kiểm. Thiếu từ nguồn: 11 phiên tự doanh của FHSC (0/400 khuyến nghị bị ảnh hưởng trong 4 phiên gần nhất) và quý 3 của HT1, NT2, PC1. Bù 3 lượt sáng 24/12 vào sổ trong phiên |
 
-## E15 — Công thức chấm điểm v5.0 (ADR-058)
+## E15 — Công thức chấm điểm v5.0 (ADR-058, ADR-059)
 
 Owner yêu cầu 25/12. Chạy thử cạnh v4.17–4.19, không thay bản chính.
 
 | ID | Task | Skill | Definition of Done | Status |
 |---|---|---|---|---|
 | E15.1 | v5.0 chạy thử: pipeline, sổ dự báo, IC, web (ADR-058) | app-test, visual-qa, security-review | v4.17–4.19 không đổi một giá trị nào; v5.0 đủ 100 mã; v5.0 lỗi không chặn công bố; web hiện đúng 5 nhóm và nhãn "chạy thử"; màn hình v5.0 không còn chỉ báo của v4 | **DONE** — owner duyệt 25/12 |
-| E15.2 | Theo dõi hai lượt thật đầu tiên có v5.0 | app-test | Lượt 23:30 và lượt 09:25 kế tiếp: đủ 4 bản, không cảnh báo, 5 tab SSI mở được | Đang làm — lượt trong phiên lúc 15:18 ngày 25/12 đạt (400 dòng, không cảnh báo, v4 không đổi). Còn lượt chốt ngày và lượt 09:25 ngày 28/12 |
+| E15.2 | Theo dõi hai lượt thật đầu tiên có v5.0 | app-test | Lượt 23:30 và lượt 09:25 kế tiếp: đủ 4 bản, không cảnh báo, 5 tab SSI mở được | Đang làm — hai lượt 15:18 và 17:15 ngày 25/12 đạt (400 dòng mỗi lượt, không cảnh báo, v4 không đổi). Còn lượt 23:30 và lượt 09:25 ngày 28/12, đều chấm theo công thức của E15.7 |
 | E15.3 | E14.7 làm sớm: bỏ lịch sử khỏi bundle SSI | — | Bundle nén ổn định dưới 1.465 KiB | TODO — trước 07/01/2027 |
 | E15.4 | Rà soát forward: mốc dừng sớm và mốc lên bản chính | — | 30 phiên có kết quả 5 phiên: owner quyết chạy tiếp hay dừng. 100 phiên: đọc 3 điều kiện trong `docs/V5_SCORING.md`, owner quyết lên bản chính hay không | TODO — ước tính 05/02/2027 và 14/05/2027, chưa trừ nghỉ Tết |
 | E15.5 | Đo lại ba chỉ báo chưa được xác nhận (P/B, LNST so với cùng kỳ, vị trí 52 tuần) và ba chỉ báo chỉ quan sát (chạm sàn, Hurst, tỷ lệ phiên tăng) | — | IC forward từng chỉ báo; giữ, giảm trọng số hoặc bỏ | TODO — cùng lúc E15.4 |
 | E15.6 | Đo tự doanh 5 phiên và tường thanh khoản khi sổ đủ dài | — | ≥ 60 phiên mỗi chỉ báo; kết luận đưa vào v5 hay không | TODO — hiện có 25 và 9–11 phiên |
+| E15.7 | v5.0 chấm thêm cung cầu đặt lệnh và dòng tiền trong phiên, đèn "Nhịp trong phiên" (ADR-059) | app-test, visual-qa, security-review | v4.17–4.19 không đổi điểm và nhãn; v5.0 đủ 100 mã, 15 chỉ báo; dòng v5.0 cũ không vào số forward; web hiện đúng 7 nhóm và đèn, dòng cũ vẫn hiện 5 nhóm | **DONE** — owner chọn 25/12 |
+| E15.8 | Đo lại nhóm Dòng tiền trong phiên trên số forward: khối ngoại, mua chủ động, bid/ask, riêng cho lượt trong phiên và lượt chốt | — | ≥ 60 phiên theo định nghĩa mới; giữ, đổi trọng số hoặc chỉ dùng ở lượt trong phiên | TODO — cùng lúc E15.4 |
