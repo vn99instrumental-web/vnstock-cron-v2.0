@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-25T04:41:17.456753+00:00",
+  "generated_at": "2026-12-25T06:41:34.912400+00:00",
   "adr": "ADR-022",
   "rule": "10 consecutive sessions, every measurement 0 mismatches on the production basis, end-of-day run measured; a past session without a measured daily run neither counts nor breaks (ADR-043)",
   "required_clean_sessions": 10,
@@ -26,7 +26,7 @@
     }
   },
   "unattributed_measurements": 0,
-  "measurement_count": 27,
+  "measurement_count": 28,
   "sessions": [
     {
       "market_signal_date": "2026-12-21",
@@ -91,7 +91,7 @@
     {
       "market_signal_date": "2026-12-25",
       "status": "no_daily",
-      "measurements": 3,
+      "measurements": 4,
       "cadences": [
         "intraday"
       ],
