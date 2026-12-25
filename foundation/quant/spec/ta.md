@@ -27,22 +27,22 @@ Tham số trong ngoặc là mặc định. Golden chụp mặc định và các 
 | `ichimoku` | tenkan 9, kijun 26, senkou 52 | H, L, C | `tenkan = (max_9 H + min_9 L)/2`; `kijun = (max_26 H + min_26 L)/2`; `spanA = (tenkan + kijun)/2`; `spanB = (max_52 H + min_52 L)/2`; hai span dời tới trước `kijun − 1` phiên; `chikou_t = C_{t+kijun−1}` (dời lùi, phiên cuối để trống). Bảng thứ hai: `kijun − 1` giá trị span chưa hiện (tính ở các phiên cuối) + 1 ô trống, gán cho `kijun` ngày làm việc kế tiếp (thứ Hai–Sáu, không trừ lễ) | Hosoda (bản TradingView) | B |
 | `psar` | af0 0.02, af 0.02, max_af 0.2 | H, L, C | SAR Wilder: `SAR_{t+1} = SAR_t + AF·(EP − SAR_t)`; `EP` = đỉnh (xu hướng lên) hoặc đáy (xu hướng xuống) mới nhất; `AF` bắt đầu `af0`, cộng `af` mỗi lần có EP mới, tối đa `max_af`; SAR không vượt đáy (đỉnh) 2 phiên trước; giá cắt SAR thì đảo chiều, SAR = EP cũ, AF về `af0`. Chiều ban đầu theo DM của 2 phiên đầu | Wilder, TA-Lib SAREXT | A |
 | `supertrend` | length 10, multiplier 3 | H, L, C | `ATR = RMA(TR, n)` với **`TR_0 = H_0 − L_0`**; dải `hl2 ± m·ATR`; dải dưới chỉ được nâng khi đóng cửa phiên trước nằm trên dải dưới cũ, dải trên chỉ được hạ khi đóng cửa phiên trước nằm dưới dải trên cũ; bắt đầu ở xu hướng **xuống**; đóng cửa vượt dải trên cũ → lên (dùng dải dưới), thủng dải dưới cũ → xuống (dùng dải trên). Ra: giá trị, chiều (+1/−1), dải dài, dải ngắn | TradingView `ta.supertrend` | B |
-| `dm` | length 14 | H, L | `+DM, −DM` như `adx`, làm trơn Wilder dạng tổng | TA-Lib PLUS_DM/MINUS_DM | A |
+| `dm` | length 14 | H, L | `+DM_t = H_t − H_{t−1}` nếu lớn hơn `L_{t−1} − L_t` và > 0, ngược lại 0; `−DM` đối xứng; làm trơn Wilder dạng tổng `S_t = S_{t−1} − S_{t−1}/n + DM_t` | TA-Lib PLUS_DM/MINUS_DM | A |
 | `linreg` | length 14 | C | Hồi quy OLS `C` theo `x = 0…n−1` trên `n` phiên; giá trị khớp tại `x = n−1`: `a + b·(n−1)` | TA-Lib LINEARREG | A |
 | `aroon` | length 14 | H, L | Trên cửa sổ `n+1` phiên: `Up = 100·(n − số phiên từ đỉnh)/n`, `Down = 100·(n − số phiên từ đáy)/n`, `Osc = Up − Down` | TA-Lib AROON/AROONOSC | A |
 | `dema` | length 9 | C | `2·E − E(E)`, `E = EMA(C, n)` | Mulloy, TA-Lib DEMA | A |
-| `tema` | length 9 | C | `3E − 3E(E) + E(E(E))` | Mulloy, TA-Lib TEMA | A |
+| `tema` | length 9 | C | `3E − 3E(E) + E(E(E))`, `E = EMA(C, n)` | Mulloy, TA-Lib TEMA | A |
 | `kama` | length 10, fast 2, slow 30 | C | `ER = |C_t − C_{t−n}| / Σ_n |ΔC|`; `sc = (ER·(2/(fast+1) − 2/(slow+1)) + 2/(slow+1))²`; `K_t = K_{t−1} + sc·(C_t − K_{t−1})` | Kaufman, TA-Lib KAMA | A |
-| `vidya` | length 14 | C | `α = 2/(n+1)`; `k_t = α·|Σ_n U − Σ_n D|/(Σ_n U + Σ_n D)` (0 khi mẫu = 0); `V_{n−1} = C_{n−1}`; `V_t = k_t·C_t + (1 − k_t)·V_{t−1}` từ phiên `n` | Chande (1992) | B |
+| `vidya` | length 14 | C | `α = 2/(n+1)`; `k_t = α·|Σ_n U − Σ_n D|/(Σ_n U + Σ_n D)` (0 khi mẫu = 0); `VIDYA_{n−1} = C_{n−1}`; `VIDYA_t = k_t·C_t + (1 − k_t)·VIDYA_{t−1}` từ phiên `n` | Chande (1992) | B |
 | `frama` | length 16 | H, L, C | `n` = length làm tròn xuống số chẵn, `h = n/2`. Nửa đầu và nửa sau cửa sổ `n`: `N1 = (max H − min L)/h` (nửa đầu), `N2` tương tự (nửa sau), `N3 = (max H − min L)/n` cả cửa sổ; `D = (ln(N1+N2) − ln N3)/ln 2` (`D = 1` nếu có `N ≤ 0`); `α = exp(−4.6·(D − 1))` kẹp [0.01, 1]; `F_{n−1} = SMA(C, n)`; `F_t = α·C_t + (1 − α)·F_{t−1}` | Ehlers (2005) | C |
 | `supersmoother` | length 10 | C | `a = exp(−√2·π/n)`, `c2 = 2a·cos(√2·π/n)`, `c3 = −a²`, `c1 = 1 − c2 − c3`; `S_0 = C_0`, `S_1 = C_1`; `S_t = c1·(C_t + C_{t−1})/2 + c2·S_{t−1} + c3·S_{t−2}` | Ehlers (2013) | C |
 | `pmax` | ma 10, atr 10, multiplier 3 | H, L, C | `MA = EMA(C, ma)`, `ATR = RMA(TR, atr)`; dừng dài `MA − m·ATR` chỉ được nâng khi `MA` > dừng dài cũ; dừng ngắn `MA + m·ATR` chỉ được hạ khi `MA` < dừng ngắn cũ; bắt đầu xu hướng **lên**; `MA` cắt lên dừng ngắn cũ → lên, cắt xuống dừng dài cũ → xuống. Ra: giá trị, chiều, dừng dài, dừng ngắn | Ozbilgic PMax | C |
 | `fractals` | left 2, right 2, confirm true | H, L | Fractal lên tại phiên `t−right` nếu `H` của nó lớn hơn `left` phiên trước và `right` phiên sau (fractal xuống đối xứng với `L`); `confirm` = chỉ ghi nhận ở phiên `t` (không nhìn trước) | Bill Williams | B |
 | `zlema` | length 14 | C | `EMA(C_t + (C_t − C_{t−lag}), n)`, `lag = ⌊(n−1)/2⌋` | Ehlers/Mulloy | C |
-| `trima` | length 14 | C | `TRIMA(C, n)` (xem quy ước) | TA-Lib TRIMA | A |
+| `trima` | length 14 | C | `SMA(SMA(C, ⌈(n+1)/2⌉), ⌊(n+1)/2⌋)` | TA-Lib TRIMA | A |
 | `t3` | length 5, vfactor 0.7 | C | 6 EMA lồng `e1…e6`; `c1 = −v³`, `c2 = 3v² + 3v³`, `c3 = −6v² − 3v − 3v³`, `c4 = 1 + 3v + v³ + 3v²`; `T3 = c1·e6 + c2·e5 + c3·e4 + c4·e3` | Tillson, TA-Lib T3 | A |
 | `vortex` | length 14 | H, L, C | `VM+ = |H_t − L_{t−1}|`, `VM− = |L_t − H_{t−1}|`; `VI± = Σ_n VM± / Σ_n TR` | Botes & Siepman | B |
-| `linreg_slope` | length 14 | C | Hệ số góc `b` của OLS như `linreg` | TA-Lib LINEARREG_SLOPE | A |
+| `linreg_slope` | length 14 | C | Hệ số góc `b` của hồi quy OLS `C` theo `x = 0…n−1` trên `n` phiên | TA-Lib LINEARREG_SLOPE | A |
 | `linreg_r2` | length 14 | C | `r²` Pearson giữa `C` và `x = 0…n−1` trên `n` phiên | chuẩn thống kê | C |
 | `envelopes` | length 14, deviation 0.1 | C | `SMA(C, n)·(1 ± deviation/100)` (deviation tính theo %) | MT5 Envelopes | B |
 | `alligator` | jaw 13/8, teeth 8/5, lips 5/3 | H, L | `RMA(hl2, độ dài)` lùi `shift` phiên (giá trị tại `t` = giá trị tính ở `t − shift`, không nhìn trước) | Bill Williams (MT5) | B |
@@ -89,7 +89,7 @@ Tham số trong ngoặc là mặc định. Golden chụp mặc định và các 
 
 | Mã | Tham số | Đầu vào | Công thức | Nguồn | Mức |
 |---|---|---|---|---|---|
-| `true_range` | — | H, L, C | `TR` | TA-Lib TRANGE | A |
+| `true_range` | — | H, L, C | `TR = max(H_t − L_t, |H_t − C_{t−1}|, |L_t − C_{t−1}|)` | TA-Lib TRANGE | A |
 | `atr` | length 14 | H, L, C | `RMA(TR, n)`; giá trị đầu = trung bình `TR` của `n` phiên đầu có `TR` | Wilder, TA-Lib ATR | A |
 | `natr` | length 14 | H, L, C | `100·ATR/C` | TA-Lib NATR | A |
 | `stdev` | length 14 | C | `σ_pop(C, n)` | TA-Lib STDDEV | A |
@@ -99,7 +99,7 @@ Tham số trong ngoặc là mặc định. Golden chụp mặc định và các 
 | `massi` | fast 9, slow 25 | H, L | `E1 = EMA(H − L, fast)`; `Mass = Σ_slow (E1/EMA(E1, fast))` | Dorsey | B |
 | `ui` | length 14 | C | `R_t = 100·(C_t − max_n C)/max_n C`; `UI = √SMA(R², n)` | Peter Martin | C |
 | `squeeze` | bb 20/2, kc 20/1.5 | H, L, C | Bollinger `SMA(C, n) ± 2σ_pop`; Keltner **đơn giản** `SMA(C, n) ± kc·SMA(TR, n)`; `ON` = Bollinger nằm hẳn trong Keltner (cả hai biên, ngặt), `OFF` = Bollinger trùm hẳn ra ngoài, `NO` = còn lại; động lượng = giá trị hồi quy tại điểm cuối của `C − (¼(max_n H + min_n L) + ½SMA(C, n))` trên `n` phiên | Carter TTM / LazyBear | C |
-| `squeeze_pro` | bb 20/2, kc 20 | H, L, C | Như `squeeze` với 3 Keltner 2.0 / 1.5 / 1.0 (rộng, vừa, hẹp): `ON_WIDE/NORMAL/NARROW` cho từng mức; `OFF` và `NO` so với Keltner rộng | Carter / LazyBear | C |
+| `squeeze_pro` | bb 20/2, kc 20 | H, L, C | Bollinger `SMA(C, n) ± 2σ_pop`; ba Keltner **đơn giản** `SMA(C, n) ± s·SMA(TR, n)` với `s` = 2.0 / 1.5 / 1.0 (rộng, vừa, hẹp); `ON_WIDE/NORMAL/NARROW` = Bollinger nằm hẳn trong Keltner của mức đó; `OFF` = Bollinger trùm hẳn Keltner rộng, `NO` = còn lại; động lượng = giá trị hồi quy tại điểm cuối của `C − (¼(max_n H + min_n L) + ½SMA(C, n))` trên `n` phiên | Carter / LazyBear | C |
 | `choppiness` | length 14 | H, L, C | `100·log10(Σ_n TR / (max_n H − min_n L)) / log10(n)` với `TR_0 = H_0 − L_0` | Dreiss | B |
 | `dist_ma_atr` | ma 20, atr 14 | H, L, C | `(C − EMA(C, ma))/ATR(atr)` (ATR chuẩn TA-Lib) | — | C |
 | `chandelier_exit` | length 22, multiplier 3 | H, L, C | `long = max_n H − m·ATR(n)`; `short = min_n L + m·ATR(n)` | LeBeau | B |
@@ -132,7 +132,7 @@ Tham số trong ngoặc là mặc định. Golden chụp mặc định và các 
 | Mã | Tham số | Đầu vào | Công thức | Nguồn | Mức |
 |---|---|---|---|---|---|
 | `hl2` | — | H, L | `(H + L)/2` | TA-Lib MEDPRICE | A |
-| `hlc3` | — | H, L, C | `TP` | TA-Lib TYPPRICE | A |
+| `hlc3` | — | H, L, C | `TP = (H + L + C)/3` | TA-Lib TYPPRICE | A |
 | `ohlc4` | — | O, H, L, C | `(O + H + L + C)/4` | TA-Lib AVGPRICE | A |
 | `midprice` | length 14 | H, L | `(max_n H + min_n L)/2` | TA-Lib MIDPRICE | A |
 | `midpoint` | length 14 | C | `(max_n C + min_n C)/2` | TA-Lib MIDPOINT | A |

@@ -9,8 +9,9 @@ import tempfile
 import unittest
 from datetime import date, datetime, timezone
 from pathlib import Path
+from unittest import mock
 
-from scripts.ssi_quant import backtest, candles, cdl, features, portfolio, registry as q, risk, ta
+from scripts.ssi_quant import backtest, candles, cdl, features, glossary, portfolio, registry as q, risk, ta
 from scripts.ssi_quant.data import SSIData, load
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -115,6 +116,91 @@ class SpecAgreement(unittest.TestCase):
         self.assertGreater(sum(len(s) for s in signs.values()), 61)
 
 
+class Glossary(unittest.TestCase):
+    """ADR-057: every function has a common name and a plain definition, and nothing in the glossary is left over."""
+
+    def test_every_entry_has_a_name_and_a_plain_definition(self) -> None:
+        entries, words = q.catalog(), glossary.load()
+        self.assertEqual(set(words.terms), {item["id"] for item in entries})
+        self.assertEqual(set(words.groups), set(q.GROUP_LABEL))
+        for item in entries:
+            for key, longest in (("title", 60), ("title_en", 65), ("plain", 200), ("reading", 200)):
+                text = item.get(key, "")
+                self.assertTrue(text, f"{item['id']}: thiếu {key}")
+                self.assertLessEqual(len(text), longest, f"{item['id']}: {key} dài {len(text)} ký tự")
+                self.assertNotIn("`", text, f"{item['id']}: {key} là lời thường, không phải công thức")
+            self.assertNotEqual(item["title"], item["name"], item["id"])
+        titles = [(item["group"], item["title"].casefold()) for item in entries]
+        self.assertEqual(sorted({t for t in titles if titles.count(t) > 1}), [])
+        # Candlestick names stay in candles.md §2.1; a second copy here could disagree.
+        self.assertEqual([key for key, term in words.terms.items() if term.title and key.startswith("cdl.")], [])
+
+    def test_params_inputs_and_columns_are_explained(self) -> None:
+        for item in q.catalog():
+            for param in item.get("params", []):
+                self.assertTrue(param.get("label"), f"{item['id']}: tham số {param['name']}")
+            self.assertEqual(set(item.get("inputs", [])), set(item.get("input_labels", {})), item["id"])
+            if item.get("unit"):
+                self.assertIn(item["unit"], q.UNIT_LABELS, item["id"])
+            if len(item.get("outputs", [])) > 1:
+                for column in item["outputs"]:
+                    self.assertTrue(column.get("label"), f"{item['id']}: cột {column['name']}")
+
+    def test_no_label_is_left_over(self) -> None:
+        """A row for a removed parameter, column or symbol fails here instead of staying unread."""
+        entries, words = q.catalog(), glossary.load()
+
+        def used(table, names) -> set[str]:
+            out = set()
+            for item in entries:
+                for name in names(item):
+                    keys = (f"{item['id']}:{name}", f"{item['group']}:{name}", name)
+                    out.add(next(key for key in keys if key in table))
+            return out
+
+        self.assertEqual(set(words.params), used(words.params, lambda item: [p["name"] for p in item.get("params", [])]))
+        self.assertEqual(set(words.inputs), used(words.inputs, lambda item: item.get("inputs", [])))
+        shown = {(item["id"], column.get("label")) for item in entries for column in item.get("outputs", [])}
+        self.assertEqual([key for key, text in words.outputs.items() if (key.split(":")[0], text) not in shown], [])
+        by_id = {item["id"]: item for item in entries}
+        for row in words.symbols:
+            for scope in row.scopes:
+                if scope in q.GROUP_LABEL:
+                    self.assertTrue(any(item["group"] == scope and item.get("symbols", {}).get(row.text) == row.meaning
+                                        for item in entries), f"{scope}: {row.text} không có trong công thức nào")
+                else:
+                    self.assertIn(scope, by_id, row.text)
+                    for part in row.text.split("…"):
+                        self.assertIn(part, by_id[scope]["summary"], f"{scope}: {row.text}")
+
+    def test_rarity_words_match_the_golden_scan(self) -> None:
+        """"Hiếm gặp" = at most 5 signals, "Rất hay gặp" = over 10% of the sessions of the golden scan."""
+        counts, sessions = dict.fromkeys(cdl.CODES, 0), 0
+        for per in golden("candles").values():
+            values = per["scan_raw"]["values"]
+            sessions += len(next(iter(values.values())))
+            for code, series in values.items():
+                counts[code] += sum(1 for v in series if v)
+        for code, count in counts.items():
+            text = glossary.load().terms[f"cdl.{code}"]
+            words = f"{text.plain} {text.reading}"
+            self.assertEqual("Hiếm gặp" in words, count <= 5, f"{code}: {count}/{sessions}")
+            self.assertEqual("Rất hay gặp" in words, count > 0.1 * sessions, f"{code}: {count}/{sessions}")
+
+    def test_symbols_are_read_as_whole_words(self) -> None:
+        self.assertEqual(glossary._position("EV", "`EV_OPERATING / EBITDA`"), -1)
+        self.assertEqual(glossary._position("CASH", "`DAILY_CASH_EXPENDITURES`"), -1)
+        self.assertEqual(glossary._position("EMA", "`EMA_fast − EMA_slow`"), 1)
+        self.assertEqual(glossary._position("H", "`2H − L`"), 2)
+        self.assertEqual(glossary._position("DA", "`EBITDA + ttm(DA)`"), 14)
+        rsi = q.describe("ta.rsi")["symbols"]
+        self.assertEqual(list(rsi), ["RMA", "U", "n", "D"])
+
+    def test_wording_never_reaches_a_calculation(self) -> None:
+        with mock.patch.object(glossary, "load", side_effect=OSError("glossary.md missing")):
+            self.assertIsNotNone(q.compute("ta.rsi", q.sample_bars())["RSI_14"][-1])
+
+
 class GoldenAgreement(unittest.TestCase):
     def test_known_differences_are_the_ones_the_parity_test_allows(self) -> None:
         from tests import test_ssi_quant_parity as parity_test
@@ -207,6 +293,17 @@ class Compute(unittest.TestCase):
         many = q.compute_many(bars, ["ta.ema", ("ta.ema", {"length": 50})])
         self.assertEqual(list(many), ["ta.ema", "ta.ema(length=50)"])
         self.assertEqual(many["ta.ema(length=50)"], ta.compute("ema", bars, length=50))
+
+    def test_every_public_parameter_of_a_ta_function_can_be_set(self) -> None:
+        """``d`` (%D smoothing of stoch and stochrsi) used to be mistaken for the data argument and refused."""
+        import inspect
+        for name, function in ta.INDICATORS.items():
+            with_default = {p.name for p in inspect.signature(function).parameters.values() if p.default is not p.empty}
+            self.assertEqual({param.name for param in q.entry(f"ta.{name}").params}, with_default - q.TA_PLUMBING, name)
+        for name in ("stoch", "stochrsi"):
+            changed = q.compute(f"ta.{name}", self.bars, d=5)
+            self.assertEqual(changed, ta.compute(name, self.bars, d=5))
+            self.assertNotEqual(list(changed), list(q.compute(f"ta.{name}", self.bars)))
 
     def test_typed_errors(self) -> None:
         cases = [

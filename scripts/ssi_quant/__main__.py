@@ -44,7 +44,7 @@ def _tail(result: Any, last: int) -> Any:
 def cmd_list(args: argparse.Namespace) -> int:
     needle = (args.search or "").lower()
     for item in q.catalog(group=args.group, status=args.status):
-        text = " ".join(str(item.get(key, "")) for key in ("id", "title", "category", "summary")).lower()
+        text = " ".join(str(item.get(key, "")) for key in ("id", "title", "title_en", "plain", "category", "summary")).lower()
         if needle and needle not in text:
             continue
         summary = item.get("title") or item.get("summary", "")

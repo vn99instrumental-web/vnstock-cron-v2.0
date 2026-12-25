@@ -11,7 +11,8 @@ Mỗi hàm trả `{tên: chuỗi}` cùng độ dài với nến. Tín hiệu là
 | `inside_bar` | `INSIDE_BAR` | 1 khi `H_t ≤ H_{t−1}` và `L_t ≥ L_{t−1}` (chạm biên vẫn tính); phiên đầu 0 |
 | `outside_bar` | `OUTSIDE_BAR` | khi `H_t > H_{t−1}` và `L_t < L_{t−1}`: +1 nếu `C ≥ O`, −1 nếu `C < O`; còn lại 0 |
 | `pin_bar` | `PIN_BAR` | Với `span = H − L > 0`, `body = |C − O|`, bóng trên `H − max(O, C)`, bóng dưới `min(O, C) − L`: bóng dài ≥ 60% `span` và ≥ 2 × `body`; bóng kia ≤ 20% `span`; `body ≤ span/3`. Bóng dưới dài → +1 (từ chối giá thấp), bóng trên dài → −1; `span = 0` → 0 |
-| `nr4`, `nr7` | `NR4`, `NR7` | 1 khi biên độ `H − L` > 0 và **nhỏ hơn hẳn** mọi biên độ của 3 (6) phiên trước; khởi động 0 |
+| `nr4` | `NR4` | 1 khi biên độ `H − L` > 0 và **nhỏ hơn hẳn** mọi biên độ của 3 phiên trước; khởi động 0 |
+| `nr7` | `NR7` | 1 khi biên độ `H − L` > 0 và **nhỏ hơn hẳn** mọi biên độ của 6 phiên trước; khởi động 0 |
 
 Ngưỡng `pin_bar` là hằng số trong code (`PIN_NOSE_SHARE = 0.6`, `PIN_TAIL_SHARE = 0.2`, `PIN_NOSE_TO_BODY = 2`).
 
@@ -71,29 +72,29 @@ với mọi tín hiệu golden, và Số nến không vượt số nến code th
 | `CDL_BREAKAWAY` | Phá vỡ (breakaway) | 5 | hai chiều |
 | `CDL_CLOSINGMARUBOZU` | Marubozu đóng cửa | 1 | hai chiều |
 | `CDL_CONCEALBABYSWALL` | Chim én con ẩn mình | 4 | tăng |
-| `CDL_COUNTERATTACK` | Phản công | 2 | hai chiều |
+| `CDL_COUNTERATTACK` | Nến phản công | 2 | hai chiều |
 | `CDL_DARKCLOUDCOVER` | Mây đen che phủ | 2 | giảm |
 | `CDL_DOJI` | Doji | 1 | nhận diện |
 | `CDL_DOJISTAR` | Sao doji | 2 | hai chiều |
 | `CDL_DRAGONFLYDOJI` | Doji chuồn chuồn | 1 | nhận diện |
-| `CDL_ENGULFING` | Nhấn chìm | 2 | hai chiều |
+| `CDL_ENGULFING` | Nến nhấn chìm | 2 | hai chiều |
 | `CDL_EVENINGDOJISTAR` | Sao doji hôm | 3 | giảm |
 | `CDL_EVENINGSTAR` | Sao hôm | 3 | giảm |
 | `CDL_GAPSIDESIDEWHITE` | Hai nến trắng song song sau khoảng trống | 3 | hai chiều |
 | `CDL_GRAVESTONEDOJI` | Doji bia mộ | 1 | nhận diện |
-| `CDL_HAMMER` | Búa | 1 | tăng |
+| `CDL_HAMMER` | Nến búa | 1 | tăng |
 | `CDL_HANGINGMAN` | Người treo cổ | 1 | giảm |
 | `CDL_HARAMI` | Harami (mẹ bồng con) | 2 | hai chiều |
 | `CDL_HARAMICROSS` | Harami chữ thập | 2 | hai chiều |
-| `CDL_HIGHWAVE` | Sóng cao | 1 | hai chiều |
+| `CDL_HIGHWAVE` | Nến sóng cao | 1 | hai chiều |
 | `CDL_HIKKAKE` | Hikkake (bẫy phá vỡ giả) | 3 | hai chiều |
 | `CDL_HIKKAKEMOD` | Hikkake cải biên | 4 | hai chiều |
 | `CDL_HOMINGPIGEON` | Bồ câu về tổ | 2 | tăng |
 | `CDL_IDENTICAL3CROWS` | Ba con quạ giống nhau | 3 | giảm |
 | `CDL_INNECK` | Chạm cổ (in-neck) | 2 | giảm |
-| `CDL_INVERTEDHAMMER` | Búa ngược | 1 | tăng |
-| `CDL_KICKING` | Cú đá | 2 | hai chiều |
-| `CDL_KICKINGBYLENGTH` | Cú đá, hướng theo nến dài hơn | 2 | hai chiều |
+| `CDL_INVERTEDHAMMER` | Nến búa ngược | 1 | tăng |
+| `CDL_KICKING` | Nến cú đá | 2 | hai chiều |
+| `CDL_KICKINGBYLENGTH` | Nến cú đá, hướng theo nến dài hơn | 2 | hai chiều |
 | `CDL_LADDERBOTTOM` | Đáy bậc thang | 5 | tăng |
 | `CDL_LONGLEGGEDDOJI` | Doji chân dài | 1 | nhận diện |
 | `CDL_LONGLINE` | Nến dài | 1 | hai chiều |
@@ -103,15 +104,15 @@ với mọi tín hiệu golden, và Số nến không vượt số nến code th
 | `CDL_MORNINGDOJISTAR` | Sao doji mai | 3 | tăng |
 | `CDL_MORNINGSTAR` | Sao mai | 3 | tăng |
 | `CDL_ONNECK` | Trên cổ (on-neck) | 2 | giảm |
-| `CDL_PIERCING` | Xuyên thấu | 2 | tăng |
+| `CDL_PIERCING` | Nến xuyên thấu | 2 | tăng |
 | `CDL_RICKSHAWMAN` | Người kéo xe | 1 | nhận diện |
 | `CDL_RISEFALL3METHODS` | Ba phương pháp tăng/giảm | 5 | hai chiều |
 | `CDL_SEPARATINGLINES` | Đường tách biệt | 2 | hai chiều |
 | `CDL_SHOOTINGSTAR` | Sao băng | 1 | giảm |
 | `CDL_SHORTLINE` | Nến ngắn | 1 | hai chiều |
-| `CDL_SPINNINGTOP` | Con xoay | 1 | hai chiều |
+| `CDL_SPINNINGTOP` | Nến con xoay | 1 | hai chiều |
 | `CDL_STALLEDPATTERN` | Đà tăng chững lại | 3 | giảm |
-| `CDL_STICKSANDWICH` | Bánh kẹp | 3 | tăng |
+| `CDL_STICKSANDWICH` | Nến bánh kẹp | 3 | tăng |
 | `CDL_TAKURI` | Takuri (doji chuồn chuồn bóng dưới rất dài) | 1 | nhận diện |
 | `CDL_TASUKIGAP` | Khoảng trống Tasuki | 3 | hai chiều |
 | `CDL_THRUSTING` | Đâm lên (thrusting) | 2 | giảm |

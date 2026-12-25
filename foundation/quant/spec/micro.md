@@ -11,7 +11,9 @@
 | `classify` (`method`) | dấu bên chủ động từng lệnh: `+1` mua chủ động, `−1` bán chủ động, `0` chưa xác định (§1) |
 | `tick_rule` (giá) | quy tắc tick trên một chuỗi giá, phần lõi của `classify(method="tick_rule")` (§1) |
 | `bars` (`by`, `size`) | gom lệnh thành nến theo thời gian, số lệnh hoặc khối lượng (§2) |
-| `cvd`, `vpin`, `realized` | chỉ số dòng lệnh và biến động trong ngày (§3) |
+| `cvd` (`anchor`) | cộng dồn `KL mua chủ động − KL bán chủ động`, về 0 đầu mỗi ngày (§3) |
+| `vpin` (`window`) | `Σ|KL mua − KL bán| / Σ KL` trên `window` nến khối lượng gần nhất (§3) |
+| `realized` (`anchor`) | theo từng ngày: `rv = Σ r²`, `bv = (π/2)·Σ|r_t|·|r_{t−1}|`, `jump = max(rv − bv, 0)`, `jump_share = jump/rv`, `rvol = √rv`, `rvol_annual = rvol·√252`; `r` là lợi suất logarit giữa các nến trong ngày (§3) |
 
 ## 1. Bên chủ động — `classify(ticks, method)`
 

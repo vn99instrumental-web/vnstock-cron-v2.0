@@ -8,7 +8,7 @@
     q.compute("ta.rsi", q.ssi_data("HPG"))    # SSI raw data, newest release
     q.compute_many(bars, ["ta.rsi", ("ta.macd", {"fast": 8})])
 
-Every entry is built from three sources that already exist and are checked:
+Every entry is built from four sources that already exist and are checked:
 
 * the code (``scripts/ssi_quant/*.py``): the callable, its parameters and
   defaults (``inspect.signature``), its output columns and first defined bar
@@ -16,7 +16,10 @@ Every entry is built from three sources that already exist and are checked:
 * the spec (``foundation/quant/spec/*.md``): the formula or definition in the
   project's own words, its section, unit, public standard;
 * the golden answers (``foundation/quant/golden``): whether the function has
-  a frozen reference answer and whether SSI matches it.
+  a frozen reference answer and whether SSI matches it;
+* the glossary (``foundation/quant/spec/glossary.md``, ADR-057): the common
+  name, a plain-language definition and the meaning of parameters, columns and
+  symbols. Only ``describe`` reads it, never ``compute``.
 
 ``foundation/quant/catalog.json`` is generated from this module
 (``python -m scripts.ssi_quant catalog --write``) and never edited by hand;
@@ -41,7 +44,7 @@ from typing import Any, Callable, Iterable, Mapping, Sequence
 
 from scripts.ssi_quant import (
     FRAMEWORK_VERSION, REFERENCE_PACKAGE, REFERENCE_VERSION,
-    backtest, candles, cdl, fa, features, micro, portfolio, prices, risk, ta,
+    backtest, candles, cdl, fa, features, glossary, micro, portfolio, prices, risk, ta,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -114,36 +117,35 @@ STATUS_LABELS = {
     "not_needed": "Không cần cho SSI",
 }
 PARITY_LABELS = {
-    "matched": "Khớp golden mọi điểm",
+    "matched": "Khớp đáp án mẫu",
     "known_diff": "Lệch có giải thích",
     "indirect": "Kiểm gián tiếp",
-    "reference_only": "Golden chỉ để tham khảo",
-    "not_captured": "Chưa có golden",
+    "reference_only": "Đáp án mẫu chỉ để tham khảo",
+    "not_captured": "Chưa có đáp án mẫu",
     "not_applicable": "Không áp dụng",
 }
 STAGE_LABELS = {
-    "research": "Nghiên cứu (production chưa gọi)",
-    "shadow": "Đang shadow (tính, đo forward, chưa vào điểm)",
-    "production": "Production SSI đang gọi",
+    "research": "Nghiên cứu (SSI chưa gọi hàm này)",
+    "shadow": "Đang chạy thử song song (tính và đo, chưa vào điểm)",
+    "production": "SSI đang gọi trong các lượt chạy",
 }
 CONFIDENCE_LABELS = {
-    "A": "TA-Lib hoặc chuẩn phổ biến",
-    "B": "Chuẩn công khai, khác nhau nhỏ ở khởi tạo",
-    "C": "Nhiều biến thể trên thị trường",
+    "A": "Theo TA-Lib hoặc chuẩn phổ biến",
+    "B": "Chuẩn công khai, nơi khác có thể lệch nhẹ ở các phiên đầu",
+    "C": "Trên thị trường có nhiều phiên bản, số có thể khác nơi khác",
 }
 RETURN_LABELS = {
-    "series": "chuỗi theo phiên",
-    "scalar": "một số",
-    "vector": "một vector theo mã",
-    "matrix": "ma trận",
-    "table": "bảng (danh sách dòng)",
-    "dict": "bộ giá trị có tên",
+    "series": "mỗi phiên một số",
+    "scalar": "một con số",
+    "vector": "một dãy số",
+    "matrix": "bảng số nhiều hàng, nhiều cột",
+    "table": "bảng nhiều dòng, mỗi dòng một kỳ, một phiên hoặc một mã",
+    "dict": "nhiều con số, mỗi số có tên",
     "constant": "bảng cấu hình",
 }
-INPUT_LABELS = {
-    "open": "giá mở cửa", "high": "giá cao", "low": "giá thấp", "close": "giá đóng cửa", "volume": "khối lượng",
-    "value": "giá trị giao dịch (đồng)", "benchmark": "VN-Index cùng ngày", "dates": "ngày giao dịch",
-    "book": "báo cáo tài chính + giá + số cổ phiếu", "ticks": "băng khớp lệnh",
+UNIT_LABELS = {
+    "ratio": "tỷ lệ (0,15 là 15%)", "times": "lần hoặc điểm", "days": "ngày", "sessions": "phiên", "shares": "cổ phiếu",
+    "VND": "đồng", "vnd": "đồng", "VND/share": "đồng mỗi cổ phiếu", "per_bn_vnd": "tính trên mỗi tỷ đồng giao dịch",
 }
 FEATURE_GROUP_LABELS = {
     "returns": "Lợi suất", "volatility": "Biến động", "trend": "Xu hướng", "liquidity": "Thanh khoản",
@@ -259,26 +261,6 @@ _NAME = re.compile(r"`([A-Za-z_][A-Za-z0-9_]*)(?=[`(])")
 _SECTION_REF = re.compile(r"\(§(\d+)\)")
 
 
-def _cells(line: str) -> list[str]:
-    """Split a markdown table row on ``|`` outside inline code."""
-    out, cell, code = [], [], False
-    body = line.strip()
-    if body.startswith("|"):
-        body = body[1:]
-    if body.endswith("|"):
-        body = body[:-1]
-    for ch in body:
-        if ch == "`":
-            code = not code
-        if ch == "|" and not code:
-            out.append("".join(cell).strip())
-            cell = []
-        else:
-            cell.append(ch)
-    out.append("".join(cell).strip())
-    return out
-
-
 def _slug(heading: str) -> str:
     """The anchor GitHub gives a markdown heading."""
     return re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
@@ -317,7 +299,7 @@ def spec_rows(file: str) -> dict[str, SpecRow]:
         if not line.startswith("|"):
             header = None
             continue
-        cells = _cells(line)
+        cells = glossary.cells(line)
         if header is None:
             if i + 1 < len(lines) and re.match(r"^\|[\s:|-]+\|$", lines[i + 1].strip()):
                 header = cells
@@ -407,7 +389,7 @@ def _ta_entries() -> list[Entry]:
     for name in sorted(ta.INDICATORS):
         function = ta.INDICATORS[name]
         row = _row("ta", name)
-        params, _ = _signature_params(function, skip={"d", *TA_PLUMBING})
+        params, _ = _signature_params(function, skip=TA_PLUMBING)
         needs_benchmark = name in TA_NEEDS_BENCHMARK
         inputs = _input_letters(row.cells.get("Đầu vào", "")) if row else ()
         out.append(Entry(
@@ -434,7 +416,7 @@ def _cdl_entries() -> list[Entry]:
         pattern_candles = int(row.cells["Số nến"]) if row and row.cells.get("Số nến", "").isdigit() else None
         out.append(Entry(
             id=f"cdl.{code}", group="cdl", name=code, status="implemented",
-            summary=f"{row.cells.get('Tên', code)}: mẫu {pattern_candles} nến, hướng {row.cells.get('Hướng', '')}." if row else "",
+            summary=f"Mẫu {pattern_candles} nến, hướng {row.cells.get('Hướng', '')}." if row else "",
             title=row.cells.get("Tên") if row else None,
             category=f"Mẫu {pattern_candles} nến" if pattern_candles else "", spec=row.anchor if row else None,
             inputs=("open", "high", "low", "close"), data="bars", returns="series", reference="TA-Lib " + code.replace("_", ""),
@@ -711,7 +693,7 @@ def fa_known_differences() -> dict[str, str]:
     for line in section.splitlines():
         if not line.startswith("| ") or line.startswith("| Nhóm") or set(line) <= set("|-: "):
             continue
-        cells = _cells(line)
+        cells = glossary.cells(line)
         last_group = cells[0] or last_group
         shorts = re.findall(r"`([A-Z_]+)`", cells[1])
         counts = [part.strip() for part in cells[2].split(",")]
@@ -850,18 +832,29 @@ def outputs(entry_id: str) -> list[dict[str, Any]]:
 # --------------------------------------------------------------------------- public API
 
 
+def _labelled(row: dict[str, Any], text: str | None) -> dict[str, Any]:
+    return {**row, "label": text} if text else row
+
+
 def describe(entry_id: str) -> dict[str, Any]:
     """Everything the catalogue knows about one function."""
     item = entry(entry_id)
+    words = glossary.load()
+    term = words.terms.get(entry_id)
+    input_labels = {name: glossary.label(words.inputs, entry_id, name) for name in item.inputs}
     out: dict[str, Any] = {
         "id": item.id, "group": item.group, "group_label": GROUP_LABEL[item.group], "name": item.name,
-        "title": item.title, "status": item.status, "category": item.category, "summary": item.summary,
-        "spec": item.spec, "inputs": list(item.inputs), "data": item.data,
-        "params": [param.to_dict() for param in item.params], "returns": item.returns, "unit": item.unit,
-        "reference": item.reference, "confidence": item.confidence,
+        "title": item.title or (term.title if term else None), "title_en": term.title_en if term else None,
+        "plain": term.plain if term else None, "reading": term.reading if term else None,
+        "status": item.status, "category": item.category, "summary": item.summary,
+        "symbols": glossary.symbols(entry_id, item.summary),
+        "spec": item.spec, "inputs": list(item.inputs),
+        "input_labels": {name: text for name, text in input_labels.items() if text}, "data": item.data,
+        "params": [_labelled(param.to_dict(), glossary.label(words.params, entry_id, param.name)) for param in item.params],
+        "returns": item.returns, "unit": item.unit, "reference": item.reference, "confidence": item.confidence,
     }
     if item.status in ("implemented", "partial") and item.group in ("ta", "cdl", "candles", "features"):
-        out["outputs"] = outputs(entry_id)
+        out["outputs"] = [_labelled(column, glossary.output_label(entry_id, column["name"])) for column in outputs(entry_id)]
     if item.extra:
         out["extra"] = _jsonable(dict(item.extra))
     out["parity"] = parity(entry_id)
@@ -934,7 +927,7 @@ def coverage() -> list[dict[str, Any]]:
         parity_count = lambda value: sum(1 for item in mine if item["parity"]["status"] == value)  # noqa: E731
         total, source = REFERENCE_TOTALS[key]
         rows.append({
-            "key": key, "label": label, "spec": f"foundation/quant/spec/{spec}",
+            "key": key, "label": label, "description": glossary.load().groups.get(key), "spec": f"foundation/quant/spec/{spec}",
             "entries": len(mine), "implemented": count("status", "implemented"), "partial": count("status", "partial"),
             "planned": count("status", "planned"), "not_needed": count("status", "not_needed"),
             "matched": parity_count("matched"), "known_diff": parity_count("known_diff"),
@@ -962,7 +955,8 @@ def build_catalog() -> dict[str, Any]:
         "library_importers": list(library_importers()),
         "labels": {
             "status": STATUS_LABELS, "parity": PARITY_LABELS, "stage": STAGE_LABELS, "confidence": CONFIDENCE_LABELS,
-            "returns": RETURN_LABELS, "inputs": INPUT_LABELS,
+            "returns": RETURN_LABELS, "units": UNIT_LABELS,
+            "inputs": {name: text for name, text in glossary.load().inputs.items() if ":" not in name},
         },
         "groups": coverage(),
         "totals": {

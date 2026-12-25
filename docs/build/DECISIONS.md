@@ -1578,3 +1578,21 @@
   - Mở Lịch sử Gen 6 nhiều lần: trước đây lần nào cũng tải lại file 7 MB, giờ chỉ lần đầu tải bản nén 0,8 MB.
   - Lượt mở đầu tiên của máy chủ vừa bật: 1.061 → 758 ms khi cache còn, 1.182 → 1.323 ms khi cache trống. Các lượt sau như cũ. Gói máy chủ của web 53 → 23 MB.
 - **Quay lại nếu có sự cố:** revert commit này, miễn là `main` còn nhận màn hình. Sau khi `main` thôi nhận thì phải revert phần đó trước.
+
+## ADR-057 — Thư viện chỉ báo có tên gọi và định nghĩa dễ hiểu (2026-12-25)
+
+- **Trạng thái:** ACCEPTED (chỉ phần chữ và trang web; công thức, điểm và nhãn không đổi). Owner yêu cầu ngày 25/12: chỉ báo đã có trên web nhưng chưa có tên (ví dụ Bollinger) và định nghĩa dễ hiểu hơn.
+- **Vấn đề:** trang `/thu-vien` chỉ hiện mã hàm và công thức; 373 trên 434 mục không có tên, chỉ 61 mẫu nến là có. Người không viết code không biết `ta.bbands` là dải Bollinger. Gõ "bollinger" ra 2 mục nhưng không có chính dải Bollinger; gõ "sức mạnh tương đối" (RSI) ra 0; gõ "dòng tiền tự do" ra 2 mục, không mục nào là FCF.
+- **Quyết định:**
+  1. **Mỗi hàm có bốn phần chữ:** tên thường gọi, tên quốc tế, định nghĩa bằng lời, cách đọc con số. Tham số, đầu vào, cột kết quả và ký hiệu trong công thức cũng có lời giải nghĩa.
+  2. **Viết ở một chỗ:** `foundation/quant/spec/glossary.md`. Lệnh sinh danh mục ghép vào `catalog.json`; trang web và lệnh tra cứu cùng đọc file đó. Muốn đổi cách gọi thì chỉ sửa file này, không phải dựng lại web.
+  3. **"Cách đọc" là cách hiểu phổ biến trên thị trường.** Trang ghi rõ đây không phải khuyến nghị mua bán và không phải luật chấm điểm của SSI. Hàm nào đang vào điểm thì xem mục "Nơi dùng".
+  4. **CI chặn thiếu sót:** thêm hàm mà thiếu tên, thiếu định nghĩa, thiếu nghĩa của tham số, hoặc còn sót dòng của hàm đã bỏ thì test đỏ. Phần chữ chỉ được đọc khi tra cứu, nên sai chữ không làm hỏng lượt tính điểm.
+  5. **Danh mục chỉ thêm trường,** giữ `schema_version` 1. Web bản cũ đọc danh mục mới và web bản mới đọc danh mục cũ đều chạy, nên không có khoảng lỗi khi lên bản.
+- **Đã thử:**
+  - Mở đủ 434 trang chi tiết: trang nào cũng có tên, định nghĩa và cách đọc.
+  - Bấm thử tìm, lọc, xem thêm, mở mục, quay lại, tải lại ở 1280 và 390 px: 0 lỗi, 0 tràn ngang.
+  - Tìm "bollinger", "nến búa", "roe", "p/e", "sức mạnh tương đối": mục đúng đứng đầu.
+  - Danh sách nặng thêm 7,5 KiB khi truyền tải (26,3 → 33,8 KiB), thời gian trả trang như cũ.
+- **Sửa kèm:** tham số `d` của `ta.stoch` và `ta.stochrsi` trước đây bị ẩn và bị từ chối khi gọi theo mã, giờ dùng được. Production không truyền tham số này nên không bị ảnh hưởng.
+- **Quay lại nếu có sự cố:** revert commit này. Chỉ trang Thư viện và lệnh tra cứu đổi theo.

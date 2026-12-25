@@ -1,17 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { QueryErrorState } from "@/components/ui";
 import { ParityBadge, QuantText, StatusBadge, UsageBadge } from "@/components/quant-text";
 import {
   DATA_ROLE_LABELS, FA_TEMPLATE_LABELS, cliSnippet, getQuantCatalog, isEntryId, pythonSnippet, specUrl,
   type QuantCatalog, type QuantEntry,
 } from "@/lib/quant-catalog";
+import { englishName, formulaSteps, shortTitle } from "@/lib/quant-view";
 
 // Render mỗi lượt xem; catalog được Data Cache giữ 5 phút, lỗi tải không bị đóng băng thành trang tĩnh.
 export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ id: string }> };
+
+// Điều chỉnh giá và backtest là công cụ, không đưa ra tín hiệu nên không cần câu lưu ý về mua bán.
+const TOOL_GROUPS = new Set(["prices", "backtest"]);
 
 // Mã hàm từ URL là dữ liệu không tin cậy: giải mã lỗi thì coi như không có hàm (404), không để trang lỗi 500.
 function decodeId(raw: string): string {
@@ -22,10 +27,25 @@ function decodeId(raw: string): string {
   }
 }
 
+// Tiêu đề tab và nội dung trang dùng chung một lần đọc. null = không tải được.
+const loadCatalog = cache(async (): Promise<QuantCatalog | null> => {
+  try {
+    return await getQuantCatalog();
+  } catch {
+    return null;
+  }
+});
+
+function entryTitle(entry: QuantEntry): string {
+  return entry.title ?? entry.name;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { id } = await params;
-  const clean = decodeId(id);
-  return { title: `${isEntryId(clean) ? clean : "Không có hàm"} · Thư viện chỉ báo` };
+  const id = decodeId((await params).id);
+  const catalog = isEntryId(id) ? await loadCatalog() : null;
+  const entry = catalog?.entries.find((candidate) => candidate.id === id);
+  const name = entry ? entryTitle(entry) : isEntryId(id) && !catalog ? id : "Không có hàm";
+  return { title: `${name} · Thư viện chỉ báo` };
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -37,10 +57,14 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+function SubHeading({ children }: { children: React.ReactNode }) {
+  return <h3 className="mt-3 text-[12px] font-semibold text-[var(--color-muted)]">{children}</h3>;
+}
+
+function Row({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-2 py-1 text-[12.5px] sm:grid-cols-[9rem_minmax(0,1fr)]">
-      <dt className="text-[var(--color-muted)]">{label}</dt>
+      <dt className="min-w-0 text-[var(--color-muted)] [overflow-wrap:anywhere]">{label}</dt>
       <dd className="min-w-0 break-words">{children}</dd>
     </div>
   );
@@ -75,16 +99,18 @@ function ExtraFacts({ entry }: { entry: QuantEntry }) {
   if (entry.group === "cdl") {
     facts.push(["Số nến của mẫu", String(extra.candles ?? "—")]);
     facts.push(["Hướng tín hiệu", String(extra.direction ?? "—")]);
-    facts.push(["Khởi động", `${String(extra.lookback ?? "—")} phiên đầu luôn 0`]);
+    facts.push(["Cần dữ liệu trước", `${String(extra.lookback ?? "—")} phiên đầu chuỗi chưa nhận diện được, luôn trả về 0`]);
   }
   if (entry.group === "features" && Array.isArray(extra.windows)) {
-    facts.push(["Cửa sổ chuẩn", (extra.windows as number[]).join(", ") + " phiên"]);
-    facts.push(["Trong bộ thẻ", extra.in_card ? "Có (vào profile)" : "Không (đặc tính bổ sung)"]);
+    facts.push(["Thường tính trên", (extra.windows as number[]).join(", ") + " phiên"]);
+    facts.push(["Trong hồ sơ cổ phiếu", extra.in_card ? "Có" : "Không (đặc tính bổ sung)"]);
   }
   if (entry.group === "fa" && Array.isArray(extra.templates)) {
-    facts.push(["Mẫu báo cáo", (extra.templates as string[]).map((key) => FA_TEMPLATE_LABELS[key] ?? key).join(", ")]);
+    facts.push(["Áp dụng cho", (extra.templates as string[]).map((key) => FA_TEMPLATE_LABELS[key] ?? key).join(", ")]);
     const profiles = (extra.profiles as string[] | undefined) ?? [];
-    if (profiles.length) facts.push(["Công thức riêng theo hồ sơ", profiles.join(", ")]);
+    if (profiles.length) {
+      facts.push(["Cách tính khác", profiles.map((key) => <code key={key} className="mr-1.5 font-mono text-[12px]">{`profile = "${key}"`}</code>)]);
+    }
   }
   if (entry.status === "partial" && extra.value !== undefined) {
     facts.push(["Giá trị", <CodeBlock key="value" code={compactJson(extra.value)} />]);
@@ -98,12 +124,7 @@ export default async function QuantEntryPage({ params }: Props) {
   const id = decodeId(raw);
   if (!isEntryId(id)) notFound();
 
-  let catalog: QuantCatalog | null = null;
-  try {
-    catalog = await getQuantCatalog();
-  } catch {
-    catalog = null;
-  }
+  const catalog = await loadCatalog();
   if (!catalog) {
     return (
       <QueryErrorState
@@ -116,13 +137,28 @@ export default async function QuantEntryPage({ params }: Props) {
   if (!entry) notFound();
 
   const labels = catalog.labels;
+  const title = entryTitle(entry);
+  const english = englishName(entry);
+  const symbols = Object.entries(entry.symbols ?? {});
+  const candles = entry.group === "cdl" ? catalog.groups.find((group) => group.key === "cdl")?.description : undefined;
   const spec = specUrl(entry.spec);
   const python = pythonSnippet(entry);
   const cli = cliSnippet(entry);
   const siblings = catalog.entries
     .filter((candidate) => candidate.group === entry.group && candidate.category === entry.category && candidate.id !== entry.id)
     .slice(0, 16);
+  // Tên gọi tắt trùng nhau (hai mục "DuPont – …") thì ghi đủ tên.
+  const shortNames = [entry, ...siblings].map((candidate) => shortTitle(entryTitle(candidate)));
+  const chipName = (candidate: QuantEntry) => {
+    const short = shortTitle(entryTitle(candidate));
+    return shortNames.filter((name) => name === short).length > 1 ? entryTitle(candidate) : short;
+  };
   const available = entry.status === "implemented" || entry.status === "partial";
+  // Bảng cấu hình (vd backtest.EXECUTION) không nhận gì từ người gọi.
+  const hasInputs = Boolean(entry.data || entry.inputs?.length || entry.params?.length);
+  // Mẫu nến chỉ có một cột trùng mã hàm, ý nghĩa của số trả về đã nằm ở phần nhận diện.
+  const outputs = entry.group === "cdl" ? [] : entry.outputs ?? [];
+  const labelledOutputs = outputs.some((output) => output.label);
 
   return (
     <div className="space-y-3 pb-2">
@@ -134,8 +170,12 @@ export default async function QuantEntryPage({ params }: Props) {
       </nav>
 
       <header className="space-y-1.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="break-all font-mono text-lg font-bold tracking-tight sm:text-xl">{entry.id}</h1>
+        <h1 className="text-lg font-bold leading-tight tracking-tight sm:text-xl">{title}</h1>
+        <p className="text-[13px] text-[var(--color-muted)]">
+          {english ? `${english} · ` : null}
+          <code className="break-all font-mono text-[12px]">{entry.id}</code>
+        </p>
+        <div className="flex flex-wrap items-center gap-1.5">
           <StatusBadge status={entry.status} label={labels.status[entry.status] ?? entry.status} />
           <ParityBadge status={entry.parity.status} label={labels.parity[entry.parity.status] ?? entry.parity.status} />
           {entry.usage.gen6 ? <UsageBadge kind="gen6" /> : null}
@@ -145,31 +185,122 @@ export default async function QuantEntryPage({ params }: Props) {
             <UsageBadge kind="production" />
           ) : null}
         </div>
-        {entry.title ? <p className="text-[15px] font-semibold">{entry.title}</p> : null}
       </header>
 
       <div className="grid gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="min-w-0 space-y-3">
           <Section title="Định nghĩa">
-            <p className="text-[13.5px] leading-relaxed"><QuantText text={entry.summary} /></p>
-            <dl className="mt-2 divide-y divide-[var(--color-border)] border-t border-[var(--color-border)]">
-              {entry.reference ? <Row label="Chuẩn công khai">{entry.reference}</Row> : null}
-              {entry.confidence ? (
-                <Row label="Mức phổ biến">{entry.confidence} — {labels.confidence[entry.confidence] ?? ""}</Row>
-              ) : null}
-              {entry.unit ? <Row label="Đơn vị">{entry.unit}</Row> : null}
+            <p className="max-w-[70ch] text-[15px] leading-relaxed"><QuantText text={entry.plain ?? entry.summary} /></p>
+            {entry.reading ? (
+              <>
+                <SubHeading>Cách đọc</SubHeading>
+                <p className="mt-0.5 max-w-[70ch] text-[14px] leading-relaxed"><QuantText text={entry.reading} /></p>
+                {TOOL_GROUPS.has(entry.group) ? null : (
+                  <p className="mt-2 text-[11.5px] text-[var(--color-muted)]">
+                    Đây là cách hiểu phổ biến trên thị trường, không phải khuyến nghị mua bán và không phải luật chấm điểm của SSI.
+                  </p>
+                )}
+              </>
+            ) : null}
+          </Section>
+
+          <Section title={candles ? "Cách nhận diện" : "Công thức"}>
+            {candles ? (
+              <p className="max-w-[70ch] text-[13px] leading-relaxed"><QuantText text={candles} /></p>
+            ) : (
+              <ul className="space-y-1.5 text-[13px] leading-relaxed">
+                {formulaSteps(entry.summary).map((step, index) => <li key={index}><QuantText text={step} /></li>)}
+              </ul>
+            )}
+            {symbols.length ? (
+              <>
+                <SubHeading>Ký hiệu trong công thức</SubHeading>
+                <dl className="mt-1 divide-y divide-[var(--color-border)]">
+                  {symbols.map(([symbol, meaning]) => (
+                    <Row key={symbol} label={<code className="font-mono text-[12px] text-[var(--color-ink)]">{symbol}</code>}>
+                      <QuantText text={meaning} />
+                    </Row>
+                  ))}
+                </dl>
+              </>
+            ) : null}
+            <SubHeading>Thông tin thêm</SubHeading>
+            <dl className="mt-1 divide-y divide-[var(--color-border)]">
+              {entry.reference && entry.reference !== "—" ? <Row label="Nguồn công thức"><QuantText text={entry.reference} /></Row> : null}
+              {entry.confidence ? <Row label="So với nơi khác">{labels.confidence[entry.confidence] ?? entry.confidence}</Row> : null}
+              {entry.unit ? <Row label="Đơn vị">{labels.units?.[entry.unit] ?? entry.unit}</Row> : null}
               <Row label="Kết quả">{labels.returns[entry.returns] ?? entry.returns}</Row>
               <ExtraFacts entry={entry} />
             </dl>
             {spec ? (
               <a href={spec} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-[32px] items-center text-[12.5px] font-medium text-[var(--color-accent)] hover:underline">
-                Mở spec gốc trên GitHub ↗
+                Mở tài liệu gốc trên GitHub ↗
               </a>
             ) : null}
           </Section>
 
+          {available && hasInputs ? (
+            <Section title="Tham số và dữ liệu">
+              <dl className="divide-y divide-[var(--color-border)]">
+                <Row label="Dữ liệu SSI">{entry.data ? (DATA_ROLE_LABELS[entry.data] ?? entry.data) : "Người gọi tự truyền vào (không lấy sẵn từ dữ liệu SSI)"}</Row>
+                {entry.inputs?.length ? (
+                  <Row label="Đầu vào">
+                    <ul className="space-y-0.5">
+                      {entry.inputs.map((input) => {
+                        const meaning = entry.input_labels?.[input] ?? labels.inputs[input];
+                        return (
+                          <li key={input}>
+                            <code className="font-mono text-[12px]">{input}</code>
+                            {meaning ? <span className="text-[var(--color-muted)]">: <QuantText text={meaning} /></span> : null}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </Row>
+                ) : null}
+                <Row label="Tham số">
+                  {entry.params?.length ? (
+                    <ul className="space-y-0.5">
+                      {entry.params.map((param) => (
+                        <li key={param.name}>
+                          <code className="font-mono text-[12px]">
+                            {param.name} = {param.required ? "bắt buộc" : formatDefault(param.default)}
+                          </code>
+                          {param.label ? <span className="text-[var(--color-muted)]">: <QuantText text={param.label} /></span> : null}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : "Không có"}
+                </Row>
+              </dl>
+              {outputs.length ? (
+                <div className="mt-2 overflow-x-auto">
+                  <table className="w-full text-[12px]">
+                    <thead className="text-left text-[11px] text-[var(--color-muted)]">
+                      <tr className="border-b border-[var(--color-border)]">
+                        <th className="py-1 pr-3 font-medium">Cột kết quả (tham số mặc định)</th>
+                        {labelledOutputs ? <th className="py-1 pr-3 font-medium">Ý nghĩa</th> : null}
+                        <th className="py-1 text-right font-medium">Có số từ phiên thứ*</th>
+                      </tr>
+                    </thead>
+                    <tbody className="tabular">
+                      {outputs.map((output) => (
+                        <tr key={output.name} className="border-b border-[var(--color-border)] align-top last:border-0">
+                          <td className="py-1 pr-3 font-mono [overflow-wrap:anywhere]">{output.name}</td>
+                          {labelledOutputs ? <td className="py-1 pr-3"><QuantText text={output.label ?? ""} /></td> : null}
+                          <td className="py-1 text-right">{output.first === null ? "—" : output.first + 1}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <p className="mt-1 text-[11px] text-[var(--color-muted)]">* Đo trên chuỗi mẫu 400 phiên cố định; với chỉ báo đổi chiều (PSAR, Supertrend) con số phụ thuộc dữ liệu.</p>
+                </div>
+              ) : null}
+            </Section>
+          ) : null}
+
           {python ? (
-            <Section title="Cách gọi">
+            <Section title="Cách gọi trong code">
               <CodeBlock code={python} />
               {cli ? <div className="mt-2"><CodeBlock code={cli} /></div> : null}
               <p className="mt-2 text-[11.5px] text-[var(--color-muted)]">
@@ -177,92 +308,46 @@ export default async function QuantEntryPage({ params }: Props) {
               </p>
             </Section>
           ) : null}
-
-          {available ? (
-            <Section title="Tham số và dữ liệu">
-              <dl className="divide-y divide-[var(--color-border)]">
-                <Row label="Dữ liệu SSI">{entry.data ? (DATA_ROLE_LABELS[entry.data] ?? entry.data) : "Truyền trực tiếp (không lấy từ ssi_data)"}</Row>
-                {entry.inputs?.length ? (
-                  <Row label="Đầu vào">
-                    {entry.inputs.map((input) => labels.inputs[input] ? `${input} (${labels.inputs[input]})` : input).join(", ")}
-                  </Row>
-                ) : null}
-                <Row label="Tham số">
-                  {entry.params?.length ? (
-                    <ul className="space-y-0.5">
-                      {entry.params.map((param) => (
-                        <li key={param.name} className="font-mono text-[12px]">
-                          {param.name}
-                          <span className="text-[var(--color-muted)]"> = {param.required ? "bắt buộc" : formatDefault(param.default)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : "Không có"}
-                </Row>
-              </dl>
-              {entry.outputs?.length ? (
-                <div className="mt-2 overflow-x-auto">
-                  <table className="w-full text-[12px]">
-                    <thead className="text-left text-[11px] text-[var(--color-muted)]">
-                      <tr className="border-b border-[var(--color-border)]">
-                        <th className="py-1 pr-3 font-medium">Cột đầu ra (tham số mặc định)</th>
-                        <th className="py-1 text-right font-medium">Phiên đầu có giá trị*</th>
-                      </tr>
-                    </thead>
-                    <tbody className="tabular">
-                      {entry.outputs.map((output) => (
-                        <tr key={output.name} className="border-b border-[var(--color-border)] last:border-0">
-                          <td className="py-1 pr-3 font-mono">{output.name}</td>
-                          <td className="py-1 text-right">{output.first ?? "—"}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  <p className="mt-1 text-[11px] text-[var(--color-muted)]">* Đếm từ 0, đo trên chuỗi mẫu 400 phiên cố định; với chỉ báo đổi chiều (PSAR, Supertrend) con số phụ thuộc dữ liệu.</p>
-                </div>
-              ) : null}
-            </Section>
-          ) : null}
         </div>
 
         <div className="min-w-0 space-y-3">
-          <Section title="Đối chiếu golden">
+          <Section title="Nơi dùng">
+            <dl className="divide-y divide-[var(--color-border)]">
+              <Row label="Giai đoạn">{labels.stage[entry.usage.stage] ?? entry.usage.stage}</Row>
+              {entry.usage.gen6 ? <Row label="Gen 6">{entry.usage.gen6}</Row> : null}
+              {entry.usage.production_fields?.length ? (
+                <Row label="SSI dùng ở">
+                  <ul className="space-y-0.5">
+                    {entry.usage.production_fields.map((field) => (
+                      <li key={field.field}>
+                        <code className="font-mono text-[12px]">{field.field}</code>
+                        <span className="text-[var(--color-muted)]">: {field.note}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-1 text-[11px] text-[var(--color-muted)]">
+                    {entry.usage.production_fields.some((field) => field.stage !== "own_code")
+                      ? `SSI gọi hàm này với tham số trên, khai báo ở ${entry.usage.production_fields.find((field) => field.stage !== "own_code")?.file}.`
+                      : `Trường do code riêng tính (${entry.usage.production_fields[0].file}), chưa gọi thư viện này.`}
+                  </p>
+                </Row>
+              ) : null}
+            </dl>
+          </Section>
+
+          <Section title="Đối chiếu đáp án mẫu">
             <div className="flex flex-wrap items-center gap-2">
               <ParityBadge status={entry.parity.status} label={labels.parity[entry.parity.status] ?? entry.parity.status} />
             </div>
             {entry.parity.note ? <p className="mt-2 text-[12.5px] leading-relaxed"><QuantText text={entry.parity.note} /></p> : null}
             {entry.parity.answers?.length ? (
               <p className="mt-2 text-[12px] text-[var(--color-muted)]">
-                Đáp án mẫu: {entry.parity.answers.map((answer) => <code key={answer} className="mr-1 font-mono">{answer}</code>)}
+                Tên trong đáp án mẫu: {entry.parity.answers.map((answer) => <code key={answer} className="mr-1 font-mono">{answer}</code>)}
               </p>
             ) : null}
             <p className="mt-2 text-[11.5px] text-[var(--color-muted)]">
-              Golden: {catalog.reference.package} {catalog.reference.version}, chụp {catalog.reference.captured_at ?? "—"} trên release SSI {catalog.reference.raw_release_id ?? "—"}.
+              Đáp án mẫu là kết quả của {catalog.reference.package} {catalog.reference.version} trên cùng dữ liệu SSI, chụp {catalog.reference.captured_at ?? "—"} ở release {catalog.reference.raw_release_id ?? "—"}.
             </p>
-          </Section>
-
-          <Section title="Nơi dùng">
-            <dl className="divide-y divide-[var(--color-border)]">
-              <Row label="Giai đoạn">{labels.stage[entry.usage.stage] ?? entry.usage.stage}</Row>
-              {entry.usage.gen6 ? <Row label="Gen 6">{entry.usage.gen6}</Row> : null}
-              {entry.usage.production_fields?.length ? (
-                <Row label="Production SSI">
-                  <ul className="space-y-0.5">
-                    {entry.usage.production_fields.map((field) => (
-                      <li key={field.field}>
-                        <code className="font-mono text-[12px]">{field.field}</code>
-                        <span className="text-[var(--color-muted)]"> — {field.note}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="mt-1 text-[11px] text-[var(--color-muted)]">
-                    {entry.usage.production_fields.some((field) => field.stage !== "own_code")
-                      ? `Production gọi hàm này với tham số trên, khai báo ở ${entry.usage.production_fields.find((field) => field.stage !== "own_code")?.file} (ADR-040).`
-                      : `Trường do code riêng tính (${entry.usage.production_fields[0].file}), chưa gọi thư viện này.`}
-                  </p>
-                </Row>
-              ) : null}
-            </dl>
           </Section>
 
           {siblings.length ? (
@@ -273,9 +358,10 @@ export default async function QuantEntryPage({ params }: Props) {
                     key={sibling.id}
                     href={`/thu-vien/${sibling.id}`}
                     prefetch={false}
-                    className="inline-flex min-h-[28px] items-center rounded-md border border-[var(--color-border)] px-2 font-mono text-[11.5px] hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
+                    title={sibling.id}
+                    className="inline-flex min-h-[28px] items-center rounded-md border border-[var(--color-border)] px-2 py-0.5 text-[12px] leading-snug hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"
                   >
-                    {sibling.name}
+                    {chipName(sibling)}
                   </Link>
                 ))}
               </div>

@@ -103,13 +103,14 @@ Mẫu: `A` = cả 4 (DN, TCTD, CTCK, DNPNT). Đơn vị: `ratio` (tỷ lệ, 0.1
 | `RT_VALUE_PS` | DN, TCTD, CTCK | times | `MARKET_CAP / ttm(REVENUE)` |
 | `RT_VALUE_P_CF` | DN, DNPNT | times | `MARKET_CAP / ttm(CFO)` |
 | `RT_VALUE_EV_EBITDA` | DN, CTCK | times | `EV / EBITDA` |
-| `RT_VALUE_MARKET_CAP` | A | VND | `MARKET_CAP` |
+| `RT_VALUE_MARKET_CAP` | A | VND | `MARKET_CAP = giá đóng cửa · SHARES` |
 | `RT_VALUE_OUTSTANDING_SHARES` | A | shares | `SHARES` |
 | `RT_VALUE_EPS` | A | VND/share | `ttm(NP) / SHARES` |
 | `RT_VALUE_BVPS` | A | VND/share | `PARENT_EQUITY / SHARES` |
-| `RT_VALUE_EBIT`, `RT_VALUE_EBITDA` | DN, CTCK | VND | `EBIT`, `EBITDA` |
+| `RT_VALUE_EBIT` | DN, CTCK | VND | `EBIT = ttm(lợi nhuận gộp) − SELLING − ADMIN` |
+| `RT_VALUE_EBITDA` | DN, CTCK | VND | `EBITDA = EBIT + ttm(opt(DA))` |
 | `RT_VALUE_EQUITY` | A | VND | `EQUITY` |
-| `RT_VALUE_EV` | DN, CTCK | VND | `EV` |
+| `RT_VALUE_EV` | DN, CTCK | VND | `EV = MARKET_CAP + DEBT − CASH + MINORITY` |
 | `RT_VALUE_EV_EBIT` | DN, CTCK | times | `EV / EBIT` |
 | `RT_VALUE_EV_SALES` | DN, CTCK | times | `EV / ttm(REVENUE)` |
 | `RT_VALUE_EARNINGS_YIELD` | A | ratio | `ttm(NP) / MARKET_CAP` |
@@ -117,9 +118,9 @@ Mẫu: `A` = cả 4 (DN, TCTD, CTCK, DNPNT). Đơn vị: `ratio` (tỷ lệ, 0.1
 | `RT_VALUE_CFPS` | DN, DNPNT | VND/share | `ttm(CFO) / SHARES` |
 | `RT_VALUE_PAYOUT` | A | ratio | `mag(ttm(opt(cổ tức đã trả))) / ttm(NP)` |
 | `RT_VALUE_PE_5Y` | A | times | `MARKET_CAP / mean_years(ttm(NP), 5)` |
-| `RT_VALUE_TERM_DEPOSITS` | DN | VND | `TERM_DEPOSITS` |
+| `RT_VALUE_TERM_DEPOSITS` | DN | VND | `TERM_DEPOSITS = min(opt(đầu tư nắm giữ đến đáo hạn ngắn hạn), max(0, opt(STI) − opt(chứng khoán kinh doanh)))` |
 | `RT_VALUE_NET_CASH` | DN | VND | `CASH + TERM_DEPOSITS − DEBT` |
-| `RT_VALUE_EV_OPERATING` | DN | VND | `EV_OPERATING` |
+| `RT_VALUE_EV_OPERATING` | DN | VND | `EV_OPERATING = MARKET_CAP + DEBT + MINORITY − CASH − TERM_DEPOSITS − opt(đầu tư liên doanh, liên kết)` |
 | `RT_VALUE_EV_OPERATING_EBITDA` | DN | times | `EV_OPERATING / EBITDA` |
 
 ### 5.2 Sinh lời
@@ -134,7 +135,7 @@ Mẫu: `A` = cả 4 (DN, TCTD, CTCK, DNPNT). Đơn vị: `ratio` (tỷ lệ, 0.1
 | `RT_PRT_NET_MARGIN` | DN, CTCK | ratio | `ttm(NPAT) / ttm(REVENUE)` |
 | `RT_PRT_EBITDA_MARGIN` | DN, CTCK | ratio | `EBITDA / ttm(REVENUE)` |
 | `RT_PRT_ROCE` | DN | ratio | `EBIT / mean_points(TA − STL)` |
-| `RT_PRT_EFFECTIVE_TAX` | DN, TCTD, DNPNT | ratio | `TAX_RATE` |
+| `RT_PRT_EFFECTIVE_TAX` | DN, TCTD, DNPNT | ratio | `TAX_RATE = clip(ttm(PBT − NPAT)/ttm(PBT), 0, 1)` |
 
 ### 5.3 Hiệu quả hoạt động
 
@@ -157,8 +158,8 @@ Mẫu: `A` = cả 4 (DN, TCTD, CTCK, DNPNT). Đơn vị: `ratio` (tỷ lệ, 0.1
 | Mã | Mẫu | Đơn vị | Công thức |
 |---|---|---|---|
 | `RT_LQD_CR` | DN, CTCK, DNPNT | times | `STA / STL` |
-| `RT_LQD_QR` | DN | times | xem §3 |
-| `RT_LQD_CASH_RATIO` | DN | times | xem §3 |
+| `RT_LQD_QR` | DN | times | `vn` năm: `(tiền + phải thu ngắn hạn)/nợ ngắn hạn`; `vn` quý: `(TS ngắn hạn − tồn kho)/nợ ngắn hạn`; `cfa`: `(tiền + ĐTTC ngắn hạn + phải thu ngắn hạn)/nợ ngắn hạn` |
+| `RT_LQD_CASH_RATIO` | DN | times | `vn`: `tiền/nợ ngắn hạn`; `cfa`: `(tiền + ĐTTC ngắn hạn)/nợ ngắn hạn` |
 | `RT_LQD_DEFENSIVE_INTERVAL` | DN | days | `(CASH + opt(STI) + opt(phải thu ngắn hạn)) / DAILY_CASH_EXPENDITURES` |
 | `RT_LEV_DE` | A | times | `TL / EQUITY` |
 | `RT_LEV_LOAN_EQUITY` | DN, CTCK, DNPNT | times | `DEBT / EQUITY` |
@@ -240,7 +241,9 @@ Mẫu: `A` = cả 4 (DN, TCTD, CTCK, DNPNT). Đơn vị: `ratio` (tỷ lệ, 0.1
 | `RT_BANK_ACCRUED_INTEREST_TO_LOANS` | ratio | `lãi và phí phải thu / LOANS_GROSS` |
 | `RT_BANK_CASA` | ratio | `(NT tiền gửi không kỳ hạn + opt(NT ký quỹ) + opt(NT vốn chuyên dùng)) / tiền gửi KH` |
 | `RT_BANK_CAR` | ratio | `NT_GENERAL_CAR` |
-| `RT_ASSETS_CURRENT_DEPOSITS`, `RT_ASSETS_DEPOSITS_SPECIAL`, `RT_ASSETS_MARGIN_DEPOSITS` | VND | các dòng thuyết minh `NT_…` tương ứng |
+| `RT_ASSETS_CURRENT_DEPOSITS` | VND | `NT tiền gửi không kỳ hạn` (dòng thuyết minh) |
+| `RT_ASSETS_DEPOSITS_SPECIAL` | VND | `NT vốn chuyên dùng` (dòng thuyết minh) |
+| `RT_ASSETS_MARGIN_DEPOSITS` | VND | `NT ký quỹ` (dòng thuyết minh) |
 | `RT_ASSETS_DEPOSITS_CUSTOMERS` | VND | tiền gửi khách hàng |
 
 Các mục dùng `NT_…` (nợ xấu, CAR, CASA và thành phần) **không có nguồn** trong FHSC Open API → luôn
