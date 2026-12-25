@@ -8,75 +8,103 @@
   },
   "files": {
     "marks.jsonl.gz": {
-      "bytes": 73774,
-      "sha256": "5ca4d176ebdb67ea61433955ecb7fd06e94dde349945689ddec748326c3d9083"
+      "bytes": 181556,
+      "sha256": "52eb0047528a64c1676681961a0558e3fe61195f8d9071c11fb619ae91cff9a0"
     },
     "session-trade-counts.jsonl": {
-      "bytes": 73267,
-      "sha256": "290897ee66ba1f21766ba0d83b531263a153452f1a8e8c4be547b22706125d68"
+      "bytes": 74419,
+      "sha256": "c942ecb062ff56a0ae03ba87d26dbd248b1b9da7cd655ca687c52ac56ba54d03"
+    },
+    "snapshots/0922.json": {
+      "bytes": 578,
+      "sha256": "3d8a03f64cc20e8436bd087171d2e3eeb33fb32ebe960e512fd9c0484d6b0191"
+    },
+    "snapshots/0922.jsonl": {
+      "bytes": 71936,
+      "sha256": "d90c10bc18cedd388cb089e55245cdf04d8e435145bd89a06c7aa8aeb4438d37"
+    },
+    "snapshots/1022.json": {
+      "bytes": 578,
+      "sha256": "aefe3428c5a6893ca75b39241e8f12d0727c1e8eac8262d63b6ea8595b70b690"
+    },
+    "snapshots/1022.jsonl": {
+      "bytes": 73012,
+      "sha256": "a3b7138e0d1593e5504db412d6539410536050a619f254feb6c444af82e5e385"
+    },
+    "snapshots/1122.json": {
+      "bytes": 580,
+      "sha256": "05bde1afb16562f4f0e504f0c48033465a368cd108167dd0520a73246de87ff8"
+    },
+    "snapshots/1122.jsonl": {
+      "bytes": 73236,
+      "sha256": "52595a3f64b3906b11aafdf3cf2e20ffa8cfb041772ce4a705b4120ab8dd0440"
     },
     "state.json": {
-      "bytes": 46457,
-      "sha256": "20635a162de19fc62d0ccb59278a1acb36fa96532c2f2d17a9f97d3323b17ab4"
+      "bytes": 46832,
+      "sha256": "6e50c49e8712a80dc4307bae0c7dbb5cbdb93607a036d77954d4a032f659d8eb"
     },
     "ticks/090626-51706525186.jsonl.gz": {
       "bytes": 1166384,
       "sha256": "89688afa09638997f7cdf6ea7e25f031fddcf1bffec95612e003585476133621"
+    },
+    "ticks/113641-51706525186.jsonl.gz": {
+      "bytes": 1434197,
+      "sha256": "45e7237e2c04b2aec6ee01ffa130828190ee25c67b68848d9ad16e113bcc70bf"
     }
   },
-  "final": false,
+  "final": true,
   "namespace": "ssi-trade-tape",
   "schema_version": 1,
   "source": "SSI_V3_STREAM_TRADE",
   "stream_url": "wss://stream.ssi.com.vn/ws/v3",
   "summary": {
     "health": {
-      "connections": 1,
+      "connections": 4,
       "foreign_symbol_frames": 0,
-      "frames": 121790,
-      "heartbeat_acks": 292,
-      "reconnects": 0,
-      "runs": 1,
-      "subscribe_acks_ok": 1,
+      "frames": 266455,
+      "heartbeat_acks": 670,
+      "reconnects": 3,
+      "runs": 2,
+      "subscribe_acks_ok": 3,
       "subscribe_refusals": 0,
-      "trade_frames": 121497
+      "trade_frames": 265781
     },
-    "observed_at": "2026-12-25T11:35:01+07:00",
+    "observed_at": "2026-12-25T14:50:01+07:00",
     "quality": {
       "average_active_trade_size": {
-        "p10": 439.7,
-        "p50": 1176.0,
-        "p90": 2646.6
+        "p10": 514.1,
+        "p50": 1257.5,
+        "p90": 2608.9
       },
       "duplicates": 0,
-      "gap_events": 0,
+      "gap_events": 48,
       "inconsistent": 0,
-      "missed_volume": 0,
+      "missed_volume": 129000,
       "no_cumulative_ticks": 0,
       "out_of_order": 0,
       "sample_average_active_trade_size": {
-        "FPT": 787.3,
-        "HPG": 1594.0,
-        "MBB": 1247.0,
-        "SSI": 1403.9,
-        "VCB": 636.5
+        "FPT": 986.8,
+        "HPG": 1830.3,
+        "MBB": 1316.0,
+        "SSI": 1655.6,
+        "VCB": 792.8
       },
       "side_share": {
-        "buy": 0.354,
-        "sell": 0.646,
+        "buy": 0.47,
+        "sell": 0.53,
         "unclassified": 0.0
       },
-      "total_buy_trade": 42972,
-      "total_sell_trade": 78477,
-      "unclassified_trade": 48
+      "total_buy_trade": 124878,
+      "total_sell_trade": 140852,
+      "unclassified_trade": 51
     },
     "symbols": 100,
-    "symbols_complete": 100,
+    "symbols_complete": 52,
     "symbols_joined_late": 0,
     "symbols_traded": 100,
-    "symbols_with_gaps": 0,
+    "symbols_with_gaps": 48,
     "symbols_with_ticks": 100,
-    "ticks": 121497,
+    "ticks": 265781,
     "trading_date": "2026-12-25"
   }
 }
