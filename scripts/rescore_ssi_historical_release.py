@@ -9,8 +9,24 @@ from __future__ import annotations
 import argparse
 import json
 
-from scripts.ssi_independent_pipeline import CONFIG_PATH, SSI_HISTORY, load_input_rows, score_row
+from scripts.ssi_independent_pipeline import (
+    CONFIG_PATH, SSI_HISTORY, check_profiles, is_shadow_profile, load_input_rows, score_row,
+)
 from scripts.ssi_raw_store import RAW_ROOT, RELEASE_RE, load_current_manifest, verify_release
+
+
+def versions_to_repair(config: dict[str, object], signal_date: str) -> list[str]:
+    """Every published profile, and a shadow one only if it scored that date (ADR-058).
+
+    A trial that started later has no prediction to repair there; scoring it now
+    would put hindsight into its forward record."""
+    path = SSI_HISTORY / f"{signal_date}.jsonl"
+    recorded = {
+        json.loads(line).get("scoring_version")
+        for line in path.read_text(encoding="utf-8").splitlines() if line.strip()
+    } if path.exists() else set()
+    return [version for version in check_profiles(config)
+            if version in recorded or not is_shadow_profile(config["profiles"][version])]
 
 
 def rescore(raw_release_id: str, *, check_only: bool = False) -> dict[str, object]:
@@ -24,7 +40,7 @@ def rescore(raw_release_id: str, *, check_only: bool = False) -> dict[str, objec
     if signal_date >= str(current["market_signal_date"]):
         raise ValueError("SSI_HISTORICAL_DATE_NOT_PAST")
     config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
-    versions = list(config["scoring_versions"])
+    versions = versions_to_repair(config, signal_date)
     input_rows = load_input_rows(config, raw_release_id)
     symbols = {str(row["symbol"]) for row in input_rows}
     if len(input_rows) != len(symbols) or len(symbols) < 80:

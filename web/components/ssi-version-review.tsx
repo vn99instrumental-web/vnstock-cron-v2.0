@@ -1,5 +1,6 @@
 import { MissingDataValue } from "@/components/missing-data";
-import type { ICVersionReview, ICVersionReviewBasket } from "@/lib/data-source/ic";
+import { TrialBadge } from "@/components/ssi-trial-notice";
+import type { ICVersionReview, ICVersionReviewBasket, ICVersionReviewEntry } from "@/lib/data-source/ic";
 import { versionLabel } from "@/lib/scoring-versions";
 
 // ADR-045: the checkpoint, its dates and every number come from the SSI Python
@@ -36,10 +37,38 @@ function Net({ basket }: { basket: ICVersionReviewBasket }) {
   return <span className={`tabular ${tone(basket.net_excess_pct)}`}>{pct(basket.net_excess_pct)}</span>;
 }
 
+function VersionRow({ entry, needDays, needWindows, trial = false }: {
+  entry: ICVersionReviewEntry; needDays: number; needWindows: number; trial?: boolean;
+}) {
+  return (
+    <tr className="border-t border-[var(--color-border)]">
+      <th scope="row" className="whitespace-nowrap px-3 py-2 text-left font-medium">
+        {versionLabel(entry.version)}
+        {entry.is_primary ? <span className="ml-1.5 rounded bg-blue-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-blue-800 dark:text-blue-200">mặc định</span> : null}
+        {trial ? <TrialBadge /> : null}
+      </th>
+      <td className={`px-3 py-2 text-center tabular ${tone(entry.ic)}`}>{ic(entry.ic)}</td>
+      <td className="px-3 py-2 text-center tabular">{entry.ic_days}/{needDays}</td>
+      <td className="px-3 py-2 text-center"><Net basket={entry.baskets.buy} /></td>
+      <td className="px-3 py-2 text-center"><Net basket={entry.baskets.top_quintile} /></td>
+      <td className={`px-3 py-2 text-center tabular font-semibold ${tone(entry.rank_minus_buy_net_excess_pct)}`}>{pct(entry.rank_minus_buy_net_excess_pct)}</td>
+      <td className="px-3 py-2 text-center tabular">
+        {entry.baskets.buy.avg_basket_size == null ? "—" : Math.round(entry.baskets.buy.avg_basket_size)}
+        {" / "}
+        {entry.baskets.top_quintile.avg_basket_size == null ? "—" : Math.round(entry.baskets.top_quintile.avg_basket_size)}
+      </td>
+      <td className="px-3 py-2 text-center tabular">
+        {entry.baskets.buy.independent_windows}/{needWindows}
+      </td>
+    </tr>
+  );
+}
+
 export function SsiVersionReview({ review }: { review: ICVersionReview | undefined }) {
   if (!review) return null;
   const stage = STAGE[review.stage] ?? STAGE.waiting;
   const { ic_days: needDays, independent_windows: needWindows } = review.thresholds;
+  const trials = review.trials ?? [];
   return (
     <section className="card mt-4 p-3 sm:p-4" aria-labelledby="ssi-version-review-title">
       <div className="flex flex-wrap items-center gap-2">
@@ -79,27 +108,8 @@ export function SsiVersionReview({ review }: { review: ICVersionReview | undefin
             </tr>
           </thead>
           <tbody>
-            {review.versions.map((entry) => (
-              <tr key={entry.version} className="border-t border-[var(--color-border)]">
-                <th scope="row" className="whitespace-nowrap px-3 py-2 text-left font-medium">
-                  {versionLabel(entry.version)}
-                  {entry.is_primary ? <span className="ml-1.5 rounded bg-blue-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-blue-800 dark:text-blue-200">mặc định</span> : null}
-                </th>
-                <td className={`px-3 py-2 text-center tabular ${tone(entry.ic)}`}>{ic(entry.ic)}</td>
-                <td className="px-3 py-2 text-center tabular">{entry.ic_days}/{needDays}</td>
-                <td className="px-3 py-2 text-center"><Net basket={entry.baskets.buy} /></td>
-                <td className="px-3 py-2 text-center"><Net basket={entry.baskets.top_quintile} /></td>
-                <td className={`px-3 py-2 text-center tabular font-semibold ${tone(entry.rank_minus_buy_net_excess_pct)}`}>{pct(entry.rank_minus_buy_net_excess_pct)}</td>
-                <td className="px-3 py-2 text-center tabular">
-                  {entry.baskets.buy.avg_basket_size == null ? "—" : Math.round(entry.baskets.buy.avg_basket_size)}
-                  {" / "}
-                  {entry.baskets.top_quintile.avg_basket_size == null ? "—" : Math.round(entry.baskets.top_quintile.avg_basket_size)}
-                </td>
-                <td className="px-3 py-2 text-center tabular">
-                  {entry.baskets.buy.independent_windows}/{needWindows}
-                </td>
-              </tr>
-            ))}
+            {review.versions.map((entry) => <VersionRow key={entry.version} entry={entry} needDays={needDays} needWindows={needWindows} />)}
+            {trials.map((entry) => <VersionRow key={entry.version} entry={entry} needDays={needDays} needWindows={needWindows} trial />)}
           </tbody>
         </table>
       </div>
@@ -111,6 +121,13 @@ export function SsiVersionReview({ review }: { review: ICVersionReview | undefin
         ) : null}
         {" "}Ngày ước tính tính theo ngày làm việc từ {date(review.as_of)}, chưa trừ ngày nghỉ lễ.
       </p>
+      {trials.map((entry) => (
+        <p key={entry.version} className="mt-1 text-[11px] leading-relaxed text-[var(--color-muted)]">
+          <b>{versionLabel(entry.version)}</b> đang chạy thử nên có mốc riêng, không dời mốc của các bản kia: rà soát IC{" "}
+          <b className="text-[var(--color-ink)]">{date(entry.estimated_dates.ic_review)}</b>, kết luận thống kê{" "}
+          <b className="text-[var(--color-ink)]">{date(entry.estimated_dates.statistical_review)}</b> (ước tính).
+        </p>
+      ))}
     </section>
   );
 }

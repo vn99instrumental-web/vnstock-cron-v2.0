@@ -206,8 +206,9 @@ function todaySignal(row: SsiLatestRow, version: SsiScoringVersion): Record<stri
     ff_intra_net: numeric(evidence.ff_intra_net),
     ff_intra_ratio: numeric(evidence.ff_intra_ratio),
     n_aligned: row.n_supergroups_aligned,
-    ff_score: row.signals.ff_net,
-    fundamental_score: row.signals.fund_core,
+    // Công thức v5 không có hai chỉ báo này (ADR-058).
+    ff_score: row.signals.ff_net ?? null,
+    fundamental_score: row.signals.fund_core ?? null,
     entry: kvndPrice(evidence.entry, unit) ?? price,
     stop: kvndPrice(evidence.stop, unit),
     tp1: kvndPrice(evidence.tp1, unit),

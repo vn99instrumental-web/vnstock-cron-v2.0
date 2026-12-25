@@ -114,6 +114,9 @@ class ShadowScoreTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.config = json.loads((ROOT / "config" / "ssi_independent.json").read_text(encoding="utf-8"))
+        # The shadow adds points to the v4 formula; v5 scores idio_vol_60 itself (ADR-058).
+        cls.v4_profiles = [version for version, profile in cls.config["profiles"].items()
+                           if ssi.profile_scorer(profile) == ssi.V4_SCORER]
 
     def sample(self, **overrides):
         row = {
@@ -138,7 +141,8 @@ class ShadowScoreTests(unittest.TestCase):
         production = ("score_trade", "decision", "score_hold", "signals", "factors", "factor_contributions",
                       "confluence_bonus", "trade_extras_points", "score_trade_legacy", "decision_legacy",
                       "signal_definition_version", "signal_definitions", "signal_count")
-        for version in self.config["profiles"]:
+        self.assertEqual(len(self.v4_profiles), 3)
+        for version in self.v4_profiles:
             without = ssi.score_row(self.sample(), self.config, version)
             for value in (.5, 1.8, 3.0):
                 with self.subTest(version=version, value=value):
@@ -147,7 +151,7 @@ class ShadowScoreTests(unittest.TestCase):
                     self.assertEqual(set(shadow["signals"]), set(ssi.SIGNAL_SPANS))
 
     def test_shadow_score_adds_the_points_to_the_core(self):
-        for version in self.config["profiles"]:
+        for version in self.v4_profiles:
             for value, points in ((.5, 4), (1.8, 0), (3.0, -4), (None, None)):
                 with self.subTest(version=version, value=value):
                     row = ssi.score_row(self.sample(idio_vol_60=value), self.config, version)

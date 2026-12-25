@@ -10,13 +10,18 @@ import type { TodaySignal } from "@/components/today-board";
 
 type Fields<Name extends string> = Partial<Record<Name, unknown>>;
 
-/** 6 nhóm yếu tố, 17 chỉ báo và phần giải thích (`lib/interpret.ts`). */
+/** Các nhóm yếu tố, chỉ báo của mọi công thức và phần giải thích (`lib/interpret.ts`). */
 const FACTOR_FIELDS = [
   "trade_mean_reversion_norm", "trade_breakout_norm", "trade_flow_norm",
   "trade_fundamental_norm", "trade_growth_norm", "trade_context_norm",
   "s_willr_mr", "s_bb_mr", "s_overext_ema", "s_rs_reversal", "s_deep_dd", "s_dist_52w", "s_trend_st",
   "s_vol_ratio_h", "s_ff_net", "s_of_phasefix", "s_prop_5d", "s_insider", "s_depth_wall", "s_fund_core",
   "s_cf_core", "s_growth_core", "s_mkt_context",
+  // Công thức v5 (ADR-058): nhóm, điểm và số thô đứng sau điểm
+  "trade_risk_norm", "trade_value_norm", "trade_trend_norm", "trade_earnings_norm", "trade_position_norm",
+  "s_low_vol", "s_zero_return", "s_earnings_yield", "s_pb_value", "s_adx_level", "s_choppiness", "s_squeeze",
+  "s_linreg_fit", "s_profit_growth", "s_pos_52w",
+  "idio_vol_60", "zero_return_ratio_252", "pe_ttm", "pb", "choppiness_14", "squeeze_on", "linreg_r2_20", "position_52w",
   // Giá, xu hướng, thanh khoản
   "price", "price_vs_ema200_pct", "ema200", "low_52w", "high_52w", "return_20d", "willr_14", "bb_position",
   "vol_ma_ratio", "adtv_bil", "adx", "supertrend",
@@ -49,12 +54,12 @@ const TODAY_FIELDS = [
   "calculation_engine", "decision", "total_score", "signal_definitions",
   // Cấu thành điểm và điểm chạy thử
   "score_trade_core", "confluence_bonus", "ff_intra_flag_pts", "of_buy_ratio", "extras_guard",
-  "score_trade_lowvol", "decision_lowvol", "low_vol_points", "idio_vol_60",
+  "score_trade_lowvol", "decision_lowvol", "low_vol_points",
   // Chỉ báo tự tính
   "rsi_14", "atr_14", "atr_pct", "macd", "macd_signal", "macd_histogram", "stoch_k", "cmf",
   "adtv_20d_bil", "obv",
   // Định giá, báo cáo tài chính
-  "market_cap_bil", "pe_ttm", "pb", "eps_ttm", "foreign_room_remaining_pct", "foreign_room_as_of",
+  "market_cap_bil", "eps_ttm", "foreign_room_remaining_pct", "foreign_room_as_of",
   "revenue_ttm", "net_profit_ttm", "total_assets_latest", "equity_parent_latest",
 ] as const;
 
@@ -78,9 +83,12 @@ const ANALYSIS_FIELDS: Record<keyof SignalResult, true> = {
   std_outcome: true, std_days: true, std3_outcome: true, own_outcome: true,
 };
 
+/** Định nghĩa bảng cần đọc: P/E, P/B nằm trong điểm Cơ bản (v4) hay là hai chỉ báo riêng (v5). */
+const VALUATION_DEFINITIONS = ["fund_core", "earnings_yield", "pb_value"] as const;
+
 export type FactorBreakdown = Fields<(typeof FACTOR_FIELDS)[number]>;
 export type TodayBreakdown = Fields<Exclude<(typeof TODAY_FIELDS)[number], "signal_definitions">>
-  & { signal_definitions?: Fields<"fund_core"> | null };
+  & { signal_definitions?: Fields<(typeof VALUATION_DEFINITIONS)[number]> | null };
 export type BuyBreakdown = Fields<(typeof BUY_FIELDS)[number]>;
 
 type Row = Readonly<Record<string, unknown>>;
@@ -97,8 +105,8 @@ function pick<Name extends string>(row: Row, names: readonly Name[]): Fields<Nam
 export function todayBreakdown(row: Row): TodayBreakdown {
   const { signal_definitions: definitions, ...kept } = pick(row, TODAY_FIELDS);
   if (!definitions || typeof definitions !== "object") return kept;
-  // Bảng chỉ hỏi P/E, P/B có nằm trong điểm Cơ bản không, không cần định nghĩa của 16 chỉ báo còn lại.
-  return { ...kept, signal_definitions: pick(definitions as Row, ["fund_core"]) };
+  // Bảng chỉ hỏi P/E, P/B có vào điểm không, không cần định nghĩa của các chỉ báo còn lại.
+  return { ...kept, signal_definitions: pick(definitions as Row, VALUATION_DEFINITIONS) };
 }
 
 export function todaySignal(row: TodaySignal): TodaySignal {

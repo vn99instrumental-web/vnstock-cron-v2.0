@@ -11,7 +11,9 @@ seeded at the first close) and a stage:
   differ by more than ``relative_tolerance`` the old value is kept, so a score
   never moves, and the difference is recorded in ``quant_parity``.
 * ``shadow``: computed by the library only, written under ``shadow_features``
-  and measured forward; never part of a score.
+  and measured forward; never part of the primary profile's score. A shadow
+  profile (``"stage": "shadow"`` in ``config/ssi_independent.json``) may score a
+  shadow field that names it in ``used_by`` (ADR-058).
 
 Nothing here scores. Standard library only.
 """
@@ -33,6 +35,12 @@ DATA_KINDS = ("bars", "index_bars", "statements")
 STAGES = ("production", "shadow")
 ROLES = ("score", "regime", "levels", "evidence")
 SECTOR_RULES = ("bank", "insurance_or_personal_finance")
+# ``features`` functions that read only the last ``window + 1`` bars of a series:
+# the engine passes just those bars, so a 252-session window costs one window per
+# symbol instead of one per bar. Checked against the full series in the tests.
+ROLLING_FEATURES = frozenset({
+    "features.floor_hit_ratio", "features.hurst_rs", "features.up_ratio", "features.zero_return_ratio",
+})
 MAX_RECORDED_MISMATCHES = 25
 
 
@@ -79,12 +87,20 @@ def _validate(spec: dict[str, Any]) -> dict[str, Any]:
         if item["data"] == "statements":
             if entry.group != "fa" or params:
                 raise SpecError(f"SSI_FEATURE_SPEC_STATEMENTS:{field}")
-        elif entry.group != "ta" or not item.get("output"):
+        elif not item.get("output") or (entry.group != "ta" and entry.id not in ROLLING_FEATURES):
             raise SpecError(f"SSI_FEATURE_SPEC_BARS:{field}")
+        elif entry.id in ROLLING_FEATURES:
+            window = params.get("window")
+            if not isinstance(window, int) or window < 2 or item.get("min_bars") != window + 1:
+                raise SpecError(f"SSI_FEATURE_SPEC_WINDOW:{field}")
         if not set(item.get("none_for") or ()) <= set(SECTOR_RULES):
             raise SpecError(f"SSI_FEATURE_SPEC_SECTOR:{field}")
         if item.get("min_bars") is not None and (not isinstance(item["min_bars"], int) or item["min_bars"] < 1):
             raise SpecError(f"SSI_FEATURE_SPEC_MIN_BARS:{field}")
+        used_by = item.get("used_by")
+        if used_by is not None and (item["stage"] != "shadow" or not isinstance(used_by, list) or not used_by
+                                    or not all(isinstance(name, str) and name for name in used_by)):
+            raise SpecError(f"SSI_FEATURE_SPEC_USED_BY:{field}")
     return spec
 
 
@@ -101,6 +117,12 @@ def fields(data_kind: str, stage: str | None = None, spec: dict[str, Any] | None
 
 def load_spec_shadow_fields() -> list[str]:
     return [item["field"] for item in load_spec()["fields"] if item["stage"] == "shadow"]
+
+
+def shadow_fields_of(profile: str, spec: dict[str, Any] | None = None) -> set[str]:
+    """Shadow fields a shadow profile is allowed to score (``used_by``)."""
+    return {item["field"] for item in (spec or load_spec())["fields"]
+            if item["stage"] == "shadow" and profile in (item.get("used_by") or ())}
 
 
 def _bars(rows: list[dict[str, Any]]) -> dict[str, list[Any]]:
@@ -133,7 +155,11 @@ def bar_values(data_kind: str, rows: list[dict[str, Any]], *, stage: str = "prod
         key = json.dumps([item["entry"], item.get("params") or {}], sort_keys=True)
         try:
             if key not in outputs:
-                outputs[key] = quant.compute(item["entry"], bars, **(item.get("params") or {}))
+                series = bars
+                if item["entry"] in ROLLING_FEATURES:
+                    keep = item["params"]["window"] + 1
+                    series = {name: column[-keep:] for name, column in bars.items()}
+                outputs[key] = quant.compute(item["entry"], series, **(item.get("params") or {}))
             if item["output"] not in outputs[key]:
                 raise KeyError(f"output {item['output']} not in {sorted(outputs[key])}")
             values[field] = _last(outputs[key][item["output"]])

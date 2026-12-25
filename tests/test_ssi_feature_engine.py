@@ -17,11 +17,17 @@ from unittest.mock import patch
 from scripts import ssi_feature_engine as engine
 from scripts import ssi_independent_pipeline as pipeline
 from scripts import ssi_raw_features as features
+from scripts import ssi_v5_scoring as v5
 from scripts.ssi_quant import registry as q
 from tests.test_ssi_raw_features import FeatureTransport
 
 ROOT = Path(__file__).resolve().parents[1]
-BAR_FIELDS = [item["field"] for item in engine.fields("bars")]
+BAR_FIELDS = [item["field"] for item in engine.fields("bars", "production")]
+# ADR-058: computed for every row, scored by no published profile.
+SHADOW_FIELDS = {
+    "zero_return_ratio_252", "choppiness_14", "squeeze_on", "linreg_r2_20",
+    "floor_hit_ratio_120", "hurst_rs_126", "up_ratio_252",
+}
 
 
 def bars(n: int, *, flat_from: int | None = None, zero_volume: bool = False) -> list[dict]:
@@ -47,7 +53,8 @@ class Spec(unittest.TestCase):
     def test_spec_is_valid_and_complete(self) -> None:
         spec = engine.load_spec()
         self.assertEqual(spec["parity"]["mode"], "dual_run")
-        self.assertEqual(len(spec["fields"]), 25)
+        self.assertEqual(sum(item["stage"] == "production" for item in spec["fields"]), 25)
+        self.assertEqual(set(engine.load_spec_shadow_fields()), SHADOW_FIELDS)
         self.assertEqual(
             set(BAR_FIELDS),
             {"ema20", "ema50", "ema200", "rsi_14", "atr_14", "obv", "macd", "macd_signal", "willr_14",
@@ -64,6 +71,10 @@ class Spec(unittest.TestCase):
 
     def test_bad_specs_are_refused(self) -> None:
         base = json.loads(engine.SPEC_PATH.read_text(encoding="utf-8"))
+
+        def field(spec: dict, name: str) -> dict:
+            return next(item for item in spec["fields"] if item["field"] == name)
+
         cases = {
             "unknown param": lambda s: s["fields"][0]["params"].update(seedx="first"),
             "bad stage": lambda s: s["fields"][0].update(stage="live"),
@@ -71,15 +82,44 @@ class Spec(unittest.TestCase):
             "shadow may not score": lambda s: s["fields"][2].update(stage="shadow"),
             "duplicate field": lambda s: s["fields"].append(dict(s["fields"][0])),
             "unknown entry": lambda s: s["fields"][0].update(entry="ta.nope"),
-            "statements take no params": lambda s: s["fields"][-1].update(params={"frequency": "year"}),
-            "unknown sector rule": lambda s: s["fields"][-1].update(none_for=["utility"]),
+            "statements take no params": lambda s: field(s, "ratio_roe").update(params={"frequency": "year"}),
+            "unknown sector rule": lambda s: field(s, "ratio_roe").update(none_for=["utility"]),
             "loose tolerance": lambda s: s["parity"].update(relative_tolerance=0.01),
+            "rolling field needs its window": lambda s: field(s, "up_ratio_252").update(params={}),
+            "rolling field needs window + 1 bars": lambda s: field(s, "up_ratio_252").update(min_bars=252),
+            "other features functions are not bar fields": lambda s: field(s, "up_ratio_252").update(
+                entry="features.volatility", params={"window": 252}),
+            "a production field belongs to no single profile": lambda s: field(s, "adx").update(used_by=["x"]),
+            "used_by names at least one profile": lambda s: field(s, "choppiness_14").update(used_by=[]),
         }
         for name, change in cases.items():
             spec = copy.deepcopy(base)
             change(spec)
             with self.subTest(name), self.assertRaises((engine.SpecError, Exception)):
                 engine._validate(spec)
+
+    def test_used_by_names_the_trial_profiles_that_score_the_field(self) -> None:
+        config = json.loads(pipeline.CONFIG_PATH.read_text(encoding="utf-8"))
+        named = {name for item in engine.load_spec()["fields"] for name in item.get("used_by") or ()}
+        self.assertTrue(named)
+        for name in named:
+            self.assertTrue(pipeline.is_shadow_profile(config["profiles"][name]), name)
+            self.assertEqual(engine.shadow_fields_of(name), set(v5.SHADOW_INPUTS))
+        self.assertEqual(engine.shadow_fields_of("ssi-v4.18-independent"), set())
+
+    def test_rolling_shadow_fields_equal_the_full_series(self) -> None:
+        """The engine passes ``window + 1`` bars; the last value must not change."""
+        for n in (14, 15, 20, 21, 120, 121, 126, 127, 252, 253, 300, 400):
+            values, errors = engine.bar_values("bars", bars(n), stage="shadow")
+            self.assertEqual(errors, {})
+            full = engine._bars(bars(n))
+            for item in engine.fields("bars", "shadow"):
+                with self.subTest(bars=n, field=item["field"]):
+                    if n < item["min_bars"]:
+                        self.assertIsNone(values[item["field"]])
+                        continue
+                    expected = engine._last(q.compute(item["entry"], full, **item["params"])[item["output"]])
+                    self.assertTrue(engine._same(values[item["field"]], expected, 1e-12))
 
 
 class DualRunTechnical(unittest.TestCase):

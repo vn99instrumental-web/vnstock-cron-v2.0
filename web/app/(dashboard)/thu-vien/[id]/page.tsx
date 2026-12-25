@@ -8,7 +8,7 @@ import {
   DATA_ROLE_LABELS, FA_TEMPLATE_LABELS, cliSnippet, getQuantCatalog, isEntryId, pythonSnippet, specUrl,
   type QuantCatalog, type QuantEntry,
 } from "@/lib/quant-catalog";
-import { englishName, formulaSteps, shortTitle } from "@/lib/quant-view";
+import { englishName, formulaSteps, isProduction, shortTitle } from "@/lib/quant-view";
 
 // Render mỗi lượt xem; catalog được Data Cache giữ 5 phút, lỗi tải không bị đóng băng thành trang tĩnh.
 export const dynamic = "force-dynamic";
@@ -76,6 +76,14 @@ function CodeBlock({ code }: { code: string }) {
       <code>{code}</code>
     </pre>
   );
+}
+
+function usageNote(fields: NonNullable<QuantEntry["usage"]["production_fields"]>): string {
+  const called = fields.find((field) => field.stage !== "own_code" && field.stage !== "shadow");
+  if (called) return `SSI gọi hàm này với tham số trên, khai báo ở ${called.file}.`;
+  const trial = fields.find((field) => field.stage === "shadow");
+  if (trial) return `SSI gọi hàm này trong mỗi lượt để đo, khai báo ở ${trial.file}. Số chưa vào điểm bản chính.`;
+  return `Trường do code riêng tính (${fields[0].file}), chưa gọi thư viện này.`;
 }
 
 // Bảng cấu hình: mỗi khóa cấp 1 một dòng (gọn hơn JSON thụt lề từng phần tử).
@@ -181,8 +189,10 @@ export default async function QuantEntryPage({ params }: Props) {
           {entry.usage.gen6 ? <UsageBadge kind="gen6" /> : null}
           {entry.usage.stage === "production" ? (
             <UsageBadge kind="ssi" />
-          ) : entry.usage.production_fields?.length ? (
+          ) : isProduction(entry) ? (
             <UsageBadge kind="production" />
+          ) : entry.usage.stage === "shadow" ? (
+            <UsageBadge kind="trial" />
           ) : null}
         </div>
       </header>
@@ -316,7 +326,7 @@ export default async function QuantEntryPage({ params }: Props) {
               <Row label="Giai đoạn">{labels.stage[entry.usage.stage] ?? entry.usage.stage}</Row>
               {entry.usage.gen6 ? <Row label="Gen 6">{entry.usage.gen6}</Row> : null}
               {entry.usage.production_fields?.length ? (
-                <Row label="SSI dùng ở">
+                <Row label={isProduction(entry) ? "SSI dùng ở" : "SSI chạy thử"}>
                   <ul className="space-y-0.5">
                     {entry.usage.production_fields.map((field) => (
                       <li key={field.field}>
@@ -326,9 +336,7 @@ export default async function QuantEntryPage({ params }: Props) {
                     ))}
                   </ul>
                   <p className="mt-1 text-[11px] text-[var(--color-muted)]">
-                    {entry.usage.production_fields.some((field) => field.stage !== "own_code")
-                      ? `SSI gọi hàm này với tham số trên, khai báo ở ${entry.usage.production_fields.find((field) => field.stage !== "own_code")?.file}.`
-                      : `Trường do code riêng tính (${entry.usage.production_fields[0].file}), chưa gọi thư viện này.`}
+                    {usageNote(entry.usage.production_fields)}
                   </p>
                 </Row>
               ) : null}

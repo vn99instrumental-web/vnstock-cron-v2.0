@@ -28,9 +28,11 @@ test("đọc URL: chuẩn hóa mã, bỏ qua giá trị sai dạng, tham số l�
 });
 
 test("mỗi mã, mỗi ngày, mỗi khuyến nghị đều tìm lại đủ dòng trong sổ của mọi bản", () => {
+  // Bản vừa thêm mới có sổ của vài phiên (ADR-058), nên chỉ đòi sổ dài ở bản chính.
+  assert.ok(historyOf(primary).length > 200, "sổ phải dài hơn 200 dòng mà tab từng hiện");
   for (const version of versions) {
     const history = historyOf(version);
-    assert.ok(history.length > 200, "sổ phải dài hơn 200 dòng mà tab từng hiện");
+    assert.ok(history.length > 0, version);
     assert.deepEqual(allPages(history, everything), history);
     for (const [field, query] of [["symbol", "symbol"], ["signal_date", "date"], ["decision", "decision"]]) {
       for (const value of new Set(history.map((row) => row[field]))) {

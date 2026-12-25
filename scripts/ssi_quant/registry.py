@@ -126,7 +126,7 @@ PARITY_LABELS = {
 }
 STAGE_LABELS = {
     "research": "Nghiên cứu (SSI chưa gọi hàm này)",
-    "shadow": "Đang chạy thử song song (tính và đo, chưa vào điểm)",
+    "shadow": "Đang chạy thử song song (tính và đo, chưa vào điểm bản chính)",
     "production": "SSI đang gọi trong các lượt chạy",
 }
 CONFIDENCE_LABELS = {
@@ -770,6 +770,14 @@ def _param_text(params: Mapping[str, Any]) -> str:
     return ", ".join(f"{key}={json.dumps(value, ensure_ascii=False)}" for key, value in params.items()) or "mặc định"
 
 
+def _field_role(field: Mapping[str, Any]) -> str:
+    if field.get("used_by"):
+        return f"chỉ vào điểm của bản chạy thử {', '.join(field['used_by'])}"
+    if field.get("stage") == "shadow":
+        return "chỉ đo forward, không vào điểm"
+    return str(FEATURE_ROLE_LABELS.get(field.get("role"), field.get("role")))
+
+
 def usage(entry_id: str) -> dict[str, Any]:
     item = entry(entry_id)
     calls = gen6_calls()
@@ -780,7 +788,7 @@ def usage(entry_id: str) -> dict[str, Any]:
         out["gen6"] = "Gen 6 đang gọi hàm này từ vnstock_quant (scripts/vnstock6_quant.py)."
     listed = [
         {"field": field["field"], "file": FEATURE_SPEC.relative_to(ROOT).as_posix(), "stage": field.get("stage"),
-         "note": f"{FEATURE_ROLE_LABELS.get(field.get('role'), field.get('role'))}; tham số {_param_text(field.get('params') or {})}"}
+         "note": f"{_field_role(field)}; tham số {_param_text(field.get('params') or {})}"}
         for field in spec_fields
     ]
     listed += [{"field": name, "file": PRODUCTION_FEATURES.relative_to(ROOT).as_posix(), "stage": "own_code", "note": note}
@@ -951,7 +959,7 @@ def build_catalog() -> dict[str, Any]:
             "captured_at": manifest.get("captured_at"), "raw_release_id": manifest.get("raw_release_id"),
             "supplements": {key: value.get("captured_at") for key, value in (manifest.get("supplements") or {}).items()},
         },
-        "rule": "Production SSI gọi thư viện qua config/ssi_features.json (ADR-040). Chỉ báo mới thêm một dòng stage shadow: tính và đo IC, chưa vào điểm; vào điểm cần ≥ 30 phiên và chủ dự án duyệt.",
+        "rule": "Production SSI gọi thư viện qua config/ssi_features.json (ADR-040). Chỉ báo mới thêm một dòng stage shadow: tính và đo IC, chưa vào điểm; vào điểm bản chính cần ≥ 30 phiên và chủ dự án duyệt.",
         "library_importers": list(library_importers()),
         "labels": {
             "status": STATUS_LABELS, "parity": PARITY_LABELS, "stage": STAGE_LABELS, "confidence": CONFIDENCE_LABELS,

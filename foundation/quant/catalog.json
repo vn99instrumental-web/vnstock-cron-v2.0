@@ -15,7 +15,7 @@
    "strategy_runs": "2026-12-24T01:53:57Z"
   }
  },
- "rule": "Production SSI gọi thư viện qua config/ssi_features.json (ADR-040). Chỉ báo mới thêm một dòng stage shadow: tính và đo IC, chưa vào điểm; vào điểm cần ≥ 30 phiên và chủ dự án duyệt.",
+ "rule": "Production SSI gọi thư viện qua config/ssi_features.json (ADR-040). Chỉ báo mới thêm một dòng stage shadow: tính và đo IC, chưa vào điểm; vào điểm bản chính cần ≥ 30 phiên và chủ dự án duyệt.",
  "library_importers": [
   "scripts/capture_vnstock_quant_golden.py",
   "scripts/ssi_feature_engine.py"
@@ -37,7 +37,7 @@
   },
   "stage": {
    "research": "Nghiên cứu (SSI chưa gọi hàm này)",
-   "shadow": "Đang chạy thử song song (tính và đo, chưa vào điểm)",
+   "shadow": "Đang chạy thử song song (tính và đo, chưa vào điểm bản chính)",
    "production": "SSI đang gọi trong các lượt chạy"
   },
   "confidence": {
@@ -1661,7 +1661,15 @@
     ]
    },
    "usage": {
-    "stage": "research"
+    "stage": "shadow",
+    "production_fields": [
+     {
+      "field": "choppiness_14",
+      "file": "config/ssi_features.json",
+      "stage": "shadow",
+      "note": "chỉ vào điểm của bản chạy thử ssi-v5.0-shadow-independent; tham số length=14"
+     }
+    ]
    }
   },
   {
@@ -3516,7 +3524,15 @@
     ]
    },
    "usage": {
-    "stage": "research"
+    "stage": "shadow",
+    "production_fields": [
+     {
+      "field": "linreg_r2_20",
+      "file": "config/ssi_features.json",
+      "stage": "shadow",
+      "note": "chỉ vào điểm của bản chạy thử ssi-v5.0-shadow-independent; tham số length=20"
+     }
+    ]
    }
   },
   {
@@ -5491,7 +5507,15 @@
     ]
    },
    "usage": {
-    "stage": "research"
+    "stage": "shadow",
+    "production_fields": [
+     {
+      "field": "squeeze_on",
+      "file": "config/ssi_features.json",
+      "stage": "shadow",
+      "note": "chỉ vào điểm của bản chạy thử ssi-v5.0-shadow-independent; tham số bb_length=20, bb_std=2.0, kc_length=20, kc_scalar=1.5"
+     }
+    ]
    }
   },
   {
@@ -11174,7 +11198,15 @@
     ]
    },
    "usage": {
-    "stage": "research"
+    "stage": "shadow",
+    "production_fields": [
+     {
+      "field": "floor_hit_ratio_120",
+      "file": "config/ssi_features.json",
+      "stage": "shadow",
+      "note": "chỉ đo forward, không vào điểm; tham số window=120, limit=0.07"
+     }
+    ]
    }
   },
   {
@@ -11308,7 +11340,15 @@
     ]
    },
    "usage": {
-    "stage": "research"
+    "stage": "shadow",
+    "production_fields": [
+     {
+      "field": "hurst_rs_126",
+      "file": "config/ssi_features.json",
+      "stage": "shadow",
+      "note": "chỉ đo forward, không vào điểm; tham số window=126"
+     }
+    ]
    }
   },
   {
@@ -12663,7 +12703,15 @@
     ]
    },
    "usage": {
-    "stage": "research"
+    "stage": "shadow",
+    "production_fields": [
+     {
+      "field": "up_ratio_252",
+      "file": "config/ssi_features.json",
+      "stage": "shadow",
+      "note": "chỉ đo forward, không vào điểm; tham số window=252"
+     }
+    ]
    }
   },
   {
@@ -12941,7 +12989,15 @@
     ]
    },
    "usage": {
-    "stage": "research"
+    "stage": "shadow",
+    "production_fields": [
+     {
+      "field": "zero_return_ratio_252",
+      "file": "config/ssi_features.json",
+      "stage": "shadow",
+      "note": "chỉ vào điểm của bản chạy thử ssi-v5.0-shadow-independent; tham số window=252"
+     }
+    ]
    }
   },
   {

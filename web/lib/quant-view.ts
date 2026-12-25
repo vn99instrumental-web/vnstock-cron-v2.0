@@ -83,7 +83,13 @@ export function toListItems(catalog: QuantCatalog): QuantListItem[] {
     status: entry.status,
     parity: entry.parity.status,
     gen6: Boolean(entry.usage.gen6),
-    production: Boolean(entry.usage.production_fields?.length),
+    production: isProduction(entry),
     ssi: entry.usage.stage === "production",
+    trial: entry.usage.stage === "shadow",
   }));
+}
+
+/** Có trường bản chính đang dùng; trường chỉ chạy thử thì không tính. */
+export function isProduction(entry: Pick<QuantEntry, "usage">): boolean {
+  return Boolean(entry.usage.production_fields?.some((field) => field.stage !== "shadow"));
 }

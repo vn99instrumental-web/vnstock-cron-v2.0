@@ -11,7 +11,7 @@ import { DecisionBadge, InsightStrip } from "@/components/ui";
 import type { BuyBreakdown } from "@/lib/display-fields";
 import { fmtNum, fmtPct, signClass } from "@/lib/format";
 import {
-  factorGroupViews, CONFIDENCE_LABEL, DIR_COLOR, DIR_LABEL,
+  factorGroupViews, signalGuide, CONFIDENCE_LABEL, DIR_COLOR, DIR_LABEL,
 } from "@/lib/interpret";
 
 export interface BuySignal {
@@ -706,9 +706,9 @@ export function BuyBoard({
               </p>
             )}
 
-            {/* 6 NHÓM YẾU TỐ — từ breakdown, hiện NGAY (không chờ tải giá) */}
+            {/* CÁC NHÓM YẾU TỐ — từ breakdown, hiện NGAY (không chờ tải giá) */}
             <div className="mt-2 border-t border-[var(--color-border)] pt-1.5">
-                  <h3 className="mb-1.5 text-xs font-semibold">6 nhóm yếu tố — chỉ báo, điểm & lý do
+                  <h3 className="mb-1.5 text-xs font-semibold">{groups.length} nhóm yếu tố — chỉ báo, điểm & lý do
                     <span className="ml-1 font-normal text-[10px] text-[var(--color-muted)]">· giá trị thô (thanh khoản, khối ngoại…) cập nhật theo snapshot ra tín hiệu</span>
                   </h3>
                   <div className="grid gap-1.5 lg:grid-cols-2">
@@ -772,7 +772,7 @@ export function BuyBoard({
 
       <details className="card mt-3 overflow-hidden">
         <summary className="cursor-pointer select-none px-3 py-2 text-sm font-semibold text-[var(--color-ink)]">
-          Cách đọc tín hiệu Buy: giá, EMA và 6 nhóm yếu tố
+          Cách đọc tín hiệu Buy: giá, EMA và {groups.length} nhóm yếu tố
           <span className="ml-2 text-[10px] font-normal text-[var(--color-muted)]">(mở để xem hướng dẫn)</span>
         </summary>
         <div className="overflow-x-auto border-t border-[var(--color-border)]">
@@ -794,8 +794,9 @@ export function BuyBoard({
           </table>
         </div>
         <div className="border-t border-[var(--color-border)] px-3 py-3">
-          <h4 className="mb-2 text-xs font-semibold">Factor trong 6 nhóm và cách diễn giải nhanh</h4>
+          <h4 className="mb-2 text-xs font-semibold">Factor trong {groups.length} nhóm và cách diễn giải nhanh</h4>
           <div className="overflow-x-auto">
+            {groups.some((group) => group.key === "mean_reversion") ? (
             <table className="w-full min-w-[1080px] text-xs">
               <thead className="bg-black/[0.03] text-left text-[var(--color-muted)] dark:bg-white/[0.03]"><tr><th className="px-3 py-2">Nhóm</th><th className="px-3 py-2">Factor / định nghĩa</th><th className="px-3 py-2">Tốt khi</th><th className="px-3 py-2">Xấu khi</th><th className="px-3 py-2">Minh họa + legend</th></tr></thead>
               <tbody className="divide-y divide-[var(--color-border)]">
@@ -810,6 +811,21 @@ export function BuyBoard({
                 ))}
               </tbody>
             </table>
+            ) : (
+            <table className="w-full min-w-[640px] text-xs">
+              <thead className="bg-black/[0.03] text-left text-[var(--color-muted)] dark:bg-white/[0.03]"><tr><th className="px-3 py-2">Nhóm</th><th className="px-3 py-2">Chỉ báo</th><th className="px-3 py-2">Được cộng khi</th><th className="px-3 py-2">Bị trừ khi</th></tr></thead>
+              <tbody className="divide-y divide-[var(--color-border)]">
+                {groups.flatMap((group) => signalGuide(group.key).map((signal) => (
+                  <tr key={signal.key}>
+                    <td className="px-3 py-2 font-medium">{group.label}</td>
+                    <td className="px-3 py-2 font-semibold">{signal.name}</td>
+                    <td className="px-3 py-2 text-[var(--color-buy)]">{signal.buy}</td>
+                    <td className="px-3 py-2 text-[var(--color-sell)]">{signal.sell}</td>
+                  </tr>
+                )))}
+              </tbody>
+            </table>
+            )}
           </div>
         </div>
       </details>

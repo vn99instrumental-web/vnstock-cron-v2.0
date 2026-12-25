@@ -66,6 +66,18 @@ def as_ssi(predictions: list[dict], outcomes: list[dict]) -> list[dict]:
     return rows
 
 
+V5_GROUPS = {"alpha": "risk", "beta": "risk", "gamma": "value"}
+
+
+def as_own_groups(rows: list[dict], version: str = "v-own") -> list[dict]:
+    """The same SSI rows as a scorer with its own signals and groups writes them (ADR-058)."""
+    return [{
+        **row, "scoring_version": version, "signal_groups": dict(V5_GROUPS),
+        "signals": {"alpha": row["signals"]["willr_mr"], "beta": row["signals"]["bb_mr"], "gamma": row["signals"]["ff_net"]},
+        "factors": {"risk": row["factors"]["flow"], "value": row["factors"]["growth"]},
+    } for row in rows]
+
+
 def snapshot(predictions, **kwargs):
     defaults = dict(versions=["v-test"], primary_version="v-test", generated_at="2026-12-22T00:00:00+00:00",
                     release_id="r", source="test")
@@ -131,6 +143,36 @@ class ForwardIcSnapshotTest(unittest.TestCase):
         self.assertEqual(self.gen6["primary_version"], "v-test")
         self.assertIsInstance(self.gen6["industry_errors"], dict)
         self.assertEqual(self.gen6["coverage"][0]["signal_rows"], 8 * 24)
+
+    def test_a_scorer_with_its_own_groups_is_measured_on_them(self):
+        rows = as_ssi(self.predictions, self.outcomes)
+        both = snapshot(rows + as_own_groups(rows), versions=["v-test", "v-own"],
+                        industry_of=lambda row: (row.get("indicator_evidence") or {}).get("industry"))
+
+        def of(key, version, column="version"):
+            return [row for row in both[key] if row[column] == version]
+
+        # The v4 rows beside it keep exactly the numbers they have alone.
+        self.assertEqual(of("metrics", "v-test", "config_version"), self.gen6["metrics"])
+        self.assertEqual(of("indicators", "v-test"), self.gen6["indicators"])
+        self.assertEqual(of("marginal", "v-test"), self.gen6["marginal"])
+        own = {(row["factor"], row["horizon"]): row["ic"] for row in of("metrics", "v-own", "config_version")}
+        self.assertEqual({factor for factor, _ in own}, {"score_trade", "risk", "value"})
+        old = {(row["factor"], row["horizon"]): row["ic"] for row in of("metrics", "v-test", "config_version")}
+        self.assertEqual(own[("risk", 5)], old[("flow", 5)])
+        self.assertEqual(own[("value", 5)], old[("growth", 5)])
+        self.assertEqual({(row["indicator"], row["factor"]) for row in of("indicators", "v-own")},
+                         {("s_alpha", "risk"), ("s_beta", "risk"), ("s_gamma", "value")})
+        self.assertEqual({(row["indicator"], row["factor"]) for row in of("marginal", "v-own") if row["factor"]},
+                         {("s_alpha", "risk"), ("s_beta", "risk"), ("s_gamma", "value")})
+        self.assertEqual({row["factor"] for row in of("industry", "v-own")}, {"score_trade", "risk", "value"})
+
+    def test_the_newest_row_names_the_signals_of_its_version(self):
+        old = {"signal_date": "2026-12-01", "snap_time": "15:00", "signal_groups": {"alpha": "risk"}}
+        new = {"signal_date": "2026-12-02", "snap_time": "15:00", "signal_groups": dict(V5_GROUPS)}
+        self.assertEqual(F.signals_of([new, old, {}]), (("s_alpha", "risk"), ("s_beta", "risk"), ("s_gamma", "value")))
+        self.assertEqual(F.signals_of([{}, {"signal_groups": None}]), F.INDICATOR_FACTOR)
+        self.assertEqual(F.factors_of(F.signals_of([])), F.FACTORS)
 
     def test_later_outcome_row_wins(self):
         lookup = F.outcome_returns([{"pred_id": "a", "ret_3d": -17.3}, {"pred_id": "a", "ret_3d": -2.5}])

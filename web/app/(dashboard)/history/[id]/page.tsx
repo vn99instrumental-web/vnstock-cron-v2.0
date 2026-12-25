@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { PageHeader, Card, DecisionBadge } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { fmtNum, fmtPct, signClass, snapHM } from "@/lib/format";
+import { SIGNAL_META, groupsOf } from "@/lib/interpret";
 import { fetchGitHubLedgerText, GitHubFileNotFoundError, LEGACY_ARCHIVE_REF, parseJsonLines } from "@/lib/data-source/github-serving";
 import { getDashboardDataSource } from "@/lib/data-source/source";
 import { getVnstock6DashboardManifest } from "@/lib/data-source/vnstock6-serving";
@@ -12,16 +13,7 @@ import { REVIEW_VERSIONS } from "@/lib/scoring-versions";
 export const dynamic = "force-dynamic";
 
 // Nhóm field trong breakdown để hiển thị có cấu trúc. Chỉ render key có mặt.
-const FACTOR_SCORES = [
-  "s_willr_mr", "s_bb_mr", "s_overext_ema", "s_rs_reversal", "s_deep_dd",
-  "s_dist_52w", "s_vol_ratio_h", "s_ff_net", "s_of_phasefix", "s_prop_5d",
-  "s_insider", "s_fund_core", "s_growth_core", "s_mkt_context", "s_trend_st",
-  "s_depth_wall", "s_cf_core",
-];
-const NORMS = [
-  "trade_mean_reversion_norm", "trade_breakout_norm", "trade_flow_norm",
-  "trade_fundamental_norm", "trade_growth_norm", "trade_context_norm",
-];
+const FACTOR_SCORES = SIGNAL_META.map((signal) => signal.key);
 const RANKS = [
   "rank_fund_grp", "rank_fund_uni", "rank_trend_grp", "rank_ff_grp",
   "rank_cf_grp", "rank_growth_grp",
@@ -243,6 +235,7 @@ export default async function SignalDetailPage({
   }
 
   const gates = (b.gates ?? {}) as Record<string, unknown>;
+  const norms = groupsOf(b).map((group) => group.normKey);
 
   return (
     <>
@@ -308,8 +301,8 @@ export default async function SignalDetailPage({
       </Section>
 
       {/* Supergroup norms */}
-      <Section title="Điểm chuẩn hoá 6 nhóm (trade)">
-        <KV obj={b} keys={NORMS} />
+      <Section title={`Điểm chuẩn hoá ${norms.length} nhóm (trade)`}>
+        <KV obj={b} keys={norms} />
       </Section>
 
       {/* Ranks */}

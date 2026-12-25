@@ -1,5 +1,5 @@
 import { PageHeader, EmptyState } from "@/components/ui";
-import { FACTOR_GROUPS, signalName } from "@/lib/interpret";
+import { FACTOR_GROUPS, groupsWithData, signalName } from "@/lib/interpret";
 import { FactorVerMatrix, type FactorVerRow } from "@/components/factor-ver-matrix";
 import { FactorICTable, type MargRow } from "@/components/factor-ic-table";
 import { availableReviewVersions } from "@/lib/scoring-versions";
@@ -46,10 +46,7 @@ function groupBrk(rows: BrkRow[]): BrkGroup[] {
 }
 
 const HORIZONS = [3, 5, 10];
-const FACTOR_ORDER = [
-  "score_trade", "mean_reversion", "breakout", "flow",
-  "fundamental", "growth", "context",
-];
+const FACTOR_ORDER = ["score_trade", ...FACTOR_GROUPS.map((group) => group.key)];
 const TECHNICAL_TERMS = [
   { term: "Spearman (ρ)", meaning: "Đo mức độ hai biến tăng hoặc giảm cùng thứ tự, không yêu cầu quan hệ tuyến tính.", formula: "ρ = 1 − 6Σd² / [n(n²−1)] (khi không có hạng trùng)", reading: "+1: cùng chiều hoàn toàn; 0: không có quan hệ hạng; −1: ngược chiều hoàn toàn." },
   { term: "IC (Information Coefficient)", meaning: "Spearman giữa điểm tín hiệu hôm nay và lợi nhuận tương lai; đo khả năng xếp hạng cổ phiếu.", formula: "IC = Spearman(score, future return)", reading: "|IC| < 0,02: yếu; 0,02–0,05: có tín hiệu; 0,05–0,10: tốt; > 0,10: mạnh. IC âm là dự báo ngược." },
@@ -311,7 +308,7 @@ export function IcSnapshotView({
           <div>
             <h2 className="text-sm font-semibold">IC theo ngành và nhóm scoring</h2>
             <p className="mt-1 text-[12px] text-[var(--color-muted)]">
-              Mỗi scoring version được tách theo điểm tổng và 6 category. Mở version, sau đó mở category cần xem.
+              Mỗi scoring version được tách theo điểm tổng và các category của bản đó. Mở version, sau đó mở category cần xem.
             </p>
           </div>
           <span className="rounded-md border border-[var(--color-border)] px-2 py-1 text-[11px] text-[var(--color-muted)]">
@@ -390,7 +387,7 @@ export function IcSnapshotView({
         <div className="mt-3 overflow-x-auto rounded-lg border border-[var(--color-border)]">
           <table className="w-full min-w-[760px] text-xs">
             <thead className="bg-black/[0.03] text-[var(--color-muted)] dark:bg-white/[0.03]"><tr><th className="px-3 py-2 text-left">Mã nhân tố</th><th className="px-3 py-2 text-left">Tên</th><th className="px-3 py-2 text-left">Diễn giải</th><th className="px-3 py-2 text-left">Chỉ báo thành viên</th></tr></thead>
-            <tbody>{FACTOR_ORDER.filter((key) => FACTOR_INFO[key]).map((key) => { const info = FACTOR_INFO[key]; return (
+            <tbody>{["score_trade", ...groupsWithData(rows.map((row) => row.factor)).map((group) => group.key)].map((key) => { const info = FACTOR_INFO[key]; return (
               <tr key={key} className="border-t border-[var(--color-border)] align-top"><td className="px-3 py-2 font-mono font-semibold">{key}</td><td className="px-3 py-2 font-medium">{info.label}</td><td className="px-3 py-2 text-[var(--color-muted)]">{info.desc}</td><td className="px-3 py-2 text-[var(--color-muted)]">{info.members.length ? info.members.join(" · ") : "—"}</td></tr>
             ); })}</tbody>
           </table>

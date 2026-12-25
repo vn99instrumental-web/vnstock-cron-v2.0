@@ -61,6 +61,29 @@ class VersionReviewTests(unittest.TestCase):
         self.assertEqual(full["stage"], "statistical_review_due")
         self.assertTrue(full["standings"]["conclusive"])
 
+    def test_a_trial_has_its_own_checkpoint_and_never_delays_the_published_profiles(self):
+        trial = "ssi-v5.0-shadow-independent"
+        ready = {VERSIONS[0]: (.02, 30), VERSIONS[1]: (.03, 31)}
+        windows = {(v, b): 20 for v in VERSIONS for b in ("buy", "top_quintile")}
+        kwargs = dict(versions=VERSIONS, primary_version=VERSIONS[0], as_of="2027-02-01", generated_at="t")
+        alone = review.build_review(ic_snapshot(ready), paper(windows), **kwargs)
+        self.assertEqual(alone["trials"], [])
+        result = review.build_review(
+            ic_snapshot({**ready, trial: (.09, 4)}),
+            paper({**windows, (trial, "buy"): 1, (trial, "top_quintile"): 1},
+                  {(trial, "buy"): .1, (trial, "top_quintile"): .4}),
+            trials=[trial], **kwargs,
+        )
+        # The trial's better IC changes nothing in the published checkpoint.
+        self.assertEqual({key: value for key, value in result.items() if key != "trials"},
+                         {key: value for key, value in alone.items() if key != "trials"})
+        self.assertEqual(result["stage"], "statistical_review_due")
+        [entry] = result["trials"]
+        self.assertEqual((entry["version"], entry["stage"], entry["remaining_ic_days"]), (trial, "waiting", 26))
+        self.assertEqual(entry["estimated_dates"]["ic_review"], review.add_weekdays("2027-02-01", 26))
+        self.assertEqual(entry["rank_minus_buy_net_excess_pct"], .3)
+        self.assertFalse(entry["is_primary"])
+
     def test_missing_rows_never_count_as_ready(self):
         result = review.build_review({"metrics": []}, {"rows": []}, versions=VERSIONS, primary_version=VERSIONS[0],
                                      as_of="2026-12-24", generated_at="t")

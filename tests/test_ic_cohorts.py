@@ -76,6 +76,21 @@ class IcCohortTests(unittest.TestCase):
         self.assertEqual(ic_cohorts.factor_value(gen6, "depth_wall"), -1.0)
         self.assertIsNone(ic_cohorts.factor_value(gen6, "insider"))
 
+    def test_a_factor_the_version_does_not_score_is_left_out(self):
+        """v5.0 scores neither insider nor tape depth (ADR-058): no row waiting for a number."""
+        v5 = [{**item, "signals": {"low_vol": 1.0}} for item in sample()]
+        report = ic_cohorts.cohort_ic(v5)
+        self.assertEqual(report["factors"], ["score_trade"])
+        self.assertEqual({item["factor"] for item in report["rows"]}, {"score_trade"})
+        self.assertEqual(find(report, "all", "all"), find(ic_cohorts.cohort_ic(sample()), "all", "all"))
+
+        # One row that has the signal is enough, even without a value that day.
+        v4 = [{**item, "signals": {"insider": None}} for item in sample()]
+        v4[0]["breakdown"] = {"s_depth_wall": 1.0}
+        self.assertEqual(ic_cohorts.cohort_ic(v4)["factors"], list(ic_cohorts.FACTORS))
+        self.assertEqual(find(ic_cohorts.cohort_ic(v4), "all", "all", "insider")["status"], "insufficient_days")
+        self.assertEqual(ic_cohorts.cohort_ic([])["factors"], list(ic_cohorts.FACTORS))
+
     def test_rows_not_eligible_for_forward_are_left_out(self):
         rows = sample()
         for item in rows:

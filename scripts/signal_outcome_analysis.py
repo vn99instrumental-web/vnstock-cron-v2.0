@@ -38,9 +38,9 @@ from itertools import combinations
 from typing import Any, Callable, Iterable
 
 try:  # SSI runs it as the ``scripts`` package, Gen 6 serving as a plain script.
-    from scripts.forward_ic_snapshot import FACTORS, INDICATORS, factor_value, indicator_value
+    from scripts.forward_ic_snapshot import factor_value, factors_of, indicator_value, signals_of
 except ModuleNotFoundError:  # pragma: no cover - exercised by the Gen 6 workflow
-    from forward_ic_snapshot import FACTORS, INDICATORS, factor_value, indicator_value  # type: ignore[no-redef]
+    from forward_ic_snapshot import factor_value, factors_of, indicator_value, signals_of  # type: ignore[no-redef]
 
 SCHEMA_VERSION = 1
 BUY_DECISIONS = frozenset({"BUY", "STRONG BUY"})
@@ -129,14 +129,15 @@ def trade_levels(row: dict[str, Any]) -> dict[str, float | None]:
 def variables(row: dict[str, Any]) -> dict[str, float]:
     """Numeric diagnostics variables, named as the dashboard groups them."""
     output: dict[str, float] = {}
-    for factor in FACTORS[1:]:
+    pairs = signals_of([row])
+    for factor in factors_of(pairs)[1:]:
         value = factor_value(row, factor)
         if value is not None:
             output[f"trade_{factor}_norm"] = value
         hold = _hold_factor(row, factor)
         if hold is not None:
             output[f"hold_{factor}_norm"] = hold
-    for indicator in INDICATORS:
+    for indicator, _ in pairs:
         value = indicator_value(row, indicator)
         if value is not None:
             output[indicator] = value

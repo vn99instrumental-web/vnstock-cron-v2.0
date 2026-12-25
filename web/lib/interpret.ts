@@ -51,6 +51,17 @@ export const SIGNAL_META: {
   { key: "s_trend_st", name: "Xu hướng ngắn hạn", buy: "xu hướng tăng", sell: "xu hướng giảm" },
   { key: "s_depth_wall", name: "Tường thanh khoản", buy: "lực đỡ mua mạnh", sell: "áp lực bán dày" },
   { key: "s_cf_core", name: "Dòng tiền doanh nghiệp", buy: "dòng tiền khỏe", sell: "dòng tiền yếu" },
+  // Công thức v5 (ADR-058)
+  { key: "s_low_vol", name: "Biến động riêng 60 phiên", buy: "giá đi êm, ít giật theo tin riêng của mã", sell: "giá giật mạnh theo tin riêng của mã" },
+  { key: "s_zero_return", name: "Tỷ lệ phiên đứng giá", buy: "nhiều phiên đóng cửa đúng giá hôm trước", sell: "hiếm phiên đứng giá" },
+  { key: "s_earnings_yield", name: "Lợi nhuận trên giá (E/P)", buy: "rẻ so với lợi nhuận", sell: "đắt so với lợi nhuận hoặc đang lỗ" },
+  { key: "s_pb_value", name: "P/B", buy: "rẻ so với vốn chủ", sell: "đắt so với vốn chủ hoặc vốn chủ âm" },
+  { key: "s_adx_level", name: "ADX (độ rõ của xu hướng)", buy: "xu hướng rõ, dù lên hay xuống", sell: "không có xu hướng rõ" },
+  { key: "s_choppiness", name: "Choppiness 14 phiên", buy: "giá đi một mạch", sell: "giá giằng co" },
+  { key: "s_squeeze", name: "Squeeze (biên giá co hẹp)", buy: "—", sell: "giá đang bị nén trong biên hẹp" },
+  { key: "s_linreg_fit", name: "R² đường thẳng 20 phiên", buy: "giá bám sát một đường thẳng", sell: "giá đi lộn xộn" },
+  { key: "s_profit_growth", name: "Lợi nhuận quý so với cùng kỳ", buy: "lợi nhuận tăng", sell: "lợi nhuận giảm" },
+  { key: "s_pos_52w", name: "Vị trí trong biên 52 tuần", buy: "ở gần đỉnh hoặc sát đáy năm", sell: "ở khoảng giữa biên năm" },
 ];
 
 export const SIGNAL_NAME: Record<string, string> = Object.fromEntries(
@@ -75,6 +86,11 @@ export const VAR_NAME: Record<string, string> = {
   trade_fundamental_norm: "Nhóm Cơ bản (trade)",
   trade_growth_norm: "Nhóm Tăng trưởng (trade)",
   trade_context_norm: "Nhóm Bối cảnh (trade)",
+  trade_risk_norm: "Nhóm Rủi ro thấp (trade)",
+  trade_value_norm: "Nhóm Định giá (trade)",
+  trade_trend_norm: "Nhóm Chất lượng xu hướng (trade)",
+  trade_earnings_norm: "Nhóm Tăng trưởng lợi nhuận (trade)",
+  trade_position_norm: "Nhóm Vị trí giá 52 tuần (trade)",
   hold_mean_reversion_norm: "Nhóm Hồi phục (hold)",
   hold_breakout_norm: "Nhóm Bứt phá (hold)",
   hold_flow_norm: "Nhóm Dòng tiền (hold)",
@@ -117,28 +133,35 @@ export function varName(key: string): string {
 // Nhóm biến (khớp cột grp của view v4_hit_factor_corr).
 export const GROUP_LABEL: Record<string, string> = {
   signal: "Tín hiệu chi tiết (s_*)",
-  factor_trade: "6 nhóm yếu tố — lệnh trade",
-  factor_hold: "6 nhóm yếu tố — nắm giữ",
+  factor_trade: "Nhóm yếu tố — lệnh trade",
+  factor_hold: "Nhóm yếu tố — nắm giữ",
   rank: "Xếp hạng tương đối (rank)",
   flow: "Dòng tiền / khối ngoại",
   other: "Khác",
 };
 export const GROUP_ORDER = ["signal", "factor_trade", "factor_hold", "rank", "flow", "other"];
 
-// Span (điểm tối đa ±) mỗi chỉ báo — theo utils/v2f_registry.py (SIGNALS + V4_EXTRA).
+// Span (điểm tối đa ±) mỗi chỉ báo — theo utils/v2f_registry.py (SIGNALS + V4_EXTRA) và
+// scripts/ssi_v5_scoring.py (SIGNALS).
 // Chỉ dùng để diễn giải "điểm X / ±span"; KHÔNG phải trọng số/gate (không hardcode weight).
 export const SIGNAL_SPAN: Record<string, number> = {
   s_willr_mr: 6, s_bb_mr: 5, s_overext_ema: 3, s_rs_reversal: 4, s_deep_dd: 4,
   s_dist_52w: 4, s_trend_st: 4, s_vol_ratio_h: 3,
   s_ff_net: 6, s_of_phasefix: 4, s_prop_5d: 3, s_insider: 2, s_depth_wall: 3,
   s_fund_core: 8, s_cf_core: 3, s_growth_core: 5, s_mkt_context: 2,
+  s_low_vol: 4, s_zero_return: 4, s_earnings_yield: 5, s_pb_value: 3,
+  s_adx_level: 4, s_choppiness: 2, s_squeeze: 2, s_linreg_fit: 2,
+  s_profit_growth: 5, s_pos_52w: 4,
 };
 
-// 6 nhóm yếu tố (FACTORS) → chỉ báo thành viên (theo registry pipeline). normKey = điểm
+// Nhóm yếu tố (FACTORS) → chỉ báo thành viên (theo registry pipeline). normKey = điểm
 // tổng hợp nhóm đã chuẩn hoá (−1..1) đọc ĐỘNG từ breakdown; membership khá ổn định.
-export const FACTOR_GROUPS: {
+export interface FactorGroupMeta {
   key: string; label: string; normKey: keyof FactorBreakdown; members: (keyof FactorBreakdown)[]; desc: string;
-}[] = [
+}
+
+/** Công thức v4: 6 nhóm, 17 chỉ báo. */
+const V4_GROUPS: FactorGroupMeta[] = [
   { key: "mean_reversion", label: "Hồi phục (mean reversion)", normKey: "trade_mean_reversion_norm",
     members: ["s_willr_mr", "s_bb_mr", "s_overext_ema", "s_rs_reversal", "s_deep_dd"],
     desc: "Giá bị bán quá đà kỳ vọng bật lại — nhóm mạnh nhất cho lệnh ngắn hạn." },
@@ -156,6 +179,46 @@ export const FACTOR_GROUPS: {
   { key: "context", label: "Bối cảnh thị trường (context)", normKey: "trade_context_norm",
     members: ["s_mkt_context"], desc: "Trạng thái thị trường chung." },
 ];
+
+/** Công thức v5 (ADR-058): 5 nhóm, 10 chỉ báo. */
+const V5_GROUPS: FactorGroupMeta[] = [
+  { key: "risk", label: "Rủi ro thấp (risk)", normKey: "trade_risk_norm",
+    members: ["s_low_vol", "s_zero_return"],
+    desc: "Giá đi êm và hay đứng giá, thay vì giật mạnh theo tin riêng của mã." },
+  { key: "value", label: "Định giá (value)", normKey: "trade_value_norm",
+    members: ["s_earnings_yield", "s_pb_value"],
+    desc: "Giá rẻ hay đắt so với lợi nhuận bốn quý và vốn chủ." },
+  { key: "trend", label: "Chất lượng xu hướng (trend)", normKey: "trade_trend_norm",
+    members: ["s_adx_level", "s_choppiness", "s_squeeze", "s_linreg_fit"],
+    desc: "Giá có đi thành xu hướng rõ, gọn hay không. Không phân biệt lên hay xuống." },
+  { key: "earnings", label: "Tăng trưởng lợi nhuận (earnings)", normKey: "trade_earnings_norm",
+    members: ["s_profit_growth"], desc: "Lợi nhuận sau thuế quý gần nhất so với cùng kỳ năm trước." },
+  { key: "position", label: "Vị trí giá 52 tuần (position)", normKey: "trade_position_norm",
+    members: ["s_pos_52w"], desc: "Giá đang ở đâu trong biên 52 tuần. Hai đầu được cộng, khoảng giữa bị trừ." },
+];
+
+/** Mỗi công thức có bộ nhóm riêng. Dòng dữ liệu tự cho biết nó thuộc bộ nào qua trường nhóm nó mang. */
+const GROUP_SETS: FactorGroupMeta[][] = [V4_GROUPS, V5_GROUPS];
+
+/** Mọi nhóm của mọi công thức; bảng IC chỉ hiện nhóm có số. */
+export const FACTOR_GROUPS: FactorGroupMeta[] = GROUP_SETS.flat();
+
+/** Bộ nhóm của một dòng: đọc từ trường dòng đó mang, không hỏi tên bản. Dòng trống dùng bộ v4 như trước. */
+export function groupsOf(b: FactorBreakdown): FactorGroupMeta[] {
+  return GROUP_SETS.find((groups) => groups.some((g) => b[g.normKey] !== undefined)) ?? V4_GROUPS;
+}
+
+/** Tên và cách đọc các chỉ báo của một nhóm, theo thứ tự trong nhóm. */
+export function signalGuide(group: string): (typeof SIGNAL_META)[number][] {
+  const members: readonly string[] = FACTOR_GROUPS.find((g) => g.key === group)?.members ?? [];
+  return members.flatMap((key) => SIGNAL_META.filter((signal) => signal.key === key));
+}
+
+/** Các nhóm cần hiện cho một bảng IC: trọn bộ v4, thêm bộ khác khi bảng có số của bộ đó. */
+export function groupsWithData(factors: Iterable<string>): FactorGroupMeta[] {
+  const present = new Set(factors);
+  return GROUP_SETS.filter((groups) => groups === V4_GROUPS || groups.some((g) => present.has(g.key))).flat();
+}
 
 export interface IndicatorDetailView {
   label: string;
@@ -471,6 +534,49 @@ function rawAnnot(key: string, b: FactorBreakdown): string | undefined {
       }
       return parts.join(" · ");
     }
+    // ── Công thức v5 (ADR-058) ──
+    case "s_low_vol": {
+      const vol = g("idio_vol_60");
+      return vol != null ? `${vol.toFixed(2)}%/phiên` : undefined;
+    }
+    case "s_zero_return": {
+      const ratio = g("zero_return_ratio_252");
+      return ratio != null ? `${(ratio * 100).toFixed(1)}% số phiên trong 252 phiên` : undefined;
+    }
+    case "s_earnings_yield": {
+      const pe = g("pe_ttm");
+      return pe != null && pe !== 0 ? `P/E ${pe.toFixed(2)} (lợi nhuận bằng ${(100 / pe).toFixed(2)}% giá)` : undefined;
+    }
+    case "s_pb_value": {
+      const pb = g("pb");
+      return pb != null ? `P/B ${pb.toFixed(2)}` : undefined;
+    }
+    case "s_adx_level": {
+      const adx = g("adx");
+      return adx != null ? `ADX ${adx.toFixed(2)}` : undefined;
+    }
+    case "s_choppiness": {
+      const chop = g("choppiness_14");
+      return chop != null ? `Choppiness ${chop.toFixed(2)}` : undefined;
+    }
+    case "s_squeeze": {
+      const on = g("squeeze_on");
+      return on != null ? (on >= 0.5 ? "đang nén" : "không nén") : undefined;
+    }
+    case "s_linreg_fit": {
+      const fit = g("linreg_r2_20");
+      return fit != null ? `R² ${fit.toFixed(2)}` : undefined;
+    }
+    case "s_profit_growth": {
+      const profit = g("growth_profit_yoy"), period = textValue(b.growth_period);
+      return profit != null
+        ? `LNST YoY ${profit >= 0 ? "+" : ""}${(profit * 100).toFixed(2)}%${period ? ` (kỳ ${period})` : ""}`
+        : undefined;
+    }
+    case "s_pos_52w": {
+      const position = g("position_52w");
+      return position != null ? `${(position * 100).toFixed(0)}% biên 52T (0% là đáy, 100% là đỉnh)` : undefined;
+    }
     case "s_of_phasefix": {
       const spike = g("of_vol_spike_pct");
       if (spike != null)
@@ -488,9 +594,9 @@ export interface FactorGroupView {
   rawTotal: number; spanTotal: number; members: GroupMemberView[]; missing: MissingGroupMemberView[];
 }
 
-/** Diễn giải 6 nhóm + chỉ báo thành viên (điểm, hướng, lý do) từ breakdown. */
+/** Diễn giải các nhóm yếu tố + chỉ báo thành viên (điểm, hướng, lý do) từ breakdown. */
 export function factorGroupViews(b: FactorBreakdown): FactorGroupView[] {
-  return FACTOR_GROUPS.map((g) => {
+  return groupsOf(b).map((g) => {
     const norm = num(b[g.normKey]) ?? 0;
     const members: GroupMemberView[] = [];
     const missing: MissingGroupMemberView[] = [];

@@ -17,6 +17,8 @@ RUNTIME_FILES = (
     ROOT / "scripts" / "ssi_feature_engine.py",
     ROOT / "config" / "ssi_features.json",
     ROOT / "scripts" / "ssi_independent_pipeline.py",
+    # ADR-058: the v5 scorer (shadow profile).
+    ROOT / "scripts" / "ssi_v5_scoring.py",
     ROOT / "scripts" / "ic_cohorts.py",
     ROOT / "scripts" / "forward_ic_snapshot.py",
     ROOT / "scripts" / "signal_outcome_analysis.py",
@@ -87,6 +89,9 @@ def validate(*, require_release: bool = True) -> dict:
     versions = config.get("scoring_versions") or [config.get("version")]
     if config.get("version") not in versions or set(versions) != set((config.get("profiles") or {}).keys()):
         violations.append("config:ssi_profile_registry")
+    # ADR-058: a profile still in its forward trial cannot be the primary one.
+    if ((config.get("profiles") or {}).get(config.get("version")) or {}).get("stage") == "shadow":
+        violations.append("config:ssi_primary_profile_in_shadow_stage")
     release_id = None
     if require_release:
         _, manifest = load_current_manifest()
