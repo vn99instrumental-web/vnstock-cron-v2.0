@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-25T07:43:16.693151+00:00",
+  "generated_at": "2026-12-25T11:03:06.962255+00:00",
   "status": "WARN",
   "rows": 300,
   "total_serving_rows": 300,
@@ -10,7 +10,7 @@
     "adtv_bil": 300,
     "adtv_20d_bil": 300,
     "ff_intra_net": 300,
-    "ff_intra_ratio": 300,
+    "ff_intra_ratio": 297,
     "ema20": 300,
     "ema50": 300,
     "ema200": 300,
@@ -32,9 +32,9 @@
   },
   "low_coverage": {},
   "warnings": {
-    "stale_proprietary_symbols": 48,
+    "stale_proprietary_symbols": 0,
     "missing_insider_as_of_symbols": 28,
-    "estimated_turnover_symbols": 100,
+    "estimated_turnover_symbols": 0,
     "single_input_growth_symbols": 0,
     "missing_same_session_depth_symbols": 1,
     "missing_cash_flow_overlay_symbols": 0,
@@ -42,7 +42,7 @@
   },
   "optional_source_coverage": {
     "ff_intra_net": 300,
-    "ff_intra_ratio": 300,
+    "ff_intra_ratio": 297,
     "s_depth_wall": 297,
     "depth_average_trade_size": 0,
     "order_book_bid_price": 300,

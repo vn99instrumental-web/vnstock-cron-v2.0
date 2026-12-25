@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "candidate_status": "PASS_DEGRADED",
-  "generated_at": "2026-12-24T17:16:44.366636+00:00",
+  "generated_at": "2026-12-25T11:03:06.962676+00:00",
   "run": {
-    "id": "51630911399",
-    "url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/51630911399"
+    "id": "51773273454",
+    "url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/51773273454"
   },
   "sources": {
     "reference": "SSI",
@@ -29,9 +29,7 @@
     "v6.4.17": 100
   },
   "failed_symbol_count": 0,
-  "excluded_factor_counts": {
-    "mean_reversion": 3
-  },
+  "excluded_factor_counts": {},
   "fundamental_scored_rows": 300,
   "growth_scored_rows": 300,
   "indicator_coverage": {
@@ -47,7 +45,7 @@
   },
   "data_quality": {
     "schema_version": 1,
-    "generated_at": "2026-12-24T17:16:44.366256+00:00",
+    "generated_at": "2026-12-25T11:03:06.962255+00:00",
     "status": "WARN",
     "rows": 300,
     "total_serving_rows": 300,
@@ -57,7 +55,7 @@
       "adtv_bil": 300,
       "adtv_20d_bil": 300,
       "ff_intra_net": 300,
-      "ff_intra_ratio": 300,
+      "ff_intra_ratio": 297,
       "ema20": 300,
       "ema50": 300,
       "ema200": 300,
@@ -67,10 +65,10 @@
       "position_52w": 300,
       "s_depth_wall": 297,
       "depth_average_trade_size": 0,
-      "order_book_bid_price": 294,
-      "order_book_bid_volume": 294,
-      "order_book_ask_price": 300,
-      "order_book_ask_volume": 300,
+      "order_book_bid_price": 300,
+      "order_book_bid_volume": 300,
+      "order_book_ask_price": 297,
+      "order_book_ask_volume": 297,
       "growth_input_count": 300
     },
     "metadata_coverage": {
@@ -85,17 +83,17 @@
       "single_input_growth_symbols": 0,
       "missing_same_session_depth_symbols": 1,
       "missing_cash_flow_overlay_symbols": 0,
-      "missing_order_book_symbols": 2
+      "missing_order_book_symbols": 1
     },
     "optional_source_coverage": {
       "ff_intra_net": 300,
-      "ff_intra_ratio": 300,
+      "ff_intra_ratio": 297,
       "s_depth_wall": 297,
       "depth_average_trade_size": 0,
-      "order_book_bid_price": 294,
-      "order_book_bid_volume": 294,
-      "order_book_ask_price": 300,
-      "order_book_ask_volume": 300
+      "order_book_bid_price": 300,
+      "order_book_bid_volume": 300,
+      "order_book_ask_price": 297,
+      "order_book_ask_volume": 297
     },
     "optional_indicator_coverage": {
       "s_depth_wall": 297,
@@ -123,8 +121,8 @@
       "native_unavailable": 0
     },
     "update_detection": null,
-    "source_run_id": "51630911399",
-    "generated_at": "2026-12-24T17:14:53.990292+00:00",
+    "source_run_id": "51773273454",
+    "generated_at": "2026-12-25T11:00:14.226421+00:00",
     "last_refresh_counts": {
       "same_period": 100,
       "period_mismatch": 0,
