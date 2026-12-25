@@ -16,9 +16,9 @@ class ValidateSsiStandaloneTests(TestCase):
 
     def test_a_profile_in_its_trial_cannot_be_the_primary_one(self) -> None:
         config = json.loads((boundary.ROOT / "config" / "ssi_independent.json").read_text(encoding="utf-8"))
-        trial = next(name for name, profile in config["profiles"].items() if profile.get("stage") == "shadow")
+        config["profiles"][config["version"]]["stage"] = "shadow"
         with (
-            patch.object(boundary.json, "loads", return_value={**config, "version": trial}),
+            patch.object(boundary.json, "loads", return_value=config),
             self.assertRaisesRegex(RuntimeError, "ssi_primary_profile_in_shadow_stage"),
         ):
             boundary.validate(require_release=False)

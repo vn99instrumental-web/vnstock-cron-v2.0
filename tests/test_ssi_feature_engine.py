@@ -102,8 +102,11 @@ class Spec(unittest.TestCase):
         config = json.loads(pipeline.CONFIG_PATH.read_text(encoding="utf-8"))
         named = {name for item in engine.load_spec()["fields"] for name in item.get("used_by") or ()}
         self.assertTrue(named)
+        # A trial that production switched off keeps its fields; every trial that runs is named here.
+        running = {name for name, profile in config["profiles"].items() if pipeline.profile_scorer(profile) != pipeline.V4_SCORER}
+        self.assertLessEqual(running, named)
         for name in named:
-            self.assertTrue(pipeline.is_shadow_profile(config["profiles"][name]), name)
+            self.assertTrue(name not in config["profiles"] or pipeline.is_shadow_profile(config["profiles"][name]), name)
             self.assertEqual(engine.shadow_fields_of(name), set(v5.SHADOW_INPUTS))
         self.assertEqual(engine.shadow_fields_of("ssi-v4.18-independent"), set())
 

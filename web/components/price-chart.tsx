@@ -571,6 +571,9 @@ export function PriceChart({
         const price = candles[n - 1].close;
         const pct = (value: number) => `${value.toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
         const drift = fit ? (fit.last / fit.first - 1) * 100 : null;
+        // Làm tròn ra 0,0% thì là đi ngang: mã đứng giá cả 20 phiên không "dốc lên".
+        const flat = drift != null && Math.abs(drift) < 0.05;
+        const driftColor = flat ? null : drift != null && drift > 0 ? STU : STD;
         const chip = "rounded border border-[var(--color-border)] px-1.5 py-0.5 tabular";
         return (
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px]">
@@ -578,10 +581,10 @@ export function PriceChart({
             {levels.high52w ? <span className={chip} title={`Đỉnh 52 tuần ${fmt(levels.high52w)}`}>dưới đỉnh 52 tuần {pct((1 - price / levels.high52w) * 100)}</span> : null}
             {levels.low52w ? <span className={chip} title={`Đáy 52 tuần ${fmt(levels.low52w)}`}>trên đáy 52 tuần {pct((price / levels.low52w - 1) * 100)}</span> : null}
             {fit && drift != null ? (
-              <span className="rounded border px-1.5 py-0.5 font-medium tabular"
-                style={{ borderColor: drift >= 0 ? STU : STD, color: drift >= 0 ? STU : STD }}
+              <span className={driftColor ? "rounded border px-1.5 py-0.5 font-medium tabular" : chip}
+                style={driftColor ? { borderColor: driftColor, color: driftColor } : undefined}
                 title={`Đường thẳng khớp 20 giá đóng cửa gần nhất đi từ ${fmt(fit.first)} tới ${fmt(fit.last)}. Nhóm Chất lượng xu hướng chỉ chấm độ gọn, không chấm chiều lên hay xuống.`}>
-                20 phiên {drift >= 0 ? "▲ dốc lên" : "▼ dốc xuống"} {pct(Math.abs(drift))}
+                20 phiên {flat ? "đi ngang" : `${drift > 0 ? "▲ dốc lên" : "▼ dốc xuống"} ${pct(Math.abs(drift))}`}
               </span>
             ) : null}
           </div>

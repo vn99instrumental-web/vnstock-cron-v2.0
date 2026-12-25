@@ -46,13 +46,32 @@ EXPECTED_PROFILE_SPEC = {
 
 
 V5 = "ssi-v5.0-shadow-independent"
+V5_PROFILE = {
+    "scorer": "v5", "stage": "shadow", "reference_profile": "none",
+    "weights": {"risk": .25, "value": .25, "trend": .20, "earnings": .15, "position": .15},
+    "extras": False,
+}
 PUBLISHED = list(reversed(EXPECTED_PROFILE_SPEC))
+
+
+def production_config():
+    return json.loads((ROOT / "config" / "ssi_independent.json").read_text(encoding="utf-8"))
+
+
+def config_with_trial():
+    """The production config with the trial in it. Removing the trial's entry from the config is
+    how production switches it off (ADR-058); its scorer stays tested, and that run is not blocked."""
+    config = production_config()
+    if V5 not in config["profiles"]:
+        config["profiles"][V5] = copy.deepcopy(V5_PROFILE)
+        config["scoring_versions"].append(V5)
+    return config
 
 
 class SsiIndependentPipelineTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.config = json.loads((ROOT / "config" / "ssi_independent.json").read_text(encoding="utf-8"))
+        cls.config = production_config()
 
     def sample(self):
         return {
@@ -155,12 +174,14 @@ class SsiIndependentPipelineTests(unittest.TestCase):
         self.assertEqual(set(module.SIGNAL_SPANS), EXPECTED_SIGNAL_KEYS)
 
     def test_all_ssi_profiles_match_gen6_profile_spec_without_runtime_import(self):
+        trials = [V5] if V5 in self.config["profiles"] else []
         self.assertEqual(self.config["scoring_versions"], [
             "ssi-v4.19-shadow-independent",
             "ssi-v4.18-independent",
             "ssi-v4.17-independent",
-            V5,
+            *trials,
         ])
+        self.assertEqual([self.config["profiles"][version] for version in trials], [V5_PROFILE] * len(trials))
         for ssi_version, expected in EXPECTED_PROFILE_SPEC.items():
             with self.subTest(ssi_version=ssi_version):
                 self.assertEqual(self.config["profiles"][ssi_version]["weights"], expected["weights"])
@@ -238,7 +259,7 @@ class SsiV5Tests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.config = json.loads((ROOT / "config" / "ssi_independent.json").read_text(encoding="utf-8"))
+        cls.config = config_with_trial()
         cls.weights = cls.config["profiles"][V5]["weights"]
 
     def sample(self, **overrides):
@@ -400,10 +421,11 @@ class SsiBuildTests(unittest.TestCase):
     DAY = "2026-11-23"
 
     def setUp(self):
-        self.config = json.loads((ROOT / "config" / "ssi_independent.json").read_text(encoding="utf-8"))
+        self.config = config_with_trial()
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
+        self.write_config(self.config)
         base = SsiV5Tests.sample(SsiV5Tests)
         self.rows = [{**base, "symbol": f"S{index:02d}", "adx": 12.0 + index % 25, "pe_ttm": 6.0 + index % 17,
                       "price": 20.0 + index} for index in range(80)]
@@ -413,11 +435,14 @@ class SsiBuildTests(unittest.TestCase):
         for name, value in {
             "load_input_rows": lambda *args, **kwargs: self.rows, "load_release_ohlc": lambda *args, **kwargs: ohlc,
             "SSI_SERVING": self.root / "serving", "SSI_HISTORY": self.root / "ledger",
-            "SSI_INTRADAY_HISTORY": self.root / "intraday",
+            "SSI_INTRADAY_HISTORY": self.root / "intraday", "CONFIG_PATH": self.root / "config.json",
         }.items():
             patcher = patch.object(module, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
+
+    def write_config(self, config):
+        (self.root / "config.json").write_text(json.dumps(config), encoding="utf-8")
 
     def build(self):
         log = io.StringIO()
@@ -453,6 +478,20 @@ class SsiBuildTests(unittest.TestCase):
             rows = self.serving(f"history/{version}.json")["rows"]
             self.assertEqual({row["pred_id"] for row in rows}, {row["pred_id"] for row in self.ledger() if row["scoring_version"] == version})
             self.assertEqual(self.serving("dashboard.json")["versions"][version]["history"], [] if version == V5 else rows)
+
+    def test_removing_the_config_entry_switches_the_trial_off(self):
+        self.build()
+        config = copy.deepcopy(self.config)
+        del config["profiles"][V5]
+        config["scoring_versions"].remove(V5)
+        self.write_config(config)
+        dashboard, log = self.build()
+        self.assertEqual(log, "")
+        self.assertEqual(dashboard["scoring_versions"], PUBLISHED)
+        self.assertEqual({row["scoring_version"] for row in self.ledger()}, set(PUBLISHED))
+        for name in ("dashboard.json", "metadata.json"):
+            self.assertEqual(self.serving(name)["scoring_versions"], PUBLISHED)
+        self.assertEqual(self.serving("ic.json")["version_review"]["trials"], [])
 
     def test_a_failing_trial_never_stops_the_published_profiles(self):
         earlier = {**module.score_row(self.rows[0], self.config, V5), "signal_date": "2026-11-20"}

@@ -1670,10 +1670,14 @@
   | Cố ý làm v5.0 lỗi (test tự động) | Ba bản kia vẫn công bố, có dòng cảnh báo |
   | Code cũ chạy trên sổ đã có dòng v5.0 | Chạy bình thường, công bố ba bản |
   | Web **cũ** đọc dữ liệu có v5.0 | **5 tab SSI báo lỗi**, vì web cũ đòi mọi bản đủ 17 chỉ báo |
+- **Kết quả trên production** (25/12, PR #225, `4a0199c`, Vercel READY 15:15 ICT):
+  - Lượt đầu tiên có v5.0 công bố lúc 15:18, tính trên bản thu 14:25 đang phục vụ: 400 dòng, không cảnh báo. 300 dòng của v4.17–4.19 không đổi điểm hay nhãn.
+  - Hai luồng Zalo trên n8n đọc file cố định của v4.17 nên không bị ảnh hưởng.
+  - Diễn tập bằng bản chốt ngày 24/12: kết quả như trên. Mã KDC đứng nguyên giá 20 phiên nên không tính được R²; chỉ báo này bị loại khỏi điểm của mã đó, không tính là 0.
 - **Thứ tự lên bản là bắt buộc: web trước, pipeline sau.** Gộp sau khi lượt 14:25 đã công bố (khoảng 14:45) và trước 22:30; chờ Vercel báo READY và mở thử `/ssi/today`; lượt 23:30 là lượt đầu tiên có v5.0. Nếu Vercel lỗi thì revert trước 23:30.
 - **Đánh đổi:**
   - **Đây là ngoại lệ của quy tắc "mỗi chu kỳ đúng 1 thay đổi"** (CLAUDE.md): v5.0 đổi cả bộ chỉ báo, nhóm và trọng số cùng lúc. Lý do chấp nhận: v5.0 đứng cạnh, không sửa bản nào đang dùng. Owner đã duyệt ngoại lệ này ngày 25/12.
   - **v5.0 nghiêng về ngân hàng:** 49% rổ 20% điểm cao nhất là ngân hàng, trong khi ngân hàng chiếm 18/100 mã. Khoảng 40% phần lời gộp đến từ việc nghiêng ngành này. So từng mã với đúng ngành của nó thì rổ vẫn lời ròng 0,17% mỗi 5 phiên (t 2,8).
   - Bundle SSI nén từ 980 lên 1.134 KiB. Trần cảnh báo 1.465 KiB sẽ tới sau khoảng 9–14 phiên thay vì khoảng 15/01/2027, nên E14.7 cần làm sớm hơn, trước 07/01/2027.
   - Sổ dự báo mỗi ngày thêm 100 dòng, khoảng 1,2 MB (nén 84 KiB).
-- **Quay lại nếu có sự cố:** revert commit này. Lượt sau chỉ công bố ba bản cũ; web cũ đọc được vì dữ liệu không còn v5.0. Dòng v5.0 của các ngày trước vẫn ở trong sổ; dòng của đúng ngày đang chạy bị bỏ khi file ngày đó được ghi lại, và còn trong lịch sử Git.
+- **Quay lại nếu có sự cố:** gỡ `ssi-v5.0-shadow-independent` khỏi `scoring_versions` và `profiles` trong `config/ssi_independent.json`, rồi chạy một lượt tính lại trên bản thu đang phục vụ (khoảng 2,5 phút) hoặc chờ lượt kế tiếp. Không phải đụng tới web; trong lúc chờ, web vẫn hiện màn hình đã công bố. Đã diễn tập ngày 25/12 trên `2592635` với dữ liệu production: 198 test của lượt chạy đạt, 300 dòng của ba bản v4 giống bản đang công bố ở mọi trường, màn hình không còn file nào của v5.0, 5 tab SSI mở được, link cũ trỏ vào v5.0 mở ra v4.19. Đừng revert `4a0199c`: từ khi có ADR-056, lệnh này xung đột ở 5 file. Dòng v5.0 của các ngày trước vẫn ở trong sổ; dòng của đúng ngày đang chạy bị bỏ khi file ngày đó được ghi lại, và còn trong lịch sử Git.

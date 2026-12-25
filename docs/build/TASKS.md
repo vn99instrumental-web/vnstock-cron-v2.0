@@ -275,7 +275,7 @@ Owner yêu cầu 25/12. Chạy thử cạnh v4.17–4.19, không thay bản chí
 | ID | Task | Skill | Definition of Done | Status |
 |---|---|---|---|---|
 | E15.1 | v5.0 chạy thử: pipeline, sổ dự báo, IC, web (ADR-058) | app-test, visual-qa, security-review | v4.17–4.19 không đổi một giá trị nào; v5.0 đủ 100 mã; v5.0 lỗi không chặn công bố; web hiện đúng 5 nhóm và nhãn "chạy thử"; màn hình v5.0 không còn chỉ báo của v4 | **DONE** — owner duyệt 25/12 |
-| E15.2 | Theo dõi hai lượt thật đầu tiên có v5.0 | app-test | Lượt 23:30 và lượt 09:25 kế tiếp: đủ 4 bản, không cảnh báo, 5 tab SSI mở được | TODO — ngay sau khi gộp |
+| E15.2 | Theo dõi hai lượt thật đầu tiên có v5.0 | app-test | Lượt 23:30 và lượt 09:25 kế tiếp: đủ 4 bản, không cảnh báo, 5 tab SSI mở được | Đang làm — lượt trong phiên lúc 15:18 ngày 25/12 đạt (400 dòng, không cảnh báo, v4 không đổi). Còn lượt chốt ngày và lượt 09:25 ngày 28/12 |
 | E15.3 | E14.7 làm sớm: bỏ lịch sử khỏi bundle SSI | — | Bundle nén ổn định dưới 1.465 KiB | TODO — trước 07/01/2027 |
 | E15.4 | Rà soát forward: mốc dừng sớm và mốc lên bản chính | — | 30 phiên có kết quả 5 phiên: owner quyết chạy tiếp hay dừng. 100 phiên: đọc 3 điều kiện trong `docs/V5_SCORING.md`, owner quyết lên bản chính hay không | TODO — ước tính 05/02/2027 và 14/05/2027, chưa trừ nghỉ Tết |
 | E15.5 | Đo lại ba chỉ báo chưa được xác nhận (P/B, LNST so với cùng kỳ, vị trí 52 tuần) và ba chỉ báo chỉ quan sát (chạm sàn, Hurst, tỷ lệ phiên tăng) | — | IC forward từng chỉ báo; giữ, giảm trọng số hoặc bỏ | TODO — cùng lúc E15.4 |
