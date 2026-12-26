@@ -97,6 +97,20 @@ class ValueTests(unittest.TestCase):
         self.assertIsNone(momentum[-1])
         self.assertEqual(momentum[:-1], [round((2 * place + 1) / 9 - 1, 6) for place in range(9)])
 
+    def test_symbols_level_on_average_share_their_rank(self):
+        # B1 and B2 have the same four places in another order, the others fill the places that are left.
+        rows, level = self.rows(), {"B1": (0, 1, 2, 3), "B2": (3, 2, 1, 0)}
+        ranks = [[(2 * place + 1) / 10 - 1 for place in own] for own in level.values()]
+        self.assertNotEqual(*(own[0] + own[1] + own[2] + own[3] for own in ranks))     # as Python 3.11 adds them
+        others = [row["symbol"] for row in rows if row["symbol"] not in level]
+        free = [[place for place in range(10) if place not in taken] for taken in zip(*level.values())]
+        places = {**level, **{symbol: tuple(part[number] for part in free) for number, symbol in enumerate(others)}}
+        with patch.object(module, "momentum_parts", lambda own, *_: dict(zip(module.MOMENTUM_PARTS, own))):
+            values = module.run_values(rows, places, self.INDEX, lambda _: 5e9)
+        # One symbol is below them, with the places 1, 0, 0, 1; they share the second and the third place.
+        self.assertEqual({symbol: values[symbol]["momentum_short"] for symbol in level}, {"B1": -.6, "B2": -.6})
+        self.assertEqual([values[symbol]["momentum_short"] for symbol in others], [-.9, -.3, -.1, .1, .3, .5, .7, .9])
+
     def test_no_market_value_or_statement_gives_no_yield(self):
         rows = self.rows()
         rows[0]["market_cap_bil"], rows[1]["market_cap_bil"], rows[2]["revenue_ttm"] = None, 0.0, None

@@ -128,7 +128,9 @@ def run_values(
         industry = (row.get("fundamental_metrics") or {}).get("industry")
         peers[v5.PEER_GROUP_OF.get(industry, v5.OTHER_PEERS)].append(symbol)
     parts = [_ranks(values, field) for field in MOMENTUM_PARTS]
-    momentum = _peer_ranks({symbol: sum(part[symbol] for part in parts) / len(parts)
+    # Rounded first: added in another order, the same four ranks can end in another last digit (Python
+    # 3.11, which production runs), and two symbols that are level would get different ranks.
+    momentum = _peer_ranks({symbol: round(sum(part[symbol] for part in parts) / len(parts), 9)
                             for symbol in values if all(symbol in part for part in parts)})
     sales: dict[str, float] = {}
     for members in peers.values():
