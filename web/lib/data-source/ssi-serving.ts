@@ -4,6 +4,7 @@ import { gunzipSync } from "node:zlib";
 import {
   fetchGitHubLedgerBytes,
   fetchGitHubLedgerText,
+  fetchPackedJson,
   type GitHubAnalysisSnapshot,
   type GitHubBuySnapshot,
   type GitHubChartSnapshot,
@@ -81,11 +82,15 @@ function isIcSnapshot(value: unknown): value is ICDashboardSnapshot {
     && typeof candidate.industry_errors === "object";
 }
 
-/** File của lượt chạy hiện tại, đọc ở đúng commit của bundle: điểm, biểu đồ và IC luôn cùng một lượt. */
-async function readCurrent(path: string): Promise<unknown> {
+/**
+ * File của lượt chạy hiện tại, đọc ở đúng commit của bundle: điểm, biểu đồ và IC luôn cùng một lượt.
+ * `packed`: đọc bản nén, cho file dài thêm mỗi phiên và sẽ vượt cỡ mà cache nhận (ADR-062).
+ */
+async function readCurrent(path: string, { packed = false } = {}): Promise<unknown> {
   const snapshot = await getSsiSnapshot();
   if (!snapshot) throw new Error("SSI independent bundle is not available");
-  return JSON.parse(await fetchGitHubLedgerText(`${SSI_CURRENT_ROOT}/${path}`, snapshot.ref));
+  const file = `${SSI_CURRENT_ROOT}/${path}`;
+  return packed ? fetchPackedJson(file, snapshot.ref) : JSON.parse(await fetchGitHubLedgerText(file, snapshot.ref));
 }
 
 async function profiles(): Promise<SsiProfiles> {
@@ -428,7 +433,7 @@ export const ssiServing = {
     // ADR-033: TP/SL, MFE/MAE and correlations are computed by the SSI Python
     // pipeline on SSI bars; the web only displays the published snapshot.
     try {
-      const value = await readCurrent(`analysis/${version}.json`);
+      const value = await readCurrent(`analysis/${version}.json`, { packed: true });
       if (isRecord(value)
         && value.version === version
         && value.source === "ssi"

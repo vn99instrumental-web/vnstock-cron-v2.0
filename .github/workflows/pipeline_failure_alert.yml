@@ -6,6 +6,8 @@ name: Pipeline failure alert
 # main this opens or updates one GitHub issue per failing workflow (the owner
 # is notified) and closes it on the next success. Workflow names below must
 # match the `name:` of each watched workflow (tests/test_pipeline_failure_alert.py).
+# ADR-061: an SSI run that leaves the trial profile out stays green, because the
+# published profiles are fine; its annotation opens a separate issue here.
 on:
   workflow_run:
     workflows:
@@ -18,6 +20,9 @@ on:
 
 permissions:
   issues: write
+  # To read the annotations of the finished run (ADR-061).
+  actions: read
+  checks: read
 
 concurrency:
   group: pipeline-failure-alert-${{ github.event.workflow_run.workflow_id }}

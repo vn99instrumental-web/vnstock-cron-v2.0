@@ -11,11 +11,16 @@ owner (watch notifications plus an @mention):
   comment to the one already open for that workflow (one open issue per
   workflow, never a stream of duplicates);
 * success on ``main``: comment and close the open issue of that workflow;
+* success of an SSI run that had to leave the trial profile out (ADR-061): the
+  published profiles are fine and the run stays green, so this has an issue of
+  its own, ``[Bản chạy thử lỗi] <workflow file>``, closed by the next run of
+  that kind that scores without that failure;
 * anything else (cancelled, skipped, other branches): do nothing.
 
-It uses only the run's ``GITHUB_TOKEN`` (``issues: write``) and prints no
-token or provider data. ``--dry-run`` reads the open issues and prints the
-action it would take without writing.
+It uses only the run's ``GITHUB_TOKEN`` (``issues: write``, and read access to
+runs and their annotations) and prints no token or provider data.
+``--dry-run`` reads the open issues and prints the action it would take
+without writing.
 """
 from __future__ import annotations
 
@@ -34,6 +39,13 @@ FAILURE_CONCLUSIONS = ("failure", "timed_out", "startup_failure")
 RECOVERY_CONCLUSIONS = ("success",)
 WATCHED_BRANCH = "main"
 API_ROOT = "https://api.github.com"
+# ADR-061: the pipeline publishes the other profiles when a trial fails and says so in an
+# annotation with this title; the step tells a run that scored from one that only collected.
+# Both names are held to the pipeline and its workflow by tests/test_pipeline_failure_alert.py.
+TRIAL_WORKFLOW = "ssi_e2e_production.yml"
+TRIAL_ANNOTATION = "Bản chạy thử bị bỏ khỏi lượt này"
+TRIAL_TITLE_PREFIX = "[Bản chạy thử lỗi] "
+SCORING_STEP = "Calculate and validate SSI independently"
 
 Request = Callable[[str, str, dict[str, Any] | None], Any]
 
@@ -120,6 +132,35 @@ def recovery_body(run: dict[str, Any]) -> str:
     return "\n".join(["Đã chạy thành công trở lại, issue tự đóng.", "", *run_lines(run)])
 
 
+def quoted(text: str) -> str:
+    """Log text as a code block: nothing in it can mention a person or format the issue."""
+    return "```text\n" + text.replace("`", "'").strip() + "\n```"
+
+
+def trial_failure_body(run: dict[str, Any], reason: str, mention: str) -> str:
+    lines = [
+        f"{mention} Bản chạy thử bị lỗi nên không có số ở lượt này. Các bản còn lại vẫn được chấm và công bố bình thường.".strip(),
+        "",
+        quoted(reason),
+        "",
+        *run_lines(run),
+        "",
+        "Không cần chạy lại cho các bản còn lại. Trên dashboard, bản chạy thử vắng mặt cho tới lượt chấm lại được nó.",
+        "Việc cần làm: sửa lỗi ghi ở trên. Muốn tạm tắt bản chạy thử thì làm theo hướng dẫn trong `PROJECT_STATE.md`.",
+        "Issue này tự đóng khi một lượt cùng loại chấm điểm xong mà bản chạy thử không còn lỗi.",
+        "Lỗi lặp lại sẽ được ghi thêm thành comment, không mở issue mới.",
+    ]
+    return "\n".join(lines)
+
+
+def trial_repeat_body(run: dict[str, Any], reason: str, mention: str) -> str:
+    return "\n".join([f"{mention} Bản chạy thử lại lỗi.".strip(), "", quoted(reason), "", *run_lines(run)])
+
+
+def trial_recovery_body(run: dict[str, Any]) -> str:
+    return "\n".join(["Lượt này bản chạy thử không còn lỗi, issue tự đóng.", "", *run_lines(run)])
+
+
 def find_open_issue(request: Request, repo: str, title: str) -> dict[str, Any] | None:
     page = 1
     while True:
@@ -143,34 +184,66 @@ def ensure_label(request: Request, repo: str) -> None:
             raise
 
 
+def update_issue(kind: str, title: str, *, opening: str, repeat: str, closing: str,
+                 repo: str, request: Request, dry_run: bool) -> tuple[str, int | None]:
+    """Open the issue called ``title``, add to it or close it; returns the action and the issue number."""
+    issue = find_open_issue(request, repo, title)
+    if kind == "failure" and not issue:
+        if dry_run:
+            return "open", None
+        ensure_label(request, repo)
+        created = request("POST", f"/repos/{repo}/issues", {"title": title, "body": opening, "labels": [LABEL]})
+        return "open", (created or {}).get("number")
+    if not issue:
+        return "none", None
+    path = f"/repos/{repo}/issues/{issue['number']}"
+    if not dry_run:
+        request("POST", f"{path}/comments", {"body": repeat if kind == "failure" else closing})
+        if kind != "failure":
+            request("PATCH", path, {"state": "closed", "state_reason": "completed"})
+    return "comment" if kind == "failure" else "close", issue["number"]
+
+
 def handle(run: dict[str, Any], repo: str, request: Request, mention: str = "", dry_run: bool = False) -> dict[str, Any]:
     kind = classify(run)
     key = workflow_key(run)
     result: dict[str, Any] = {"kind": kind, "workflow": key, "run_id": run.get("id"),
                               "conclusion": run.get("conclusion"), "action": "none", "issue": None}
-    if kind == "ignore" or not key:
-        return result
-    title = title_for(key)
-    issue = find_open_issue(request, repo, title)
-    if kind == "failure":
-        if issue:
-            result.update(action="comment", issue=issue.get("number"))
-            if not dry_run:
-                request("POST", f"/repos/{repo}/issues/{issue['number']}/comments", {"body": repeat_body(run, mention)})
-        else:
-            result["action"] = "open"
-            if not dry_run:
-                ensure_label(request, repo)
-                created = request("POST", f"/repos/{repo}/issues", {
-                    "title": title, "body": failure_body(run, mention), "labels": [LABEL],
-                })
-                result["issue"] = (created or {}).get("number")
-        return result
-    if issue:  # recovery
-        result.update(action="close", issue=issue.get("number"))
-        if not dry_run:
-            request("POST", f"/repos/{repo}/issues/{issue['number']}/comments", {"body": recovery_body(run)})
-            request("PATCH", f"/repos/{repo}/issues/{issue['number']}", {"state": "closed", "state_reason": "completed"})
+    if kind != "ignore" and key:
+        result["action"], result["issue"] = update_issue(
+            kind, title_for(key), opening=failure_body(run, mention), repeat=repeat_body(run, mention),
+            closing=recovery_body(run), repo=repo, request=request, dry_run=dry_run,
+        )
+    return result
+
+
+def trial_outcome(run: dict[str, Any], repo: str, request: Request) -> tuple[str, str]:
+    """``failure`` with its reason, ``recovery`` or ``ignore`` for the trial profile of one run.
+
+    Only a successful run says something about the trial alone: a failed one has its own issue.
+    """
+    if classify(run) != "recovery" or not str(run.get("path") or "").endswith(f"/{TRIAL_WORKFLOW}"):
+        return "ignore", ""
+    scored = False
+    jobs = (request("GET", f"/repos/{repo}/actions/runs/{run['id']}/jobs?per_page=100", None) or {}).get("jobs") or []
+    for job in jobs:
+        for note in request("GET", f"/repos/{repo}/check-runs/{job['id']}/annotations?per_page=100", None) or []:
+            if note.get("title") == TRIAL_ANNOTATION:
+                return "failure", str(note.get("message") or "")
+        scored = scored or any(step.get("name") == SCORING_STEP and step.get("conclusion") == "success"
+                               for step in job.get("steps") or [])
+    return ("recovery" if scored else "ignore"), ""
+
+
+def handle_trial(run: dict[str, Any], repo: str, request: Request, mention: str = "", dry_run: bool = False) -> dict[str, Any]:
+    kind, reason = trial_outcome(run, repo, request)
+    result: dict[str, Any] = {"about": "trial", "kind": kind, "run_id": run.get("id"), "action": "none", "issue": None}
+    if kind != "ignore":
+        result["action"], result["issue"] = update_issue(
+            kind, TRIAL_TITLE_PREFIX + workflow_key(run), opening=trial_failure_body(run, reason, mention),
+            repeat=trial_repeat_body(run, reason, mention), closing=trial_recovery_body(run),
+            repo=repo, request=request, dry_run=dry_run,
+        )
     return result
 
 
@@ -186,9 +259,11 @@ def main(argv: list[str] | None = None) -> int:
         event = json.load(event_file)
     run = event.get("workflow_run") or {}
     mention = os.getenv("ALERT_MENTION", "").strip()
-    result = handle(run, args.repo, http_request(os.getenv("GITHUB_TOKEN", "")), mention, args.dry_run)
-    result["dry_run"] = args.dry_run
-    print(json.dumps(result, ensure_ascii=False, sort_keys=True), flush=True)
+    request = http_request(os.getenv("GITHUB_TOKEN", ""))
+    # The run's own issue first: a problem reading the trial's annotation must not hold it back.
+    for step in (handle, handle_trial):
+        result = {**step(run, args.repo, request, mention, args.dry_run), "dry_run": args.dry_run}
+        print(json.dumps(result, ensure_ascii=False, sort_keys=True), flush=True)
     return 0
 
 

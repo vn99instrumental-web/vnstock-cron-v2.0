@@ -57,6 +57,7 @@ class ServingBranchTests(unittest.TestCase):
         where = where or self.run_dir
         self.write(where, f"{FOLDER}/dashboard.json", json.dumps({"value": value, "pad": "x" * 500}))
         self.write(where, f"{FOLDER}/charts/FPT.json", json.dumps({"value": value}))
+        self.write(where, f"{FOLDER}/analysis/v1.json", json.dumps({"results": [value]}))
         self.write(where, f"{FOLDER}/history/v1.json", json.dumps({"rows": [value]}))
         self.write(where, LEDGER, json.dumps({"value": value}) + "\n")
         git(where, "add", "--", LEDGER)
@@ -93,11 +94,12 @@ class ServingBranchTests(unittest.TestCase):
         self.assertEqual(git(self.origin, "log", "-1", "--format=%s", BRANCH), "SSI screens from r1")
         self.assertEqual(set(git(self.origin, "ls-tree", "-r", "--name-only", BRANCH).split("\n")), {
             "README.md", "web/vercel.json", f"{FOLDER}/dashboard.json", f"{FOLDER}/dashboard.json.gz",
-            f"{FOLDER}/charts/FPT.json", f"{FOLDER}/history/v1.json", f"{FOLDER}/history/v1.json.gz",
+            f"{FOLDER}/charts/FPT.json", f"{FOLDER}/analysis/v1.json", f"{FOLDER}/analysis/v1.json.gz",
+            f"{FOLDER}/history/v1.json", f"{FOLDER}/history/v1.json.gz",
         })
         settings = json.loads(git(self.origin, "show", f"{BRANCH}:web/vercel.json"))
         self.assertEqual(settings, {"git": {"deploymentEnabled": False}})
-        for name in ("dashboard.json", "history/v1.json"):
+        for name in ("dashboard.json", "analysis/v1.json", "history/v1.json"):
             packed = subprocess.run(["git", "show", f"{BRANCH}:{FOLDER}/{name}.gz"], cwd=self.origin,
                                     capture_output=True, check=True).stdout
             self.assertEqual(gzip.decompress(packed), (self.run_dir / FOLDER / name).read_bytes())

@@ -1117,6 +1117,7 @@ def _build_profiles(
     attach_outcomes(scored, ssi_ohlc)
     generated = datetime.now(timezone.utc).isoformat()
     version_payloads: dict[str, dict[str, Any]] = {}
+    histories: dict[str, list[dict[str, Any]]] = {}
     # ADR-033: TP/SL, MFE/MAE and variable correlations of the daily-last BUY
     # signals, on the same SSI release bars as the forward returns above.
     ssi_bars = BarCache(ssi_ohlc)
@@ -1149,7 +1150,7 @@ def _build_profiles(
             "minimum_signal_coverage": min(row["signal_coverage"] for row in latest),
             "scored_symbols": len(latest),
         }
-        compact_history = [
+        histories[version] = [
             {key: row.get(key) for key in (
                 "pred_id", "symbol", "signal_date", "snap_time", "price", "score_trade", "score_hold",
                 "decision", "confidence", "regime", "signal_coverage", "outcome_base_close", "ret_3d", "ret_5d", "ret_10d",
@@ -1171,7 +1172,6 @@ def _build_profiles(
             "signal_date": latest_date,
             "summary": summary,
             "latest": latest,
-            "history": compact_history,
             "ic": ic,
             # E9.9: official Spearman IC split by definition version, regime
             # method and tape quality; cohorts under 3 matured days show no IC.
@@ -1203,14 +1203,10 @@ def _build_profiles(
         },
         "summary": primary["summary"],
         "latest": primary["latest"],
-        "history": primary["history"],
         "ic": primary["ic"],
-        # The web reads every history from its own file (ADR-055). A trial's stays out
-        # of the bundle, whose compressed size is close to what the web can cache.
-        "versions": {
-            version: {**payload, "history": []} if version in trials else payload
-            for version, payload in version_payloads.items()
-        },
+        # No history here (ADR-062): the web reads each one from its own file, and in the
+        # bundle they grew with every session towards the size the web can no longer cache.
+        "versions": version_payloads,
         # ADR-040: library vs old code on this release's features.
         "quant_parity": feature_engine.summarize(input_rows, input_rows[0].get("vnindex_quant_parity")),
     }
@@ -1248,7 +1244,7 @@ def _build_profiles(
                 "summary": payload["summary"],
             },
         )
-        _write_json(SSI_SERVING / "history" / f"{version}.json", {"version": version, "rows": payload["history"]})
+        _write_json(SSI_SERVING / "history" / f"{version}.json", {"version": version, "rows": histories[version]})
         analysis_path = SSI_SERVING / "analysis" / f"{version}.json"
         analysis_path.parent.mkdir(parents=True, exist_ok=True)
         analysis_path.write_text(
