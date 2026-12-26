@@ -71,6 +71,12 @@ const PLAN_FIELDS = [
   "plan_stop_atr", "plan_tp1_atr", "plan_tp2_atr", "plan_max_sessions",
 ] as const;
 
+/** Số điểm từng nhóm của công thức v5 góp vào điểm, pipeline ghi ở mỗi dòng; cộng lại là điểm của dòng. */
+const POINT_FIELDS = [
+  "points_risk", "points_value", "points_trend", "points_earnings", "points_quality", "points_position", "points_orders",
+  "points_liquidity", "points_proprietary", "points_insider", "points_session", "points_rebound",
+] as const;
+
 /** Bảng Hôm nay (`components/today-board.tsx`), kể cả phần mở rộng của từng mã. */
 const TODAY_FIELDS = [
   ...FACTOR_FIELDS,
@@ -93,10 +99,17 @@ const TODAY_SIGNAL_FIELDS: Record<keyof TodaySignal, true> = {
   fundamental_score: true, entry: true, stop: true, tp1: true, breakdown: true,
 };
 
-/** Bảng Mua (`components/buy-board.tsx`). */
+/** Bảng Mua (`components/buy-board.tsx`), và tab Mua của công thức v5 (`components/desk/buy-desk.tsx`). */
 const BUY_FIELDS = [
-  ...FACTOR_FIELDS, ...PLAN_FIELDS,
+  ...FACTOR_FIELDS, ...PLAN_FIELDS, ...POINT_FIELDS,
   "industry", "confidence", "adtv_20d_bil", "foreign_net_1d",
+] as const;
+
+/** Chi tiết một mã của công thức v5 (`components/desk/signal-detail.tsx`): như tab Mua, thêm số doanh nghiệp. */
+const DETAIL_FIELDS = [
+  ...BUY_FIELDS,
+  "atr_14", "atr_pct", "market_cap_bil", "eps_ttm", "foreign_room_remaining_pct", "foreign_room_as_of",
+  "revenue_ttm", "net_profit_ttm", "total_assets_latest", "equity_parent_latest",
 ] as const;
 
 /** Tab Phân tích (`components/analysis-board.tsx`): đúng các trường của `SignalResult`, thiếu hay thừa đều báo lỗi. */
@@ -113,6 +126,7 @@ export type FactorBreakdown = Fields<(typeof FACTOR_FIELDS)[number] | (typeof PL
 export type TodayBreakdown = Fields<Exclude<(typeof TODAY_FIELDS)[number] | (typeof PLAN_FIELDS)[number], "signal_definitions">>
   & { signal_definitions?: Fields<(typeof VALUATION_DEFINITIONS)[number]> | null };
 export type BuyBreakdown = Fields<(typeof BUY_FIELDS)[number]>;
+export type DetailBreakdown = Fields<(typeof DETAIL_FIELDS)[number]>;
 
 type Row = Readonly<Record<string, unknown>>;
 
@@ -140,6 +154,10 @@ export function todaySignal(row: TodaySignal): TodaySignal {
 
 export function buyBreakdown(row: Row): BuyBreakdown {
   return pick(row, BUY_FIELDS);
+}
+
+export function detailBreakdown(row: Row): DetailBreakdown {
+  return pick(row, DETAIL_FIELDS);
 }
 
 export function analysisResult(row: Row): Fields<keyof SignalResult> {

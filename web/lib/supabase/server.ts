@@ -3,6 +3,7 @@
 // service_role chỉ xuất hiện ở route ghi đặc quyền (E4 Promote), file riêng, server-only.
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { cache } from "react";
 
 type CookieToSet = { name: string; value: string; options: CookieOptions };
 
@@ -32,14 +33,14 @@ export async function createClient() {
   );
 }
 
-/** Lấy user hiện tại (null nếu chưa đăng nhập). */
-export async function getUser() {
+/** Lấy user hiện tại (null nếu chưa đăng nhập). Trong một lượt xem, layout và trang dùng chung một lần hỏi Supabase. */
+export const getUser = cache(async () => {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   return user;
-}
+});
 
 /** Owner allowlist (ADR-007): chỉ 1 email owner được vào /config + Promote. */
 export function isOwner(email: string | null | undefined): boolean {

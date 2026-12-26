@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BuyPlan } from "@/components/buy-plan";
+import { RecordPage } from "@/components/desk/record-page";
 import { RowLights } from "@/components/row-lights";
 import { PageHeader, Card, DecisionBadge } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
@@ -206,6 +207,8 @@ export default async function SignalDetailPage({
       const manifest = await getVnstock6DashboardManifest();
       if (!manifest.symbols.includes(String(found.row.symbol).toUpperCase())) notFound();
     }
+    // ADR-067: tín hiệu chấm theo công thức v5 có giao diện riêng.
+    if (found?.engine === "ssi" && formulaOf(found.row) === "v5") return <RecordPage row={found.row} />;
     if (found) {
       historyRoute = found.engine === "ssi" ? "/ssi/history" : "/history";
       engineOutcome = found.outcome;

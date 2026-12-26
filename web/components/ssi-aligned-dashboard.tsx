@@ -1,5 +1,7 @@
 import { AnalysisBoard, type FactorCorr, type FactorCorrSplit, type FactorPair, type SignalResult } from "@/components/analysis-board";
-import { BuyBoard, type BuySignal } from "@/components/buy-board";
+import { BuyBoard, type BuySignal, type ExpectancyRow, type RobustnessRow } from "@/components/buy-board";
+import { BuyPage } from "@/components/desk/buy-page";
+import { HistoryPage } from "@/components/desk/history-page";
 import { HistoryFilters, HistoryPager } from "@/components/history-filters";
 import { MissingDataNotice, MissingDataValue } from "@/components/missing-data";
 import { ScoringVersionSelect } from "@/components/scoring-version-select";
@@ -20,6 +22,7 @@ import { ssiServing } from "@/lib/data-source/ssi-serving";
 import { historyPage, parseHistoryQuery, type HistorySearchParams } from "@/lib/history-query";
 import { getSsiIndependentDashboard } from "@/lib/ssi-independent";
 import { availableReviewVersions } from "@/lib/scoring-versions";
+import { ssiShortLabels } from "@/lib/ssi-profiles";
 
 export type SsiAlignedTab = "buy" | "analysis" | "history" | "ic";
 
@@ -104,6 +107,11 @@ export async function SsiAlignedDashboard({
   if (!dashboard) throw new Error("SSI dashboard source/schema validation failed");
   // ADR-058: bản chạy thử do pipeline đánh dấu, không suy từ tên bản.
   const trials = dashboard.stage === "shadow" ? [currentVersion] : [];
+  // ADR-067: bản chấm theo công thức v5 có giao diện riêng (`components/desk`). Biết công thức nào là nhờ các nhóm trong
+  // dòng dữ liệu, không nhờ tên bản. Các bản khác giữ nguyên giao diện dùng chung với Gen 6.
+  const formula = formulaOfGroups(Object.keys(dashboard.latest[0].factors));
+  const labels = ssiShortLabels(versions);
+  const versionOptions = availableReviewVersions(versions).map((version) => ({ version, label: labels[version] }));
 
   if (tab === "buy") {
     const [data, stability] = await Promise.all([ssiServing.buy(currentVersion), ssiServing.intradayStability()]);
@@ -120,6 +128,13 @@ export async function SsiAlignedDashboard({
       ...(data.robustness.length === 0 ? ["Robustness 15 phiên"] : []),
       ...(!Object.values(data.industryIC).some((row) => row.ic != null) ? ["IC theo ngành"] : []),
     ];
+    const robustness = data.robustness as unknown as RobustnessRow[];
+    if (formula === "v5") {
+      return (
+        <BuyPage dashboard={dashboard} versions={versionOptions} signals={signals} robustness={robustness}
+          industryIC={data.industryIC} missing={missing} stability={stability} />
+      );
+    }
     return (
       <>
         <PageHeader title="Mua" desc={`${signals.length} tín hiệu BUY/STRONG BUY · ${observationLabel(dashboard.latest, dashboard.signal_date)}`} actions={<VersionAction tab={tab} currentVersion={currentVersion} versions={versions} dates={versionDates} />} />
@@ -129,8 +144,8 @@ export async function SsiAlignedDashboard({
         <SsiIntradayNotice stability={stability} versions={[currentVersion]} />
         <BuyBoard
           signals={signals}
-          expectancy={data.expectancy as unknown as import("@/components/buy-board").ExpectancyRow[]}
-          robustness={data.robustness as unknown as import("@/components/buy-board").RobustnessRow[]}
+          expectancy={data.expectancy as unknown as ExpectancyRow[]}
+          robustness={robustness}
           runId={String(data.latestBuy?.run_id ?? "")}
           runStartedAt={String(data.runRow?.started_at ?? dashboard.generated_at)}
           newestRunId={String(data.newestRun?.run_id ?? "")}
@@ -171,8 +186,9 @@ export async function SsiAlignedDashboard({
     const data = await ssiServing.history(currentVersion);
     const nativeCount = data.source_counts?.ssi_native ?? data.count;
     const bootstrapCount = data.source_counts?.ssi_history_bootstrap ?? 0;
-    const query = parseHistoryQuery(historyParams);
-    const { rows, total, page, totalPages } = historyPage(data.rows as unknown as SignalRow[], query);
+    const query = parseHistoryQuery(historyParams), signals = data.rows as unknown as SignalRow[];
+    if (formula === "v5") return <HistoryPage version={currentVersion} versions={versionOptions} stage={dashboard.stage} rows={signals} query={query} />;
+    const { rows, total, page, totalPages } = historyPage(signals, query);
     return (
       <>
         <PageHeader title="Lịch sử" desc={`${data.count.toLocaleString("vi-VN")} tín hiệu · ${nativeCount.toLocaleString("vi-VN")} SSI · ${bootstrapCount.toLocaleString("vi-VN")} SSI bootstrap`} />
@@ -197,7 +213,6 @@ export async function SsiAlignedDashboard({
   const horizons = [3, 5, 10] as const;
   // 17 chỉ báo ở công thức v4, 27 ở v5: đọc từ dòng dữ liệu, không ghi cứng.
   const signalCount = dashboard.latest[0].signal_count;
-  const formula = formulaOfGroups(Object.keys(dashboard.latest[0].factors));
   // ADR-028: official daily-mean Spearman IC by factor, signal and industry from
   // the SSI pipeline's own ic.json; the web only displays it.
   const icSnapshot = await ssiServing.ic();
