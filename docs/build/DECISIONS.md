@@ -1806,3 +1806,41 @@
   - Bundle SSI nén tăng 27 KiB (1.172 lên 1.200 KiB). Hạn của E14.7 vẫn là trước 07/01/2027.
 - **Đính chính ADR-058:** câu "`fund_core` thưởng nợ vay cao" ngược chiều. v4 cộng điểm cho **nợ thấp**; IC −0,034 của thành phần D/E nghĩa là trên mẫu đó, mã nợ thấp lại lời kém hơn.
 - **Quay lại nếu có sự cố:** tắt riêng v5.0 bằng cấu hình như ADR-058, hoặc revert commit của ADR này để về công thức 15 chỉ báo; cả hai cách đều cần một lượt tính lại trên bản thu đang phục vụ. Chỉ muốn về mức cắt lỗ, chốt lời cũ thì đặt `stop_atr` 1,5, `tp1_atr` 2, `tp2_atr` 3 trong khối `trade_plan`.
+
+## ADR-061 — Bản chạy thử lỗi thì có báo động riêng (2026-12-26)
+
+- **Trạng thái:** ACCEPTED, owner duyệt 26/12. Không đổi cách chấm điểm.
+- **Vấn đề:** khi riêng v5.0 lỗi, lượt chạy vẫn công bố v4.17–4.19 và vẫn xanh (ADR-058). Lỗi chỉ nằm trong log của lượt chạy, không ai được báo.
+- **Quyết định:**
+  1. Khi lượt SSI xanh, `pipeline_failure_alert` đọc thêm các dòng lỗi có tiêu đề của lượt đó. Có dòng "Bản chạy thử bị bỏ khỏi lượt này" thì mở issue `[Bản chạy thử lỗi] ssi_e2e_production.yml (<loại lượt>)`, nhắc owner và chép lý do mà pipeline in ra.
+  2. Lỗi lặp lại thì thêm comment vào issue đó. Lượt cùng loại chấm điểm xong mà không còn lỗi này thì issue tự đóng. Lượt không chấm gì (phiên đã chốt) thì không kết luận.
+  3. Lượt chạy vẫn xanh, vì điểm của ba bản đang dùng đã lên đủ.
+  4. Workflow báo động có thêm quyền **đọc** lượt chạy và dòng lỗi (`actions: read`, `checks: read`). Quyền ghi vẫn chỉ có issue.
+- **Đã cân nhắc:** cho lượt chạy đỏ sau khi công bố xong. Không chọn, vì workflow điều phối chờ kết quả lượt SSI nên sẽ đỏ theo: hai issue báo hỏng trong khi điểm v4 vẫn đúng và đủ.
+- **Đã thử:** test giữ tiêu đề và tên bước khớp với pipeline. Chạy ở chế độ chỉ đọc trên lượt thật 51871119408 (07:30 ngày 26/12): không mở issue, đúng. Trên GitHub, một nhánh tạm in đúng dòng lỗi mà pipeline sẽ in (không tính, không ghi gì; đã xóa sau khi thử): script nhận ra lỗi và soạn đúng nội dung issue.
+- **Quay lại nếu có sự cố:** revert commit của ADR này; các báo động khác không đổi.
+
+## ADR-062 — Gói dữ liệu SSI của web không mang lịch sử nữa, file Phân tích có bản nén (2026-12-26)
+
+- **Trạng thái:** ACCEPTED, owner duyệt 26/12 (E14.7, E15.3). Không đổi cách chấm điểm.
+- **Vấn đề:** cache của web từ chối file trên khoảng 1.465 KiB. Quá cỡ đó thì mỗi lượt xem phải tải lại từ GitHub, và máy chủ vừa bật đúng lúc GitHub hỏng sẽ không còn số. Hai file SSI dài thêm sau mỗi phiên và sắp chạm mức này:
+
+  | File web đọc | Cỡ ngày 25/12 | Thêm mỗi phiên | Chạm trần sau |
+  |---|---:|---:|---:|
+  | `dashboard.json`, bản nén, mang lịch sử của ba bản v4 | 1.200 KiB | 13–15 KiB | 18–20 phiên |
+  | `analysis/ssi-v4.18-independent.json`, bản không nén (thấy thêm khi làm E14.7) | 919 KiB | khoảng 34 KiB | khoảng 16 phiên |
+- **Quyết định:**
+  1. `dashboard.json` bỏ mọi khối `history`. Từ ADR-055 web đã đọc lịch sử ở `history/<bản>.json` cùng commit.
+  2. Pipeline ghi thêm bản nén của `analysis/*.json`, và tab Phân tích của SSI đọc bản nén.
+  3. Gen 6 không đổi (owner 25/12: chỉ cần SSI đủ dữ liệu).
+- **Đã thử** (dựng trọn một lượt production trên release `20261225T163054Z-acbdf4d7`, rồi chạy web trên gói cũ và gói mới):
+
+  | Kiểm tra | Kết quả |
+  |---|---|
+  | Sổ ngày 25/12 | 400/400 dòng bằng sổ đã công bố |
+  | 120 file màn hình, so từng giá trị | Ngoài giờ chạy, chỉ khác phần `history` không còn trong `dashboard.json` |
+  | `dashboard.json`, bản nén | 1.200 → 775 KiB; phần còn lại là số của phiên mới nhất nên không dài thêm theo phiên |
+  | File Phân tích của v4.18 mà web đọc | 919 → 132 KiB |
+  | 485 trang và API của web, gói cũ so với gói mới | Cùng nội dung |
+- **Đánh đổi:** bản nén của Phân tích và Lịch sử vẫn dài thêm khoảng 5 KiB mỗi phiên, còn hơn 250 phiên nữa mới chạm trần. Pipeline in cảnh báo nếu có file nén vượt mức. Từ lúc web mới chạy tới lượt chấm kế tiếp chưa có bản nén của Phân tích, nên tab này tạm thiếu TP/SL; chạy một lượt tính lại ngay sau khi merge là đủ.
+- **Quay lại nếu có sự cố:** revert commit của ADR này. Web bản trước đọc được cả hai dạng gói.

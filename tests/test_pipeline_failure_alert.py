@@ -6,6 +6,7 @@ import re
 from pathlib import Path
 
 from scripts import pipeline_failure_alert as alert
+from scripts import ssi_independent_pipeline as pipeline
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github" / "workflows" / "pipeline_failure_alert.yml"
@@ -19,14 +20,31 @@ def run(conclusion="failure", branch="main", name="Gen6 daily 20261222T163220Z-9
             "run_started_at": "2026-12-22T16:33:00Z", "updated_at": "2026-12-22T17:05:00Z"}
 
 
+def ssi_run(conclusion="success", cadence="daily", run_id=5):
+    return run(conclusion, name=f"SSI {cadence} collect", path=f".github/workflows/{alert.TRIAL_WORKFLOW}", run_id=run_id)
+
+
+def trial_note(error=None):
+    """The annotation GitHub returns for the line the pipeline really prints when it leaves the trial out."""
+    line = pipeline.trial_failure_annotation(["ssi-v9.9-shadow-independent"], error or RuntimeError("boom"))
+    title, message = re.fullmatch(r"::error title=(.+?)::(.+)", line).groups()
+    return {"annotation_level": "failure", "title": title, "message": message, "path": ".github"}
+
+
 class FakeGitHub:
-    def __init__(self, issues=None, label_exists=True):
+    def __init__(self, issues=None, label_exists=True, notes=(), scoring="success"):
         self.issues = list(issues or [])
         self.calls = []
         self.label_exists = label_exists
+        self.notes, self.scoring = list(notes), scoring
 
     def __call__(self, method, path, body=None):
         self.calls.append((method, path, body))
+        if method == "GET" and "/jobs?" in path:
+            return {"jobs": [{"id": 11, "steps": [{"name": "Set up job", "conclusion": "success"},
+                                                  {"name": alert.SCORING_STEP, "conclusion": self.scoring}]}]}
+        if method == "GET" and "/annotations?" in path:
+            return [{"annotation_level": "warning", "title": "", "message": "Node.js 20 is deprecated."}, *self.notes]
         if method == "GET":
             return [issue for issue in self.issues if issue["state"] == "open"]
         if method == "POST" and path.endswith("/labels"):
@@ -39,7 +57,7 @@ class FakeGitHub:
             self.issues.append(issue)
             return issue
         if method == "PATCH":
-            self.issues[0]["state"] = body["state"]
+            next(issue for issue in self.issues if path.endswith(f"/{issue['number']}"))["state"] = body["state"]
         return {}
 
     def writes(self):
@@ -107,6 +125,57 @@ class HandleTests(unittest.TestCase):
         self.assertEqual(alert.handle(run(), REPO, github)["action"], "open")
 
 
+class TrialTests(unittest.TestCase):
+    """ADR-061: a run that left the trial out is green, so its issue is separate from the run's own."""
+
+    TITLE = "[Bản chạy thử lỗi] ssi_e2e_production.yml (daily)"
+
+    def test_a_green_run_without_the_trial_opens_its_own_issue(self):
+        github = FakeGitHub(notes=[trial_note(ValueError("bad `value` for @someone"))])
+        self.assertEqual(alert.handle(ssi_run(), REPO, github, "@owner")["action"], "none")
+        result = alert.handle_trial(ssi_run(), REPO, github, "@owner")
+        self.assertEqual((result["kind"], result["action"], result["issue"]), ("failure", "open", 7))
+        created = [body for method, path, body in github.calls if (method, path) == ("POST", f"/repos/{REPO}/issues")]
+        self.assertEqual([(body["title"], body["labels"]) for body in created], [(self.TITLE, [alert.LABEL])])
+        text = created[0]["body"]
+        self.assertTrue(text.startswith("@owner "))
+        self.assertIn("https://x/runs/5", text)
+        # The reason is quoted: log text can neither call a person nor break out of the block.
+        self.assertIn("```text\nssi-v9.9-shadow-independent lỗi", text)
+        self.assertIn("ValueError: bad 'value' for @someone\n```", text)
+        self.assertEqual(text.count("`" * 3), 2)
+
+    def test_the_same_failure_adds_to_the_open_issue(self):
+        github = FakeGitHub([{"number": 4, "title": self.TITLE, "state": "open"}], notes=[trial_note()])
+        result = alert.handle_trial(ssi_run(run_id=6), REPO, github, "@owner")
+        self.assertEqual((result["action"], result["issue"]), ("comment", 4))
+        self.assertEqual(github.writes(), [("POST", f"/repos/{REPO}/issues/4/comments")])
+
+    def test_only_a_run_of_the_same_kind_that_scored_closes_it(self):
+        main = {"number": 3, "title": "[Pipeline lỗi] ssi_e2e_production.yml (daily)", "state": "open"}
+        github = FakeGitHub([main, {"number": 4, "title": self.TITLE, "state": "open"}])
+        self.assertEqual(alert.handle_trial(ssi_run(cadence="intraday"), REPO, github)["action"], "none")
+        github.scoring = "skipped"  # the freshness gate kept the closed session: nothing was scored
+        self.assertEqual(alert.handle_trial(ssi_run(), REPO, github)["kind"], "ignore")
+        self.assertEqual(github.writes(), [])
+        github.scoring = "success"
+        result = alert.handle_trial(ssi_run(), REPO, github)
+        self.assertEqual((result["kind"], result["action"], result["issue"]), ("recovery", "close", 4))
+        self.assertEqual([issue["state"] for issue in github.issues], ["open", "closed"])
+
+    def test_failed_runs_and_other_workflows_are_not_looked_into(self):
+        github = FakeGitHub(notes=[trial_note()])
+        for other in (ssi_run("failure"), ssi_run("cancelled"), run("success"),
+                      {**ssi_run(), "head_branch": "claude/test"}):
+            self.assertEqual(alert.handle_trial(other, REPO, github)["kind"], "ignore")
+        self.assertEqual(github.calls, [])
+
+    def test_dry_run_reads_but_never_writes(self):
+        github = FakeGitHub(notes=[trial_note()])
+        self.assertEqual(alert.handle_trial(ssi_run(), REPO, github, dry_run=True)["action"], "open")
+        self.assertEqual(github.writes(), [])
+
+
 class WorkflowContractTests(unittest.TestCase):
     @staticmethod
     def declared_name(path):
@@ -126,11 +195,18 @@ class WorkflowContractTests(unittest.TestCase):
     def test_least_privilege_and_no_secret_echo(self):
         text = WORKFLOW.read_text(encoding="utf-8")
         permissions = text.split("\npermissions:\n", 1)[1].split("\n\n", 1)[0]
-        self.assertEqual(permissions.strip(), "issues: write")
+        granted = [line.strip() for line in permissions.splitlines() if not line.strip().startswith("#")]
+        self.assertEqual(granted, ["issues: write", "actions: read", "checks: read"])
         self.assertEqual(text.count("permissions:"), 1)
         self.assertIn("head_branch == 'main'", text)
         self.assertNotIn("echo", text.lower())
         self.assertIn("sparse-checkout: scripts/pipeline_failure_alert.py", text)
+
+    def test_the_trial_alert_reads_what_the_pipeline_and_its_workflow_say(self):
+        self.assertEqual(trial_note()["title"], alert.TRIAL_ANNOTATION)
+        text = (ROOT / ".github" / "workflows" / alert.TRIAL_WORKFLOW).read_text(encoding="utf-8")
+        self.assertIn("python -m scripts.ssi_independent_pipeline build",
+                      text.split(f"- name: {alert.SCORING_STEP}\n", 1)[1].split("- name:", 1)[0])
 
     def test_main_reads_event_file(self):
         import os
@@ -142,7 +218,7 @@ class WorkflowContractTests(unittest.TestCase):
             with mock.patch.dict(os.environ, {"GITHUB_TOKEN": "", "ALERT_MENTION": ""}), \
                     mock.patch("sys.stdout", new_callable=io.StringIO) as out:
                 self.assertEqual(alert.main(["--event", str(event), "--repo", REPO]), 0)
-            self.assertEqual(json.loads(out.getvalue())["action"], "none")
+            self.assertEqual([json.loads(line)["action"] for line in out.getvalue().splitlines()], ["none", "none"])
 
 
 if __name__ == "__main__":

@@ -65,7 +65,9 @@ export type SsiVersionPayload = {
   version: SsiScoringVersion; reference_profile: string; signal_date: string;
   /** Chỉ có ở bản chạy thử (ADR-058): pipeline tính và đo, chủ dự án chưa duyệt để dùng. */
   stage?: "shadow";
-  summary: SsiSummary; latest: SsiLatestRow[]; history: SsiHistoryRow[];
+  summary: SsiSummary; latest: SsiLatestRow[];
+  /** Không nằm trong bundle (ADR-062): `downloadBundle` lấy từ file riêng của từng bản. */
+  history: SsiHistoryRow[];
   ic: Record<"ret_3d" | "ret_5d" | "ret_10d", { n: number; pearson: number | null }>;
   expectancy?: Array<Record<string, unknown>>;
   robustness?: Array<Record<string, unknown>>;

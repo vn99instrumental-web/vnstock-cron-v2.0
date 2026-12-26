@@ -759,11 +759,12 @@ class SsiBuildTests(unittest.TestCase):
         self.assertEqual([entry["version"] for entry in ic["version_review"]["trials"]], [V5])
         self.assertEqual({row["version"] for row in ic["shadow"]["rows"]}, set(PUBLISHED))
         self.assertTrue((self.root / "serving" / "today" / f"{V5}.json").exists())
-        # The trial's history is in its own file only, so the bundle does not grow with it.
-        for version in [*PUBLISHED, V5]:
+        # ADR-062: every history is in its own file only, so the bundle does not grow with the sessions.
+        bundle = self.serving("dashboard.json")
+        for version, payload in [(PUBLISHED[0], bundle), *bundle["versions"].items()]:
             rows = self.serving(f"history/{version}.json")["rows"]
             self.assertEqual({row["pred_id"] for row in rows}, {row["pred_id"] for row in self.ledger() if row["scoring_version"] == version})
-            self.assertEqual(self.serving("dashboard.json")["versions"][version]["history"], [] if version == V5 else rows)
+            self.assertNotIn("history", payload)
 
     def test_removing_the_config_entry_switches_the_trial_off(self):
         self.build()

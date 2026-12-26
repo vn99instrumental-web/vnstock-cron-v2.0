@@ -53,7 +53,7 @@ class Screens:
 
 
 ENGINES = {
-    "ssi": Screens("serving-ssi", "output/serving/ssi/current", ("dashboard.json", "history/*.json")),
+    "ssi": Screens("serving-ssi", "output/serving/ssi/current", ("dashboard.json", "analysis/*.json", "history/*.json")),
     "gen6": Screens("serving-gen6", "output/serving/vnstock6", ("current/history/*.json",)),
 }
 

@@ -285,7 +285,7 @@ Tính trước phí, khoảng một phần ba phần lời đến từ việc ng
 - Biểu đồ vẽ đỉnh và đáy 52 tuần, đường thẳng 20 phiên và vùng nén giá; không vẽ EMA, Supertrend hay Bollinger vì v5.0 không chấm chúng.
 - Chỉ dòng chấm theo công thức hiện tại (`ssi-v5-signal-defs-3`) mới được tính vào số forward. Dòng cũ hơn giữ nguyên trong sổ, mở ra vẫn hiện đúng 5 hoặc 7 nhóm của lúc đó.
 - Bảy số đầu vào lấy từ thư viện (đứng giá, choppiness, squeeze, R², NIM, số ngày thu tiền, chu kỳ tiền mặt) khai báo `stage: shadow` trong `config/ssi_features.json` và chỉ v5.0 được chấm bằng chúng. Ba số nữa (chạm sàn, Hurst, tỷ lệ phiên tăng) chỉ đo.
-- v5.0 lỗi thì lượt chạy vẫn công bố ba bản kia và in cảnh báo.
+- v5.0 lỗi thì lượt chạy vẫn công bố ba bản kia, và GitHub mở một issue nhắc chủ dự án kèm lý do (ADR-061).
 
 ## Điều kiện lên bản chính
 
