@@ -813,6 +813,7 @@ class SsiBuildTests(unittest.TestCase):
         self.assertEqual([entry["version"] for entry in ic["version_review"]["versions"]], PUBLISHED)
         self.assertEqual([entry["version"] for entry in ic["version_review"]["trials"]], [V5])
         self.assertEqual({row["version"] for row in ic["shadow"]["rows"]}, set(PUBLISHED))
+        self.assertEqual(set(ic["watched_indicators"]), {V5})
         self.assertTrue((self.root / "serving" / "today" / f"{V5}.json").exists())
         # ADR-062: every history is in its own file only, so the bundle does not grow with the sessions.
         bundle = self.serving("dashboard.json")
@@ -833,7 +834,8 @@ class SsiBuildTests(unittest.TestCase):
         self.assertEqual({row["scoring_version"] for row in self.ledger()}, set(PUBLISHED))
         for name in ("dashboard.json", "metadata.json"):
             self.assertEqual(self.serving(name)["scoring_versions"], PUBLISHED)
-        self.assertEqual(self.serving("ic.json")["version_review"]["trials"], [])
+        ic = self.serving("ic.json")
+        self.assertEqual((ic["version_review"]["trials"], ic["watched_indicators"]), ([], {}))
 
     def test_a_trial_changed_in_place_is_measured_from_its_new_definition(self):
         # ADR-059: rows of other definitions stay in the ledger as published, outside the forward measures.
@@ -887,6 +889,14 @@ class SsiBuildTests(unittest.TestCase):
                 self.assertIn("RuntimeError: trial boom", log)
                 # What the trial recorded before stays recorded.
                 self.assertEqual([row["scoring_version"] for row in self.ledger("2026-11-20")], [V5])
+
+    def test_a_failing_watch_is_one_line_in_the_log_and_the_trial_stays(self):
+        with patch.object(module.watched_indicators, "measure", side_effect=RuntimeError("watch\nboom")):
+            dashboard, log = self.build()
+        self.assertEqual(dashboard["scoring_versions"], [*PUBLISHED, V5])
+        self.assertEqual(self.serving("ic.json")["watched_indicators"], {V5: None})
+        self.assertTrue(log.startswith("::warning title="))
+        self.assertEqual((log.count("\n"), "RuntimeError: watch boom" in log), (1, True))
 
     def test_a_day_whose_last_run_lost_the_trial_keeps_one_observation(self):
         # ADR-056 reads the official session from the ledger and refuses a day with two times:

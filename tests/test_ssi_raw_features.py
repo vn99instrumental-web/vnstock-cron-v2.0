@@ -561,6 +561,14 @@ class SsiRawFeatureTests(unittest.TestCase):
             self.assertAlmostEqual(row["supertrend_gap_pct"], (row["price"] / row["supertrend"] - 1) * 100, places=5)
             self.assertGreater(row["supertrend_gap_pct"], 0)
             self.assertEqual(row["insider_90d_net_count"], 1)
+            # ADR-066: the indicators under watch. The VN-Index is the same series here; closes of 116.0 to 120.9,
+            # a channel of 113.5 to 121.9. One symbol has no rank; no listed shares were sent, so no yield.
+            watched = row["shadow_features"]
+            for name, value in {"momentum_rs_63": 0.0, "momentum_ma50_gap": 120.9 / 118.45 - 1, "momentum_channel_55": 7.4 / 8.4,
+                                "momentum_macd": row["macd"] / row["price"], "max_return_21": 1 / 1188}.items():
+                self.assertAlmostEqual(watched[name], value, places=6, msg=name)
+            self.assertEqual([watched[name] for name in ("momentum_short", "sales_yield", "sales_yield_peer_rank", "earnings_yield_5y")],
+                             [None] * 4)
 
     def test_exact_session_turnover_and_foreign_ratio_follow_gen6(self):
         self.assertAlmostEqual(features._exact_session_turnover_bil([

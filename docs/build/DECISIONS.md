@@ -1948,3 +1948,65 @@
 - **Đã thử:** bản n8n đang chạy là `c77ed511-482c-4875-a03e-b43cfb7cbb24`, đã đọc lại: trigger daily có đủ hai mốc, bốn trigger đều hoạt động. Bốn tối 22–25/12 đã có lượt sớm rồi tới lượt 23:30, SSI và Gen 6 vẫn khớp 0 lệch. Lượt 18:30 tự động đầu tiên là 28/12.
 - **Đánh đổi:** từ 19:05 tới khoảng 00:05, tự doanh của ngày, giao dịch nội bộ và báo cáo tài chính công bố buổi tối có thể chưa vào điểm.
 - **Quay lại nếu có sự cố:** trên n8n, đưa bản `f6386ec1-46c1-47a9-a254-6752837b9e57` (chỉ có 23:30) chạy lại.
+
+## ADR-066 — Theo dõi bốn chỉ báo quen dùng mà v5.0 chưa có, chưa chấm điểm (2026-12-26)
+
+- **Trạng thái:** ACCEPTED, owner duyệt 26/12 (phương án A). Điểm, nhãn và mức giá của mọi bản không đổi.
+- **Vấn đề:** owner hỏi chỉ báo nào tốt theo lý thuyết, được dùng nhiều mà v5.0 chưa có. Trong 70 chỉ báo quen dùng đã đo, bốn chỉ báo dưới đây đáng xem nhất. Nhưng thêm từng cái vào v5.0 thì IC trên quá khứ chỉ đổi 0,001 đến 0,003, mức có thể do may rủi. Cần số về sau mới quyết được.
+- **Quyết định:**
+  1. **Mỗi lượt tính bốn chỉ báo cho đủ 100 mã** và ghi vào `shadow_features` của từng dòng sổ. Không bản nào chấm điểm bằng chúng.
+
+     | Chỉ báo | Cách tính | Chỗ dự kiến trong v5.0 |
+     |---|---|---|
+     | Đà giá ngắn | Trung bình thứ hạng của bốn số: sức mạnh so với VN-Index 63 phiên, giá so với trung bình 50 phiên, vị trí trong kênh giá 55 phiên, MACD chia cho giá | Nhóm riêng 5%, chỉ khi thị trường yên; giảm dần và về 0 khi Rơi sâu chiếm đủ 20% |
+     | P/S thấp so trong ngành | Doanh thu 4 quý chia vốn hóa, xếp hạng trong nhóm ngành | Định giá, 2 điểm |
+     | P/E theo lãi bình quân 5 năm | Lãi ròng bình quân 5 năm tài chính gần nhất chia vốn hóa | Định giá, 2 điểm |
+     | MAX thấp | Mức tăng của phiên mạnh nhất trong 21 phiên | Rủi ro thấp, 2 điểm |
+
+  2. **Chỗ và trọng số dự kiến ghi trong code từ trước phiên đầu tiên** (`WATCHED` trong `scripts/ssi_watched_indicators.py`), để lúc xét không chọn lại theo kết quả.
+  3. **Mỗi lượt đo với lợi nhuận về sau**, ghi vào `ic.json`, mục `watched_indicators`: IC đứng một mình, tách lúc thị trường yên và lúc rơi; IC của v5.0 khi không có và khi có chỉ báo.
+  4. **Điều kiện để trình owner** (`REVIEW` trong code): đủ 30 phiên có kết quả 5 phiên; ở cả mốc 5 và 10 phiên, IC đứng một mình lớn hơn 0 và IC của v5.0 không kém đi. Đà giá ngắn chỉ đếm phiên thị trường yên (VN-Index thấp hơn đỉnh 60 phiên dưới 5%).
+  5. **Lỗi ở phần này không chặn lượt chấm.** Giá trị hoặc bảng đo để trống, log của lượt chạy có một dòng cảnh báo.
+  6. **Đưa vào điểm là việc riêng, cần owner duyệt.** Khi đó v5.0 đếm lại số phiên từ đầu.
+- **Đã đo trên quá khứ** (lượt chốt, 501 phiên; IC đứng một mình ở mốc 5 / 20 phiên, trong ngoặc là t):
+
+  | Chỉ báo | IC đứng một mình | IC 5 phiên của v5.0 khi thêm (nền +0,1300) | IC 20 phiên (nền +0,2134) |
+  |---|---|---:|---:|
+  | Đà giá ngắn | Lúc yên +0,054 (2,2) / +0,032 (1,0); lúc rơi −0,062 (−1,6) / −0,081 (−3,1) | +0,1318 (0,8) | +0,2112 (−0,7) |
+  | P/S trong ngành | +0,033 (2,8) / +0,061 (2,7); từ 04/2026 còn +0,001 / −0,001 | +0,1317 (1,4) | +0,2162 (1,8) |
+  | P/E 5 năm | +0,041 (2,6) / +0,073 (3,3), mới có 181 phiên từ 31/03/2026 | +0,1307 (1,7) | +0,2148 (2,2) |
+  | MAX | +0,041 (2,6) / +0,084 (3,4) | +0,1314 (1,0) | +0,2152 (0,8) |
+  | Cả bốn cùng lúc | | +0,1354 (2,4) | +0,2174 (1,0) |
+
+  Mức +0,1354 của cả bốn chọn ra sau khi đã nhìn hết dữ liệu, nên chưa phải lý do để đưa vào điểm. Giá trị từng mã nằm trong sổ, nên lúc xét vẫn đo được mọi cách ghép.
+- **30 phiên chỉ loại được chỉ báo hỏng rõ.** Trượt điều kiện ở trên qua mọi cửa sổ của quá khứ, số cửa sổ đạt là:
+
+  | Số phiên | Đà giá ngắn | P/S | P/E 5 năm (bản cộng 20 quý, đủ 501 phiên) | MAX | Chỉ báo ngẫu nhiên đặt cùng chỗ |
+  |---:|---:|---:|---:|---:|---:|
+  | 30 | 46% | 53% | 40% | 53% | 24–35% |
+  | 60 | 33% | 62% | 49% | 70% | 23–35% |
+  | 90 | 26% | 72% | 59% | 74% | 21–30% |
+
+  Vì vậy đạt ở mốc 30 phiên thì nên đợi tới khoảng 60 phiên mới đưa P/S và MAX vào điểm. Đà giá ngắn không tách được khỏi ngẫu nhiên kể cả sau 90 phiên.
+- **Đã cân nhắc:**
+
+  | Phương án | Được | Mất |
+  |---|---|---|
+  | **A. Theo dõi cả bốn, chưa chấm điểm** (chọn) | Điểm và nhãn không đổi; có số thật để quyết | Đợi ít nhất 30 phiên; đưa vào điểm lúc đó thì v5.0 đếm lại từ đầu |
+  | B. Đưa MAX, P/S và đà giá ngắn vào điểm ngay | IC 5 phiên +0,130 → +0,135; v5.0 mới đếm một phiên nên đổi lúc này gần như không mất gì | Rổ 20 mã điểm cao nhất chỉ lời thêm 0,06 điểm % sau 5 phiên, từ 04/2026 là 0 |
+  | C. Đưa cả 23 chỉ báo quen dùng vào, chiếm 20% điểm | Đủ mặt chỉ báo quen thuộc | IC 5 phiên +0,130 → +0,124 |
+- **Đã thử** (dựng lại lượt chốt 25/12, bản thu `20261225T163054Z-acbdf4d7`, bằng code cũ và code mới):
+
+  | Kiểm tra | Kết quả |
+  |---|---|
+  | Điểm, nhãn, thứ hạng, từng tín hiệu, kế hoạch mua | 0/400 dòng khác nhau; 28 phiên còn lại trong sổ không đổi |
+  | Khớp bản nghiên cứu, phiên 24/12 | Đà giá ngắn, P/S và MAX cùng thứ hạng ở mọi mã. P/E 5 năm giống 0,947, vì pipeline chỉ tải báo cáo năm còn bản nghiên cứu cộng 20 quý |
+  | Phép đo mỗi lượt so với bản nghiên cứu, 120 phiên cũ | IC bằng nhau tới 4 chữ số; phần đổi của v5.0 lệch nhiều nhất 0,0001 |
+  | Lượt trong phiên 14:27 ngày 24/12 so với lượt chốt | Thứ hạng giống từ 0,977 (đà giá ngắn) tới 1,000 (MAX) |
+  | Thời gian tính và dung lượng | 59 và 57 giây, coi như bằng nhau; gói web nén 811 → 843 KB (trần 1.500); sổ mỗi ngày thêm 102 KB |
+- **Đánh đổi:**
+  - **Đồng hồ của đà giá ngắn chưa chạy.** Lượt chốt 25/12, VN-Index thấp hơn đỉnh 60 phiên 11,4%.
+  - **TAL và VPL chưa có P/E 5 năm**, vì mới có 4 và 3 năm báo cáo.
+  - Trong phiên chưa có nến VN-Index của ngày, nên sức mạnh so với VN-Index dùng mức đóng cửa gần nhất. Mọi mã dùng chung một mức nên thứ hạng không đổi.
+  - Web chưa có bảng cho phần theo dõi này; số nằm trong `ic.json` trên nhánh `serving-ssi`.
+- **Quay lại nếu có sự cố:** revert commit của ADR này. Điểm không phụ thuộc vào phần này.
