@@ -2004,6 +2004,8 @@
   | Phép đo mỗi lượt so với bản nghiên cứu, 120 phiên cũ | IC bằng nhau tới 4 chữ số; phần đổi của v5.0 lệch nhiều nhất 0,0001 |
   | Lượt trong phiên 14:27 ngày 24/12 so với lượt chốt | Thứ hạng giống từ 0,977 (đà giá ngắn) tới 1,000 (MAX) |
   | Thời gian tính và dung lượng | 59 và 57 giây, coi như bằng nhau; gói web nén 811 → 843 KB (trần 1.500); sổ mỗi ngày thêm 102 KB |
+- **Trên production** (PR #236, tính lại cùng bản thu lúc 20:29 ngày 26/12): so với sổ trước khi gộp, 0/400 dòng đổi điểm, nhãn, thứ hạng, tín hiệu hay kế hoạch mua. Bốn chỉ báo có số ở 100, 100, 98 và 100 mã; log không có cảnh báo, web PASS, không lỗi. Phiên 25/12 là phiên đầu tiên có số.
+- **Sửa ngay sau lượt đầu:** đà giá ngắn xếp hạng trung bình của bốn thứ hạng. Cùng bốn số đó mà cộng theo thứ tự khác thì Python 3.11 cho kết quả lệch ở chữ số cuối, nên hai mã đồng hạng bị tách ra. Phiên 25/12 có 4 cặp như vậy, mỗi mã lệch 0,01. Nay làm tròn trung bình trước khi xếp hạng. Dựng lại bằng Python 3.11, bản mà production dùng, thì sổ giống hệt production, trừ đúng 8 mã này.
 - **Đánh đổi:**
   - **Đồng hồ của đà giá ngắn chưa chạy.** Lượt chốt 25/12, VN-Index thấp hơn đỉnh 60 phiên 11,4%.
   - **TAL và VPL chưa có P/E 5 năm**, vì mới có 4 và 3 năm báo cáo.
