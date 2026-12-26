@@ -89,6 +89,17 @@ Công thức vẫn giữ nguyên (ADR-063), vì trừ thỏa thuận ra thì x�
 
 Điểm cao ở nhóm này **không có nghĩa là dễ mua bán**. Trong 15 mã điểm cao nhất, giá trị giao dịch bình quân có trung vị 30 tỷ một phiên (bản 19 chỉ báo: 33 tỷ) và 12% số lượt dưới 5 tỷ (trước là 10%). Tab Hôm nay có bộ lọc thanh khoản tối thiểu, mặc định 10 tỷ.
 
+Khi mua theo rổ 20 mã điểm cao nhất thì nên áp hai luật: chỉ lấy mã giao dịch từ 10 tỷ một phiên, và tối đa 5 mã mỗi ngành. Hai luật này để dễ bán và khỏi dồn vào một ngành, **không làm lời hơn**. Bảng dưới là phần lời hơn trung bình 100 mã, chưa trừ phí, đo trên hai năm; trong ngoặc là riêng từ 04/2026:
+
+| Cách lập rổ | Mã dưới 10 tỷ | Ngân hàng | Sau 5 phiên | Sau 20 phiên |
+|---|---:|---:|---:|---:|
+| Không lọc | 9% | 43% | +0,66% (+0,76%) | +2,27% (+2,21%) |
+| Từ 10 tỷ một phiên | 0% | 46% | +0,62% (+0,74%) | +2,23% (+2,32%) |
+| Tối đa 5 mã mỗi ngành | 11% | 24% | +0,70% (+0,73%) | +2,32% (+1,90%) |
+| Cả hai luật | 0% | 25% | +0,66% (+0,65%) | +2,26% (+1,97%) |
+
+Trên cả hai năm, phần chênh với rổ không lọc đều không khác 0 (t từ −1,3 đến +0,7). Từ 04/2026, trần ngành làm lời sau 20 phiên kém 0,31% (t −1,8), chưa chắc khác 0.
+
 **Giao dịch nội bộ** đếm số lần mua trừ số lần bán trong 90 ngày, không tính số cổ phiếu. Người giao dịch là lãnh đạo doanh nghiệp và những người khác phải công bố; khoảng một nửa số công bố không ghi chức vụ. Giao dịch mới đăng ký cũng được đếm: 118 trong 342 giao dịch của 90 ngày tới 25/12/2026 là loại này.
 
 **Bid/Ask và tường thanh khoản so với mức thường của chính mã.** Có mã lúc nào cũng dày một bên: phần chờ mua thường thấy đi từ 48% (10% mã thấp nhất) tới 69% (10% mã cao nhất). Nếu so với 50% thì những mã đó luôn được cộng hoặc luôn bị trừ. Vì vậy từ ADR-064, hai chỉ báo này so với trung vị 10 phiên trước của mã, cần ít nhất 4 phiên. Tường thanh khoản là mức giá có nhiều cổ phiếu chờ nhất ở mỗi bên. Cả số hiện tại và mức thường đều cộng thêm 1% khối lượng bình quân ngày, để một lệnh nhỏ trên sổ gần trống không bị coi là tường.
@@ -159,7 +170,7 @@ Hai cột IC đo riêng từng chỉ báo, trong ngoặc là kỳ kiểm chứng
 | Xu hướng Supertrend nhân ADX | ADX và Supertrend |
 | Khối lượng tăng vọt (được cộng) | Khối lượng co lại, chiều ngược lại |
 | Khối ngoại ròng | Khối ngoại trong phiên |
-| Áp lực lệnh | Mua chủ động |
+| Áp lực lệnh (tính từ khối lượng, không phân biệt mua hay bán) | Mua chủ động |
 | Tự doanh 5 phiên | Tự doanh, giữ nguyên bậc thang |
 | Giao dịch nội bộ | Giao dịch nội bộ 90 ngày |
 | Tường thanh khoản | Tường thanh khoản, so với mức thường của mã |
@@ -317,7 +328,7 @@ Các chỉ báo **chưa được kỳ kiểm chứng xác nhận**: P/B, LNST so
 |---|---:|---|
 | Williams %R, Bollinger | −0,011 / −0,015 | Không dự báo sau 5 phiên; hai chỉ báo trùng nhau 0,67. Nhóm Rơi sâu dùng hai thước đo 60 phiên thay cho chúng |
 | Bối cảnh thị trường | — | Mọi mã cùng một số nên không xếp hạng được. Nhãn regime cũng không báo trước VN-Index: 5 phiên sau nhãn UPTREND +0,71%, DOWNTREND +0,39%, SIDEWAYS −0,17% |
-| Áp lực lệnh | −0,003 | Chỉ báo trước được 1 phiên (+0,021, t 3,5), từ 3 phiên thì mất |
+| Áp lực lệnh (`of_phasefix`) | −0,003 | So khối lượng hôm nay với mức thường, không phân biệt mua hay bán: lượt chốt 25/12/2026 có 29 mã được v4.17 cộng điểm, trong đó 13 mã giảm giá và 19 mã có số lệnh mua chủ động ít hơn số lệnh bán chủ động. Chỉ báo trước được 1 phiên (+0,021, t 3,5), từ 3 phiên thì mất |
 | Khối ngoại ròng | −0,002 | Đo ở lượt chốt: không khác 0 ở mọi mốc từ 1 đến 20 phiên (t từ −1,6 đến +0,3); thử thêm 20 cách tính khác cũng vậy. Trong phiên thì có tác dụng, nên từ ADR-059 vào lại trong nhóm Dòng tiền trong phiên |
 | Khối lượng đột biến, dòng tiền doanh nghiệp | +0,004 / −0,003 | Không khác 0. Từ ADR-064, v5.0 chấm khối lượng theo chiều ngược lại (Khối lượng co lại) |
 | Độ giãn EMA200, sức mạnh tương đối đảo chiều | +0,003 / −0,005 | Không khác 0 |
