@@ -1748,3 +1748,61 @@
   - Nhãn BUY và STRONG BUY ít hơn. Rổ BUY phải thay 37% mỗi 5 phiên, trước là 27%.
   - Bundle SSI nén tăng 17 KiB (1.155 lên 1.172 KiB), nên hạn của E14.7 vẫn là trước 07/01/2027.
 - **Quay lại nếu có sự cố:** tắt riêng v5.0 bằng cấu hình như ADR-058, hoặc revert commit của ADR này để về công thức 10 chỉ báo rồi chạy một lượt tính lại.
+
+## ADR-060 — v5.0 đưa Rơi sâu, Chất lượng doanh nghiệp, Tự doanh vào lại điểm và có kế hoạch mua riêng: 19 chỉ báo, 10 nhóm (2026-12-26)
+
+- **Trạng thái:** ACCEPTED. Owner hỏi vì sao v5.0 bỏ ba nhóm này. Trong bốn phương án (A: giữ nguyên; B: rơi sâu vào điểm theo mức rơi của thị trường, tự doanh thành đèn; C: tự doanh 5% điểm; D: đưa cả ba vào lại), owner chọn **B và D, kèm yêu cầu xác định lại công thức và tỷ trọng**. Owner cũng chỉ ra giá mua của v5.0 trùng v4.19 (MSB 15,85). Sửa thẳng vào v5.0 đang chạy thử, không tạo v5.1. Bản chính vẫn là v4.19; điểm, nhãn và các mức giá của v4.17–4.19 không đổi.
+- **Vấn đề:**
+  - *Rơi sâu bị bỏ sót.* Lần chọn của ADR-058 chỉ nhìn trung bình mọi phiên, ở đó nhóm Hồi về trung bình của v4.17 có IC 5 phiên −0,005. Tách theo mức rơi của VN-Index thì nhóm này đúng khi thị trường thấp hơn đỉnh 60 phiên từ 8% (+0,109, t 3,0) và sai lúc bình thường (−0,031).
+  - *Bốn bản dùng chung một giá mua.* `entry` là giá thị trường chép lại; cắt lỗ và chốt lời là 1,5 / 2 / 3 ATR ở mọi bản. Ngày 25/12, 100/100 mã trùng nhau dù điểm khác hẳn: MSB là 10,96 (v4.17), −14,6 (v4.18), 44,55 (v4.19) và 66,06 (v5.0).
+- **Quyết định:**
+  1. **Rơi sâu, chờ bật lại** đọc lợi nhuận 60 phiên và khoảng cách tới đỉnh 60 phiên của mã, so với trung bình các mã trong cùng lượt. Trọng số theo thị trường: 0 khi VN-Index thấp hơn đỉnh 60 phiên dưới 5%, tăng đều tới 20% điểm khi thấp hơn từ 10%. Mức rơi đọc từ giá đóng cửa phiên trước, nên giống nhau ở mọi lượt trong ngày.
+  2. **Chất lượng doanh nghiệp (5%)** là thứ hạng trong 9 nhóm cùng ngành: ngân hàng theo NIM; chứng khoán, bảo hiểm, tài chính cá nhân theo ROE; ngành khác theo số ngày thu tiền và chu kỳ tiền mặt, thiếu thì dùng ROE.
+  3. **Tự doanh (5%)** dùng bậc thang 5 phiên của v4, bỏ khỏi điểm khi số cũ quá 3 phiên. Nhóm này cũng là đèn thứ hai cạnh nhãn.
+  4. **Bảy nhóm cũ** giữ gần đúng tỷ lệ với nhau, nhận 90% còn lại: 16 / 16 / 13 / 9 / 9 / 18 / 9.
+  5. **Kế hoạch mua của v5.0** (khối `trade_plan` trong cấu hình). Mã lên BUY lần đầu ở lượt chốt thì đặt chờ thấp hơn 0,5 ATR trong phiên kế tiếp, không khớp thì mua giá đóng cửa phiên đó. Các trường hợp khác mua giá hiện tại, kể cả mọi mã BUY khi VN-Index thấp hơn đỉnh từ 8%. Cắt lỗ 3 ATR; bán một nửa ở +5 ATR, nửa còn lại ở +8 ATR; giữ nhiều nhất 20 phiên. Mỗi dòng BUY ghi lý do, web đổi lý do thành câu.
+  6. **Sửa tại chỗ như ADR-059.** Định nghĩa `ssi-v5-signal-defs-3`, tính theo `5.0.2`. Dòng v5.0 chấm theo định nghĩa cũ rời khỏi số forward; lúc sửa, v5.0 chưa có phiên nào đủ 5 ngày kết quả. Mỗi dòng lưu thêm điểm khi chưa tính Rơi sâu (`score_trade_base`) và phần thật của từng nhóm (`factor_shares`), để sau này so hai cách trên số thật.
+  7. **Web không ghi cứng công thức.** Nhóm, phần của nhóm, đèn và kế hoạch mua đều đọc từ dòng dữ liệu; dòng cũ vẫn hiện đúng 5 hoặc 7 nhóm. `web_ci` chạy thêm khi `scripts/ssi_v5_scoring.py` đổi, vì test của web đọc bảng nhóm và lý do mua từ file này.
+  8. **Tab Phân tích giữ định nghĩa của ADR-033** (đếm trong 16 ngày lịch, không kiểm lệnh chờ có khớp hay không), vì bảng dùng chung cho mọi bản. Tab có thêm một dòng nói kế hoạch của v5.0 dài hơn cửa sổ đó.
+- **Đã cân nhắc:**
+
+  | Phương án | Được | Mất |
+  |---|---|---|
+  | **Rơi sâu theo mức rơi, Chất lượng 5%, Tự doanh 5%** (chọn) | IC 5 phiên +0,104 → +0,117; phiên rơi từ 8% cải thiện rõ nhất | Lượt trong phiên dự báo tới cuối ngày kém hơn (xem Đánh đổi) |
+  | Cả ba nhóm với trọng số cố định của v4.17 | Quen thuộc | IC 5 phiên giảm khoảng một phần tư (0,106 còn 0,080, trên mẫu của phép đo đó) |
+  | Cả ba nhóm, mỗi nhóm cố định 5% | Đơn giản hơn | Không đổi gì (IC từ −0,002 đến +0,004) |
+  | Chất lượng bằng ROE trên mọi ngành | Một công thức cho cả 100 mã | IC âm: −0,009 sau 5 phiên, −0,012 sau 20 phiên |
+  | Chờ giá thấp hơn ở mọi lượt BUY | Giá mua luôn khác v4 | Mã đang mạnh chạy mất: STRONG BUY thiệt 0,26% (t −2,4) |
+  | Giữ 20 phiên, không cắt lỗ | Lời cao nhất (+1,74%) | Không có điểm dừng khi mã rơi tiếp |
+- **Kết quả đo trên quá khứ** (lượt chốt, 501 phiên; chi tiết ở `docs/V5_SCORING.md`):
+
+  | Phép đo | 15 chỉ báo | 19 chỉ báo |
+  |---|---:|---:|
+  | IC 5 phiên | +0,104 | +0,117 (chênh t 2,4) |
+  | IC 20 phiên | +0,172 | +0,187 (chênh t 1,6) |
+  | Rổ BUY hơn thị trường sau 5 phiên, sau phí | +0,31% (t 3,1) | +0,40% (t 4,1) |
+  | Như trên, riêng phiên VN-Index thấp hơn đỉnh từ 8% | +0,15% (t 1,0) | +0,53% (t 4,1) |
+  | Kế hoạch bán, 8.823 lượt BUY, sau phí, so với thị trường | +0,31% (t 2,0) | +1,18% (t 4,2) |
+
+  Gần hết phần tăng đến từ Rơi sâu (+0,013). Chất lượng thêm 0,000; Tự doanh thêm +0,004 (t 0,9) trên 89 phiên có số.
+- **Đã thử** (dựng trọn một lượt production trên release `20261225T163054Z-acbdf4d7` của lượt 23:30 ngày 25/12):
+
+  | Kiểm tra | Kết quả |
+  |---|---|
+  | Điểm và nhãn của v4.17–4.19, bốn phiên 22–25/12 | 1.200/1.200 dòng bằng sổ đã công bố |
+  | Độ phủ của v5.0 | 99/100 mã đủ 19 chỉ báo; VIC thiếu khối ngoại vì giao dịch thỏa thuận lớn hơn giá trị khớp |
+  | Nhãn v5.0 ngày 25/12, 15 → 19 chỉ báo | STRONG BUY 3 → 1, BUY 33 → 24, NEUTRAL 52 → 59, SELL 10 → 9, STRONG SELL 2 → 7 |
+  | MSB ngày 25/12 | 66,06 STRONG BUY → 27,91 BUY: trong 60 phiên mã tăng 20,6% khi trung bình các mã giảm 11,5%. Giá mua 15,85, cắt lỗ 15,00, chốt 17,25 và 18,10 |
+  | Code production so với công thức lúc nghiên cứu | 22–24/12: thứ hạng trùng hoàn toàn, 100% nhãn giống; 16–21/12: tương quan từ 0,990 |
+  | Các trường hợp mua trên dữ liệu thật tháng 12 | Lệnh chờ xuất hiện tối 17/12 (4 mã) và 18/12 (6 mã); lượt trong phiên sau đó giữ đúng giá chờ, hoặc báo đã về tới giá |
+  | Web với dữ liệu 10, 15 và 19 chỉ báo, 1.280 và 390 px, sáng và tối | 0 lỗi, 0 tràn ngang; kế hoạch và phần của từng nhóm trên màn hình trùng số pipeline ở mọi mã BUY; màn hình của v4 không đổi |
+- **Đánh đổi:**
+  - **Rơi sâu chỉ có ích khi thị trường bật lại thật.** Trong các phiên nhóm có trọng số, VN-Index lên sau đó thì IC tăng thêm 0,061 (t 3,1), xuống thì −0,009. Khoảng 85% lợi ích đến từ hai trong tám đợt rơi. Ở đợt hiện tại (từ 02/10), công thức mới chưa hơn bản 15 chỉ báo: IC 5 phiên 0,121 so với 0,127.
+  - **Lượt trong phiên dự báo tới cuối ngày kém hơn:** IC tới giá đóng cửa +0,096 → +0,073 (chênh t −2,7), vì mã đã rơi sâu thường còn yếu tới hết phiên. Từ 3 phiên trở đi không kém. Chấp nhận vì cổ phiếu mua hôm nay phải từ T+2 mới bán được.
+  - **Cắt lỗ rộng gấp đôi.** 5% lượt xấu nhất lỗ 10,2% thay vì 6,5%. Muốn chịu lỗ cùng số tiền như trước thì mua một nửa khối lượng.
+  - **Giá chờ lợi ít:** 0,15% mỗi lệnh (t 3,0) và chỉ áp dụng khi mã vừa lên BUY ở lượt chốt. Khi thị trường còn rơi từ 8%, giá mua của v5.0 vẫn trùng v4.19; cắt lỗ và chốt lời thì khác.
+  - Vẫn là ngoại lệ của quy tắc "Bump `SCORING_VERSION`" và "một thay đổi mỗi chu kỳ", như ADR-059: theo yêu cầu của owner, trên bản đang chạy thử chưa có số forward.
+  - Kỳ vọng thực tế vẫn là IC khoảng +0,04 đến +0,06: chín chỉ báo thêm sau và các mốc 5%, 10% đều chọn khi đã nhìn hết dữ liệu.
+  - Bundle SSI nén tăng 27 KiB (1.172 lên 1.200 KiB). Hạn của E14.7 vẫn là trước 07/01/2027.
+- **Đính chính ADR-058:** câu "`fund_core` thưởng nợ vay cao" ngược chiều. v4 cộng điểm cho **nợ thấp**; IC −0,034 của thành phần D/E nghĩa là trên mẫu đó, mã nợ thấp lại lời kém hơn.
+- **Quay lại nếu có sự cố:** tắt riêng v5.0 bằng cấu hình như ADR-058, hoặc revert commit của ADR này để về công thức 15 chỉ báo; cả hai cách đều cần một lượt tính lại trên bản thu đang phục vụ. Chỉ muốn về mức cắt lỗ, chốt lời cũ thì đặt `stop_atr` 1,5, `tp1_atr` 2, `tp2_atr` 3 trong khối `trade_plan`.

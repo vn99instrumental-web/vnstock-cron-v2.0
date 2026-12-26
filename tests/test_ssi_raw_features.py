@@ -545,6 +545,13 @@ class SsiRawFeatureTests(unittest.TestCase):
             # ADR-059: the book of the release reaches the row; the provider sent no placed orders and no tape.
             self.assertEqual(row["book_bid_share_3"], .8)
             self.assertLessEqual({*features.PLACED_ORDER_FIELDS, "active_buy_share"}, set(row))
+            # ADR-060: 299 rising days, trades of the proprietary desks up to 20 November, five days before.
+            self.assertAlmostEqual(row["return_60d"], (120.9 / 114.9 - 1) * 100)
+            self.assertEqual((row["drawdown_60d_pct"], row["vnindex_drawdown_60d_pct"]), (0.0, 0.0))
+            self.assertAlmostEqual(row["vnindex_high_60d"], 120.8)
+            self.assertEqual((row["proprietary_age_sessions"], row["exchange"]), (5, None))
+            self.assertLessEqual({"bank_nim", "dso_days", "cash_cycle_days", "choppiness_14"}, set(row["shadow_features"]))
+            self.assertNotIn("shadow_statements", row)
 
     def test_exact_session_turnover_and_foreign_ratio_follow_gen6(self):
         self.assertAlmostEqual(features._exact_session_turnover_bil([
@@ -770,6 +777,64 @@ class SsiRawFeatureTests(unittest.TestCase):
         self.assertIsNone(features.session_pressure_features(None, False, [{"bids": [], "asks": []}], "2026-12-16")["book_bid_share_3"])
         flat = [{"bid_vol_1": 10, "bid_volume_2": 20, "ask_volume_1": 10}]
         self.assertEqual(features.session_pressure_features(None, False, flat, "2026-12-16")["book_bid_share_3"], .75)
+
+    def test_the_fall_over_60_sessions_of_a_symbol_and_of_the_index(self):
+        # ADR-060. The session itself is one of the 60; an older high no longer counts.
+        self.assertEqual(features.fall_from_high([200.0, *[100.0] * 59, 90.0])[0], 100.0)
+        self.assertAlmostEqual(features.fall_from_high([200.0, *[100.0] * 59, 90.0])[1], -10.0)
+        self.assertAlmostEqual(features.fall_from_high([200.0, *[100.0] * 58, 90.0])[1], -55.0)
+        self.assertEqual(features.fall_from_high([float(value) for value in range(1, 101)]), (100.0, 0.0))
+        self.assertEqual(features.fall_from_high([50.0] * 19), (None, None))
+        self.assertEqual(features.fall_from_high([50.0] * 20), (50.0, 0.0))
+
+        def bars(closes):
+            start = date(2026, 9, 1)
+            return [{"time": (start + timedelta(days=index)).isoformat(), "open": close, "high": close, "low": close, "close": close,
+                     "volume": 1_000} for index, close in enumerate(closes)]
+        def technical(closes):
+            rows = bars(closes)
+            return features.technical_features(rows, None, rows[-1]["time"])
+        fallen = technical([100.0, *[125.0] * 59, 80.0])
+        self.assertAlmostEqual(fallen["return_60d"], -20.0)
+        self.assertAlmostEqual(fallen["drawdown_60d_pct"], -36.0)
+        short = technical([125.0] * 59 + [80.0])             # 60 closes: 59 sessions of change
+        self.assertIsNone(short["return_60d"])
+        self.assertAlmostEqual(short["drawdown_60d_pct"], -36.0)
+
+        # The index of the session before: its own bar of today, even a crash, does not count yet.
+        index = bars([1000.0] * 30 + [900.0, 500.0])
+        context, _ = features.prior_index_context(index, index[-1]["time"])
+        self.assertEqual((context["vnindex_as_of"], context["vnindex_high_60d"]), (index[-2]["time"], 1000.0))
+        self.assertAlmostEqual(context["vnindex_drawdown_60d_pct"], -10.0)
+        empty, _ = features.prior_index_context([], "2026-12-25")
+        self.assertEqual((empty["vnindex_high_60d"], empty["vnindex_drawdown_60d_pct"]), (None, None))
+
+    def test_age_of_the_proprietary_trades_in_market_sessions(self):
+        # Friday 18, then Monday 21 to Friday 25 December: a weekend is no session.
+        sessions = [f"2026-12-{day}" for day in (17, 18, 21, 22, 23, 24, 25)]
+        def age(*days, today="2026-12-25", value=1):
+            return features.proprietary_age([{"time": day, "net_value": value} for day in days], sessions, today)
+        self.assertEqual([age("2026-12-25"), age("2026-12-17", "2026-12-24"), age("2026-12-23"), age("2026/12/22")], [0, 1, 2, 3])
+        self.assertEqual(age("2026-12-18", today="2026-12-21"), 1)
+        # A run before the index has a bar of today counts the same.
+        self.assertEqual(features.proprietary_age([{"time": "2026-12-24", "net_value": 1}], sessions[:-1], "2026-12-25"), 1)
+        # Rows without a value, or dated after the session, say nothing.
+        self.assertIsNone(age("2026-12-24", value=None))
+        self.assertIsNone(age("2026-12-26"))
+        self.assertEqual(features.proprietary_age([{"time": "2026-12-23", "net_value": 1}, {"time": "2026-12-24", "net_value": None}],
+                                                  sessions, "2026-12-25"), 2)
+        self.assertIsNone(features.proprietary_age([], sessions, "2026-12-25"))
+
+    def test_quality_ratios_come_from_the_statements_as_library_only_fields(self):
+        balance = (statement("BS_TOTAL_ASSETS", [500, 520, 540, 560, 600]) + statement("BS_EQUITY", [200, 210, 220, 230, 240]))
+        income = statement("IS_NET_REVENUE", [100, 110, 120, 130, 125])
+        fields = {"bank_nim", "dso_days", "cash_cycle_days"}
+        for industry in ("Technology", "Ngân hàng"):
+            result = features.fundamental_features(balance, income, [], "2026-11-25", industry)
+            self.assertEqual(set(result["shadow_statements"]), fields)
+            self.assertFalse(fields & set(result))
+        self.assertEqual(features.exchange_map_from_reference([{"symbol": "fpt", "board": "hose"}, {"ticker": "SHS", "exchange": "HNX"}, {"code": "ABC"}]),
+                         {"FPT": "HOSE", "SHS": "HNX", "ABC": None})
 
     def test_order_book_reused_from_earlier_release_is_labelled_cache(self):
         # A daily release has no order-book file; the reader then resolves the

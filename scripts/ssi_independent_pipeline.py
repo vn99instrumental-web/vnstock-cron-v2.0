@@ -706,14 +706,19 @@ V4_ONLY_ROW_FIELDS = (
 
 def _score_row_v5(
     row: dict[str, Any], config: dict[str, Any], scoring_version: str, profile: dict[str, Any],
-    evidence: dict[str, Any], regime: str,
+    evidence: dict[str, Any], regime: str, previous: dict[str, Any] | None,
 ) -> dict[str, Any]:
     """ADR-058: one row of the v5 scorer, in the ledger shape of the v4 rows.
 
     Fields that only exist in the v4 formula (extras, confluence, legacy and
     shadow variants) are null here, not 0: they were not calculated."""
-    result = v5.score(row, profile["weights"])
+    result = v5.score(row, profile["weights"], profile["market_fall"])
     signals, factors = result["signals"], result["groups"]
+    decision = _decision(result["score"], config["decision_thresholds"])
+    if previous is not None and previous.get("signal_definition_version") != v5.SIGNAL_DEFINITION_VERSION:
+        previous = None
+    session_over = str(row.get("snap_time") or "")[:5] >= intraday_stability.FINAL_SNAP
+    levels, plan = v5.trade_plan(row, decision, profile["trade_plan"], previous, session_over)
     return {
         **_row_identity(
             row, scoring_version, profile, calculation_version=v5.CALCULATION_VERSION,
@@ -722,22 +727,26 @@ def _score_row_v5(
         ),
         # One score for both horizons (see the module docstring of ssi_v5_scoring).
         "score_trade": result["score"], "total_score": result["score"], "score_hold": result["score"],
-        "decision": _decision(result["score"], config["decision_thresholds"]),
+        "decision": decision,
         "score_trade_core": result["score"], "trade_extras_points": None,
+        # ADR-060: the score without the group that only counts in a market fall, and the
+        # share every group really had in this score.
+        "score_trade_base": result["base_score"], "factor_shares": result["shares"],
         "ff_intra_flag_pts": None, "of_bp_pts": None, "of_buy_ratio": None,
         "session_fraction": session_fraction(row.get("snap_time")), "extras_guard": None,
-        "confidence": _confidence(result, len(factors)),
+        "confidence": _confidence(result, result["n_groups"]),
         "available_weight": result["available_weight"],
         "configured_weight": round(sum(profile["weights"].values()), 6),
         "missing_data_policy": config["missing_data_policy"],
         "signal_coverage": sum(value is not None for value in signals.values()), "signal_count": len(v5.SIGNALS),
         "missing_signals": [name for name, value in signals.items() if value is None],
         "signals": signals, "signal_groups": dict(v5.SIGNAL_GROUPS), "factors": factors, "hold_factors": {},
-        "indicator_evidence": {**evidence, **v5.evidence(row)},
+        "indicator_evidence": {**evidence, **v5.evidence(row), **levels},
         "factor_contributions": result["contributions"], "hold_factor_contributions": {},
         "n_supergroups_aligned": result["n_aligned"], "confluence_bonus": None,
-        # ADR-059: whether the session so far is with or against a buyer; the web shows it as a light.
-        "session_light": result["light"],
+        # With or against a buyer, as lights on the web: the session so far (ADR-059) and the
+        # proprietary desks (ADR-060). Then how to buy a BUY row, and why at that price.
+        **result["lights"], "trade_plan": plan,
         "legacy_signals": {},
         "quant_parity": _compact_parity(row.get("quant_parity")),
         "shadow_features": dict(row.get("shadow_features") or {}),
@@ -746,7 +755,29 @@ def _score_row_v5(
     }
 
 
-def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None = None) -> dict[str, Any]:
+def score_rows(
+    input_rows: list[dict[str, Any]], config: dict[str, Any], versions: list[str], history: Iterable[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """One run scored for every version: symbol by symbol, each in the order of ``versions``.
+
+    ADR-060: the v5 scorer compares a symbol with the others of its run, and its buy price
+    depends on the label of the market session before, read from ``history`` (published rows)."""
+    trials = {version for version in versions if profile_scorer(config["profiles"][version]) == v5.SCORER}
+    market = v5.market_inputs(input_rows) if trials else {}
+    published = {(row.get("scoring_version"), row.get("symbol"), row.get("signal_date")): row
+                 for row in history if row.get("scoring_version") in trials}
+    return [
+        score_row({**row, **market[row["symbol"]]}, config, version,
+                  published.get((version, row["symbol"], row.get("vnindex_as_of"))))
+        if version in trials else score_row(row, config, version)
+        for row in input_rows for version in versions
+    ]
+
+
+def score_row(
+    row: dict[str, Any], config: dict[str, Any], version: str | None = None, previous: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """One symbol for one version. ``previous``: its published row of the session before (v5 only)."""
     scoring_version = version or str(config["version"])
     profiles = config.get("profiles") or {}
     if scoring_version not in profiles:
@@ -766,7 +797,7 @@ def score_row(row: dict[str, Any], config: dict[str, Any], version: str | None =
     evidence["industry"] = (row.get("fundamental_metrics") or {}).get("industry")
     regime = independent_regime(row)
     if profile_scorer(profile) == v5.SCORER:
-        return _score_row_v5(row, config, scoring_version, profile, evidence, regime)
+        return _score_row_v5(row, config, scoring_version, profile, evidence, regime, previous)
     signals = independent_signals(row, regime)
     trade_factors = factor_values(signals, "trade", include_extras=include_extras)
     hold_factors = factor_values(signals, "hold", include_extras=include_extras)
@@ -1073,15 +1104,11 @@ def _build_profiles(
     trials = [version for version in versions if version not in published]
     v4_versions = [version for version in versions if profile_scorer(config["profiles"][version]) == V4_SCORER]
 
-    current_scored = [
-        score_row(row, config, version)
-        for row in input_rows
-        for version in versions
-    ]
-    if not current_scored:
+    if not input_rows:
         raise RuntimeError("NO_IMMUTABLE_SHARED_RAW_SSI_FHSC_INPUT_ROWS")
-    current_date = max(row["signal_date"] for row in current_scored)
-    scored = load_stored_scored_history(current_date) + current_scored
+    history = load_stored_scored_history(max(str(row["signal_date"]) for row in input_rows))
+    current_scored = score_rows(input_rows, config, versions, history)
+    scored = history + current_scored
     restart_changed_trials(scored, current_scored, trials)
     raw_release_id = str(current_scored[0].get("raw_release_id") or "")
     if not RELEASE_RE.fullmatch(raw_release_id):
@@ -1115,7 +1142,7 @@ def _build_profiles(
             "symbols": len(latest), "history_dates": len(dates), "history_rows": len(version_rows),
             "buy": sum(row["decision"] in {"BUY", "STRONG BUY"} for row in latest),
             "sell": sum(row["decision"] in {"SELL", "STRONG SELL"} for row in latest),
-            # Rows with every signal of their own scorer (17 for v4, 15 for v5);
+            # Rows with every signal of their own scorer (17 for v4, 19 for v5);
             # the old key keeps its name for the readers that already use it.
             "full_17_signal_rows": sum(row["signal_coverage"] == row["signal_count"] for row in latest),
             "signal_count": latest[0]["signal_count"],

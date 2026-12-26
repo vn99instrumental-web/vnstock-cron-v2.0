@@ -15476,7 +15476,15 @@
     "note": "Dòng bản tham chiếu không đọc được: Công thức công bố của bản tham chiếu gồm tiền gửi NHNN, liên ngân hàng, nợ NHNN; kết quả của nó chỉ = chứng khoán đầu tư + dư nợ (tài sản sinh lãi) và tiền gửi KH + giấy tờ có giá (nợ chịu lãi). Điểm khớp/tổng: 456/570 mỗi tỷ số. SSI chọn: Đủ các khoản theo đúng định nghĩa."
    },
    "usage": {
-    "stage": "research"
+    "stage": "shadow",
+    "production_fields": [
+     {
+      "field": "bank_nim",
+      "file": "config/ssi_features.json",
+      "stage": "shadow",
+      "note": "chỉ vào điểm của bản chạy thử ssi-v5.0-shadow-independent; tham số mặc định"
+     }
+    ]
    }
   },
   {
@@ -17156,7 +17164,15 @@
     ]
    },
    "usage": {
-    "stage": "research"
+    "stage": "shadow",
+    "production_fields": [
+     {
+      "field": "cash_cycle_days",
+      "file": "config/ssi_features.json",
+      "stage": "shadow",
+      "note": "chỉ vào điểm của bản chạy thử ssi-v5.0-shadow-independent; tham số mặc định"
+     }
+    ]
    }
   },
   {
@@ -17379,7 +17395,15 @@
     "note": "Số dư đầu năm thiếu: Bản tham chiếu cộng các phần phải thu/phải trả như khoản tùy chọn, nên số đầu năm thiếu thành 0 và bình quân bị chia đôi. Điểm khớp/tổng: 1894/2034 mỗi tỷ số. SSI chọn: `MISSING_INPUT` (không bịa số 0)."
    },
    "usage": {
-    "stage": "research"
+    "stage": "shadow",
+    "production_fields": [
+     {
+      "field": "dso_days",
+      "file": "config/ssi_features.json",
+      "stage": "shadow",
+      "note": "chỉ vào điểm của bản chạy thử ssi-v5.0-shadow-independent; tham số mặc định"
+     }
+    ]
    }
   },
   {

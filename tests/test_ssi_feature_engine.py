@@ -23,10 +23,11 @@ from tests.test_ssi_raw_features import FeatureTransport
 
 ROOT = Path(__file__).resolve().parents[1]
 BAR_FIELDS = [item["field"] for item in engine.fields("bars", "production")]
-# ADR-058: computed for every row, scored by no published profile.
+# ADR-058, ADR-060: computed for every row, scored by no published profile.
 SHADOW_FIELDS = {
     "zero_return_ratio_252", "choppiness_14", "squeeze_on", "linreg_r2_20",
     "floor_hit_ratio_120", "hurst_rs_126", "up_ratio_252",
+    "bank_nim", "dso_days", "cash_cycle_days",
 }
 
 
@@ -60,7 +61,7 @@ class Spec(unittest.TestCase):
             {"ema20", "ema50", "ema200", "rsi_14", "atr_14", "obv", "macd", "macd_signal", "willr_14",
              "stoch_k", "bb_mid", "bb_lower", "bb_upper", "cmf", "adx", "supertrend"},
         )
-        self.assertEqual(len(engine.fields("statements")), 6)
+        self.assertEqual(len(engine.fields("statements", "production")), 6)
         self.assertEqual(len(engine.fields("index_bars")), 3)
 
     def test_every_bar_output_exists(self) -> None:

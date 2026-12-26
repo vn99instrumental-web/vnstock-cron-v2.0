@@ -10,7 +10,8 @@ import type { Formula } from "@/lib/interpret";
 // quanh con trỏ, kéo = pan (kiểu TradingView).
 // Overlay: Entry + đường ±3/±6% (màu xanh/đỏ theo hướng), cộng lớp của công thức đang xem (CHART_PRESETS):
 // v4 có EMA, Supertrend, Bollinger; v5 có đỉnh/đáy 52 tuần, đường thẳng 20 phiên, vùng nén giá.
-// KHÔNG còn TP/SL (thay bằng ±3/6%). ◆ hồng = điểm tín hiệu BUY.
+// Mức cắt lỗ, chốt lời chỉ vẽ ở v5, vì chỉ kế hoạch mua của v5 đã đo hai mức đó (ADR-060); v4 dùng ±3/6%.
+// ◆ hồng = điểm tín hiệu BUY.
 
 const W = 820;
 const H = 208;
@@ -40,7 +41,7 @@ function clamp(v: number, lo: number, hi: number) { return Math.max(lo, Math.min
 
 export interface BuyMarker { date: string; price: number; strong: boolean; adjusted?: boolean; historical?: boolean }
 
-export type ChartLayer = "ema20" | "ema50" | "ema200" | "stLine" | "stBg" | "bb" | "zones" | "range52" | "fit20" | "squeeze" | "pct" | "entry";
+export type ChartLayer = "ema20" | "ema50" | "ema200" | "stLine" | "stBg" | "bb" | "zones" | "range52" | "fit20" | "squeeze" | "plan" | "pct" | "entry";
 export type ChartLayerSelection = Partial<Record<ChartLayer, boolean>>;
 
 export interface ChartPreset {
@@ -52,7 +53,7 @@ export interface ChartPreset {
   opening?: number;
 }
 
-/** Mỗi công thức chỉ vẽ thứ nó dùng để chấm, cộng Entry và ±3/6%. */
+/** Mỗi công thức chỉ vẽ thứ nó dùng để chấm, cộng Entry và các mức quanh Entry. */
 export const CHART_PRESETS: Record<Formula, ChartPreset> = {
   v4: {
     simple: { ema20: false, ema50: true, ema200: true, stLine: false, stBg: false, bb: false, pct: true, entry: true, zones: false },
@@ -66,11 +67,12 @@ export const CHART_PRESETS: Record<Formula, ChartPreset> = {
     sessions: [10, 20, 30, 40, 50, 60, 200],
   },
   v5: {
-    simple: { range52: true, fit20: true, squeeze: false, pct: true, entry: true },
-    advanced: { range52: true, fit20: true, squeeze: true, pct: true, entry: true },
+    // ±3/6% để người dùng tự bật: bật cùng lúc với mức cắt lỗ, chốt lời thì nhãn bên phải chồng lên nhau.
+    simple: { range52: true, fit20: true, squeeze: false, plan: true, pct: false, entry: true },
+    advanced: { range52: true, fit20: true, squeeze: true, plan: true, pct: false, entry: true },
     options: [
       { k: "range52", lb: "Đỉnh/đáy 52 tuần" }, { k: "fit20", lb: "Đường thẳng 20 phiên" }, { k: "squeeze", lb: "Vùng nén giá" },
-      { k: "pct", lb: "±3/6%" }, { k: "entry", lb: "Entry" },
+      { k: "plan", lb: "Cắt lỗ, chốt lời" }, { k: "pct", lb: "±3/6%" }, { k: "entry", lb: "Entry" },
     ],
     // 252 phiên là 52 tuần, đúng khoảng mà chỉ báo vị trí giá đang nhìn.
     sessions: [20, 40, 60, 120, 252],
@@ -232,6 +234,13 @@ export function PriceChart({
   const ys = vis.flatMap((c) => [c.high, c.low]).filter((v) => Number.isFinite(v));
   let yMin = ys.length ? Math.min(...ys) : 0;
   let yMax = ys.length ? Math.max(...ys) : 1;
+  // Mức cắt lỗ, chốt lời hay nằm ngoài biên giá đang xem: nới trục cho thấy vạch, miễn nến còn chiếm ít nhất nửa chiều cao.
+  const candleSpan = yMax - yMin;
+  for (const level of show.plan ? [levels.stop, levels.tp1, levels.tp2] : []) {
+    if (level == null) continue;
+    const lo = Math.min(yMin, level), hi = Math.max(yMax, level);
+    if (hi - lo <= 2 * candleSpan) { yMin = lo; yMax = hi; }
+  }
   if (yMax <= yMin) yMax = yMin + 1; // tránh chia 0 khi mọi giá bằng nhau
   const pad = (yMax - yMin) * 0.06 || yMax * 0.02 || 1;
   yMin -= pad; yMax += pad;
@@ -310,6 +319,24 @@ export function PriceChart({
   const fitPoints: (number | null)[] = fit
     ? candles.map((_, g) => (g < fit.from ? null : fit.first + ((fit.last - fit.first) * (g - fit.from)) / (n - 1 - fit.from)))
     : [];
+  const planLines = [
+    { label: "Cắt lỗ", value: levels.stop, color: DOWN },
+    { label: "Chốt 1", value: levels.tp1, color: UP },
+    { label: "Chốt 2", value: levels.tp2, color: UP },
+  ];
+  // Vạch nằm đúng giá, nhãn bên phải thì tránh ô giá hiện tại và tránh nhau.
+  const tagY = y(vis[m - 1].close);
+  const labelY = new Map<string, number>();
+  for (const side of show.plan ? [-1, 1] : []) {
+    const near = [...planLines, { label: "Entry", value: show.entry ? levels.entry : null }]
+      .flatMap(({ label, value }) => (inY(value) && side * (y(value) - tagY) > 0 ? [{ label, at: y(value) }] : []))
+      .sort((a, b) => side * (a.at - b.at));
+    let edge = tagY + side * 2;
+    for (const { label, at } of near) {
+      edge = side * Math.max(side * at, side * edge + 11);
+      labelY.set(label, edge);
+    }
+  }
   const range52 = [
     { label: "Đỉnh 52 tuần", value: levels.high52w, dy: -3 },
     { label: "Đáy 52 tuần", value: levels.low52w, dy: 9 },
@@ -445,6 +472,14 @@ export function PriceChart({
           </g>
         )) : null}
 
+        {/* mức cắt lỗ, chốt lời của kế hoạch mua (công thức v5) */}
+        {show.plan ? planLines.map(({ label, value, color }) => (inY(value) ? (
+          <g key={label}>
+            <line x1={M.left} x2={M.left + plotW} y1={y(value)} y2={y(value)} stroke={color} strokeWidth={1} opacity={0.9} />
+            <text x={M.left + plotW + 4} y={(labelY.get(label) ?? y(value)) + 3} fontSize={9} fill={color} className="tabular">{label} {fmt(value)}</text>
+          </g>
+        ) : null)) : null}
+
         {/* nến */}
         {vis.map((c, i) => {
           const up = c.close >= c.open;
@@ -481,7 +516,7 @@ export function PriceChart({
         {show.entry && inY(levels.entry) ? (
           <g>
             <line x1={M.left} x2={M.left + plotW} y1={y(levels.entry)} y2={y(levels.entry)} stroke={ACCENT} strokeWidth={1} opacity={0.9} />
-            <text x={M.left + plotW + 4} y={y(levels.entry) + 3} fontSize={9} fill={ACCENT} className="tabular">Entry {fmt(levels.entry)}</text>
+            <text x={M.left + plotW + 4} y={(labelY.get("Entry") ?? y(levels.entry)) + 3} fontSize={9} fill={ACCENT} className="tabular">Entry {fmt(levels.entry)}</text>
           </g>
         ) : null}
 
@@ -649,6 +684,7 @@ export function PriceChart({
             <span><span style={{ color: RANGEC }}>┅</span> Đỉnh/đáy 52 tuần</span>
             {fit ? <span><span style={{ color: FITC }}>—</span> Đường thẳng 20 phiên</span> : null}
             <span title="Dải Bollinger nằm gọn trong kênh Keltner: giá bị dồn trong biên hẹp"><span style={{ color: SQUEEZEC }}>▮</span> Vùng nén giá</span>
+            {show.plan ? <span><span style={{ color: DOWN }}>—</span> Cắt lỗ · <span style={{ color: UP }}>—</span> Chốt lời</span> : null}
           </>
         ) : (
           <>
@@ -661,7 +697,7 @@ export function PriceChart({
           </>
         )}
         <span><span style={{ color: ACCENT }}>—</span> Entry</span>
-        <span><span style={{ color: PCT_COLOR[3] }}>┈</span> +3/+6% · <span style={{ color: PCT_COLOR[-3] }}>┈</span> −3/−6%</span>
+        {show.pct ? <span><span style={{ color: PCT_COLOR[3] }}>┈</span> +3/+6% · <span style={{ color: PCT_COLOR[-3] }}>┈</span> −3/−6%</span> : null}
         <span><span style={{ color: BUYC }}>◆</span> BUY</span>
         {reach.up3 ? <span className="text-[var(--color-buy)]">✓ đạt +3%{reach.up6 ? "/+6%" : ""}</span> : null}
         {reach.dn3 ? <span className="text-[var(--color-sell)]">▼ thủng −3%{reach.dn6 ? "/−6%" : ""}</span> : null}

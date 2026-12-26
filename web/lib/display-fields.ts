@@ -26,6 +26,14 @@ const FACTOR_FIELDS = [
   "trade_orders_norm", "trade_session_norm",
   "s_order_size", "s_buy_demand", "s_foreign_session", "s_active_buy", "s_book_balance",
   "order_size_ratio_10", "buy_demand_ratio_3", "placed_orders_as_of", "active_buy_share", "book_bid_share_3", "session_light",
+  // Công thức v5, thêm ở ADR-060: chất lượng, tự doanh, rơi sâu và phần thật của từng nhóm trong điểm
+  "trade_quality_norm", "trade_proprietary_norm", "trade_rebound_norm",
+  "s_quality_rank", "s_fall_60d", "s_below_high_60d",
+  "quality_peer_rank", "quality_basis", "quality_peer_group", "quality_peers", "bank_nim", "dso_days", "cash_cycle_days",
+  "proprietary_as_of", "proprietary_age_sessions", "proprietary_light",
+  "return_60d", "average_return_60d", "drawdown_60d_pct", "average_drawdown_60d_pct", "vnindex_drawdown_60d_pct", "vnindex_as_of",
+  "share_risk", "share_value", "share_trend", "share_earnings", "share_quality", "share_position", "share_orders",
+  "share_proprietary", "share_session", "share_rebound", "score_trade_base",
   // Giá, xu hướng, thanh khoản
   "price", "price_vs_ema200_pct", "ema200", "low_52w", "high_52w", "return_20d", "willr_14", "bb_position",
   "vol_ma_ratio", "adtv_bil", "adx", "supertrend",
@@ -52,6 +60,12 @@ const FACTOR_FIELDS = [
   "depth_tape_first_tick_at", "depth_tape_observed_at",
 ] as const;
 
+/** Kế hoạch mua (`buyPlan` trong `lib/interpret.ts`): chỉ dòng BUY của công thức v5 mang đủ (ADR-060). */
+const PLAN_FIELDS = [
+  "entry", "stop", "tp1", "tp2", "plan_action", "plan_reason", "plan_wait_atr", "plan_market_down_pct",
+  "plan_stop_atr", "plan_tp1_atr", "plan_tp2_atr", "plan_max_sessions",
+] as const;
+
 /** Bảng Hôm nay (`components/today-board.tsx`), kể cả phần mở rộng của từng mã. */
 const TODAY_FIELDS = [
   ...FACTOR_FIELDS,
@@ -76,8 +90,8 @@ const TODAY_SIGNAL_FIELDS: Record<keyof TodaySignal, true> = {
 
 /** Bảng Mua (`components/buy-board.tsx`). */
 const BUY_FIELDS = [
-  ...FACTOR_FIELDS,
-  "industry", "confidence", "entry", "stop", "tp1", "tp2", "adtv_20d_bil", "foreign_net_1d",
+  ...FACTOR_FIELDS, ...PLAN_FIELDS,
+  "industry", "confidence", "adtv_20d_bil", "foreign_net_1d",
 ] as const;
 
 /** Tab Phân tích (`components/analysis-board.tsx`): đúng các trường của `SignalResult`, thiếu hay thừa đều báo lỗi. */
@@ -90,8 +104,8 @@ const ANALYSIS_FIELDS: Record<keyof SignalResult, true> = {
 /** Định nghĩa bảng cần đọc: P/E, P/B nằm trong điểm Cơ bản (v4) hay là hai chỉ báo riêng (v5). */
 const VALUATION_DEFINITIONS = ["fund_core", "earnings_yield", "pb_value"] as const;
 
-export type FactorBreakdown = Fields<(typeof FACTOR_FIELDS)[number]>;
-export type TodayBreakdown = Fields<Exclude<(typeof TODAY_FIELDS)[number], "signal_definitions">>
+export type FactorBreakdown = Fields<(typeof FACTOR_FIELDS)[number] | (typeof PLAN_FIELDS)[number]>;
+export type TodayBreakdown = Fields<Exclude<(typeof TODAY_FIELDS)[number] | (typeof PLAN_FIELDS)[number], "signal_definitions">>
   & { signal_definitions?: Fields<(typeof VALUATION_DEFINITIONS)[number]> | null };
 export type BuyBreakdown = Fields<(typeof BUY_FIELDS)[number]>;
 
@@ -107,7 +121,8 @@ function pick<Name extends string>(row: Row, names: readonly Name[]): Fields<Nam
 }
 
 export function todayBreakdown(row: Row): TodayBreakdown {
-  const { signal_definitions: definitions, ...kept } = pick(row, TODAY_FIELDS);
+  // Dòng không có kế hoạch mua thì bảng này không đọc các mức giá của nó, khỏi gửi.
+  const { signal_definitions: definitions, ...kept } = pick(row, row.plan_action === undefined ? TODAY_FIELDS : [...TODAY_FIELDS, ...PLAN_FIELDS]);
   if (!definitions || typeof definitions !== "object") return kept;
   // Bảng chỉ hỏi P/E, P/B có vào điểm không, không cần định nghĩa của các chỉ báo còn lại.
   return { ...kept, signal_definitions: pick(definitions as Row, VALUATION_DEFINITIONS) };

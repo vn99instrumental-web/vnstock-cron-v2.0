@@ -68,6 +68,10 @@ export const SIGNAL_META: {
   { key: "s_foreign_session", name: "Khối ngoại trong phiên", buy: "nước ngoài đang mua ròng", sell: "nước ngoài đang bán ròng" },
   { key: "s_active_buy", name: "Mua chủ động trong phiên", buy: "bên mua chấp nhận giá bán để khớp ngay", sell: "bên bán chấp nhận giá mua để khớp ngay" },
   { key: "s_book_balance", name: "Bid/Ask ba mức giá", buy: "lượng chờ mua dày hơn chờ bán", sell: "lượng chờ bán dày hơn chờ mua" },
+  // Công thức v5, thêm ở ADR-060
+  { key: "s_quality_rank", name: "Thứ hạng trong nhóm cùng ngành", buy: "tốt hơn phần lớn công ty cùng nhóm", sell: "kém hơn phần lớn công ty cùng nhóm" },
+  { key: "s_fall_60d", name: "Mức giảm 60 phiên so với trung bình", buy: "giảm sâu hơn trung bình các mã", sell: "giảm ít hơn trung bình các mã, hoặc đang tăng" },
+  { key: "s_below_high_60d", name: "Khoảng cách tới đỉnh 60 phiên so với trung bình", buy: "xa đỉnh hơn trung bình các mã", sell: "gần đỉnh hơn trung bình các mã" },
 ];
 
 export const SIGNAL_NAME: Record<string, string> = Object.fromEntries(
@@ -99,6 +103,9 @@ export const VAR_NAME: Record<string, string> = {
   trade_position_norm: "Nhóm Vị trí giá 52 tuần (trade)",
   trade_orders_norm: "Nhóm Cung cầu đặt lệnh (trade)",
   trade_session_norm: "Nhóm Dòng tiền trong phiên (trade)",
+  trade_quality_norm: "Nhóm Chất lượng doanh nghiệp (trade)",
+  trade_proprietary_norm: "Nhóm Tự doanh (trade)",
+  trade_rebound_norm: "Nhóm Rơi sâu, chờ bật lại (trade)",
   hold_mean_reversion_norm: "Nhóm Hồi phục (hold)",
   hold_breakout_norm: "Nhóm Bứt phá (hold)",
   hold_flow_norm: "Nhóm Dòng tiền (hold)",
@@ -120,6 +127,7 @@ export const VAR_NAME: Record<string, string> = {
   adtv_bil: "GTGD phiên (tỷ)",
   confluence_bonus: "Thưởng đồng thuận",
   score_trade_core: "Điểm lõi (trước điểm cộng)",
+  score_trade_base: "Điểm khi chưa tính nhóm Rơi sâu",
   trade_extras_points: "Điểm cộng ngoài nhóm",
   of_buy_ratio: "Tỷ lệ lệnh mua chủ động",
   foreign_trend_20d: "Xu hướng khối ngoại 20 phiên (tỷ/phiên)",
@@ -136,6 +144,21 @@ export const VAR_NAME: Record<string, string> = {
   buy_demand_ratio_3: "Lượng đặt mua / lượng khớp, 3 phiên trước",
   active_buy_share: "Tỷ trọng mua chủ động trong phiên",
   book_bid_share_3: "Tỷ trọng chờ mua ở ba mức giá",
+  quality_peer_rank: "Thứ hạng trong nhóm cùng ngành (số thô)",
+  quality_peers: "Số mã trong nhóm cùng ngành",
+  bank_nim: "Biên lãi thuần của ngân hàng (NIM)",
+  ratio_roe: "Lợi nhuận trên vốn chủ (ROE)",
+  dso_days: "Số ngày thu tiền khách hàng",
+  cash_cycle_days: "Chu kỳ tiền mặt (ngày)",
+  proprietary_net_5d: "Tự doanh ròng 5 phiên (VND)",
+  proprietary_net_20d: "Tự doanh ròng 20 phiên (VND)",
+  proprietary_age_sessions: "Tuổi số liệu tự doanh (phiên)",
+  return_60d: "Lợi nhuận 60 phiên (%)",
+  average_return_60d: "Lợi nhuận 60 phiên trung bình các mã (%)",
+  drawdown_60d_pct: "So với đỉnh 60 phiên (%)",
+  average_drawdown_60d_pct: "So với đỉnh 60 phiên, trung bình các mã (%)",
+  vnindex_high_60d: "Đỉnh 60 phiên của VN-Index",
+  vnindex_drawdown_60d_pct: "VN-Index so với đỉnh 60 phiên (%)",
   market_cap_bil: "Vốn hóa (tỷ)",
   pe_ttm: "P/E (4 quý)",
   pb: "P/B",
@@ -173,12 +196,15 @@ export const SIGNAL_SPAN: Record<string, number> = {
   s_adx_level: 4, s_choppiness: 2, s_squeeze: 2, s_linreg_fit: 2,
   s_profit_growth: 5, s_pos_52w: 4,
   s_order_size: 5, s_buy_demand: 3, s_foreign_session: 3, s_active_buy: 2, s_book_balance: 1,
+  s_quality_rank: 4, s_fall_60d: 3, s_below_high_60d: 3,
 };
 
 // Nhóm yếu tố (FACTORS) → chỉ báo thành viên (theo registry pipeline). normKey = điểm
 // tổng hợp nhóm đã chuẩn hoá (−1..1) đọc ĐỘNG từ breakdown; membership khá ổn định.
 export interface FactorGroupMeta {
   key: string; label: string; normKey: keyof FactorBreakdown; members: (keyof FactorBreakdown)[]; desc: string;
+  /** Phần của nhóm trong điểm ở lượt này, do pipeline ghi ở từng dòng. */
+  shareKey?: keyof FactorBreakdown;
 }
 
 /** Công thức v4: 6 nhóm, 17 chỉ báo. */
@@ -201,31 +227,40 @@ const V4_GROUPS: FactorGroupMeta[] = [
     members: ["s_mkt_context"], desc: "Trạng thái thị trường chung." },
 ];
 
-/** Công thức v5 (ADR-058, ADR-059): 7 nhóm, 15 chỉ báo. */
+/** Công thức v5 (ADR-058, ADR-059, ADR-060): 10 nhóm, 19 chỉ báo, cùng thứ tự với scripts/ssi_v5_scoring.py. */
 const V5_GROUPS: FactorGroupMeta[] = [
-  { key: "risk", label: "Rủi ro thấp (risk)", normKey: "trade_risk_norm",
+  { key: "risk", label: "Rủi ro thấp (risk)", normKey: "trade_risk_norm", shareKey: "share_risk",
     members: ["s_low_vol", "s_zero_return"],
     desc: "Giá đi êm và hay đứng giá, thay vì giật mạnh theo tin riêng của mã." },
-  { key: "value", label: "Định giá (value)", normKey: "trade_value_norm",
+  { key: "value", label: "Định giá (value)", normKey: "trade_value_norm", shareKey: "share_value",
     members: ["s_earnings_yield", "s_pb_value"],
     desc: "Giá rẻ hay đắt so với lợi nhuận bốn quý và vốn chủ." },
-  { key: "trend", label: "Chất lượng xu hướng (trend)", normKey: "trade_trend_norm",
+  { key: "trend", label: "Chất lượng xu hướng (trend)", normKey: "trade_trend_norm", shareKey: "share_trend",
     members: ["s_adx_level", "s_choppiness", "s_squeeze", "s_linreg_fit"],
     desc: "Giá có đi thành xu hướng rõ, gọn hay không. Không phân biệt lên hay xuống." },
-  { key: "earnings", label: "Tăng trưởng lợi nhuận (earnings)", normKey: "trade_earnings_norm",
+  { key: "earnings", label: "Tăng trưởng lợi nhuận (earnings)", normKey: "trade_earnings_norm", shareKey: "share_earnings",
     members: ["s_profit_growth"], desc: "Lợi nhuận sau thuế quý gần nhất so với cùng kỳ năm trước." },
-  { key: "position", label: "Vị trí giá 52 tuần (position)", normKey: "trade_position_norm",
+  { key: "quality", label: "Chất lượng doanh nghiệp (quality)", normKey: "trade_quality_norm", shareKey: "share_quality",
+    members: ["s_quality_rank"],
+    desc: "Công ty đứng thứ mấy trong nhóm cùng ngành: ngân hàng xét biên lãi thuần, công ty tài chính xét ROE, còn lại xét số ngày thu tiền và chu kỳ tiền mặt." },
+  { key: "position", label: "Vị trí giá 52 tuần (position)", normKey: "trade_position_norm", shareKey: "share_position",
     members: ["s_pos_52w"], desc: "Giá đang ở đâu trong biên 52 tuần. Hai đầu được cộng, khoảng giữa bị trừ." },
-  { key: "orders", label: "Cung cầu đặt lệnh (orders)", normKey: "trade_orders_norm",
+  { key: "orders", label: "Cung cầu đặt lệnh (orders)", normKey: "trade_orders_norm", shareKey: "share_orders",
     members: ["s_order_size", "s_buy_demand"],
     desc: "Mọi lệnh đặt của các phiên trước, kể cả lệnh chưa khớp. Số này không đổi giữa các lượt trong ngày." },
-  { key: "session", label: "Dòng tiền trong phiên (session)", normKey: "trade_session_norm",
+  { key: "proprietary", label: "Tự doanh (proprietary)", normKey: "trade_proprietary_norm", shareKey: "share_proprietary",
+    members: ["s_prop_5d"],
+    desc: "Công ty chứng khoán mua bán cho chính mình trong 5 phiên gần nhất có số. Đèn Tự doanh lấy từ nhóm này." },
+  { key: "session", label: "Dòng tiền trong phiên (session)", normKey: "trade_session_norm", shareKey: "share_session",
     members: ["s_foreign_session", "s_active_buy", "s_book_balance"],
     desc: "Khối ngoại, lệnh mua bán chủ động và bid/ask của phiên này tới giờ chụp. Đèn Nhịp trong phiên lấy từ nhóm này." },
+  { key: "rebound", label: "Rơi sâu, chờ bật lại (rebound)", normKey: "trade_rebound_norm", shareKey: "share_rebound",
+    members: ["s_fall_60d", "s_below_high_60d"],
+    desc: "Mã giảm sâu hơn trung bình thường bật lại sau khi cả thị trường rơi mạnh. Nhóm chỉ vào điểm khi VN-Index đã rơi đủ sâu, rơi càng sâu càng nặng." },
 ];
 
 /**
- * Hai công thức web biết cách hiện: v4 (17 chỉ báo) và v5 (15 chỉ báo). Mỗi màn hình chọn nhóm, số thô, lớp biểu đồ
+ * Hai công thức web biết cách hiện: v4 (17 chỉ báo) và v5 (19 chỉ báo). Mỗi màn hình chọn nhóm, số thô, lớp biểu đồ
  * và chú giải theo khóa này. Bản nào dùng công thức nào thì đọc từ nhóm mà dòng dữ liệu mang, không hỏi tên bản.
  */
 export type Formula = "v4" | "v5";
@@ -245,7 +280,7 @@ export function formulaOfGroups(keys: readonly string[]): Formula {
   return FORMULAS.find((formula) => GROUPS_BY_FORMULA[formula].some((group) => keys.includes(group.key))) ?? "v4";
 }
 
-/** Bộ nhóm của một dòng. Dòng v5 chấm trước ADR-059 chỉ có 5 nhóm, nên chỉ lấy nhóm mà dòng thật sự mang. */
+/** Bộ nhóm của một dòng. Dòng v5 cũ có 5 nhóm (ADR-058) hoặc 7 nhóm (ADR-059), nên chỉ lấy nhóm mà dòng thật sự mang. */
 export function groupsOf(b: FactorBreakdown): FactorGroupMeta[] {
   return formulaOf(b) === "v5" ? V5_GROUPS.filter((group) => b[group.normKey] !== undefined) : V4_GROUPS;
 }
@@ -388,6 +423,17 @@ function sourceStatusReason(key: string, b: FactorBreakdown): string | undefined
       return tapeGap(b) ?? "chưa có lệnh khớp chủ động nào tới giờ chụp";
     case "s_book_balance":
       return "không có bid/ask cùng phiên";
+    case "s_quality_rank":
+      return "công ty chưa có số liệu để xếp hạng, hoặc nhóm cùng ngành còn quá ít mã";
+    case "s_fall_60d":
+    case "s_below_high_60d":
+      return "chưa đủ 60 phiên giá";
+    case "s_prop_5d": {
+      // Có số mà vẫn bị loại: số mới nhất đã quá cũ để dùng (ADR-060).
+      const age = num(b.proprietary_age_sessions);
+      if (age != null && num(b.proprietary_net_5d) != null && num(b.proprietary_net_20d) != null)
+        return `số tự doanh mới nhất đã cũ ${age} phiên${lastSession(b.proprietary_as_of)}`;
+    }
   }
   const statusKey = key === "s_prop_5d" ? "proprietary_flow_status"
     : key === "s_insider" ? "insider_deal_status" : undefined;
@@ -547,7 +593,9 @@ function rawAnnot(key: string, b: FactorBreakdown): string | undefined {
       const parts: string[] = [];
       if (net5 != null) parts.push(`TD 5P ${vndShort(net5)}`);
       if (net20 != null) parts.push(`20P ${vndShort(net20)}`);
-      return parts.length ? parts.join(" · ") : sourceStatusReason(key, b);
+      // Chỉ dòng v5 mang tuổi của số này, vì đèn Tự doanh cần nói rõ nó tới phiên nào.
+      const until = b.proprietary_age_sessions === undefined ? "" : lastSession(b.proprietary_as_of);
+      return parts.length ? parts.join(" · ") + until : sourceStatusReason(key, b);
     }
     case "s_insider": {
       // ADR-017/022: the score counts deals inside a fixed window. Explain that
@@ -643,11 +691,11 @@ function rawAnnot(key: string, b: FactorBreakdown): string | undefined {
     }
     case "s_order_size": {
       const ratio = g("order_size_ratio_10");
-      return ratio != null ? `lệnh mua bằng ${ratio.toFixed(2)} lần lệnh bán${ordersUntil(b)}` : undefined;
+      return ratio != null ? `lệnh mua bằng ${ratio.toFixed(2)} lần lệnh bán${lastSession(b.placed_orders_as_of)}` : undefined;
     }
     case "s_buy_demand": {
       const ratio = g("buy_demand_ratio_3");
-      return ratio != null ? `đặt mua gấp ${ratio.toFixed(2)} lần lượng khớp${ordersUntil(b)}` : undefined;
+      return ratio != null ? `đặt mua gấp ${ratio.toFixed(2)} lần lượng khớp${lastSession(b.placed_orders_as_of)}` : undefined;
     }
     case "s_active_buy": {
       const share = g("active_buy_share");
@@ -656,6 +704,16 @@ function rawAnnot(key: string, b: FactorBreakdown): string | undefined {
     case "s_book_balance": {
       const share = g("book_bid_share_3");
       return share != null ? `${bookLabelOf(textValue(b.order_book_observed_source))}, bên mua ${(share * 100).toFixed(1)}% lượng chờ` : undefined;
+    }
+    case "s_quality_rank":
+      return qualityText(b);
+    case "s_fall_60d": {
+      const own = g("return_60d"), average = g("average_return_60d");
+      return own != null && average != null ? `mã ${signedPct(own)} trong 60 phiên, trung bình các mã ${signedPct(average)}` : undefined;
+    }
+    case "s_below_high_60d": {
+      const own = g("drawdown_60d_pct"), average = g("average_drawdown_60d_pct");
+      return own != null && average != null ? `so với đỉnh 60 phiên: mã ${signedPct(own)}, trung bình các mã ${signedPct(average)}` : undefined;
     }
     case "s_of_phasefix": {
       const spike = g("of_vol_spike_pct");
@@ -669,17 +727,50 @@ function rawAnnot(key: string, b: FactorBreakdown): string | undefined {
   }
 }
 
-/** Phiên cuối cùng có số lệnh đặt: nguồn chỉ chốt số này vào sáng hôm sau. */
-function ordersUntil(b: FactorBreakdown): string {
-  const [, month, day] = textValue(b.placed_orders_as_of)?.split("-") ?? [];
+/** Phiên cuối cùng có số lệnh đặt hoặc số tự doanh: nguồn chỉ chốt các số này vào sáng hôm sau. */
+function lastSession(date: unknown): string {
+  const [, month, day] = textValue(date)?.split("-") ?? [];
   return day ? ` (tới phiên ${day}/${month})` : "";
+}
+
+function signedPct(value: number): string {
+  return `${value > 0 ? "+" : ""}${value.toFixed(2)}%`;
+}
+
+/** Tên nhóm cùng ngành mà pipeline ghi ở `quality_peer_group`. */
+const PEER_GROUP_NAME: Record<string, string> = {
+  bank: "ngân hàng", finance: "chứng khoán, bảo hiểm, tài chính", real_estate: "bất động sản", construction: "xây dựng, vật liệu xây dựng",
+  materials: "thép, hóa chất, nhựa", food: "thực phẩm", energy: "điện, nước, dầu khí", transport: "vận tải, kho bãi", other: "các ngành còn lại",
+};
+/** Tỷ số đứng sau thứ hạng (`quality_basis`), viết kèm số của chính công ty. */
+const QUALITY_BASIS: Record<string, { field: keyof FactorBreakdown; text: (value: number) => string }> = {
+  bank_nim: { field: "bank_nim", text: (value) => `NIM ${(value * 100).toFixed(2)}%` },
+  ratio_roe: { field: "ratio_roe", text: (value) => `ROE ${(value * 100).toFixed(2)}%` },
+  dso_days: { field: "dso_days", text: (value) => `thu tiền sau ${value.toFixed(0)} ngày` },
+  cash_cycle_days: { field: "cash_cycle_days", text: (value) => `chu kỳ tiền mặt ${value.toFixed(0)} ngày` },
+};
+
+/** Thứ hạng pipeline ghi từ −1 (kém nhất nhóm) đến +1 (tốt nhất); ở đây đọc thành "hơn bao nhiêu % số mã". */
+function qualityText(b: FactorBreakdown): string | undefined {
+  const rank = num(b.quality_peer_rank), peers = num(b.quality_peers);
+  if (rank == null) return undefined;
+  const ratios = (textValue(b.quality_basis)?.split("+") ?? []).flatMap((name) => {
+    const ratio = QUALITY_BASIS[name], value = ratio && num(b[ratio.field]);
+    return value == null ? [] : [ratio.text(value)];
+  });
+  const group = PEER_GROUP_NAME[textValue(b.quality_peer_group) ?? ""];
+  return [...ratios, `tốt hơn khoảng ${((rank + 1) * 50).toFixed(0)}% số mã trong nhóm${group ? ` ${group}` : ""}${peers != null ? ` (${peers} mã)` : ""}`].join(", ");
 }
 
 export interface MissingGroupMemberView { key: string; name: string; reason: string }
 export interface FactorGroupView {
   key: string; label: string; desc: string; norm: number; dir: Dir;
-  /** Có chỉ báo nhưng pipeline không tính nhóm này vào điểm, vì thiếu phần dữ liệu chính. */
+  /** Có chỉ báo nhưng pipeline không tính nhóm này vào điểm: thiếu phần dữ liệu chính, hoặc chưa tới lúc tính. */
   excluded: boolean;
+  /** Phần của nhóm trong điểm lượt này (0–1); dòng chấm trước ADR-060 không có. */
+  share?: number;
+  /** Câu riêng của nhóm về lượt này. */
+  note?: string;
   rawTotal: number; spanTotal: number; members: GroupMemberView[]; missing: MissingGroupMemberView[];
 }
 
@@ -711,9 +802,106 @@ export function factorGroupViews(b: FactorBreakdown): FactorGroupView[] {
       });
     }
     members.sort((a, z) => Math.abs(z.score) - Math.abs(a.score));
-    const excluded = b[g.normKey] === null && members.length > 0;
-    return { key: g.key, label: g.label, desc: g.desc, norm, dir: dirOf(norm), excluded, rawTotal, spanTotal, members, missing };
+    const share = g.shareKey ? num(b[g.shareKey]) ?? undefined : undefined;
+    const excluded = members.length > 0 && (b[g.normKey] === null || share === 0);
+    return {
+      key: g.key, label: g.label, desc: g.desc, norm, dir: dirOf(norm), excluded, rawTotal, spanTotal, members, missing,
+      ...(share === undefined ? {} : { share }), ...(g.key === "rebound" ? { note: marketFallNote(b) } : {}),
+    };
   });
+}
+
+/** Phần của một nhóm trong điểm, 0,128 → "12,8%". */
+export function shareText(share: number): string {
+  return `${(share * 100).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`;
+}
+
+/** Mức VN-Index đang thấp hơn đỉnh 60 phiên, đọc từ dòng v5; undefined khi dòng không mang số này. */
+export function marketFallText(b: FactorBreakdown): string | undefined {
+  const fall = num(b.vnindex_drawdown_60d_pct);
+  if (fall == null) return undefined;
+  const pct = Math.abs(fall).toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return `VN-Index ${pct === "0,0" ? "đang ở đỉnh 60 phiên" : `đang thấp hơn đỉnh 60 phiên ${pct}%`}${lastSession(b.vnindex_as_of)}`;
+}
+
+/**
+ * Nhóm Rơi sâu nặng bao nhiêu ở lượt này và vì sao (ADR-060). Pipeline quyết định theo mức rơi của VN-Index; dòng chấm
+ * trước đó, hoặc mã chưa đủ giá để đo nhóm này, không có câu nào.
+ */
+export function marketFallNote(b: FactorBreakdown): string | undefined {
+  const share = num(b.share_rebound);
+  if (share == null || num(b.trade_rebound_norm) == null) return undefined;
+  const market = marketFallText(b) ?? "Chưa có mức rơi của VN-Index";
+  return share > 0
+    ? `${market}: nhóm Rơi sâu, chờ bật lại chiếm ${shareText(share)} điểm.`
+    : `${market}: nhóm Rơi sâu, chờ bật lại chưa tính vào điểm.`;
+}
+
+// ── Kế hoạch mua (ADR-060) ──
+// Mỗi dòng BUY của công thức v5 mang sẵn kế hoạch do pipeline quyết định: mua ngay hay đặt lệnh chờ, vì sao, và các mức cắt
+// lỗ, chốt lời. Web chỉ đổi thành câu chữ; mọi con số đọc từ dòng dữ liệu, không ghi cứng ở đây.
+
+export interface PlanLevel {
+  label: string;
+  tone: "entry" | "stop" | "target";
+  price: number | null;
+  /** So với giá mua, tính bằng phần trăm. */
+  change: number | null;
+  /** Mức này cách giá mua bao nhiêu ATR. */
+  hint?: string;
+}
+export interface BuyPlanView {
+  /** Đặt lệnh chờ giá thấp hơn, hay mua ngay ở giá hiện tại. */
+  wait: boolean;
+  levels: PlanLevel[];
+  /** Vì sao mua ở giá này. */
+  reason?: string;
+  /** Giữ và bán thế nào. */
+  holding: string;
+  /** Mua bao nhiêu để khoản lỗ khi bị cắt nằm trong tầm chịu được. */
+  sizing?: string;
+}
+
+const amount = (value: unknown, digits = 2, least = 0) =>
+  num(value)?.toLocaleString("vi-VN", { minimumFractionDigits: least, maximumFractionDigits: digits }) ?? "—";
+
+/** Một câu cho mỗi lý do trong PLAN_REASONS của scripts/ssi_v5_scoring.py; `npm test` giữ hai bên khớp nhau. */
+const PLAN_REASON: Record<string, (b: FactorBreakdown) => string> = {
+  first_buy: (b) => `Mã vừa lên BUY ở lượt chốt phiên: đặt lệnh thấp hơn giá đóng cửa ${amount(b.plan_wait_atr)} lần ATR (biên dao động trung bình một phiên), chỉ cho phiên kế tiếp. `
+    + "Không khớp thì mua ở giá đóng cửa của phiên đó, kể cả khi nhãn lúc ấy đã đổi.",
+  order_open: () => "Lệnh đặt từ lượt chốt phiên trước; giá ở lượt này còn cao hơn mức đặt. Hết phiên vẫn chưa khớp thì mua ở giá đóng cửa, kể cả khi nhãn lúc ấy đã đổi.",
+  order_reached: () => "Giá đã chạm lệnh đặt từ lượt chốt phiên trước: mua ở giá hiện tại.",
+  market_down: (b) => `${marketFallText(b) ?? "VN-Index đang rơi sâu"}. Khi mức này từ ${amount(b.plan_market_down_pct)}% trở lên, chờ giá thấp hơn không lợi, nên mua ở giá hiện tại.`,
+  still_buy: () => "Mã đã là BUY từ phiên trước: chờ giá thấp hơn không lợi, nên mua ở giá hiện tại.",
+  in_session: () => "Nhãn BUY mới có trong phiên này: chờ giá thấp hơn không lợi, nên mua ở giá hiện tại.",
+  strong_buy: () => "Mã lên thẳng STRONG BUY: chờ giá thấp hơn dễ lỡ nhịp, nên mua ở giá hiện tại.",
+  unknown: () => "Chưa đủ dữ liệu để tính giá đặt chờ (cần phiên trước chấm cùng công thức, ATR và VN-Index), nên lấy giá hiện tại.",
+};
+
+/** Kế hoạch mua của một dòng; null khi dòng không mang kế hoạch (không phải BUY, hoặc chấm theo công thức khác). */
+export function buyPlan(b: FactorBreakdown): BuyPlanView | null {
+  const entry = num(b.entry);
+  if (textValue(b.plan_action) === undefined || entry == null || entry <= 0) return null;
+  const wait = b.plan_action === "wait";
+  const level = (label: string, tone: PlanLevel["tone"], value: unknown, atr: unknown): PlanLevel => {
+    const price = num(value);
+    return { label, tone, price, change: price == null ? null : (price / entry - 1) * 100, hint: `Cách giá mua ${amount(atr)} ATR` };
+  };
+  const stop = level("Cắt lỗ", "stop", b.stop, b.plan_stop_atr);
+  return {
+    wait,
+    levels: [
+      { label: wait ? "Đặt mua" : "Giá mua", tone: "entry", price: entry, change: null },
+      stop,
+      level("Chốt nửa đầu", "target", b.tp1, b.plan_tp1_atr),
+      level("Chốt nửa còn lại", "target", b.tp2, b.plan_tp2_atr),
+    ],
+    reason: PLAN_REASON[String(b.plan_reason)]?.(b),
+    holding: `Bán nửa ở mức chốt đầu, rồi dời cắt lỗ của phần còn lại lên giá mua. Giữ tối đa ${amount(b.plan_max_sessions, 0)} phiên.`,
+    ...(stop.change != null && stop.change < 0
+      ? { sizing: `Cắt lỗ cách giá mua ${amount(-stop.change, 1, 1)}%: muốn mỗi lần cắt lỗ mất tối đa 1 triệu thì mua khoảng ${amount(-100 / stop.change, 1, 1)} triệu.` }
+      : {}),
+  };
 }
 
 export const CONFIDENCE_LABEL: Record<string, { text: string; color: string }> = {

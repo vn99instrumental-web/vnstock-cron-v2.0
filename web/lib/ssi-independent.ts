@@ -22,6 +22,8 @@ const DOWNLOAD_TIMEOUT_MS = 8_000;
 // không ghi cứng ở đây.
 
 export type SsiDecision = "STRONG BUY" | "BUY" | "NEUTRAL" | "SELL" | "STRONG SELL";
+/** Thuận, trung tính hay ngược với bên mua. */
+export type SsiLight = "favourable" | "neutral" | "adverse";
 export type SsiLatestRow = {
   pred_id: string; symbol: string; signal_date: string; snap_time: string;
   scoring_version: SsiScoringVersion; reference_profile: string;
@@ -34,7 +36,14 @@ export type SsiLatestRow = {
   signals: Record<string, number | null>; factors: Record<string, number | null>;
   indicator_evidence: Record<string, unknown>;
   /** Chỉ dòng chấm theo ADR-059 mới có: phiên tới giờ chụp đang thuận hay ngược với bên mua; null khi thiếu dữ liệu. */
-  session_light?: "favourable" | "neutral" | "adverse" | null;
+  session_light?: SsiLight | null;
+  /** Bốn trường sau chỉ dòng chấm theo ADR-060 mới có. Tự doanh đang mua (thuận) hay bán (ngược). */
+  proprietary_light?: SsiLight | null;
+  /** Điểm khi chưa tính nhóm Rơi sâu, và phần thật của từng nhóm trong điểm lượt này. */
+  score_trade_base?: number;
+  factor_shares?: Record<string, number>;
+  /** Cách mua của dòng BUY: mua ngay hay đặt lệnh chờ, vì sao, và khoảng cách cắt lỗ, chốt lời; null ở dòng khác. */
+  trade_plan?: ({ action: "wait" | "now"; reason: string } & Record<string, number | string>) | null;
   source_provenance: { market: "SSI"; fundamental: "FHSC"; feature_layer: string; gen6_scores_consumed: false; gen6_signals_consumed: false };
 };
 

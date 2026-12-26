@@ -9,6 +9,8 @@ on:
       # ADR-039: web đọc profile SSI do pipeline khai báo; đổi config profile phải chạy test hợp đồng.
       - 'config/ssi_independent.json'
       - 'config/vnstock6.json'
+      # ADR-060: test của web đọc bảng nhóm, điểm tối đa và lý do mua từ bộ tính v5.
+      - 'scripts/ssi_v5_scoring.py'
   push:
     branches: [main]
     paths:
@@ -18,6 +20,8 @@ on:
       # ADR-039: web đọc profile SSI do pipeline khai báo; đổi config profile phải chạy test hợp đồng.
       - 'config/ssi_independent.json'
       - 'config/vnstock6.json'
+      # ADR-060: test của web đọc bảng nhóm, điểm tối đa và lý do mua từ bộ tính v5.
+      - 'scripts/ssi_v5_scoring.py'
 
 permissions:
   contents: read
