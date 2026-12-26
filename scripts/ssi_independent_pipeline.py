@@ -22,6 +22,7 @@ from scripts.ic_cohorts import cohort_ic
 from scripts import ssi_feature_engine as feature_engine
 from scripts import ssi_intraday_stability as intraday_stability
 from scripts import ssi_v5_scoring as v5
+from scripts import ssi_watched_indicators as watched_indicators
 from scripts.ssi_raw_store import RAW_ROOT, RELEASE_RE, load_current_manifest
 from scripts.ssi_raw_features import (
     FORMULA_VERSION, IDIO_VOL_FIELDS, INSIDER_WINDOW_FIELDS, LIVE_INDEX_FIELDS, LIVE_REGIME_FALLBACK_METHOD,
@@ -1298,6 +1299,11 @@ def _build_profiles(
             "shadow": {
                 **LOW_VOL_SHADOW, "baseline": "score_trade", "candidate": "score_trade_lowvol",
                 "min_days": IC_MIN_DAYS, "promotion": dict(LOW_VOL_PROMOTION), "rows": shadow_rows,
+            },
+            # ADR-066: indicators no profile scores, against the later returns of the v5 rows.
+            "watched_indicators": {
+                version: watched_indicators.report(scored, version, config["profiles"][version])
+                for version in versions if version not in v4_versions
             },
             "primary_version": config["version"],
             "generated_at": generated,

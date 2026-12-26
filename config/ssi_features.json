@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "spec_version": "ssi-features-1.2.0",
+  "spec_version": "ssi-features-1.3.0",
   "adr": "ADR-040",
   "engine": "scripts.ssi_quant",
   "description": "Chỉ báo production SSI tính bằng thư viện scripts/ssi_quant (giống Gen 6 gọi vnstock_quant). Mỗi dòng: trường production, hàm thư viện, tham số khóa đúng định nghĩa đang chạy, giai đoạn. Thêm chỉ báo mới: thêm một dòng stage=shadow; chỉ vào điểm của bản chính sau ≥30 phiên forward và chủ dự án duyệt. Một profile chạy thử được chấm bằng trường shadow có ghi tên nó trong used_by (ADR-058).",
@@ -55,6 +55,7 @@
     {"field": "floor_hit_ratio_120", "data": "bars", "entry": "features.floor_hit_ratio", "params": {"window": 120, "limit": 0.07}, "output": "floor_hit_ratio_120", "min_bars": 121, "stage": "shadow", "role": "evidence", "used_by": ["ssi-v5.0-shadow-independent"]},
     {"field": "hurst_rs_126", "data": "bars", "entry": "features.hurst_rs", "params": {"window": 126}, "output": "hurst_rs_126", "min_bars": 127, "stage": "shadow", "role": "evidence", "used_by": ["ssi-v5.0-shadow-independent"]},
     {"field": "up_ratio_252", "data": "bars", "entry": "features.up_ratio", "params": {"window": 252}, "output": "up_ratio_252", "min_bars": 253, "stage": "shadow", "role": "evidence", "used_by": ["ssi-v5.0-shadow-independent"]},
+    {"field": "max_return_21", "data": "bars", "entry": "features.max_return", "params": {"window": 21}, "output": "max_return_21", "min_bars": 22, "stage": "shadow", "role": "evidence"},
     {"field": "bank_nim", "data": "statements", "entry": "fa.RT_BANK_NIM", "params": {}, "stage": "shadow", "role": "evidence", "used_by": ["ssi-v5.0-shadow-independent"]},
     {"field": "dso_days", "data": "statements", "entry": "fa.RT_EFF_DSO", "params": {}, "none_for": ["bank", "insurance_or_personal_finance"], "stage": "shadow", "role": "evidence", "used_by": ["ssi-v5.0-shadow-independent"]},
     {"field": "cash_cycle_days", "data": "statements", "entry": "fa.RT_EFF_CASH_CYCLE", "params": {}, "none_for": ["bank", "insurance_or_personal_finance"], "stage": "shadow", "role": "evidence", "used_by": ["ssi-v5.0-shadow-independent"]}

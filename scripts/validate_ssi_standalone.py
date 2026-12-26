@@ -19,6 +19,8 @@ RUNTIME_FILES = (
     ROOT / "scripts" / "ssi_independent_pipeline.py",
     # ADR-058: the v5 scorer (shadow profile).
     ROOT / "scripts" / "ssi_v5_scoring.py",
+    # ADR-066: indicators measured beside the scores, in none of them.
+    ROOT / "scripts" / "ssi_watched_indicators.py",
     ROOT / "scripts" / "ic_cohorts.py",
     ROOT / "scripts" / "forward_ic_snapshot.py",
     ROOT / "scripts" / "signal_outcome_analysis.py",

@@ -39,7 +39,8 @@ SECTOR_RULES = ("bank", "insurance_or_personal_finance")
 # the engine passes just those bars, so a 252-session window costs one window per
 # symbol instead of one per bar. Checked against the full series in the tests.
 ROLLING_FEATURES = frozenset({
-    "features.floor_hit_ratio", "features.hurst_rs", "features.up_ratio", "features.zero_return_ratio",
+    "features.floor_hit_ratio", "features.hurst_rs", "features.max_return", "features.up_ratio",
+    "features.zero_return_ratio",
 })
 MAX_RECORDED_MISMATCHES = 25
 

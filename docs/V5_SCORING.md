@@ -1,6 +1,6 @@
 # v5.0 chạy thử: công thức, bằng chứng và điều kiện lên bản chính
 
-Cập nhật: 2026-12-26 · Quyết định: ADR-058, ADR-059, ADR-060, ADR-063, ADR-064 · Code: `scripts/ssi_v5_scoring.py` · Trọng số và kế hoạch mua: `config/ssi_independent.json`
+Cập nhật: 2026-12-26 · Quyết định: ADR-058, ADR-059, ADR-060, ADR-063, ADR-064, ADR-066 · Code: `scripts/ssi_v5_scoring.py` · Trọng số và kế hoạch mua: `config/ssi_independent.json`
 
 ## Tóm tắt
 
@@ -334,6 +334,22 @@ Các chỉ báo **chưa được kỳ kiểm chứng xác nhận**: P/B, LNST so
 | Độ giãn EMA200, sức mạnh tương đối đảo chiều | +0,003 / −0,005 | Không khác 0 |
 | D/E, thanh toán hiện hành (trong `fund_core`) | −0,034 (−2,5) / −0,020 (−1,7) | v4 cộng điểm cho nợ thấp và thanh khoản cao; trên mẫu này, mã được cộng lại kém hơn |
 | Giao dịch nội bộ (công thức v4) | +0,0005 (0,0) | Đo được 237 phiên, không khác 0. Từ ADR-064 có mặt lại ở mức 3% để đủ chủ đề |
+
+## Bốn chỉ báo đang theo dõi, chưa vào điểm
+
+Từ ADR-066, mỗi lượt pipeline tính thêm bốn chỉ báo quen dùng mà v5.0 chưa có, ghi vào sổ và đo với lợi nhuận về sau. Không bản nào chấm điểm bằng chúng.
+
+| Chỉ báo | Cách tính | Tốt khi | Nếu vào điểm thì đứng ở đâu |
+|---|---|---|---|
+| Đà giá ngắn | Xếp hạng 100 mã theo từng số trong bốn số rồi lấy trung bình: sức mạnh so với VN-Index 63 phiên, giá so với trung bình 50 phiên, vị trí trong kênh giá 55 phiên (Donchian), MACD chia cho giá | Cao | Nhóm riêng 5% khi thị trường yên; giảm dần khi VN-Index thấp hơn đỉnh 60 phiên từ 5%, về 0 từ 10% |
+| P/S thấp so trong ngành | Doanh thu 4 quý chia vốn hóa, xếp hạng trong nhóm ngành như nhóm Chất lượng doanh nghiệp | Cao (P/S thấp) | Định giá, 2 điểm |
+| P/E theo lãi bình quân 5 năm | Lãi ròng bình quân của 5 năm tài chính gần nhất chia vốn hóa; thiếu một năm thì bỏ trống | Cao (P/E thấp) | Định giá, 2 điểm |
+| MAX | Mức tăng của phiên mạnh nhất trong 21 phiên | Thấp | Rủi ro thấp, 2 điểm |
+
+- **Đọc kết quả:** `ic.json` trên nhánh `serving-ssi`, mục `watched_indicators`. `counted_days` là số phiên đã đếm được cho điều kiện dưới đây. Web chưa có bảng cho phần này.
+- **Điều kiện để trình chủ dự án:** đủ 30 phiên có kết quả 5 phiên; ở cả mốc 5 và 10 phiên, IC đứng một mình lớn hơn 0 và IC của v5.0 không kém đi khi thêm vào. Đà giá ngắn chỉ đếm phiên thị trường yên.
+- **Giới hạn:** ở mốc 30 phiên, một chỉ báo ngẫu nhiên vẫn đạt điều kiện này 24–35% số lần, nên mốc đó chỉ loại được chỉ báo hỏng rõ. Khoảng 60 phiên thì P/S và MAX mới tách rõ khỏi ngẫu nhiên; đà giá ngắn thì không tách được. Số đo đầy đủ ở ADR-066.
+- Đổi công thức v5.0 giữa chừng thì phần này cũng đếm lại từ đầu, vì phải so với đúng công thức đang chạy.
 
 ## Kết quả so với v4 trên cùng dữ liệu
 

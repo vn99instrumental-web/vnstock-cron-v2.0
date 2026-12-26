@@ -11691,7 +11691,15 @@
     ]
    },
    "usage": {
-    "stage": "research"
+    "stage": "shadow",
+    "production_fields": [
+     {
+      "field": "max_return_21",
+      "file": "config/ssi_features.json",
+      "stage": "shadow",
+      "note": "chỉ đo forward, không vào điểm; tham số window=21"
+     }
+    ]
    }
   },
   {

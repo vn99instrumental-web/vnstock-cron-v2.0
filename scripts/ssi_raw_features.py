@@ -12,6 +12,7 @@ from typing import Any, Iterable
 
 
 from scripts import ssi_feature_engine as feature_engine
+from scripts import ssi_watched_indicators as watched_indicators
 from scripts.ssi_raw_store import (
     ENDPOINTS, RAW_ROOT, RELEASE_RE, load_bctc_history_seed, load_current_manifest,
     load_history_bootstrap, read_dataset, read_earlier_order_books, read_endpoint_with_fallback,
@@ -35,7 +36,9 @@ from scripts.ssi_normalization import (
 # 3.11.0 (ADR-064): usual volume and share turnover, the order book against the stock's own
 # habit, the distance to the Supertrend line and the net count of insider deals, for the
 # v5 scorer. No earlier field changes.
-FORMULA_VERSION = "ssi-raw-features-3.11.0"
+# 3.12.0 (ADR-066): four indicators under watch in ``shadow_features``; no profile scores
+# them. No earlier field changes.
+FORMULA_VERSION = "ssi-raw-features-3.12.0"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -231,6 +234,15 @@ def _is_financial(industry: str | None) -> bool:
     eligibility here used a shorter list and disagreed for that industry.
     """
     return _normalized_is_financial(industry)
+
+
+def mean_yearly_profit(income_rows: list[dict[str, Any]], signal_date: str, years: int = 5) -> float | None:
+    """Mean parent-company profit of the last ``years`` financial years in the weekly FHSC annual
+    reports, in dong (ADR-066); None when one of those years is missing."""
+    income = _statement_rows(normalize_fhsc_statement(income_rows, "income", annual=True), signal_date)
+    profits = {year: value for (year, _), value in _line_series(income, ALIASES["net_profit"])}
+    wanted = range(max(profits) - years + 1, max(profits) + 1) if profits else ()
+    return sum(profits[year] for year in wanted) / years if wanted and set(wanted) <= set(profits) else None
 
 
 def annual_cashflow_seed(
@@ -1638,6 +1650,7 @@ def build_feature_rows(
         index_history, _rows(maps.get("index_ohlcv_intraday", {}), "VNINDEX"), signal_date,
     ))
     rows = []
+    bars: dict[str, list[dict[str, Any]]] = {}
     for symbol in manifest["universe"]:
         intraday_rows = _rows(maps.get("ohlcv_intraday", {}), symbol)
         primary_ohlcv = merge_ohlcv_rows(
@@ -1651,6 +1664,7 @@ def build_feature_rows(
         technical = technical_features(ohlcv, index_return20, signal_date)
         if not technical or technical.get("ohlcv_as_of") != signal_date:
             continue
+        bars[symbol] = ohlcv
         technical.update(idiosyncratic_volatility(ohlcv, index_history, signal_date))
         technical.update(prior_volume_features(
             ohlcv, (row["date"] for row in index_history), listed_shares.get(symbol), signal_date,
@@ -1764,6 +1778,9 @@ def build_feature_rows(
             "feature_engine": "ssi", "feature_version": FORMULA_VERSION,
             **market_context, **technical, **fundamentals, **flow, **valuation,
         })
+    watched_indicators.add_values(rows, bars, index_history, lambda symbol: mean_yearly_profit(
+        _rows(maps.get("income_statement_annual", {}), symbol), signal_date,
+    ))
     resolved_manifest = {
         **manifest,
         "signal_date": signal_date,
