@@ -1817,7 +1817,7 @@
   3. Lượt chạy vẫn xanh, vì điểm của ba bản đang dùng đã lên đủ.
   4. Workflow báo động có thêm quyền **đọc** lượt chạy và dòng lỗi (`actions: read`, `checks: read`). Quyền ghi vẫn chỉ có issue.
 - **Đã cân nhắc:** cho lượt chạy đỏ sau khi công bố xong. Không chọn, vì workflow điều phối chờ kết quả lượt SSI nên sẽ đỏ theo: hai issue báo hỏng trong khi điểm v4 vẫn đúng và đủ.
-- **Đã thử:** test giữ tiêu đề và tên bước khớp với pipeline. Chạy ở chế độ chỉ đọc trên lượt thật 51871119408 (07:30 ngày 26/12): không mở issue, đúng. Trên GitHub, một nhánh tạm in đúng dòng lỗi mà pipeline sẽ in (không tính, không ghi gì; đã xóa sau khi thử): script nhận ra lỗi và soạn đúng nội dung issue.
+- **Đã thử:** test giữ tiêu đề và tên bước khớp với pipeline. Chạy ở chế độ chỉ đọc trên lượt thật 51871119408 (07:30 ngày 26/12): không mở issue, đúng. Trên GitHub, một nhánh tạm in đúng dòng lỗi mà pipeline sẽ in (không tính, không ghi gì): script nhận ra lỗi và soạn đúng nội dung issue. Lượt thử đã xóa. Nhánh `claude/alert-check-1798247182` vẫn còn vì phiên làm việc không có quyền xóa nhánh; nó không ảnh hưởng gì, xóa lúc nào cũng được.
 - **Quay lại nếu có sự cố:** revert commit của ADR này; các báo động khác không đổi.
 
 ## ADR-062 — Gói dữ liệu SSI của web không mang lịch sử nữa, file Phân tích có bản nén (2026-12-26)

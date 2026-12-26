@@ -43,7 +43,9 @@ IC (Information Coefficient) là mức khớp giữa thứ hạng điểm hôm n
 | **Rơi sâu, chờ bật lại (0–20%)** | Lợi nhuận 60 phiên so với trung bình các mã | ±3 | bằng trung bình | kém 15 điểm % | hơn 15 điểm % |
 | | Khoảng cách tới đỉnh 60 phiên so với trung bình các mã | ±3 | bằng trung bình | xa đỉnh hơn 12 điểm % | gần đỉnh hơn 12 điểm % |
 
-Khi Rơi sâu chiếm 20%, chín nhóm kia cùng nhân với 0,8: Cung cầu đặt lệnh từ 18% còn 14,4%, Rủi ro thấp và Định giá từ 16% còn 12,8%. Mỗi dòng dữ liệu mang sẵn phần thật của từng nhóm (`factor_shares`); web đọc số này, không tự tính.
+Khi Rơi sâu chiếm 20%, chín nhóm kia cùng nhân với 0,8: Cung cầu đặt lệnh từ 18% còn 14,4%, Rủi ro thấp và Định giá từ 16% còn 12,8%. Mỗi dòng dữ liệu mang sẵn phần của từng nhóm trong điểm (`factor_shares`); web đọc số này, không tự tính.
+
+**Phần trong điểm khác phần quyết định thứ hạng.** Khi chiếm đủ 20% điểm, Rơi sâu quyết định trung bình 28% chênh lệch điểm giữa các mã (34 phiên trên quá khứ, từ 19% đến 39%). Lượt chốt 25/12/2026 là 42%, cao hơn mọi phiên đã đo. Các số IC trong tài liệu này đã tính cả việc đó; E15.10 theo dõi tiếp trên số forward. Để so sánh, trên 21 phiên từ 27/11 đến 25/12/2026, nhóm Hồi về trung bình của v4.18 khai 50% nhưng quyết định 84%, nhóm Tăng trưởng của v4.19 khai 35% cũng quyết định 84%.
 
 Nhóm Chất lượng xu hướng không phân biệt lên hay xuống: nó hỏi giá có đi thành xu hướng rõ, gọn hay không. Hướng nằm ở nhóm Vị trí giá.
 
