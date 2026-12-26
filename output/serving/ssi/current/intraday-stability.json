@@ -1,0 +1,420 @@
+{
+  "schema_version": 1,
+  "adr": "ADR-044",
+  "generated_at": "2026-12-26T13:41:49.982646+00:00",
+  "primary_version": "ssi-v4.19-shadow-independent",
+  "definition": "each published intraday run of a session vs the official end-of-day (15:00) row of that session; slot = hour of the run (ICT)",
+  "window": {
+    "recent_days": 20,
+    "days": 11,
+    "from": "2026-12-02",
+    "to": "2026-12-25"
+  },
+  "min_days_to_show": 5,
+  "current": {
+    "raw_release_id": "20261225T163054Z-acbdf4d7",
+    "signal_date": "2026-12-25",
+    "snap_time": "15:00",
+    "cadence": "daily",
+    "provisional": false,
+    "slot": null
+  },
+  "pair_sources": {
+    "git_history_backfill": 13176,
+    "live": 2091
+  },
+  "curve_shadow": {
+    "curve_version": "ssi-volume-curve-2026-12-23-v1",
+    "fit_to": "2026-12-23",
+    "production_effect": false
+  },
+  "versions": {
+    "ssi-v4.19-shadow-independent": {
+      "slots": {
+        "09": {
+          "days": 10,
+          "pairs": 990,
+          "same_decision_rate": 0.8212,
+          "intraday_buy": 436,
+          "buy_kept_rate": 0.945,
+          "final_buy": 444,
+          "final_buy_seen_rate": 0.9279,
+          "phase_same_rate": 0.2899,
+          "shadow": {
+            "pairs": 990,
+            "same_decision_rate": 0.8313,
+            "production_same_decision_rate": 0.8212,
+            "intraday_buy": 452,
+            "buy_kept_rate": 0.9358,
+            "production_buy_kept_rate": 0.945,
+            "phase_same_rate": 0.2758,
+            "production_phase_same_rate": 0.2899
+          }
+        },
+        "10": {
+          "days": 10,
+          "pairs": 999,
+          "same_decision_rate": 0.8659,
+          "intraday_buy": 439,
+          "buy_kept_rate": 0.9681,
+          "final_buy": 449,
+          "final_buy_seen_rate": 0.9465,
+          "phase_same_rate": 0.3964,
+          "shadow": {
+            "pairs": 998,
+            "same_decision_rate": 0.8737,
+            "production_same_decision_rate": 0.8667,
+            "intraday_buy": 448,
+            "buy_kept_rate": 0.9621,
+            "production_buy_kept_rate": 0.9681,
+            "phase_same_rate": 0.4138,
+            "production_phase_same_rate": 0.3968
+          }
+        },
+        "11": {
+          "days": 10,
+          "pairs": 1000,
+          "same_decision_rate": 0.886,
+          "intraday_buy": 444,
+          "buy_kept_rate": 0.9707,
+          "final_buy": 450,
+          "final_buy_seen_rate": 0.9578,
+          "phase_same_rate": 0.477,
+          "shadow": {
+            "pairs": 1000,
+            "same_decision_rate": 0.882,
+            "production_same_decision_rate": 0.886,
+            "intraday_buy": 449,
+            "buy_kept_rate": 0.9644,
+            "production_buy_kept_rate": 0.9707,
+            "phase_same_rate": 0.499,
+            "production_phase_same_rate": 0.477
+          }
+        },
+        "13": {
+          "days": 10,
+          "pairs": 1000,
+          "same_decision_rate": 0.895,
+          "intraday_buy": 441,
+          "buy_kept_rate": 0.9773,
+          "final_buy": 450,
+          "final_buy_seen_rate": 0.9578,
+          "phase_same_rate": 0.485,
+          "shadow": {
+            "pairs": 1000,
+            "same_decision_rate": 0.9,
+            "production_same_decision_rate": 0.895,
+            "intraday_buy": 452,
+            "buy_kept_rate": 0.9624,
+            "production_buy_kept_rate": 0.9773,
+            "phase_same_rate": 0.564,
+            "production_phase_same_rate": 0.485
+          }
+        },
+        "14": {
+          "days": 11,
+          "pairs": 1100,
+          "same_decision_rate": 0.88,
+          "intraday_buy": 482,
+          "buy_kept_rate": 0.9544,
+          "final_buy": 491,
+          "final_buy_seen_rate": 0.9369,
+          "phase_same_rate": 0.8355,
+          "shadow": {
+            "pairs": 1100,
+            "same_decision_rate": 0.8782,
+            "production_same_decision_rate": 0.88,
+            "intraday_buy": 480,
+            "buy_kept_rate": 0.9563,
+            "production_buy_kept_rate": 0.9544,
+            "phase_same_rate": 0.8391,
+            "production_phase_same_rate": 0.8355
+          }
+        }
+      },
+      "all": {
+        "days": 11,
+        "pairs": 5089,
+        "same_decision_rate": 0.8699,
+        "intraday_buy": 2242,
+        "buy_kept_rate": 0.963,
+        "final_buy": 2284,
+        "final_buy_seen_rate": 0.9453,
+        "phase_same_rate": 0.5038,
+        "shadow": {
+          "pairs": 5088,
+          "same_decision_rate": 0.8732,
+          "production_same_decision_rate": 0.8701,
+          "intraday_buy": 2281,
+          "buy_kept_rate": 0.9562,
+          "production_buy_kept_rate": 0.963,
+          "phase_same_rate": 0.5252,
+          "production_phase_same_rate": 0.5039
+        }
+      }
+    },
+    "ssi-v4.18-independent": {
+      "slots": {
+        "09": {
+          "days": 10,
+          "pairs": 990,
+          "same_decision_rate": 0.6737,
+          "intraday_buy": 446,
+          "buy_kept_rate": 0.8565,
+          "final_buy": 505,
+          "final_buy_seen_rate": 0.7564,
+          "phase_same_rate": 0.2899,
+          "shadow": {
+            "pairs": 965,
+            "same_decision_rate": 0.6777,
+            "production_same_decision_rate": 0.6746,
+            "intraday_buy": 449,
+            "buy_kept_rate": 0.8441,
+            "production_buy_kept_rate": 0.8599,
+            "phase_same_rate": 0.2756,
+            "production_phase_same_rate": 0.2881
+          }
+        },
+        "10": {
+          "days": 10,
+          "pairs": 999,
+          "same_decision_rate": 0.7017,
+          "intraday_buy": 465,
+          "buy_kept_rate": 0.8731,
+          "final_buy": 508,
+          "final_buy_seen_rate": 0.7992,
+          "phase_same_rate": 0.3964,
+          "shadow": {
+            "pairs": 978,
+            "same_decision_rate": 0.7004,
+            "production_same_decision_rate": 0.7004,
+            "intraday_buy": 453,
+            "buy_kept_rate": 0.8675,
+            "production_buy_kept_rate": 0.8739,
+            "phase_same_rate": 0.4121,
+            "production_phase_same_rate": 0.3926
+          }
+        },
+        "11": {
+          "days": 10,
+          "pairs": 1000,
+          "same_decision_rate": 0.73,
+          "intraday_buy": 482,
+          "buy_kept_rate": 0.8797,
+          "final_buy": 509,
+          "final_buy_seen_rate": 0.833,
+          "phase_same_rate": 0.477,
+          "shadow": {
+            "pairs": 982,
+            "same_decision_rate": 0.724,
+            "production_same_decision_rate": 0.7281,
+            "intraday_buy": 473,
+            "buy_kept_rate": 0.8689,
+            "production_buy_kept_rate": 0.8793,
+            "phase_same_rate": 0.4969,
+            "production_phase_same_rate": 0.4745
+          }
+        },
+        "13": {
+          "days": 10,
+          "pairs": 1000,
+          "same_decision_rate": 0.768,
+          "intraday_buy": 469,
+          "buy_kept_rate": 0.9104,
+          "final_buy": 509,
+          "final_buy_seen_rate": 0.8389,
+          "phase_same_rate": 0.485,
+          "shadow": {
+            "pairs": 981,
+            "same_decision_rate": 0.7625,
+            "production_same_decision_rate": 0.7655,
+            "intraday_buy": 461,
+            "buy_kept_rate": 0.8959,
+            "production_buy_kept_rate": 0.9089,
+            "phase_same_rate": 0.5617,
+            "production_phase_same_rate": 0.4822
+          }
+        },
+        "14": {
+          "days": 11,
+          "pairs": 1100,
+          "same_decision_rate": 0.79,
+          "intraday_buy": 506,
+          "buy_kept_rate": 0.9249,
+          "final_buy": 567,
+          "final_buy_seen_rate": 0.8254,
+          "phase_same_rate": 0.8355,
+          "shadow": {
+            "pairs": 1084,
+            "same_decision_rate": 0.7832,
+            "production_same_decision_rate": 0.7878,
+            "intraday_buy": 488,
+            "buy_kept_rate": 0.9242,
+            "production_buy_kept_rate": 0.9226,
+            "phase_same_rate": 0.8413,
+            "production_phase_same_rate": 0.8367
+          }
+        }
+      },
+      "all": {
+        "days": 11,
+        "pairs": 5089,
+        "same_decision_rate": 0.7339,
+        "intraday_buy": 2368,
+        "buy_kept_rate": 0.8898,
+        "final_buy": 2598,
+        "final_buy_seen_rate": 0.811,
+        "phase_same_rate": 0.5038,
+        "shadow": {
+          "pairs": 4990,
+          "same_decision_rate": 0.7309,
+          "production_same_decision_rate": 0.7327,
+          "intraday_buy": 2324,
+          "buy_kept_rate": 0.8808,
+          "production_buy_kept_rate": 0.8899,
+          "phase_same_rate": 0.5251,
+          "production_phase_same_rate": 0.5026
+        }
+      }
+    },
+    "ssi-v4.17-independent": {
+      "slots": {
+        "09": {
+          "days": 10,
+          "pairs": 990,
+          "same_decision_rate": 0.7596,
+          "intraday_buy": 202,
+          "buy_kept_rate": 0.8119,
+          "final_buy": 278,
+          "final_buy_seen_rate": 0.5899,
+          "phase_same_rate": 0.2899,
+          "shadow": {
+            "pairs": 965,
+            "same_decision_rate": 0.7606,
+            "production_same_decision_rate": 0.7627,
+            "intraday_buy": 222,
+            "buy_kept_rate": 0.7477,
+            "production_buy_kept_rate": 0.8305,
+            "phase_same_rate": 0.2715,
+            "production_phase_same_rate": 0.2891
+          }
+        },
+        "10": {
+          "days": 10,
+          "pairs": 999,
+          "same_decision_rate": 0.7898,
+          "intraday_buy": 219,
+          "buy_kept_rate": 0.8174,
+          "final_buy": 281,
+          "final_buy_seen_rate": 0.637,
+          "phase_same_rate": 0.3964,
+          "shadow": {
+            "pairs": 978,
+            "same_decision_rate": 0.7986,
+            "production_same_decision_rate": 0.7935,
+            "intraday_buy": 220,
+            "buy_kept_rate": 0.8,
+            "production_buy_kept_rate": 0.8342,
+            "phase_same_rate": 0.411,
+            "production_phase_same_rate": 0.3916
+          }
+        },
+        "11": {
+          "days": 10,
+          "pairs": 1000,
+          "same_decision_rate": 0.808,
+          "intraday_buy": 231,
+          "buy_kept_rate": 0.8268,
+          "final_buy": 282,
+          "final_buy_seen_rate": 0.6773,
+          "phase_same_rate": 0.477,
+          "shadow": {
+            "pairs": 974,
+            "same_decision_rate": 0.8131,
+            "production_same_decision_rate": 0.8131,
+            "intraday_buy": 221,
+            "buy_kept_rate": 0.8145,
+            "production_buy_kept_rate": 0.839,
+            "phase_same_rate": 0.501,
+            "production_phase_same_rate": 0.4743
+          }
+        },
+        "13": {
+          "days": 10,
+          "pairs": 1000,
+          "same_decision_rate": 0.824,
+          "intraday_buy": 225,
+          "buy_kept_rate": 0.8578,
+          "final_buy": 282,
+          "final_buy_seen_rate": 0.6844,
+          "phase_same_rate": 0.485,
+          "shadow": {
+            "pairs": 982,
+            "same_decision_rate": 0.8279,
+            "production_same_decision_rate": 0.8269,
+            "intraday_buy": 233,
+            "buy_kept_rate": 0.8197,
+            "production_buy_kept_rate": 0.8696,
+            "phase_same_rate": 0.5621,
+            "production_phase_same_rate": 0.4817
+          }
+        },
+        "14": {
+          "days": 11,
+          "pairs": 1100,
+          "same_decision_rate": 0.8409,
+          "intraday_buy": 295,
+          "buy_kept_rate": 0.8475,
+          "final_buy": 303,
+          "final_buy_seen_rate": 0.8251,
+          "phase_same_rate": 0.8355,
+          "shadow": {
+            "pairs": 1070,
+            "same_decision_rate": 0.8467,
+            "production_same_decision_rate": 0.8449,
+            "intraday_buy": 259,
+            "buy_kept_rate": 0.8649,
+            "production_buy_kept_rate": 0.8566,
+            "phase_same_rate": 0.8421,
+            "production_phase_same_rate": 0.8336
+          }
+        }
+      },
+      "all": {
+        "days": 11,
+        "pairs": 5089,
+        "same_decision_rate": 0.8053,
+        "intraday_buy": 1172,
+        "buy_kept_rate": 0.8336,
+        "final_buy": 1426,
+        "final_buy_seen_rate": 0.6851,
+        "phase_same_rate": 0.5038,
+        "shadow": {
+          "pairs": 4969,
+          "same_decision_rate": 0.8102,
+          "production_same_decision_rate": 0.809,
+          "intraday_buy": 1155,
+          "buy_kept_rate": 0.8113,
+          "production_buy_kept_rate": 0.8471,
+          "phase_same_rate": 0.5243,
+          "production_phase_same_rate": 0.5009
+        }
+      }
+    },
+    "ssi-v5.0-shadow-independent": {
+      "slots": {},
+      "all": {
+        "days": 0,
+        "pairs": 0,
+        "same_decision_rate": null,
+        "intraday_buy": 0,
+        "buy_kept_rate": null,
+        "final_buy": 0,
+        "final_buy_seen_rate": null,
+        "phase_same_rate": null,
+        "shadow": null
+      }
+    }
+  },
+  "production_effect": false
+}
