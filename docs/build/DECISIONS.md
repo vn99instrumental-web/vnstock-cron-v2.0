@@ -1844,3 +1844,26 @@
   | 485 trang và API của web, gói cũ so với gói mới | Cùng nội dung |
 - **Đánh đổi:** bản nén của Phân tích và Lịch sử vẫn dài thêm khoảng 5 KiB mỗi phiên, còn hơn 250 phiên nữa mới chạm trần. Pipeline in cảnh báo nếu có file nén vượt mức. Từ lúc web mới chạy tới lượt chấm kế tiếp chưa có bản nén của Phân tích, nên tab này tạm thiếu TP/SL; chạy một lượt tính lại ngay sau khi merge là đủ.
 - **Quay lại nếu có sự cố:** revert commit của ADR này. Web bản trước đọc được cả hai dạng gói.
+
+## ADR-063 — Lượng đặt mua của v5.0 gồm cả giao dịch thỏa thuận: giữ công thức, sửa lời giải thích (2026-12-26)
+
+- **Trạng thái:** ACCEPTED, owner duyệt 26/12. Không đổi điểm, nhãn và mức giá của bản nào.
+- **Vấn đề:** web giải thích điểm cộng của chỉ báo Lượng đặt mua là "còn nhiều lệnh mua chưa được khớp". Câu này sai với mã vừa có thỏa thuận lớn: SSI cộng khối lượng thỏa thuận vào số đặt mua, còn số khớp chỉ tính khớp lệnh trên sàn. SJS ngày 23/12 đặt mua 1.366.760 cổ phiếu, trong đó 1.340.000 là thỏa thuận, khớp trên sàn 13.400, nên tỷ lệ 3 phiên thành 214 lần.
+- **Quyết định:**
+  1. Giữ công thức của nhóm Cung cầu đặt lệnh.
+  2. Mọi chỗ trên web giải thích chỉ báo này, và `docs/V5_SCORING.md`, ghi rõ số đặt mua gồm cả thỏa thuận. Tab Chất lượng (IC) thêm cách nhận ra: từ 5 lần trở lên hầu hết là do thỏa thuận.
+- **Đã đo:**
+
+  | Phép đo | Kết quả |
+  |---|---|
+  | Số đặt mua có gồm thỏa thuận không | Có, ở cả 1.502 lượt mã–phiên có ghi thỏa thuận (02/11–24/12/2026) |
+  | Tỷ lệ từ 5 lần trở lên | 194 lượt; ở 191 lượt, thỏa thuận chiếm hơn nửa phần vượt mức trung tính |
+  | Chấm thử lượt chốt 25/12 khi trừ thỏa thuận | Số mã được cộng hết ở chỉ báo này từ 28 còn 11; 10 mã đổi nhãn, trong đó 6 mã rời BUY |
+  | IC 5 phiên của v5.0 khi trừ thỏa thuận | −0,001 trên 501 phiên (t −1,5); −0,004 từ 04/2026 (t −2,4) |
+
+- **Đã cân nhắc:**
+  - Trừ thỏa thuận ra khỏi số đặt mua: đúng với tên gọi hơn, nhưng xếp hạng kém đi như bảng trên.
+  - Tách thành chỉ báo riêng: mã vừa có thỏa thuận lớn hơn trung bình 1,12% sau 20 phiên, nhưng t mới 1,5.
+- **Giới hạn của phép đo:** SSI chỉ ghi riêng số thỏa thuận từ 02/11/2026. Trước đó phải ước lượng từ các phiên có lệnh đặt hai bên cùng lớn bất thường.
+- **Xem lại:** so hai cách trên số forward ở E15.14.
+- **Quay lại nếu có sự cố:** revert commit của ADR này.
