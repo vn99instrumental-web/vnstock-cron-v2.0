@@ -1,0 +1,20 @@
+# Temporary: prints the line the SSI pipeline prints when it leaves the trial out, to see what GitHub's API returns.
+# Nothing is calculated, written or sent. The branch and this run are deleted after the check.
+name: Alert annotation check (temporary)
+on:
+  push:
+    branches: ["claude/alert-check-*"]
+permissions:
+  contents: read
+jobs:
+  say:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+      - name: Calculate and validate SSI independently
+        run: >-
+          python3 -c "from scripts.ssi_independent_pipeline import trial_failure_annotation as t;
+          print(t(['ssi-v5.0-shadow-independent'], ValueError('thử báo động, không phải lỗi thật: 100% giả, @không-ai')))"
