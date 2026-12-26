@@ -9,7 +9,7 @@ import type { Formula } from "@/lib/interpret";
 // Chart nến custom SVG (interactive). Hover → crosshair + tooltip. Ctrl+lăn = zoom
 // quanh con trỏ, kéo = pan (kiểu TradingView).
 // Overlay: Entry + đường ±3/±6% (màu xanh/đỏ theo hướng), cộng lớp của công thức đang xem (CHART_PRESETS):
-// v4 có EMA, Supertrend, Bollinger; v5 có đỉnh/đáy 52 tuần, đường thẳng 20 phiên, vùng nén giá.
+// v4 có EMA, Supertrend, Bollinger; v5 có đỉnh/đáy 52 tuần, đường thẳng 20 phiên, vùng nén giá, Supertrend.
 // Mức cắt lỗ, chốt lời chỉ vẽ ở v5, vì chỉ kế hoạch mua của v5 đã đo hai mức đó (ADR-060); v4 dùng ±3/6%.
 // ◆ hồng = điểm tín hiệu BUY.
 
@@ -68,10 +68,11 @@ export const CHART_PRESETS: Record<Formula, ChartPreset> = {
   },
   v5: {
     // ±3/6% để người dùng tự bật: bật cùng lúc với mức cắt lỗ, chốt lời thì nhãn bên phải chồng lên nhau.
-    simple: { range52: true, fit20: true, squeeze: false, plan: true, pct: false, entry: true },
-    advanced: { range52: true, fit20: true, squeeze: true, plan: true, pct: false, entry: true },
+    simple: { range52: true, fit20: true, squeeze: false, stLine: false, plan: true, pct: false, entry: true },
+    advanced: { range52: true, fit20: true, squeeze: true, stLine: true, plan: true, pct: false, entry: true },
     options: [
       { k: "range52", lb: "Đỉnh/đáy 52 tuần" }, { k: "fit20", lb: "Đường thẳng 20 phiên" }, { k: "squeeze", lb: "Vùng nén giá" },
+      { k: "stLine", lb: "Supertrend" },
       { k: "plan", lb: "Cắt lỗ, chốt lời" }, { k: "pct", lb: "±3/6%" }, { k: "entry", lb: "Entry" },
     ],
     // 252 phiên là 52 tuần, đúng khoảng mà chỉ báo vị trí giá đang nhìn.
@@ -79,6 +80,17 @@ export const CHART_PRESETS: Record<Formula, ChartPreset> = {
     opening: 252,
   },
 };
+
+function SupertrendChip({ dir }: { dir: "up" | "down" | null | undefined }) {
+  if (!dir) return null;
+  const color = dir === "up" ? STU : STD;
+  return (
+    <span className="rounded border px-1.5 py-0.5 font-medium" style={{ borderColor: color, color }}
+      title="Supertrend: xanh = xu hướng tăng (giá trên đường), đỏ = giảm">
+      Supertrend {dir === "up" ? "▲ tăng" : "▼ giảm"}
+    </span>
+  );
+}
 
 export function PriceChart({
   candles,
@@ -618,10 +630,11 @@ export function PriceChart({
             {fit && drift != null ? (
               <span className={driftColor ? "rounded border px-1.5 py-0.5 font-medium tabular" : chip}
                 style={driftColor ? { borderColor: driftColor, color: driftColor } : undefined}
-                title={`Đường thẳng khớp 20 giá đóng cửa gần nhất đi từ ${fmt(fit.first)} tới ${fmt(fit.last)}. Nhóm Chất lượng xu hướng chỉ chấm độ gọn, không chấm chiều lên hay xuống.`}>
+                title={`Đường thẳng khớp 20 giá đóng cửa gần nhất đi từ ${fmt(fit.first)} tới ${fmt(fit.last)}. Chỉ báo này chỉ chấm độ gọn; chiều lên hay xuống do Supertrend chấm.`}>
                 20 phiên {flat ? "đi ngang" : `${drift > 0 ? "▲ dốc lên" : "▼ dốc xuống"} ${pct(Math.abs(drift))}`}
               </span>
             ) : null}
+            <SupertrendChip dir={supertrend[n - 1]?.dir} />
           </div>
         );
       })() : (() => {
@@ -649,13 +662,7 @@ export function PriceChart({
             {chip("EMA20", ema20[lastGlobal])}
             {chip("EMA50", ema50[lastGlobal])}
             {chip("EMA200", ema200[lastGlobal])}
-            {st?.dir ? (
-              <span className="rounded border px-1.5 py-0.5 font-medium"
-                style={{ borderColor: st.dir === "up" ? STU : STD, color: st.dir === "up" ? STU : STD }}
-                title="Supertrend: xanh = xu hướng tăng (giá trên đường), đỏ = giảm">
-                Supertrend {st.dir === "up" ? "▲ tăng" : "▼ giảm"}
-              </span>
-            ) : null}
+            <SupertrendChip dir={st?.dir} />
           </div>
         );
       })()}
@@ -684,6 +691,7 @@ export function PriceChart({
             <span><span style={{ color: RANGEC }}>┅</span> Đỉnh/đáy 52 tuần</span>
             {fit ? <span><span style={{ color: FITC }}>—</span> Đường thẳng 20 phiên</span> : null}
             <span title="Dải Bollinger nằm gọn trong kênh Keltner: giá bị dồn trong biên hẹp"><span style={{ color: SQUEEZEC }}>▮</span> Vùng nén giá</span>
+            {show.stLine && stHas ? <span><span style={{ color: STU }}>—</span>/<span style={{ color: STD }}>—</span> Supertrend</span> : null}
             {show.plan ? <span><span style={{ color: DOWN }}>—</span> Cắt lỗ · <span style={{ color: UP }}>—</span> Chốt lời</span> : null}
           </>
         ) : (

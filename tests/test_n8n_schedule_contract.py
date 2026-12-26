@@ -65,7 +65,7 @@ class N8nScheduleContractTests(unittest.TestCase):
                 "25 9 * * 1-5", "25 10 * * 1-5", "25 11 * * 1-5",
                 "25 13 * * 1-5", "25 14 * * 1-5",
             ],
-            "Daily ICT weekdays": ["30 23 * * 1-5"],
+            "Daily ICT weekdays": ["30 18 * * 1-5", "30 23 * * 1-5"],
             "Weekly ICT Sunday": ["15 7 * * 0"],
             "Trade tape ICT weekdays": ["5 9 * * 1-5"],
         }

@@ -712,7 +712,7 @@ def _score_row_v5(
 
     Fields that only exist in the v4 formula (extras, confluence, legacy and
     shadow variants) are null here, not 0: they were not calculated."""
-    result = v5.score(row, profile["weights"], profile["market_fall"])
+    result = v5.score(row, profile["weights"], profile["market_fall"], profile["score_scale"])
     signals, factors = result["signals"], result["groups"]
     decision = _decision(result["score"], config["decision_thresholds"])
     if previous is not None and previous.get("signal_definition_version") != v5.SIGNAL_DEFINITION_VERSION:
@@ -1143,7 +1143,7 @@ def _build_profiles(
             "symbols": len(latest), "history_dates": len(dates), "history_rows": len(version_rows),
             "buy": sum(row["decision"] in {"BUY", "STRONG BUY"} for row in latest),
             "sell": sum(row["decision"] in {"SELL", "STRONG SELL"} for row in latest),
-            # Rows with every signal of their own scorer (17 for v4, 19 for v5);
+            # Rows with every signal of their own scorer (17 for v4, 27 for v5);
             # the old key keeps its name for the readers that already use it.
             "full_17_signal_rows": sum(row["signal_coverage"] == row["signal_count"] for row in latest),
             "signal_count": latest[0]["signal_count"],

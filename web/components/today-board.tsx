@@ -104,7 +104,7 @@ const RAW_METRICS: Record<Formula, { title: string; items: Array<[keyof TodayBre
     ],
   },
   v5: {
-    title: "Thanh khoản, ATR và biên giá 52 tuần",
+    title: "Giá trị giao dịch, ATR và biên giá 52 tuần",
     items: [
       ["adtv_bil", "GTGD phiên", " tỷ"], ["adtv_20d_bil", "GTGD TB20", " tỷ"],
       ["atr_14", "ATR 14"], ["atr_pct", "ATR %", "%"],
@@ -135,9 +135,9 @@ function SnapshotFactors({ breakdown }: { breakdown: TodayBreakdown }) {
   const valuationGroup = typeof definitions?.fund_core === "string" && definitions.fund_core.includes("pe_pb") ? "Cơ bản"
     : definitions?.earnings_yield && definitions.pb_value ? "Định giá" : null;
   const core = num(breakdown.score_trade_core);
-  // ADR-060: điểm của các nhóm thường và phần của nhóm Rơi sâu, đều do pipeline ghi ở từng dòng.
+  // ADR-060: điểm của các nhóm thường và số điểm nhóm Rơi sâu góp vào, đều do pipeline ghi ở từng dòng.
   const base = num(breakdown.score_trade_base), fallShare = num(breakdown.share_rebound);
-  const fallNorm = num(breakdown.trade_rebound_norm), fallNote = marketFallNote(breakdown);
+  const fallPoints = num(breakdown.points_rebound), fallNote = marketFallNote(breakdown);
   const extras: Array<[string, number | null]> = [
     ["Đồng thuận", num(breakdown.confluence_bonus)],
     ["Cờ khối ngoại gom/xả trong phiên", num(breakdown.ff_intra_flag_pts)],
@@ -159,8 +159,8 @@ function SnapshotFactors({ breakdown }: { breakdown: TodayBreakdown }) {
         <section className="rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] p-2 text-[11px]" aria-label="Điểm cộng ngoài nhóm">
           <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--color-muted)]">Cấu thành điểm trade</p>
           <p className="tabular leading-relaxed">
-            {base != null && fallShare && fallNorm != null ? (
-              <>{groups.length - 1} nhóm thường <b>{signed(base)}</b> × {shareText(1 - fallShare)} + nhóm Rơi sâu, chờ bật lại <b>{signed(fallNorm * 100)}</b> × {shareText(fallShare)}</>
+            {base != null && fallShare && fallPoints != null ? (
+              <>{groups.length - 1} nhóm thường <b>{signed(base)}</b> × {shareText(1 - fallShare)} · nhóm Rơi sâu, chờ bật lại góp <b>{signed(fallPoints)}</b></>
             ) : (
               <>Điểm lõi ({groups.length} nhóm) <b>{signed(core)}</b></>
             )}

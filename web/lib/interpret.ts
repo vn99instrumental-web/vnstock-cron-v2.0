@@ -67,12 +67,24 @@ export const SIGNAL_META: {
   { key: "s_buy_demand", name: "Lượng đặt mua so với lượng khớp", buy: "đặt mua nhiều hơn mức thường thấy, có khi do giao dịch thỏa thuận", sell: "đặt mua ít hơn mức thường thấy" },
   { key: "s_foreign_session", name: "Khối ngoại trong phiên", buy: "nước ngoài đang mua ròng", sell: "nước ngoài đang bán ròng" },
   { key: "s_active_buy", name: "Mua chủ động trong phiên", buy: "bên mua chấp nhận giá bán để khớp ngay", sell: "bên bán chấp nhận giá mua để khớp ngay" },
-  { key: "s_book_balance", name: "Bid/Ask ba mức giá", buy: "lượng chờ mua dày hơn chờ bán", sell: "lượng chờ bán dày hơn chờ mua" },
+  { key: "s_book_balance", name: "Bid/Ask ba mức giá", buy: "phần chờ mua cao hơn mức thường của mã", sell: "phần chờ mua thấp hơn mức thường của mã" },
   // Công thức v5, thêm ở ADR-060
   { key: "s_quality_rank", name: "Thứ hạng trong nhóm cùng ngành", buy: "tốt hơn phần lớn công ty cùng nhóm", sell: "kém hơn phần lớn công ty cùng nhóm" },
   { key: "s_fall_60d", name: "Mức giảm 60 phiên so với trung bình", buy: "giảm sâu hơn trung bình các mã", sell: "giảm ít hơn trung bình các mã, hoặc đang tăng" },
   { key: "s_below_high_60d", name: "Khoảng cách tới đỉnh 60 phiên so với trung bình", buy: "xa đỉnh hơn trung bình các mã", sell: "gần đỉnh hơn trung bình các mã" },
+  // Công thức v5, thêm ở ADR-064
+  { key: "s_floor_hits", name: "Số phiên đóng cửa giá sàn", buy: "không rơi sàn phiên nào", sell: "rơi sàn nhiều phiên" },
+  { key: "s_up_days", name: "Tỷ lệ phiên tăng giá", buy: "ít phiên tăng trong một năm", sell: "nhiều phiên tăng trong một năm" },
+  { key: "s_hurst", name: "Hurst 126 phiên", buy: "giá hay đi tiếp theo chiều cũ", sell: "giá hay đảo chiều" },
+  { key: "s_supertrend_side", name: "Supertrend", buy: "xu hướng đang lên", sell: "xu hướng đang xuống" },
+  { key: "s_share_turnover", name: "Vòng quay cổ phiếu", buy: "ít cổ phiếu sang tay hơn các mã khác", sell: "nhiều cổ phiếu sang tay hơn các mã khác" },
+  { key: "s_volume_dry", name: "Khối lượng co lại", buy: "khối lượng thấp hơn hẳn mức thường của mã", sell: "khối lượng gần bằng hoặc cao hơn mức thường của mã" },
+  { key: "s_insider_net", name: "Giao dịch nội bộ 90 ngày", buy: "mua nhiều lần hơn bán", sell: "bán nhiều lần hơn mua" },
+  { key: "s_wall_balance", name: "Tường thanh khoản so với mức thường", buy: "so với mức thường, bên mua dày hơn bên bán", sell: "so với mức thường, bên bán dày hơn bên mua" },
 ];
+
+/** Bid/Ask của dòng v5 chấm trước ADR-064 so với mốc 50%, chưa so với mức thường của mã. */
+const BOOK_BEFORE_HABIT = { buy: "lượng chờ mua dày hơn chờ bán", sell: "lượng chờ bán dày hơn chờ mua" };
 
 export const SIGNAL_NAME: Record<string, string> = Object.fromEntries(
   SIGNAL_META.map((s) => [s.key, s.name]),
@@ -106,6 +118,8 @@ export const VAR_NAME: Record<string, string> = {
   trade_quality_norm: "Nhóm Chất lượng doanh nghiệp (trade)",
   trade_proprietary_norm: "Nhóm Tự doanh (trade)",
   trade_rebound_norm: "Nhóm Rơi sâu, chờ bật lại (trade)",
+  trade_liquidity_norm: "Nhóm Thanh khoản (trade)",
+  trade_insider_norm: "Nhóm Giao dịch nội bộ (trade)",
   hold_mean_reversion_norm: "Nhóm Hồi phục (hold)",
   hold_breakout_norm: "Nhóm Bứt phá (hold)",
   hold_flow_norm: "Nhóm Dòng tiền (hold)",
@@ -144,6 +158,26 @@ export const VAR_NAME: Record<string, string> = {
   buy_demand_ratio_3: "Lượng đặt mua (gồm thỏa thuận) / lượng khớp, 3 phiên trước",
   active_buy_share: "Tỷ trọng mua chủ động trong phiên",
   book_bid_share_3: "Tỷ trọng chờ mua ở ba mức giá",
+  book_bid_share_usual: "Tỷ trọng chờ mua thường thấy của mã",
+  book_bid_share_gap: "Tỷ trọng chờ mua so với mức thường",
+  bid_wall_vs_usual: "Mức giá chờ mua dày nhất / mức thường",
+  ask_wall_vs_usual: "Mức giá chờ bán dày nhất / mức thường",
+  wall_balance: "Tường mua so với tường bán (log)",
+  usual_book_sessions: "Số phiên dùng để tính mức thường của bid/ask",
+  floor_hit_ratio_120: "Tỷ lệ phiên đóng cửa giá sàn, 120 phiên",
+  up_ratio_252: "Tỷ lệ phiên tăng giá, 252 phiên",
+  hurst_rs_126: "Hurst, 126 phiên (số thô)",
+  supertrend_gap_pct: "Giá so với đường Supertrend (%)",
+  share_turnover_20: "Vòng quay cổ phiếu, 20 phiên trước (%/phiên)",
+  share_turnover_median: "Vòng quay của mã đứng giữa (%/phiên)",
+  share_turnover_vs_median: "Vòng quay so với mã đứng giữa (lần)",
+  volume_20d_prior: "Khối lượng bình quân 20 phiên trước",
+  volume_120d_prior: "Khối lượng bình quân 120 phiên trước",
+  volume_ratio_20_120: "Khối lượng 20 phiên / 120 phiên trước",
+  insider_90d_net_count: "Nội bộ mua trừ bán, 90 ngày (lần)",
+  insider_90d_buy_count: "Nội bộ mua, 90 ngày (lần)",
+  insider_90d_sell_count: "Nội bộ bán, 90 ngày (lần)",
+  insider_window_days: "Số ngày đếm giao dịch nội bộ",
   quality_peer_rank: "Thứ hạng trong nhóm cùng ngành (số thô)",
   quality_peers: "Số mã trong nhóm cùng ngành",
   bank_nim: "Biên lãi thuần của ngân hàng (NIM)",
@@ -197,6 +231,7 @@ export const SIGNAL_SPAN: Record<string, number> = {
   s_profit_growth: 5, s_pos_52w: 4,
   s_order_size: 5, s_buy_demand: 3, s_foreign_session: 3, s_active_buy: 2, s_book_balance: 1,
   s_quality_rank: 4, s_fall_60d: 3, s_below_high_60d: 3,
+  s_floor_hits: 1, s_up_days: 1, s_hurst: 2, s_supertrend_side: 2, s_share_turnover: 3, s_volume_dry: 3, s_insider_net: 2, s_wall_balance: 1,
 };
 
 // Nhóm yếu tố (FACTORS) → chỉ báo thành viên (theo registry pipeline). normKey = điểm
@@ -227,17 +262,17 @@ const V4_GROUPS: FactorGroupMeta[] = [
     members: ["s_mkt_context"], desc: "Trạng thái thị trường chung." },
 ];
 
-/** Công thức v5 (ADR-058, ADR-059, ADR-060): 10 nhóm, 19 chỉ báo, cùng thứ tự với scripts/ssi_v5_scoring.py. */
+/** Công thức v5 (ADR-058, ADR-059, ADR-060, ADR-064): 12 nhóm, 27 chỉ báo, cùng thứ tự với scripts/ssi_v5_scoring.py. */
 const V5_GROUPS: FactorGroupMeta[] = [
   { key: "risk", label: "Rủi ro thấp (risk)", normKey: "trade_risk_norm", shareKey: "share_risk",
-    members: ["s_low_vol", "s_zero_return"],
-    desc: "Giá đi êm và hay đứng giá, thay vì giật mạnh theo tin riêng của mã." },
+    members: ["s_low_vol", "s_zero_return", "s_floor_hits", "s_up_days"],
+    desc: "Giá đi êm, hay đứng giá và hiếm khi rơi sàn, thay vì giật mạnh theo tin riêng của mã." },
   { key: "value", label: "Định giá (value)", normKey: "trade_value_norm", shareKey: "share_value",
     members: ["s_earnings_yield", "s_pb_value"],
     desc: "Giá rẻ hay đắt so với lợi nhuận bốn quý và vốn chủ." },
   { key: "trend", label: "Chất lượng xu hướng (trend)", normKey: "trade_trend_norm", shareKey: "share_trend",
-    members: ["s_adx_level", "s_choppiness", "s_squeeze", "s_linreg_fit"],
-    desc: "Giá có đi thành xu hướng rõ, gọn hay không. Không phân biệt lên hay xuống." },
+    members: ["s_adx_level", "s_choppiness", "s_squeeze", "s_linreg_fit", "s_hurst", "s_supertrend_side"],
+    desc: "Giá có đi thành xu hướng rõ, gọn và nối tiếp hay không. Chỉ Supertrend phân biệt lên hay xuống." },
   { key: "earnings", label: "Tăng trưởng lợi nhuận (earnings)", normKey: "trade_earnings_norm", shareKey: "share_earnings",
     members: ["s_profit_growth"], desc: "Lợi nhuận sau thuế quý gần nhất so với cùng kỳ năm trước." },
   { key: "quality", label: "Chất lượng doanh nghiệp (quality)", normKey: "trade_quality_norm", shareKey: "share_quality",
@@ -248,19 +283,25 @@ const V5_GROUPS: FactorGroupMeta[] = [
   { key: "orders", label: "Cung cầu đặt lệnh (orders)", normKey: "trade_orders_norm", shareKey: "share_orders",
     members: ["s_order_size", "s_buy_demand"],
     desc: "Mọi lệnh đặt của các phiên trước, kể cả lệnh chưa khớp và giao dịch thỏa thuận. Số này không đổi giữa các lượt trong ngày." },
+  { key: "liquidity", label: "Thanh khoản (liquidity)", normKey: "trade_liquidity_norm", shareKey: "share_liquidity",
+    members: ["s_share_turnover", "s_volume_dry"],
+    desc: "Số cổ phiếu sang tay ở các phiên trước, so với mã khác và với mức thường của chính mã. Ít người giao dịch được cộng điểm, sôi động bị trừ." },
   { key: "proprietary", label: "Tự doanh (proprietary)", normKey: "trade_proprietary_norm", shareKey: "share_proprietary",
     members: ["s_prop_5d"],
     desc: "Công ty chứng khoán mua bán cho chính mình trong 5 phiên gần nhất có số. Đèn Tự doanh lấy từ nhóm này." },
+  { key: "insider", label: "Giao dịch nội bộ (insider)", normKey: "trade_insider_norm", shareKey: "share_insider",
+    members: ["s_insider_net"],
+    desc: "Số lần mua trừ số lần bán trong 90 ngày của lãnh đạo doanh nghiệp và những người phải công bố giao dịch, kể cả giao dịch mới đăng ký." },
   { key: "session", label: "Dòng tiền trong phiên (session)", normKey: "trade_session_norm", shareKey: "share_session",
-    members: ["s_foreign_session", "s_active_buy", "s_book_balance"],
-    desc: "Khối ngoại, lệnh mua bán chủ động và bid/ask của phiên này tới giờ chụp. Đèn Nhịp trong phiên lấy từ nhóm này." },
+    members: ["s_foreign_session", "s_active_buy", "s_book_balance", "s_wall_balance"],
+    desc: "Khối ngoại, lệnh mua bán chủ động, bid/ask và tường thanh khoản của phiên này tới giờ chụp. Đèn Nhịp trong phiên lấy từ nhóm này." },
   { key: "rebound", label: "Rơi sâu, chờ bật lại (rebound)", normKey: "trade_rebound_norm", shareKey: "share_rebound",
     members: ["s_fall_60d", "s_below_high_60d"],
     desc: "Mã giảm sâu hơn trung bình thường bật lại sau khi cả thị trường rơi mạnh. Nhóm chỉ vào điểm khi VN-Index đã rơi đủ sâu, rơi càng sâu càng nặng." },
 ];
 
 /**
- * Hai công thức web biết cách hiện: v4 (17 chỉ báo) và v5 (19 chỉ báo). Mỗi màn hình chọn nhóm, số thô, lớp biểu đồ
+ * Hai công thức web biết cách hiện: v4 (17 chỉ báo) và v5 (27 chỉ báo). Mỗi màn hình chọn nhóm, số thô, lớp biểu đồ
  * và chú giải theo khóa này. Bản nào dùng công thức nào thì đọc từ nhóm mà dòng dữ liệu mang, không hỏi tên bản.
  */
 export type Formula = "v4" | "v5";
@@ -280,9 +321,14 @@ export function formulaOfGroups(keys: readonly string[]): Formula {
   return FORMULAS.find((formula) => GROUPS_BY_FORMULA[formula].some((group) => keys.includes(group.key))) ?? "v4";
 }
 
-/** Bộ nhóm của một dòng. Dòng v5 cũ có 5 nhóm (ADR-058) hoặc 7 nhóm (ADR-059), nên chỉ lấy nhóm mà dòng thật sự mang. */
+/**
+ * Bộ nhóm của một dòng. Dòng v5 cũ có 5 nhóm (ADR-058), 7 nhóm (ADR-059) hoặc 10 nhóm (ADR-060) và ít chỉ báo hơn trong
+ * mỗi nhóm, nên chỉ lấy nhóm và chỉ báo mà dòng thật sự mang. Chỉ báo có mặt mà rỗng là thiếu dữ liệu.
+ */
 export function groupsOf(b: FactorBreakdown): FactorGroupMeta[] {
-  return formulaOf(b) === "v5" ? V5_GROUPS.filter((group) => b[group.normKey] !== undefined) : V4_GROUPS;
+  if (formulaOf(b) !== "v5") return V4_GROUPS;
+  return V5_GROUPS.filter((group) => b[group.normKey] !== undefined)
+    .map((group) => ({ ...group, members: group.members.filter((key) => b[key] !== undefined) }));
 }
 
 /** Tên và cách đọc các chỉ báo của một nhóm, theo thứ tự trong nhóm. */
@@ -422,7 +468,21 @@ function sourceStatusReason(key: string, b: FactorBreakdown): string | undefined
     case "s_active_buy":
       return tapeGap(b) ?? "chưa có lệnh khớp chủ động nào tới giờ chụp";
     case "s_book_balance":
-      return "không có bid/ask cùng phiên";
+    case "s_wall_balance":
+      if (num(b.book_bid_share_3) == null) return "không có bid/ask cùng phiên";
+      return num(b.book_bid_share_usual) == null
+        ? "chưa đủ 4 phiên trước có bid/ask để biết mức thường của mã"
+        : "chưa đủ 16 trong 20 phiên trước có khối lượng";
+    case "s_floor_hits":
+      return "chưa đủ 120 phiên giá";
+    case "s_hurst":
+      return "chưa đủ 126 phiên giá";
+    case "s_up_days":
+      return "chưa đủ 252 phiên giá";
+    case "s_share_turnover":
+      return "chưa có số cổ phiếu niêm yết, hoặc chưa đủ 16 trong 20 phiên trước có khối lượng";
+    case "s_volume_dry":
+      return "chưa đủ 60 trong 120 phiên trước có khối lượng";
     case "s_quality_rank":
       return "công ty chưa có số liệu để xếp hạng, hoặc nhóm cùng ngành còn quá ít mã";
     case "s_fall_60d":
@@ -436,7 +496,7 @@ function sourceStatusReason(key: string, b: FactorBreakdown): string | undefined
     }
   }
   const statusKey = key === "s_prop_5d" ? "proprietary_flow_status"
-    : key === "s_insider" ? "insider_deal_status" : undefined;
+    : key === "s_insider" || key === "s_insider_net" ? "insider_deal_status" : undefined;
   if (!statusKey) return undefined;
   const status = textValue(b[statusKey]);
   switch (status) {
@@ -597,15 +657,18 @@ function rawAnnot(key: string, b: FactorBreakdown): string | undefined {
       const until = b.proprietary_age_sessions === undefined ? "" : lastSession(b.proprietary_as_of);
       return parts.length ? parts.join(" · ") + until : sourceStatusReason(key, b);
     }
-    case "s_insider": {
+    case "s_insider":
+    case "s_insider_net": {
       // ADR-017/022: the score counts deals inside a fixed window. Explain that
       // window, not the all-history counts kept for the legacy comparison.
       const windowStatus = textValue(b.insider_90d_status);
       const days = g("insider_window_days") ?? 90;
       const lastDeal = textValue(b.insider_as_of);
       switch (windowStatus) {
-        case "window_scored":
-          return `${days} ngày: B${g("insider_90d_buy_count") ?? 0}/S${g("insider_90d_sell_count") ?? 0}`;
+        case "window_scored": {
+          const bought = g("insider_90d_buy_count") ?? 0, sold = g("insider_90d_sell_count") ?? 0;
+          return key === "s_insider" ? `${days} ngày: B${bought}/S${sold}` : `${bought} lần mua, ${sold} lần bán trong ${days} ngày`;
+        }
         case "no_deals_in_window":
           return `Không có giao dịch nội bộ trong ${days} ngày${lastDeal ? ` (gần nhất ${lastDeal})` : ""}`;
         case "verified_empty":
@@ -703,8 +766,40 @@ function rawAnnot(key: string, b: FactorBreakdown): string | undefined {
       return share != null ? `${(share * 100).toFixed(1)}% khối lượng khớp chủ động là mua` : undefined;
     }
     case "s_book_balance": {
-      const share = g("book_bid_share_3");
-      return share != null ? `${bookLabelOf(textValue(b.order_book_observed_source))}, bên mua ${(share * 100).toFixed(1)}% lượng chờ` : undefined;
+      const share = g("book_bid_share_3"), usual = g("book_bid_share_usual");
+      return share != null
+        ? `${bookLabelOf(textValue(b.order_book_observed_source))}, bên mua ${(share * 100).toFixed(1)}% lượng chờ${usual != null ? `, mức thường của mã ${(usual * 100).toFixed(1)}%` : ""}`
+        : undefined;
+    }
+    case "s_wall_balance": {
+      const bid = g("bid_wall_vs_usual"), ask = g("ask_wall_vs_usual");
+      return bid != null && ask != null ? `mức giá dày nhất bên mua bằng ${bid.toFixed(2)} lần mức thường, bên bán bằng ${ask.toFixed(2)} lần` : undefined;
+    }
+    case "s_floor_hits": {
+      const ratio = g("floor_hit_ratio_120");
+      return ratio != null ? `${Math.round(ratio * 120)} trong 120 phiên` : undefined;
+    }
+    case "s_up_days": {
+      const ratio = g("up_ratio_252");
+      return ratio != null ? `${(ratio * 100).toFixed(1)}% số phiên trong 252 phiên` : undefined;
+    }
+    case "s_hurst": {
+      const hurst = g("hurst_rs_126");
+      return hurst != null ? `Hurst ${hurst.toFixed(2)}` : undefined;
+    }
+    case "s_supertrend_side": {
+      const gap = g("supertrend_gap_pct");
+      return gap != null ? `giá ${gap > 0 ? "cao" : "thấp"} hơn đường Supertrend ${Math.abs(gap).toFixed(2)}%` : undefined;
+    }
+    case "s_share_turnover": {
+      const turnover = g("share_turnover_20"), times = g("share_turnover_vs_median");
+      return turnover != null && times != null
+        ? `mỗi phiên ${turnover.toFixed(turnover < 0.1 ? 3 : 2)}% số cổ phiếu niêm yết sang tay, bằng ${times.toFixed(2)} lần mã đứng giữa`
+        : undefined;
+    }
+    case "s_volume_dry": {
+      const ratio = g("volume_ratio_20_120");
+      return ratio != null ? `20 phiên trước bằng ${(ratio * 100).toFixed(0)}% mức bình quân 120 phiên` : undefined;
     }
     case "s_quality_rank":
       return qualityText(b);
@@ -791,13 +886,14 @@ export function factorGroupViews(b: FactorBreakdown): FactorGroupView[] {
         continue;
       }
       const meta = SIGNAL_META.find((s) => s.key === k);
+      const reading = k === "s_book_balance" && b.book_bid_share_usual === undefined ? BOOK_BEFORE_HABIT : meta;
       const dir = dirOf(score);
       const span = SIGNAL_SPAN[k] ?? 0;
       rawTotal += score;
       spanTotal += span;
       members.push({
         key: k, name: meta?.name ?? k, score, span, dir,
-        text: dir === "buy" ? (meta?.buy ?? "") : dir === "sell" ? (meta?.sell ?? "") : "trung tính",
+        text: dir === "buy" ? (reading?.buy ?? "") : dir === "sell" ? (reading?.sell ?? "") : "trung tính",
         raw: k === "s_growth_core" ? undefined : rawAnnot(k, b),
         ...memberDetails(k, b, score),
       });

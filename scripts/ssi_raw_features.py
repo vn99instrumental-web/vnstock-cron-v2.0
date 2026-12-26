@@ -7,13 +7,15 @@ import math
 import re
 from datetime import date, datetime
 from pathlib import Path
+from statistics import median
 from typing import Any, Iterable
 
 
 from scripts import ssi_feature_engine as feature_engine
 from scripts.ssi_raw_store import (
     ENDPOINTS, RAW_ROOT, RELEASE_RE, load_bctc_history_seed, load_current_manifest,
-    load_history_bootstrap, read_dataset, read_endpoint_with_fallback, resolve_market_session, verify_release,
+    load_history_bootstrap, read_dataset, read_earlier_order_books, read_endpoint_with_fallback,
+    resolve_market_session, verified_manifest, verify_release,
 )
 from scripts.ssi_normalization import (
     POLICY_VERSION, _bank as _normalized_is_bank, _financial as _normalized_is_financial,
@@ -30,7 +32,10 @@ from scripts.ssi_normalization import (
 # 3.10.0 (ADR-060): the 60-session fall of a symbol and of the VN-Index, the age of the
 # proprietary data, the exchange and three library-only statement ratios, for the v5
 # scorer. No earlier field changes.
-FORMULA_VERSION = "ssi-raw-features-3.10.0"
+# 3.11.0 (ADR-064): usual volume and share turnover, the order book against the stock's own
+# habit, the distance to the Supertrend line and the net count of insider deals, for the
+# v5 scorer. No earlier field changes.
+FORMULA_VERSION = "ssi-raw-features-3.11.0"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -1131,8 +1136,18 @@ ORDER_SIZE_SESSIONS = 10
 ORDER_SIZE_MIN_SESSIONS = 8
 BUY_DEMAND_SESSIONS = 3
 PLACED_ORDER_FIELDS = ("order_size_ratio_10", "buy_demand_ratio_3", "placed_orders_as_of")
-SESSION_PRESSURE_FIELDS = ("active_buy_share", "book_bid_share_3")
 BOOK_LEVELS = (1, 2, 3)
+# ADR-064: what is usual for a stock is the median over its last 10 sessions with an order
+# book, of the median inside each of them; fewer than 4 sessions say nothing.
+USUAL_BOOK_SESSIONS = 10
+USUAL_BOOK_MIN_SESSIONS = 4
+# Both sides of the "how many times the usual" question get 1% of the usual daily volume added,
+# so that one small order next to a nearly empty book is not a wall.
+WALL_BASE_SHARE = .01
+SESSION_PRESSURE_FIELDS = (
+    "active_buy_share", "book_bid_share_3", "book_bid_share_usual", "book_bid_share_gap",
+    "bid_wall_vs_usual", "ask_wall_vs_usual", "wall_balance", "usual_book_sessions",
+)
 
 
 def placed_order_features(
@@ -1170,15 +1185,45 @@ def placed_order_features(
     return result
 
 
+def _book_shape(book: dict[str, Any]) -> tuple[float, float, float] | None:
+    """Buyers' share of all shares waiting at the three best prices, and the largest price level
+    of each side in shares. An empty side is 0 (ceiling or floor price); an empty book is None."""
+    bids, asks = ([_book_value(book, side, level, "volume") or 0 for level in BOOK_LEVELS] for side in ("bid", "ask"))
+    waiting = sum(bids) + sum(asks)
+    return (sum(bids) / waiting, max(bids), max(asks)) if waiting > 0 else None
+
+
+def usual_order_books(sessions: Iterable[list[dict[str, dict[str, Any]]]]) -> dict[str, dict[str, float]]:
+    """The habit of every symbol's order book, from ``read_earlier_order_books``."""
+    by_symbol: dict[str, list[list[float]]] = {}
+    for books in sessions:
+        shapes: dict[str, list[tuple[float, float, float]]] = {}
+        for book in books:
+            for symbol, row in book.items():
+                shape = _book_shape(row)
+                if shape is not None:
+                    shapes.setdefault(symbol, []).append(shape)
+        for symbol, seen in shapes.items():
+            by_symbol.setdefault(symbol, []).append([median(values) for values in zip(*seen)])
+    return {
+        symbol: {**dict(zip(("bid_share", "bid_wall", "ask_wall"), (median(values) for values in zip(*days)))), "sessions": len(days)}
+        for symbol, days in by_symbol.items() if len(days) >= USUAL_BOOK_MIN_SESSIONS
+    }
+
+
 def session_pressure_features(
     tape: dict[str, Any] | None, tape_usable: bool, order_book: list[dict[str, Any]], signal_date: str,
+    usual_book: dict[str, float] | None = None, usual_volume: float | None = None,
 ) -> dict[str, Any]:
-    """Buyers' share of the trades so far and of the orders waiting now (ADR-059).
+    """Buyers' share of the trades so far and of the orders waiting now (ADR-059, ADR-064).
 
     ``active_buy_share``: shares bought at the seller's price over all actively traded
     shares of the session's tape; only when the tape passes the ADR-020 check.
     ``book_bid_share_3``: shares waiting to buy over all shares waiting at the three best
-    prices of each side. An empty side is 0 (ceiling or floor price), not missing.
+    prices of each side; ``book_bid_share_gap``: that share less the usual one of the stock.
+    ``bid_wall_vs_usual`` / ``ask_wall_vs_usual``: the largest waiting price level of a side, in
+    times the usual one; ``wall_balance``: the logarithm of the first over the second, above 0
+    when the unusual wall stands on the buy side.
     """
     result: dict[str, Any] = dict.fromkeys(SESSION_PRESSURE_FIELDS)
     if tape_usable:
@@ -1187,11 +1232,58 @@ def session_pressure_features(
         bought, sold = (finite(row.get(key)) or 0 for key in ("total_buy_trade_volume", "total_sell_trade_volume"))
         if bought + sold > 0:
             result["active_buy_share"] = round(bought / (bought + sold), 6)
-    if order_book:
-        bid, ask = (sum(_book_value(order_book[-1], side, level, "volume") or 0 for level in BOOK_LEVELS) for side in ("bid", "ask"))
-        if bid + ask > 0:
-            result["book_bid_share_3"] = round(bid / (bid + ask), 6)
+    shape = _book_shape(order_book[-1]) if order_book else None
+    if shape is None:
+        return result
+    share, bid_wall, ask_wall = shape
+    result["book_bid_share_3"] = round(share, 6)
+    if usual_book:
+        result.update({
+            "book_bid_share_usual": round(usual_book["bid_share"], 6), "usual_book_sessions": usual_book["sessions"],
+            "book_bid_share_gap": round(share - usual_book["bid_share"], 6),
+        })
+        if usual_volume:
+            base = WALL_BASE_SHARE * usual_volume
+            bid_times, ask_times = ((now + base) / (usual_book[side] + base) for side, now in (("bid_wall", bid_wall), ("ask_wall", ask_wall)))
+            result.update({
+                "bid_wall_vs_usual": round(bid_times, 6), "ask_wall_vs_usual": round(ask_times, 6),
+                "wall_balance": round(math.log(bid_times / ask_times), 6) + 0.0,
+            })
     return result
+
+
+# ── ADR-064: how much is usually traded, before this session ──
+# The volume of the running session is not complete, so only the market sessions before
+# ``signal_date`` count and every run of a day sees the same numbers.
+PRIOR_VOLUME_WINDOWS = {"volume_20d_prior": (20, 16), "volume_120d_prior": (120, 60)}  # sessions, least with data
+PRIOR_VOLUME_FIELDS = (*PRIOR_VOLUME_WINDOWS, "share_turnover_20", "volume_ratio_20_120")
+
+
+def prior_volume_features(
+    rows: list[dict[str, Any]], session_dates: Iterable[str], listed_shares: float | None, signal_date: str,
+) -> dict[str, Any]:
+    """``share_turnover_20``: percent of the listed shares traded per session, mean of 20 sessions.
+    ``volume_ratio_20_120``: the mean volume of 20 sessions over that of 120; below 1 trading is
+    drying up. ``rows`` are normalized daily bars, ``session_dates`` the market's calendar."""
+    result: dict[str, Any] = dict.fromkeys(PRIOR_VOLUME_FIELDS)
+    by_date = {str(row.get("date") or "")[:10]: finite(row.get("volume")) for row in rows}
+    days = sorted({day for day in session_dates if day < signal_date})
+    for name, (sessions, minimum) in PRIOR_VOLUME_WINDOWS.items():
+        volumes = [volume for day in days[-sessions:] if (volume := by_date.get(day)) is not None]
+        if len(volumes) >= minimum:
+            result[name] = round(sum(volumes) / len(volumes), 2)
+    usual, long_run = (result[name] for name in PRIOR_VOLUME_WINDOWS)
+    if usual is not None and listed_shares:
+        result["share_turnover_20"] = round(usual / listed_shares * 100, 6)
+    if usual is not None and long_run:
+        result["volume_ratio_20_120"] = round(usual / long_run, 6)
+    return result
+
+
+def _gap_pct(price: Any, level: Any) -> float | None:
+    """How far ``price`` stands above ``level``, in percent."""
+    price, level = finite(price), finite(level)
+    return None if price is None or not level else round((price / level - 1) * 100, 6)
 
 
 def proprietary_age(proprietary: list[dict[str, Any]], session_dates: Iterable[str], signal_date: str) -> int | None:
@@ -1488,7 +1580,7 @@ def load_ssi_market_history_through(release_dir: Path) -> tuple[dict[str, list[d
         candidate = manifest_path.parent
         if candidate.name > release_dir.name:
             continue
-        verify_release(candidate)
+        verified_manifest(candidate)
         equity_path = candidate / ENDPOINTS["ohlcv"][1]
         if equity_path.exists():
             for envelope in read_dataset(candidate, ENDPOINTS["ohlcv"][1]):
@@ -1533,6 +1625,7 @@ def build_feature_rows(
     listed_shares = listed_shares_from_reference(reference_rows)
     exchanges = exchange_map_from_reference(reference_rows)
     accumulated_ohlcv, accumulated_index = load_ssi_market_history_through(release_dir)
+    usual_books = usual_order_books(read_earlier_order_books(release_dir, USUAL_BOOK_SESSIONS))
     bootstrap_by_symbol, bootstrap_index, bootstrap_manifest = load_history_bootstrap(release_dir.parents[1])
     bctc_seed_by_symbol, bctc_seed_manifest = load_bctc_history_seed(release_dir.parents[1])
     primary_index = _normalized_ohlcv(accumulated_index, signal_date)
@@ -1559,6 +1652,10 @@ def build_feature_rows(
         if not technical or technical.get("ohlcv_as_of") != signal_date:
             continue
         technical.update(idiosyncratic_volatility(ohlcv, index_history, signal_date))
+        technical.update(prior_volume_features(
+            ohlcv, (row["date"] for row in index_history), listed_shares.get(symbol), signal_date,
+        ))
+        technical["supertrend_gap_pct"] = _gap_pct(technical.get("price"), technical.get("supertrend"))
         if chart_history is not None:
             chart_history[symbol] = {
                 "ohlc": ohlcv,
@@ -1632,10 +1729,13 @@ def build_feature_rows(
         flow.update(session_pressure_features(
             maps.get("trade_tape", {}).get(symbol), flow["of_tape_usable"],
             _rows(maps.get("order_book", {}), symbol), signal_date,
+            usual_books.get(str(symbol).upper()), technical["volume_20d_prior"],
         ))
         flow.update(insider_window_features(
             maps.get("insider_deal", {}).get(symbol), signal_date, release_id=manifest["release_id"],
         ))
+        bought, sold = flow["insider_90d_buy_count"], flow["insider_90d_sell_count"]
+        flow["insider_90d_net_count"] = None if bought is None or sold is None else bought - sold
         flow["ff_intra_ratio"] = foreign_intraday_ratio(
             flow.get("ff_intra_net"), technical.get("session_turnover_bil"),
         )
