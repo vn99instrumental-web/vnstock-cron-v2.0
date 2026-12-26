@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import tempfile
 import unittest
@@ -552,6 +553,14 @@ class SsiRawFeatureTests(unittest.TestCase):
             self.assertEqual((row["proprietary_age_sessions"], row["exchange"]), (5, None))
             self.assertLessEqual({"bank_nim", "dso_days", "cash_cycle_days", "choppiness_14"}, set(row["shadow_features"]))
             self.assertNotIn("shadow_statements", row)
+            # ADR-064: bars of 279 to 298 (1,000,000 + 1,000 a day), today's own volume left out; one release has
+            # no earlier book to show a habit; one insider bought.
+            self.assertEqual((row["volume_20d_prior"], row["volume_120d_prior"]), (1_288_500.0, 1_238_500.0))
+            self.assertAlmostEqual(row["volume_ratio_20_120"], 1_288_500 / 1_238_500, places=6)
+            self.assertEqual((row["share_turnover_20"], row["book_bid_share_gap"], row["wall_balance"]), (None,) * 3)
+            self.assertAlmostEqual(row["supertrend_gap_pct"], (row["price"] / row["supertrend"] - 1) * 100, places=5)
+            self.assertGreater(row["supertrend_gap_pct"], 0)
+            self.assertEqual(row["insider_90d_net_count"], 1)
 
     def test_exact_session_turnover_and_foreign_ratio_follow_gen6(self):
         self.assertAlmostEqual(features._exact_session_turnover_bil([
@@ -681,7 +690,7 @@ class SsiRawFeatureTests(unittest.TestCase):
                 raw.write_jsonl(release / raw.ENDPOINTS["ohlcv"][1], [envelope])
                 raw.write_jsonl(release / raw.ENDPOINTS["index_ohlcv"][1], [index_envelope])
                 (release / "manifest.json").write_text("{}", encoding="utf-8")
-            with patch.object(features, "verify_release", return_value={}):
+            with patch.object(features, "verified_manifest", return_value={}):
                 equity, index = features.load_ssi_market_history_through(current)
         self.assertEqual(equity["FPT"][0]["close"], 20)
         self.assertEqual(index[0]["close"], 1649.74)
@@ -767,16 +776,78 @@ class SsiRawFeatureTests(unittest.TestCase):
         def level(volume):
             return {"price": 10_000, "volume": volume}
         book = [{"bids": [level(100), level(200), level(300), level(9_999)], "asks": [level(150), level(50), level(200)]}]
+        nothing = dict.fromkeys(features.SESSION_PRESSURE_FIELDS)
         self.assertEqual(features.session_pressure_features(tape, True, book, "2026-12-16"),
-                         {"active_buy_share": .3, "book_bid_share_3": .6})
+                         {**nothing, "active_buy_share": .3, "book_bid_share_3": .6})
         # A tape that failed the ADR-020 check is not read, and there may be no book at all.
-        self.assertEqual(features.session_pressure_features(tape, False, [], "2026-12-16"),
-                         {"active_buy_share": None, "book_bid_share_3": None})
+        self.assertEqual(features.session_pressure_features(tape, False, [], "2026-12-16"), nothing)
         # At the ceiling nobody sells: an empty side is 0. An empty book is missing.
         self.assertEqual(features.session_pressure_features(None, False, [{"bids": [level(500)], "asks": []}], "2026-12-16")["book_bid_share_3"], 1.0)
-        self.assertIsNone(features.session_pressure_features(None, False, [{"bids": [], "asks": []}], "2026-12-16")["book_bid_share_3"])
+        self.assertEqual(features.session_pressure_features(None, False, [{"bids": [], "asks": []}], "2026-12-16"), nothing)
         flat = [{"bid_vol_1": 10, "bid_volume_2": 20, "ask_volume_1": 10}]
         self.assertEqual(features.session_pressure_features(None, False, flat, "2026-12-16")["book_bid_share_3"], .75)
+
+    def test_the_order_book_is_read_against_the_habit_of_the_stock(self):
+        # ADR-064. The habit: buyers usually have 40% of the shares waiting, the largest level is
+        # usually 200 shares to buy and 300 to sell; 10,000 shares are traded a day, so 100 is added.
+        def level(volume):
+            return {"price": 10_000, "volume": volume}
+        usual = {"bid_share": .4, "bid_wall": 200.0, "ask_wall": 300.0, "sessions": 7}
+        def run(bids, asks, usual_book=usual, usual_volume=10_000.0):
+            book = [{"bids": [level(volume) for volume in bids], "asks": [level(volume) for volume in asks]}]
+            result = features.session_pressure_features(None, False, book, "2026-12-16", usual_book, usual_volume)
+            return {name: value for name, value in result.items() if name not in ("active_buy_share", "book_bid_share_3")}
+
+        self.assertEqual(run([100, 500, 200], [100, 50, 50]), {
+            "book_bid_share_usual": .4, "book_bid_share_gap": .4, "usual_book_sessions": 7,
+            "bid_wall_vs_usual": 2.0, "ask_wall_vs_usual": .5,          # (500 + 100) / 300, (100 + 100) / 400
+            "wall_balance": round(math.log(4), 6),
+        })
+        # The usual book is no news; nobody to sell at the ceiling is.
+        self.assertEqual((run([200], [300])["book_bid_share_gap"], run([200], [300])["wall_balance"]), (0.0, 0.0))
+        ceiling = run([200], [])
+        self.assertEqual((ceiling["book_bid_share_gap"], ceiling["ask_wall_vs_usual"]), (.6, .25))
+        # Without the usual volume the walls have no size, the share still has its habit. No habit: neither.
+        self.assertEqual((run([200], [300], usual_volume=None)["book_bid_share_gap"], run([200], [300], usual_volume=None)["wall_balance"]), (0.0, None))
+        self.assertEqual(set(run([200], [300], usual_book=None).values()), {None})
+
+        # The habit itself: the median of the sessions, each of them the median of its runs.
+        def book(bid, ask):
+            return {"FPT": {"bids": [level(bid), level(bid / 2)], "asks": [level(ask)]}}
+        sessions = [[book(100, 150), book(300, 150), book(200, 150)], [book(400, 600)], [book(100, 50)], [book(1_000, 1_000)]]
+        habit = features.usual_order_books(sessions)["FPT"]
+        self.assertEqual((habit["bid_wall"], habit["ask_wall"], habit["sessions"]), (300.0, 375.0, 4))      # 200, 400, 100, 1000 and 150, 600, 50, 1000
+        self.assertAlmostEqual(habit["bid_share"], (300 / 450 + 1_500 / 2_500) / 2)                         # .667, .5, .75, .6
+        # Three sessions, or a fourth in which its book was empty, are not a habit.
+        self.assertEqual(features.usual_order_books(sessions[:3]), {})
+        self.assertEqual(features.usual_order_books([*sessions[:3], [{"FPT": {"bids": [], "asks": []}}]]), {})
+        self.assertEqual(features.usual_order_books([]), {})
+
+    def test_the_usual_volume_counts_the_market_sessions_before_this_one(self):
+        # ADR-064. 130 market sessions; 1,000 shares a day, then 500 in the last 20 before today.
+        days = [(date(2026, 6, 1) + timedelta(days=index)).isoformat() for index in range(131)]
+        today = days[-1]
+        def bar(day, volume):
+            return {"date": day, "volume": volume}
+        rows = [bar(day, 500 if index >= 110 else 1_000) for index, day in enumerate(days[:-1])] + [bar(today, 9_000_000)]
+        def run(rows, shares=100_000):
+            return features.prior_volume_features(rows, days, shares, today)
+
+        result = run(rows)
+        self.assertEqual((result["volume_20d_prior"], result["volume_120d_prior"]), (500.0, 916.67))      # today never counts
+        self.assertEqual((result["share_turnover_20"], result["volume_ratio_20_120"]), (.5, round(500 / 916.67, 6)))
+        # A session without a bar is a gap, an older one does not take its place: 16 of 20 and 60 of 120 are enough.
+        self.assertEqual(run([row for row in rows if row["date"] not in days[110:114]])["volume_20d_prior"], 500.0)
+        gaps = run([row for row in rows if row["date"] not in days[110:115]])
+        self.assertEqual((gaps["volume_20d_prior"], gaps["share_turnover_20"], gaps["volume_ratio_20_120"]), (None,) * 3)
+        self.assertEqual(gaps["volume_120d_prior"], round((100 * 1_000 + 15 * 500) / 115, 2))
+        self.assertIsNotNone(run(rows[70:])["volume_120d_prior"])
+        self.assertIsNone(run(rows[71:])["volume_120d_prior"])
+        # The number of listed shares is unknown: no turnover, the rest stays. No bars: nothing.
+        self.assertEqual((run(rows, None)["share_turnover_20"], run(rows, None)["volume_20d_prior"]), (None, 500.0))
+        self.assertEqual(run([]), dict.fromkeys(features.PRIOR_VOLUME_FIELDS))
+        self.assertEqual([features._gap_pct(price, line) for price, line in ((105, 100), (95, 100), (100, 100), (None, 100), (100, None), (100, 0))],
+                         [5.0, -5.0, 0.0, None, None, None])
 
     def test_the_fall_over_60_sessions_of_a_symbol_and_of_the_index(self):
         # ADR-060. The session itself is one of the 60; an older high no longer counts.

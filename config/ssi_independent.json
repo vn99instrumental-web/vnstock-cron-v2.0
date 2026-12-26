@@ -75,16 +75,19 @@
       "stage": "shadow",
       "reference_profile": "none",
       "weights": {
-        "risk": 0.16,
-        "value": 0.16,
+        "risk": 0.14,
+        "value": 0.12,
         "trend": 0.13,
-        "earnings": 0.09,
-        "quality": 0.05,
-        "position": 0.09,
-        "orders": 0.18,
-        "proprietary": 0.05,
-        "session": 0.09
+        "earnings": 0.06,
+        "quality": 0.04,
+        "position": 0.08,
+        "orders": 0.17,
+        "liquidity": 0.09,
+        "proprietary": 0.04,
+        "insider": 0.03,
+        "session": 0.10
       },
+      "score_scale": 1.2,
       "market_fall": {
         "from_pct": 5,
         "full_pct": 10,

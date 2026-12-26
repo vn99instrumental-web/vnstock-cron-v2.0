@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from datetime import date, datetime, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 from scripts import ssi_direct_collector as collector
 from scripts import ssi_raw_store as store
@@ -185,6 +186,59 @@ class SsiRawStoreTests(unittest.TestCase):
             resolved, source_id = store.read_endpoint_with_fallback(root / "releases" / daily["release_id"], "order_book")
             self.assertIsNone(source_id)
             self.assertEqual(resolved, [])
+
+    def test_earlier_order_books_are_those_seen_in_the_sessions_before(self):
+        """ADR-064: one list per market session before this one, newest first; books read after the
+        close, books of the session itself and later releases are not among them."""
+        class DayBook(FakeTransport):
+            def __init__(self, day, seen_at, volume):
+                self.day, self.seen_at, self.volume = day.isoformat(), seen_at, volume
+
+            def fetch(self, endpoint, source, symbol, parameters):
+                if endpoint == "order_book":
+                    return [{"symbol": "FPT", "updated_at": f"{self.day}T{self.seen_at}+07:00",
+                             "bids": [{"price": 10, "volume": self.volume}], "asks": []}]
+                return [{**row, "time": self.day} if "time" in row else row for row in super().fetch(endpoint, source, symbol, parameters)]
+
+        def volumes(sessions):
+            return [[book["FPT"]["bids"][0]["volume"] for book in books] for books in sessions]
+
+        with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:
+            root = Path(temp)
+            releases = {}
+            for day, cadence, collected, seen_at, volume in (
+                (20, "intraday", "07:27", "14:38:12", 100),
+                (23, "intraday", "02:26", "09:33:00", 200), (23, "intraday", "07:27", "14:38:12", 300),
+                (24, "intraday", "03:26", "10:31:00", 400), (24, "intraday", "08:40", "15:32:40", 999),
+                (25, "intraday", "02:26", "09:33:00", 500), (25, "intraday", "07:27", "14:38:12", 600),
+                (25, "daily", "16:31", None, None), (26, "intraday", "02:26", "09:33:00", 700),
+            ):
+                hour, minute = (int(part) for part in collected.split(":"))
+                manifest = collector.collect_release(
+                    config(), DayBook(date(2026, 11, day), seen_at, volume), root, cadence=cadence,
+                    signal_date=date(2026, 11, day), created_at=datetime(2026, 11, day, hour, minute, tzinfo=timezone.utc),
+                )
+                releases[(day, collected)] = root / "releases" / manifest["release_id"]
+            for run in ("07:27", "16:31"):
+                with self.subTest(run=run):
+                    self.assertEqual(volumes(store.read_earlier_order_books(releases[(25, run)], 10)), [[400], [300, 200], [100]])
+            self.assertEqual(volumes(store.read_earlier_order_books(releases[(25, "07:27")], 2)), [[400], [300, 200]])
+            self.assertEqual(volumes(store.read_earlier_order_books(releases[(26, "02:26")], 1)), [[600, 500]])
+            self.assertEqual(store.read_earlier_order_books(releases[(20, "07:27")], 10), [])
+
+    def test_a_release_is_verified_once_per_process(self):
+        with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temp:
+            root = Path(temp)
+            manifest = collector.collect_release(
+                config(), FakeTransport(), root, cadence="daily", signal_date=date(2026, 11, 25),
+                created_at=datetime(2026, 11, 25, 9, 0, tzinfo=timezone.utc),
+            )
+            release = root / "releases" / manifest["release_id"]
+            with patch.object(store, "verify_release", side_effect=store.verify_release) as check:
+                first, second = store.verified_manifest(release), store.verified_manifest(release)
+            self.assertEqual(check.call_count, 1)
+            self.assertIs(first, second)
+            self.assertEqual(first["release_id"], manifest["release_id"])
 
     def test_order_book_observation_time_and_session_close(self):
         def book(updated_at=None, fetched_at=None):

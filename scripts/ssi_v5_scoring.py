@@ -1,4 +1,4 @@
-"""SSI v5.0 scorer (ADR-058, ADR-059, ADR-060, shadow): nineteen indicators, ten groups, one score.
+"""SSI v5.0 scorer (ADR-058 to ADR-060, ADR-064, shadow): 27 indicators, twelve groups, one score.
 
 Pure functions on SSI feature rows. Standard library only; opens no file and
 imports no other scorer. ``scripts/ssi_independent_pipeline.py`` calls it for a
@@ -12,39 +12,45 @@ How a score is made:
    span``; the span is the weight of the indicator inside its group.
 2. A group is the sum of its points over the sum of the spans that have data. A
    missing input shrinks the group's evidence; it is never filled with zero.
-3. ``base = 100 x sum(weight x group) / sum(weight)`` over the groups with data.
-   The weights belong to the profile in ``config/ssi_independent.json``.
-4. ``score = (1 - w) x base + 100 x w x rebound``. ``rebound`` is high for a stock
-   that fell further than the others. ``w`` follows the market (``market_fall`` of
-   the profile): 0 while the VN-Index is less than 5% below its 60-session high,
-   20% of the score from 10% below.
+3. ``base = 100 x score_scale x sum(weight x group) / sum(weight)`` over the groups
+   with data. Weights and ``score_scale`` belong to the profile in
+   ``config/ssi_independent.json``.
+4. ``score = (1 - w) x base + 100 x score_scale x w x rebound``. ``rebound`` is high
+   for a stock that fell further than the others. ``w`` follows the market
+   (``market_fall`` of the profile): 0 while the VN-Index is less than 5% below its
+   60-session high, 20% of the score from 10% below.
 
-Two groups compare a symbol with the others of the same run, so ``market_inputs``
+``score_scale`` is there for the labels. The more subjects are averaged, the closer the
+average comes to 0, while BUY stays at 25 for every profile: 1.2 brings back the number of
+BUY rows the nineteen indicators gave (18.5 a session, 18.0 before). It changes no ranking.
+
+Three groups compare a symbol with the others of the same run, so ``market_inputs``
 reads all rows once before any of them is scored.
 
-ADR-059 added two groups. ``orders`` reads the orders placed in the sessions
-before this one, so it is the same in every run of a day. ``session`` reads the
-session so far (foreign net, active buying, waiting orders), moves with each run,
-and is also the dashboard's in-session light. Its weight stays low on purpose:
-over 80 sessions 10% helped the intraday runs up to 10 sessions ahead and cost
-the closing run nothing; at 30% the 20-session ranking got worse.
+``orders``, ``liquidity`` and ``insider`` read the sessions before this one, so they are the
+same in every run of a day. ``session`` reads the session so far (foreign net, active buying,
+the order book), moves with each run, and is also the dashboard's in-session light.
 
-ADR-060 brought three subjects of v4.17 back with new formulas (change of the
-5-session IC, 501 sessions to 24/12/2026):
+ADR-064 made the list of subjects complete. Change of the 5-session IC, 506 closing runs to
+25/12/2026, against the nineteen indicators of ADR-060, without ``session``: +0.117 to +0.130
+(t 2.8); 10 sessions +0.018 (t 2.9), 20 sessions +0.027 (t 2.8). What each new part does:
 
-* ``rebound`` +0.0127 (t 2.2), +0.036 (t 2.5) in the sessions where it has weight, all of
-  it when the VN-Index then rises (+0.061, t 3.1; -0.009 when it falls further).
-  The v4.17 group at a fixed 22% changed nothing (-0.002, t -0.3): it loses in
-  normal sessions what it earns after a fall;
-* ``quality`` 0.000: it makes the score neither better nor worse;
-* ``proprietary`` +0.004 (t 0.9) on the 89 sessions with recorded data.
+* ``liquidity`` +0.006, +0.010 and +0.018 at 5, 10 and 20 sessions: stocks of which few shares
+  change hands, and less than usual, did better. The volume surge of v4 had the opposite sign;
+* ``insider`` +0.0017, +0.0019 and +0.0033 (t 1.5, 1.5, 2.7) on the 207 sessions with recorded deals;
+* the order book read against the stock's own habit. The raw buyers' share turns against the buyer
+  one run later (-0.027 at 5 sessions); against the habit it stays at or above 0;
+* floor hits, up days, Hurst and the Supertrend side: small, inside the groups that were there.
 
-What v4 has and v5 leaves out (change of the 5-session IC when the part is
-taken out of v4.17 / v4.18, 501 sessions):
+About 200 readings were tried to choose these, so expect less than the numbers above.
 
-* market-regime gates: +0.0013 / +0.0004, no effect (t <= 0.7);
-* confluence bonus: -0.0022 / -0.0016, it helps v4 a little; added to v5 it
-  gives nothing on the validation period (-0.0002).
+What v4 has and v5 leaves out:
+
+* market-regime gates: +0.0013 / +0.0004 on the IC of v4.17 / v4.18 when taken out (t <= 0.7);
+* confluence bonus: -0.0022 / -0.0016, it helps v4 a little; added to v5 it gives nothing;
+* operating cash flow (-0.0032 to -0.0035 at a weight of 5%, t -3.2 to -3.6), revenue growth (-0.0024),
+  debt over equity (-0.0025), current ratio (-0.0016) and the 5 to 60-session foreign net (-0.0017 to -0.0026):
+  each of them makes the ranking worse.
 
 HOLD is the TRADE score: the weight rule gives the same groups almost the same
 weights over 5 and over 20 sessions, so a second formula would add nothing.
@@ -53,16 +59,17 @@ from __future__ import annotations
 
 import math
 from bisect import bisect_left, bisect_right
+from statistics import median
 from typing import Any, Callable, Iterable, NamedTuple
 
 SCORER = "v5"
-CALCULATION_VERSION = "5.0.2"
+CALCULATION_VERSION = "5.0.3"
 SIGNAL_CONTRACT_VERSION = "ssi-v5-signal-v1"
-SIGNAL_DEFINITION_VERSION = "ssi-v5-signal-defs-3"
+SIGNAL_DEFINITION_VERSION = "ssi-v5-signal-defs-4"
 # A group counts as aligned with the score from this strength, as in v4.
 ALIGNED_MIN = .3
-# Share of a group's spans that must have data, where one input alone would mislead:
-# the session needs the foreign flow and at least one of its other two inputs.
+# Share of a group's spans that must have data, where one input alone would mislead: the
+# session needs the foreign flow, with active buying or with both readings of the order book.
 GROUP_MIN_DATA = {"session": .6}
 # Groups the dashboard also shows as a light beside the symbol: row field -> group. A
 # light turns on from LIGHT_MIN on either side.
@@ -106,6 +113,11 @@ def _earnings_yield(pe: float) -> float | None:
 def _price_to_book(pb: float) -> float | None:
     """P/B 1.8 is neutral, 0.6 is +1, 3.0 is -1; negative equity is -1."""
     return None if pb == 0 else -1.0 if pb < 0 else (1.8 - pb) / 1.2
+
+
+def _side(gap: float) -> float:
+    """+1 above the line, -1 on it or below."""
+    return 1.0 if gap > 0 else -1.0
 
 
 def _squeeze(on: float) -> float:
@@ -164,6 +176,10 @@ SIGNALS: tuple[Signal, ...] = (
            "idio_vol_60_prior_sessions_zero_at_1_7_scale_0_6_low_is_good"),
     Signal("zero_return", "risk", 4, "zero_return_ratio_252", True, _line(.08, .04),
            "share_of_unchanged_closes_252_zero_at_0_08_scale_0_04"),
+    Signal("floor_hits", "risk", 1, "floor_hit_ratio_120", True, _line(1 / 120, -2 / 120),
+           "share_of_floor_closes_120_zero_at_1_session_scale_2_sessions_low_is_good"),
+    Signal("up_days", "risk", 1, "up_ratio_252", True, _line(.45, -.05),
+           "share_of_rising_closes_252_zero_at_0_45_scale_0_05_low_is_good"),
     # Value: cheap against earnings and against book.
     Signal("earnings_yield", "value", 5, "pe_ttm", False, _earnings_yield,
            "inverse_pe_ttm_zero_at_0_07_scale_0_05_loss_minus_1"),
@@ -178,6 +194,10 @@ SIGNALS: tuple[Signal, ...] = (
            "bollinger_20_2_inside_keltner_20_1_5_minus_1"),
     Signal("linreg_fit", "trend", 2, "linreg_r2_20", True, _line(.45, .3),
            "linear_fit_r2_20_zero_at_0_45_scale_0_3"),
+    Signal("hurst", "trend", 2, "hurst_rs_126", True, _line(.43, .12),
+           "hurst_rescaled_range_126_zero_at_0_43_scale_0_12"),
+    Signal("supertrend_side", "trend", 2, "supertrend_gap_pct", False, _side,
+           "price_above_supertrend_10_3_plus_1_else_minus_1"),
     # Earnings growth: parent-company net profit, latest quarter year on year.
     Signal("profit_growth", "earnings", 5, "growth_profit_yoy", False, _line(0.0, .25),
            "net_profit_yoy_scale_0_25"),
@@ -192,16 +212,27 @@ SIGNALS: tuple[Signal, ...] = (
            "placed_buy_over_sell_order_size_10_prior_sessions_log_zero_at_0_78_plus_1_at_1_05"),
     Signal("buy_demand", "orders", 3, "buy_demand_ratio_3", False, _log_line(1.75, 2.2),
            "shares_placed_to_buy_over_traded_3_prior_sessions_log_zero_at_1_75_plus_1_at_2_2"),
+    # Liquidity: few shares change hands, and fewer than this stock's own usual.
+    Signal("share_turnover", "liquidity", 3, "share_turnover_vs_median", False, _log_line(1.0, .25),
+           "share_turnover_20_prior_sessions_over_run_median_log_zero_at_1_plus_1_at_a_quarter"),
+    Signal("volume_dry", "liquidity", 3, "volume_ratio_20_120", False, _log_line(.9, .9 / 1.6),
+           "mean_volume_20_over_120_prior_sessions_log_zero_at_0_9_plus_1_at_0_5625"),
     # Proprietary desks: what the brokers bought or sold for themselves.
     Signal("prop_5d", "proprietary", 3, "proprietary_net_5d", False, _proprietary_steps,
            "proprietary_net_5d_steps_of_v4_at_most_3_sessions_old", whole_row=True),
+    # Insiders: deals to buy less deals to sell in 90 days; two of one side are enough.
+    Signal("insider_net", "insider", 2, "insider_90d_net_count", False, _line(0.0, 2.0),
+           "insider_buys_minus_sells_90_days_scale_2_deals"),
     # The session so far: who is buying now.
     Signal("foreign_session", "session", 3, "ff_intra_ratio", False, _line(0.0, .15),
            "foreign_net_over_session_turnover_scale_0_15"),
     Signal("active_buy", "session", 2, "active_buy_share", False, _line(.5, .2),
            "active_buy_share_of_tape_volume_zero_at_0_5_scale_0_2"),
-    Signal("book_balance", "session", 1, "book_bid_share_3", False, _line(.5, .25),
-           "bid_share_of_3_best_levels_zero_at_0_5_scale_0_25"),
+    # The order book against the habit of the same stock: some always have more shares waiting on one side.
+    Signal("book_balance", "session", 1, "book_bid_share_gap", False, _line(0.0, .3),
+           "bid_share_of_3_best_levels_less_its_median_of_10_sessions_scale_0_3"),
+    Signal("wall_balance", "session", 1, "wall_balance", False, _line(0.0, 1.2),
+           "log_of_largest_bid_level_vs_usual_over_largest_ask_level_vs_usual_scale_1_2"),
     # Fallen further than the others, waiting for the bounce. Always measured, weighted only in a fall.
     Signal("fall_60d", "rebound", 3, "return_60d_gap", False, _line(0.0, 15.0),
            "average_minus_own_60_session_return_scale_15_points"),
@@ -244,17 +275,22 @@ SHADOW_INPUTS: tuple[str, ...] = (
     *(signal.field for signal in SIGNALS if signal.shadow),
     *(field for field, (_, shadow) in QUALITY_RATIOS.items() if shadow),
 )
-# Filled by ``market_inputs``: the fall against the average symbol and the quality rank.
+# Filled by ``market_inputs``: the fall against the average symbol, the quality rank and the
+# share turnover against the median symbol.
 FALL_INPUTS = (  # own field, average of the run, average minus own
     ("return_60d", "average_return_60d", "return_60d_gap"),
     ("drawdown_60d_pct", "average_drawdown_60d_pct", "drawdown_60d_gap"),
 )
 QUALITY_INPUTS = ("quality_peer_rank", "quality_basis", "quality_peer_group", "quality_peers")
-# Inputs of this scorer alone (ADR-059, ADR-060): shown in its own evidence, not in the v4 rows.
+TURNOVER_INPUTS = ("share_turnover_20", "share_turnover_median", "share_turnover_vs_median")
+# Inputs of this scorer alone (ADR-059, ADR-060, ADR-064): shown in its own evidence, not in the v4 rows.
 OWN_INPUTS: tuple[str, ...] = (
-    "order_size_ratio_10", "buy_demand_ratio_3", "placed_orders_as_of", "active_buy_share", "book_bid_share_3",
+    "order_size_ratio_10", "buy_demand_ratio_3", "placed_orders_as_of", "active_buy_share",
+    "book_bid_share_3", "book_bid_share_usual", "book_bid_share_gap",
+    "bid_wall_vs_usual", "ask_wall_vs_usual", "wall_balance", "usual_book_sessions",
+    "supertrend_gap_pct", "volume_20d_prior", "volume_120d_prior", "volume_ratio_20_120", "insider_90d_net_count",
     "proprietary_age_sessions", "vnindex_high_60d", "vnindex_drawdown_60d_pct",
-    *(name for names in FALL_INPUTS for name in names), *QUALITY_INPUTS,
+    *(name for names in FALL_INPUTS for name in names), *QUALITY_INPUTS, *TURNOVER_INPUTS,
 )
 
 
@@ -284,7 +320,8 @@ def _quality_ranks(group: str, rows: list[dict[str, Any]]) -> dict[str, dict[str
 
 def market_inputs(rows: Iterable[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     """What one row cannot tell alone, by symbol: its fall against the average symbol of the run
-    (positive: it fell further) and its quality rank among its peers."""
+    (positive: it fell further), its share turnover in times that of the median symbol, and its
+    quality rank among its peers."""
     rows = list(rows)
     result: dict[str, dict[str, Any]] = {str(row["symbol"]): {} for row in rows}
     for field, average, gap in FALL_INPUTS:
@@ -294,6 +331,13 @@ def market_inputs(rows: Iterable[dict[str, Any]]) -> dict[str, dict[str, Any]]:
         for symbol, value in values.items():
             result[symbol][average] = None if mean is None else round(mean, 6)
             result[symbol][gap] = None if mean is None or value is None else round(mean - value, 6)
+    own, middle, times = TURNOVER_INPUTS
+    turnover = {str(row["symbol"]): finite(row.get(own)) for row in rows}
+    known = [value for value in turnover.values() if value is not None]
+    usual = median(known) if known else None
+    for symbol, value in turnover.items():
+        result[symbol][middle] = None if usual is None else round(usual, 6)
+        result[symbol][times] = None if not usual or value is None else round(value / usual, 6)
     peers: dict[str, list[dict[str, Any]]] = {}
     for row in rows:
         industry = (row.get("fundamental_metrics") or {}).get("industry")
@@ -353,6 +397,14 @@ def checked_weights(weights: dict[str, Any]) -> dict[str, float]:
     return values  # type: ignore[return-value]
 
 
+def checked_scale(scale: Any) -> float:
+    """The profile's ``score_scale``: a number above 0."""
+    value = finite(scale)
+    if value is None or value <= 0:
+        raise ValueError("SSI_V5_SCORE_SCALE")
+    return value
+
+
 def _checked_rule(rule: Any, keys: tuple[str, ...], error: str) -> dict[str, float]:
     """Exactly these settings, every one a number that is not negative."""
     if not isinstance(rule, dict) or set(rule) != set(keys):
@@ -378,9 +430,11 @@ def rebound_weight(row: dict[str, Any], market_fall: dict[str, Any]) -> float:
     return round(rule["max_weight"] * clip(depth, 0.0, 1.0), 6)
 
 
-def score_groups(groups: dict[str, float | None], weights: dict[str, Any], rebound: float = 0.0) -> dict[str, Any]:
-    """Weighted mean of the groups that have data, times 100, with ``rebound`` as the share of
-    the conditional group. ``base_score`` is the same score without that group."""
+def score_groups(
+    groups: dict[str, float | None], weights: dict[str, Any], rebound: float = 0.0, scale: Any = 1.0,
+) -> dict[str, Any]:
+    """Weighted mean of the groups that have data, times 100 and ``scale``, with ``rebound`` as the
+    share of the conditional group. ``base_score`` is the same score without that group."""
     checked = checked_weights(weights)
     known = {group: float(groups[group]) for group in checked if groups.get(group) is not None and checked[group] > 0}  # type: ignore[arg-type]
     data_weight = sum(checked[group] for group in known)
@@ -391,7 +445,8 @@ def score_groups(groups: dict[str, float | None], weights: dict[str, Any], rebou
     shares = {group: (1 - share) * checked[group] / data_weight for group in known}
     if share:
         known[CONDITIONAL_GROUP], shares[CONDITIONAL_GROUP] = float(fallen), share  # type: ignore[arg-type]
-    contributions = {group: 100 * shares[group] * value for group, value in known.items()}
+    points = 100 * checked_scale(scale)
+    contributions = {group: points * shares[group] * value for group, value in known.items()}
     raw = sum(contributions.values())
     base = sum(value for group, value in contributions.items() if group != CONDITIONAL_GROUP) / (1 - share)
     aligned = sum(1 for value in known.values() if abs(value) >= ALIGNED_MIN and (value > 0) == (raw > 0))
@@ -404,25 +459,28 @@ def score_groups(groups: dict[str, float | None], weights: dict[str, Any], rebou
     }
 
 
-def score(row: dict[str, Any], weights: dict[str, Any], market_fall: dict[str, Any]) -> dict[str, Any]:
+def score(
+    row: dict[str, Any], weights: dict[str, Any], market_fall: dict[str, Any], scale: Any = 1.0,
+) -> dict[str, Any]:
     """Signals, groups, lights and score of one feature row that carries its ``market_inputs``."""
     signals = signal_points(row)
     groups = group_values(signals)
     return {"signals": signals, "groups": groups, "lights": lights(groups),
-            **score_groups(groups, weights, rebound_weight(row, market_fall))}
+            **score_groups(groups, weights, rebound_weight(row, market_fall), scale)}
 
 
 # ── Buy price, stop and targets (ADR-060) ──
 # v4 copies the last price as the buy price and puts the levels 1.5 / 2 / 3 ATR away, whatever
-# the score. Measured on the 8,823 BUY rows of this formula over 506 sessions:
+# the score. Measured on the 9,030 BUY rows of this formula over 506 sessions (ADR-064):
 #
-# * a stop 3 ATR below and targets 5 and 8 ATR above beat the market by 1.18% per trade after
-#   costs in at most 20 sessions (t 4.2); the v4 levels by 0.31% (t 2.0). The loss when the stop
+# * a stop 3 ATR below and targets 5 and 8 ATR above beat the market by 1.41% per trade after
+#   costs in at most 20 sessions (t 5.3); the v4 levels by 0.34% (t 2.8). The loss when the stop
 #   is hit is about twice as large, so the position should be half as large;
-# * buying at once is right except in one case. A stock whose close turned BUY that day (not STRONG
-#   BUY, VN-Index less than 8% below its 60-session high) got 0.15% cheaper with an order half an
-#   ATR lower for one session, then a purchase at that session's close (t 3.0, 857 signals).
-#   Inside a session the same wait gained nothing (281 signals, -0.10%, t -0.5).
+# * buying at once is right except in one case, a stock whose close turned BUY that day (not STRONG
+#   BUY, VN-Index less than 8% below its 60-session high): an order half an ATR lower for one session,
+#   then a purchase at that session's close. It is a small gain: 0.03% on these rows (t 0.5, 929
+#   signals), 0.15% on the rows of ADR-060 (t 3.0), above 0 on the BUY rows of all six formulas tried.
+#   Inside a session the same wait loses 0.42% (t -3.0, 245 signals).
 TRADE_PLAN_KEYS = ("wait_atr", "market_down_pct", "stop_atr", "tp1_atr", "tp2_atr", "max_sessions")
 # Why this buy price; the dashboard has a sentence for each.
 FIRST_BUY, ORDER_OPEN, ORDER_REACHED = "first_buy", "order_open", "order_reached"

@@ -34,6 +34,11 @@ const FACTOR_FIELDS = [
   "return_60d", "average_return_60d", "drawdown_60d_pct", "average_drawdown_60d_pct", "vnindex_drawdown_60d_pct", "vnindex_as_of",
   "share_risk", "share_value", "share_trend", "share_earnings", "share_quality", "share_position", "share_orders",
   "share_proprietary", "share_session", "share_rebound", "score_trade_base",
+  // Công thức v5, thêm ở ADR-064: thanh khoản, nội bộ, phiên sàn, phiên tăng, Hurst, Supertrend và tường thanh khoản
+  "trade_liquidity_norm", "trade_insider_norm", "share_liquidity", "share_insider",
+  "s_floor_hits", "s_up_days", "s_hurst", "s_supertrend_side", "s_share_turnover", "s_volume_dry", "s_insider_net", "s_wall_balance",
+  "floor_hit_ratio_120", "up_ratio_252", "hurst_rs_126", "supertrend_gap_pct", "share_turnover_20", "share_turnover_vs_median",
+  "volume_ratio_20_120", "book_bid_share_usual", "bid_wall_vs_usual", "ask_wall_vs_usual",
   // Giá, xu hướng, thanh khoản
   "price", "price_vs_ema200_pct", "ema200", "low_52w", "high_52w", "return_20d", "willr_14", "bb_position",
   "vol_ma_ratio", "adtv_bil", "adx", "supertrend",
@@ -71,7 +76,7 @@ const TODAY_FIELDS = [
   ...FACTOR_FIELDS,
   "calculation_engine", "decision", "total_score", "signal_definitions",
   // Cấu thành điểm và điểm chạy thử
-  "score_trade_core", "confluence_bonus", "ff_intra_flag_pts", "of_buy_ratio", "extras_guard",
+  "score_trade_core", "points_rebound", "confluence_bonus", "ff_intra_flag_pts", "of_buy_ratio", "extras_guard",
   "score_trade_lowvol", "decision_lowvol", "low_vol_points",
   // Chỉ báo tự tính
   "rsi_14", "atr_14", "atr_pct", "macd", "macd_signal", "macd_histogram", "stoch_k", "cmf",

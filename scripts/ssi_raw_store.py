@@ -280,9 +280,15 @@ def resolve_market_session(release_dir: Path, manifest: dict[str, Any] | None = 
     )
 
 
-@lru_cache(maxsize=128)
+@lru_cache(maxsize=1024)
 def _verified(path_text: str) -> dict[str, Any]:
     return verify_release(Path(path_text))
+
+
+def verified_manifest(release_dir: Path) -> dict[str, Any]:
+    """The manifest of a release whose files passed ``verify_release``, checked once per process: a
+    published release never changes. Treat it as read-only, the readers of one run share it."""
+    return _verified(str(release_dir.resolve()))
 
 
 def _usable(value: dict[str, Any] | None) -> bool:
@@ -334,11 +340,38 @@ def order_book_observed_in_session(value: dict[str, Any] | None, session_date: s
     return observed <= datetime(day.year, day.month, day.day, *SESSION_CLOSE_ICT, tzinfo=ICT)
 
 
+def read_earlier_order_books(release_dir: Path, sessions: int) -> list[list[dict[str, dict[str, Any]]]]:
+    """Order books of the last ``sessions`` market sessions before the one of ``release_dir`` that
+    have any: per session, newest first, one ``{symbol: book row}`` for each of its releases (ADR-064).
+
+    Only books observed while the market was open count, as in ADR-023. Releases are ordered by
+    collection time and hold the newest session of that time, so older ones hold older sessions."""
+    relative = ENDPOINTS["order_book"][1]
+    current = resolve_market_session(release_dir, verified_manifest(release_dir))["market_signal_date"]
+    books: dict[str, list[dict[str, dict[str, Any]]]] = {}
+    for manifest_path in sorted(release_dir.parent.glob("*/manifest.json"), reverse=True):
+        candidate = manifest_path.parent
+        if candidate.name >= release_dir.name or not (candidate / relative).exists():
+            continue
+        day = resolve_market_session(candidate, verified_manifest(candidate))["market_signal_date"]
+        if day >= current:
+            continue
+        if day not in books and len(books) == sessions:
+            break
+        book = {
+            str(value.get("symbol") or "").upper(): value["rows"][-1] for value in read_dataset(candidate, relative)
+            if _usable(value) and order_book_observed_in_session(value, day)
+        }
+        if book:
+            books.setdefault(day, []).append(book)
+    return list(books.values())
+
+
 def read_endpoint_with_fallback(release_dir: Path, endpoint: str) -> tuple[list[dict[str, Any]], str | None]:
     if endpoint not in ENDPOINTS:
         raise ValueError(f"SSI_RAW_ENDPOINT_UNKNOWN:{endpoint}")
     relative = ENDPOINTS[endpoint][1]
-    manifest = _verified(str(release_dir.resolve()))
+    manifest = verified_manifest(release_dir)
     current = read_dataset(release_dir, relative) if (release_dir / relative).exists() else []
     if endpoint not in FALLBACK_RAW_ENDPOINTS:
         return current, release_dir.name if current else None
@@ -354,7 +387,7 @@ def read_endpoint_with_fallback(release_dir: Path, endpoint: str) -> tuple[list[
         candidate = manifest_path.parent
         if not missing or candidate.name >= release_dir.name or not (candidate / relative).exists():
             continue
-        candidate_manifest = _verified(str(candidate.resolve()))
+        candidate_manifest = verified_manifest(candidate)
         if endpoint == "order_book" and resolve_market_session(candidate, candidate_manifest)["market_signal_date"] != current_session["market_signal_date"]:
             continue
         values = {str(value.get("symbol") or "__all__").upper(): value for value in read_dataset(candidate, relative)}

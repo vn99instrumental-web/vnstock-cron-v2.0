@@ -157,7 +157,7 @@ function breakdown(row: SsiLatestRow): Record<string, unknown> {
     calculation_engine: "ssi_independent_python",
     calculation_version: row.calculation_version,
     proprietary_flow_status: row.signals.prop_5d == null ? "not_available" : "available",
-    insider_deal_status: row.signals.insider == null ? "not_available" : "available",
+    insider_deal_status: (row.signals.insider ?? row.signals.insider_net) == null ? "not_available" : "available",
     depth_status: evidenceDepthStatus ?? (row.signals.depth_wall == null ? "not_available" : "available"),
   };
 }

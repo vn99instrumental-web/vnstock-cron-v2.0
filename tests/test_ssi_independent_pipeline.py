@@ -49,8 +49,9 @@ EXPECTED_PROFILE_SPEC = {
 V5 = "ssi-v5.0-shadow-independent"
 V5_PROFILE = {
     "scorer": "v5", "stage": "shadow", "reference_profile": "none",
-    "weights": {"risk": .16, "value": .16, "trend": .13, "earnings": .09, "quality": .05, "position": .09, "orders": .18,
-                "proprietary": .05, "session": .09},
+    "weights": {"risk": .14, "value": .12, "trend": .13, "earnings": .06, "quality": .04, "position": .08, "orders": .17,
+                "liquidity": .09, "proprietary": .04, "insider": .03, "session": .10},
+    "score_scale": 1.2,
     "market_fall": {"from_pct": 5, "full_pct": 10, "max_weight": .20},
     "trade_plan": {"wait_atr": .5, "market_down_pct": 8, "stop_atr": 3, "tp1_atr": 5, "tp2_atr": 8, "max_sessions": 20},
     "extras": False,
@@ -259,7 +260,10 @@ class SsiIndependentPipelineTests(unittest.TestCase):
 
 
 class SsiV5Tests(unittest.TestCase):
-    """ADR-058, ADR-059, ADR-060: the v5 scorer on its own, and beside the published profiles."""
+    """ADR-058 to ADR-060, ADR-064: the v5 scorer on its own, and beside the published profiles."""
+
+    # Weighted mean of the groups of ``sample`` without the fall group: 120 times this is the base score.
+    WEIGHTED_SUM = .3715
 
     @classmethod
     def setUpClass(cls):
@@ -270,20 +274,23 @@ class SsiV5Tests(unittest.TestCase):
     def sample(self, **overrides):
         """Inputs whose parts can be checked by hand: every line gives +-0.4, 0.5 or 0.6.
 
-        The two ratios of placed orders sit half-way between 0 and +1 on a log scale. The three
+        The two ratios of placed orders sit half-way between 0 and +1 on a log scale. The four
         fields of ``market_inputs`` are given, as ``score_rows`` would add them."""
         shadow = {"zero_return_ratio_252": .10, "choppiness_14": 43.0, "squeeze_on": 1.0, "linreg_r2_20": .60,
-                  "hurst_rs_126": .6, "bank_nim": None, "dso_days": 40.0, "cash_cycle_days": 60.0}
+                  "floor_hit_ratio_120": 0.0, "up_ratio_252": .475, "hurst_rs_126": .37,
+                  "bank_nim": None, "dso_days": 40.0, "cash_cycle_days": 60.0}
         shadow.update(overrides.pop("shadow_features", {}))
         return {
             **SsiIndependentPipelineTests.sample(None), "idio_vol_60": 1.4, "pe_ttm": 10.0, "pb": 1.2, "adx": 30.0,
             "growth_profit_yoy": .10, "position_52w": .85,
             "order_size_ratio_10": math.sqrt(.78 * 1.05), "buy_demand_ratio_3": math.sqrt(1.75 * 2.2),
-            "placed_orders_as_of": "2026-11-20", "ff_intra_ratio": .06, "active_buy_share": .60, "book_bid_share_3": .375,
+            "placed_orders_as_of": "2026-11-20", "ff_intra_ratio": .06, "active_buy_share": .60, "supertrend_gap_pct": 5.0,
+            "volume_ratio_20_120": .9 * 1.6 ** .4, "share_turnover_20": .1, "insider_90d_net_count": -1,
+            "book_bid_share_3": .35, "book_bid_share_gap": -.15, "wall_balance": -.6,
             "proprietary_age_sessions": 1, "exchange": "HOSE", "atr_14": 4.0,
             "vnindex_as_of": "2026-11-20", "vnindex_high_60d": 1300.0, "vnindex_drawdown_60d_pct": -7.0,
             "return_60d": -20.0, "drawdown_60d_pct": -22.0,
-            "quality_peer_rank": .5, "return_60d_gap": 7.5, "drawdown_60d_gap": 4.8,
+            "quality_peer_rank": .5, "return_60d_gap": 7.5, "drawdown_60d_gap": 4.8, "share_turnover_vs_median": .25 ** .6,
             "shadow_features": shadow, **overrides,
         }
 
@@ -292,46 +299,69 @@ class SsiV5Tests(unittest.TestCase):
         self.assertEqual(row["signals"], {
             "low_vol": 2.0,          # (1.7 - 1.4) / 0.6 = 0.5 of 4 points
             "zero_return": 2.0,      # (0.10 - 0.08) / 0.04 = 0.5 of 4
+            "floor_hits": .5,        # no close at the floor in 120 sessions = 0.5 of 1
+            "up_days": -.5,          # (0.45 - 0.475) / 0.05 = -0.5 of 1
             "earnings_yield": 3.0,   # (1/10 - 0.07) / 0.05 = 0.6 of 5
             "pb_value": 1.5,         # (1.8 - 1.2) / 1.2 = 0.5 of 3
             "adx_level": 2.0,        # (30 - 24) / 12 = 0.5 of 4
             "choppiness": 1.0,       # (48 - 43) / 10 = 0.5 of 2
             "squeeze": -2.0,         # squeeze on = -1 of 2
             "linreg_fit": 1.0,       # (0.60 - 0.45) / 0.3 = 0.5 of 2
+            "hurst": -1.0,           # (0.37 - 0.43) / 0.12 = -0.5 of 2
+            "supertrend_side": 2.0,  # 5% above the line = +1 of 2
             "profit_growth": 2.0,    # 0.10 / 0.25 = 0.4 of 5
             "quality_rank": 2.0,     # three quarters of the peers are worse = 0.5 of 4
             "pos_52w": 2.0,          # 0.80 to 0.95 of the range = 0.5 of 4
             "order_size": 2.5,       # half-way from 0.78 to 1.05 on a log scale = 0.5 of 5
             "buy_demand": 1.5,       # half-way from 1.75 to 2.2 on a log scale = 0.5 of 3
+            "share_turnover": 1.8,   # 0.44 times the median, six tenths of the way to a quarter = 0.6 of 3
+            "volume_dry": -1.2,      # 1.09 times its long-run volume = -0.4 of 3
             "prop_5d": 3.0,          # bought for 6 billion, more than the 5 sessions before: the top step
+            "insider_net": -1.0,     # one deal to sell more than to buy = -0.5 of 2
             "foreign_session": 1.2,  # 0.06 / 0.15 = 0.4 of 3
             "active_buy": 1.0,       # (0.60 - 0.5) / 0.2 = 0.5 of 2
-            "book_balance": -.5,     # (0.375 - 0.5) / 0.25 = -0.5 of 1
+            "book_balance": -.5,     # 15 points fewer buyers than usual / 30 = -0.5 of 1
+            "wall_balance": -.5,     # -0.6 / 1.2 = -0.5 of 1
             "fall_60d": 1.5,         # 7.5 points more than the average / 15 = 0.5 of 3
             "below_high_60d": 1.2,   # 4.8 points more than the average / 12 = 0.4 of 3
         })
-        expected = {"risk": .5, "value": 4.5 / 8, "trend": .2, "earnings": .4, "quality": .5, "position": .5, "orders": .5,
-                    "proprietary": 1.0, "session": 1.7 / 6, "rebound": 2.7 / 6}
+        expected = {"risk": .4, "value": 4.5 / 8, "trend": 3 / 14, "earnings": .4, "quality": .5, "position": .5, "orders": .5,
+                    "liquidity": .1, "proprietary": 1.0, "insider": -.5, "session": 1.2 / 7, "rebound": 2.7 / 6}
         self.assertEqual(list(row["factors"]), list(expected))
         for group, value in expected.items():
             self.assertAlmostEqual(row["factors"][group], value, places=12)
-        self.assertEqual(self.weights, {"risk": .16, "value": .16, "trend": .13, "earnings": .09, "quality": .05, "position": .09,
-                                        "orders": .18, "proprietary": .05, "session": .09})
-        # Without the fall: 100 x (.08 + .09 + .026 + .036 + .025 + .045 + .09 + .05 + .0255).
-        self.assertEqual(row["score_trade_base"], 46.75)
+        self.assertEqual(self.weights, {"risk": .14, "value": .12, "trend": .13, "earnings": .06, "quality": .04, "position": .08,
+                                        "orders": .17, "liquidity": .09, "proprietary": .04, "insider": .03, "session": .10})
+        # Without the fall: 120 x (.056 + .0675 + .027857 + .024 + .02 + .04 + .085 + .009 + .04 - .015 + .017143).
+        self.assertEqual(self.profile["score_scale"], 1.2)
+        self.assertAlmostEqual(sum(self.weights[group] * expected[group] for group in self.weights), self.WEIGHTED_SUM, places=12)
+        self.assertEqual(row["score_trade_base"], 44.58)
         # The VN-Index is 7% below its high: (7 - 5) / (10 - 5) of 20% = 8% for the fall group.
         self.assertEqual(row["factor_shares"]["rebound"], .08)
-        self.assertAlmostEqual(row["factor_shares"]["risk"], .92 * .16, places=6)
-        self.assertEqual(row["score_trade"], 46.61)          # .92 x 46.75 + .08 x 45
-        self.assertEqual((row["score_hold"], row["score_trade_core"], row["total_score"]), (46.61,) * 3)
+        self.assertAlmostEqual(row["factor_shares"]["risk"], .92 * .14, places=6)
+        self.assertEqual(row["score_trade"], 45.33)          # .92 x 44.58 + .08 x 1.2 x 45
+        self.assertEqual((row["score_hold"], row["score_trade_core"], row["total_score"]), (45.33,) * 3)
         self.assertEqual((row["decision"], row["confidence"], row["n_supergroups_aligned"]), ("BUY", "HIGH", 8))
         self.assertAlmostEqual(sum(row["factor_contributions"].values()), row["score_trade"], places=2)
+        self.assertAlmostEqual(row["factor_contributions"]["risk"], 120 * .92 * .14 * .4, places=9)
         self.assertAlmostEqual(sum(row["factor_shares"].values()), 1, places=5)
+
+    def test_the_scale_moves_every_score_alike_and_never_beyond_100(self):
+        """ADR-064: with more subjects the average is closer to 0; one factor brings the labels back."""
+        groups = {**dict.fromkeys(v5.WEIGHTED_GROUPS, .5), "rebound": -.2}
+        plain, scaled = (v5.score_groups(groups, self.weights, .1, scale) for scale in (1.0, 1.2))
+        self.assertEqual((plain["score"], plain["base_score"]), (43.0, 50.0))      # .9 x 50 - .1 x 20
+        self.assertEqual((scaled["score"], scaled["base_score"]), (51.6, 60.0))
+        self.assertEqual(plain["shares"], scaled["shares"])
+        self.assertEqual((plain["n_aligned"], plain["available_weight"]), (scaled["n_aligned"], scaled["available_weight"]))
+        self.assertEqual(v5.score_groups(dict.fromkeys(v5.WEIGHTED_GROUPS, .9), self.weights, 0, 1.2)["score"], 100)
 
     def test_edges_of_every_part(self):
         cases = {
             "low_vol": ("idio_vol_60", {0.5: 4, 1.7: 0, 2.3: -4, 9.0: -4, None: None}),
             "zero_return": ("zero_return_ratio_252", {.12: 4, .08: 0, .04: -4, 0.0: -4, None: None}),
+            "floor_hits": ("floor_hit_ratio_120", {0.0: .5, 1 / 120: 0, 2 / 120: -.5, 3 / 120: -1, .2: -1, None: None}),
+            "up_days": ("up_ratio_252", {.4: 1, .45: 0, .5: -1, .1: 1, None: None}),
             # A loss is the worst earnings yield; a P/E of exactly 0 is a missing number.
             "earnings_yield": ("pe_ttm", {5.0: 5, 1 / .07: 0, 60.0: -5, -12.0: -5, 0.0: None, None: None}),
             "pb_value": ("pb", {.6: 3, 1.8: 0, 3.0: -3, -2.0: -3, 0.0: None, None: None}),
@@ -339,14 +369,21 @@ class SsiV5Tests(unittest.TestCase):
             "choppiness": ("choppiness_14", {38.0: 2, 48.0: 0, 58.0: -2, None: None}),
             "squeeze": ("squeeze_on", {1.0: -2, 0.0: 0, None: None}),
             "linreg_fit": ("linreg_r2_20", {.75: 2, .45: 0, .15: -2, None: None}),
+            "hurst": ("hurst_rs_126", {.55: 2, .43: 0, .31: -2, .9: 2, None: None}),
+            # On the line counts as below it, as ``trend_st`` of v4 has it.
+            "supertrend_side": ("supertrend_gap_pct", {.01: 2, 0.0: -2, -8.0: -2, None: None}),
             "profit_growth": ("growth_profit_yoy", {.25: 5, 0.0: 0, -.25: -5, 9.0: 5, None: None}),
             "pos_52w": ("position_52w", {1.0: 4, .95: 4, .94: 2, .8: 2, .79: 0, .65: 0, .64: -2, .35: -2, .34: 0,
                                          .2: 0, .19: 2, 0.0: 2, None: None}),
             "order_size": ("order_size_ratio_10", {1.05: 5, .78: 0, .78 ** 2 / 1.05: -5, 3.0: 5, 0.0: None, None: None}),
             "buy_demand": ("buy_demand_ratio_3", {2.2: 3, 1.75: 0, 1.75 ** 2 / 2.2: -3, 1.0: -3, 0.0: None, None: None}),
+            "share_turnover": ("share_turnover_vs_median", {.25: 3, 1.0: 0, 4.0: -3, .01: 3, 0.0: None, None: None}),
+            "volume_dry": ("volume_ratio_20_120", {.5625: 3, .9: 0, 1.44: -3, 5.0: -3, 0.0: None, None: None}),
+            "insider_net": ("insider_90d_net_count", {2: 2, 1: 1, 0: 0, -1: -1, -7: -2, None: None}),
             "foreign_session": ("ff_intra_ratio", {.15: 3, 0.0: 0, -.15: -3, .9: 3, None: None}),
             "active_buy": ("active_buy_share", {.7: 2, .5: 0, .3: -2, 0.0: -2, None: None}),
-            "book_balance": ("book_bid_share_3", {.75: 1, .5: 0, .25: -1, 1.0: 1, None: None}),
+            "book_balance": ("book_bid_share_gap", {.3: 1, 0.0: 0, -.3: -1, .9: 1, None: None}),
+            "wall_balance": ("wall_balance", {1.2: 1, 0.0: 0, -1.2: -1, 5.0: 1, None: None}),
             "quality_rank": ("quality_peer_rank", {.9: 3.6, 0.0: 0, -.9: -3.6, None: None}),
             "fall_60d": ("return_60d_gap", {15.0: 3, 0.0: 0, -15.0: -3, 60.0: 3, None: None}),
             "below_high_60d": ("drawdown_60d_gap", {12.0: 3, 0.0: 0, -12.0: -3, -40.0: -3, None: None}),
@@ -387,16 +424,16 @@ class SsiV5Tests(unittest.TestCase):
 
     def test_missing_input_is_left_out_not_zero_filled(self):
         row = module.score_row(self.sample(idio_vol_60=None, growth_profit_yoy=None), self.config, V5)
-        self.assertEqual((row["signal_coverage"], row["signal_count"]), (17, 19))
+        self.assertEqual((row["signal_coverage"], row["signal_count"]), (25, 27))
         self.assertEqual(row["missing_signals"], ["low_vol", "profit_growth"])
-        self.assertAlmostEqual(row["factors"]["risk"], .5, places=12)      # from zero_return alone
+        self.assertAlmostEqual(row["factors"]["risk"], 2 / 6, places=12)      # from the other three of its group
         self.assertIsNone(row["factors"]["earnings"])
-        base = 100 * (.08 + .09 + .026 + .025 + .045 + .09 + .05 + .0255) / .91
+        base = 120 * (self.WEIGHTED_SUM - .14 * (.4 - 2 / 6) - .024) / .94
         self.assertEqual(row["score_trade_base"], round(base, 2))
         # The share of the fall group is the market's, not raised by the missing group.
         self.assertEqual(row["factor_shares"]["rebound"], .08)
-        self.assertEqual(row["score_trade"], round(.92 * base + .08 * 45, 2))
-        self.assertAlmostEqual(row["available_weight"], .92 * .91 + .08, places=6)
+        self.assertEqual(row["score_trade"], round(.92 * base + .08 * 54, 2))
+        self.assertAlmostEqual(row["available_weight"], .92 * .94 + .08, places=6)
         with self.assertRaisesRegex(ValueError, "NO_AVAILABLE_SSI_SCORING_FACTORS"):
             v5.score({}, self.weights, self.profile["market_fall"])
 
@@ -406,14 +443,14 @@ class SsiV5Tests(unittest.TestCase):
             with self.subTest(drawdown=drawdown):
                 row = module.score_row(self.sample(vnindex_drawdown_60d_pct=drawdown), self.config, V5)
                 self.assertEqual(row["factor_shares"].get("rebound", 0), share)
-                self.assertEqual(row["score_trade"], round((1 - share) * 46.75 + share * 45, 2))
+                self.assertEqual(row["score_trade"], round((1 - share) * 44.58 + share * 54, 2))
                 # The group is on the row, and so measured day by day, also while it has no weight.
                 self.assertAlmostEqual(row["factors"]["rebound"], .45, places=12)
                 self.assertEqual("rebound" in row["factor_contributions"], share > 0)
                 self.assertEqual(row["n_supergroups_aligned"], 8 if share else 7)
         # No fall data of the symbol: the score is the base, and less of it is known.
         gone = module.score_row(self.sample(return_60d_gap=None, drawdown_60d_gap=None), self.config, V5)
-        self.assertEqual((gone["score_trade"], gone["available_weight"]), (46.75, .92))
+        self.assertEqual((gone["score_trade"], gone["available_weight"]), (44.58, .92))
         # One of its two readings is enough.
         half = module.score_row(self.sample(return_60d_gap=None), self.config, V5)
         self.assertAlmostEqual(half["factors"]["rebound"], .4, places=12)
@@ -465,22 +502,34 @@ class SsiV5Tests(unittest.TestCase):
         self.assertEqual({(found[symbol]["average_return_60d"], found[symbol]["average_drawdown_60d_pct"]) for symbol in "ABC"}, {(-12.0, -15.0)})
         self.assertEqual(v5.market_inputs([{"symbol": "A"}])["A"]["return_60d_gap"], None)
 
-    def test_the_session_group_needs_foreign_flow_and_one_more_input(self):
-        gone = dict.fromkeys(("ff_intra_ratio", "active_buy_share", "book_bid_share_3"))
+    def test_share_turnover_is_measured_against_the_median_symbol_of_the_run(self):
+        rows = [{"symbol": symbol, "share_turnover_20": value} for symbol, value in (("A", .1), ("B", .2), ("C", .4), ("D", 1.0), ("E", None))]
+        found = v5.market_inputs(rows)
+        self.assertEqual({found[symbol]["share_turnover_median"] for symbol in "ABCDE"}, {.3})      # between .2 and .4
+        self.assertEqual([found[symbol]["share_turnover_vs_median"] for symbol in "ABCDE"], [.333333, .666667, 1.333333, 3.333333, None])
+        nothing = v5.market_inputs([{"symbol": "A"}])["A"]
+        self.assertEqual((nothing["share_turnover_median"], nothing["share_turnover_vs_median"]), (None, None))
+        self.assertIsNone(v5.market_inputs([{"symbol": "A", "share_turnover_20": 0.0}])["A"]["share_turnover_vs_median"])
+
+    def test_the_session_group_needs_foreign_flow_and_active_buying_or_the_book(self):
+        flow, active, share, wall = "ff_intra_ratio", "active_buy_share", "book_bid_share_gap", "wall_balance"
         cases = {  # inputs present -> group, light
-            ("ff_intra_ratio", "active_buy_share"): (2.2 / 5, "favourable"),
-            ("ff_intra_ratio", "book_bid_share_3"): (.7 / 4, "neutral"),
-            ("active_buy_share", "book_bid_share_3"): (None, None),
-            ("ff_intra_ratio",): (None, None),
+            (flow, active, share, wall): (1.2 / 7, "neutral"),
+            (flow, active): (2.2 / 5, "favourable"),          # no habit of the book yet: a new symbol
+            (flow, share, wall): (.2 / 5, "neutral"),         # no tape
+            (flow, share): (None, None),
+            (flow, wall): (None, None),
+            (active, share, wall): (None, None),
+            (flow,): (None, None),
             (): (None, None),
         }
         for present, (value, light) in cases.items():
             with self.subTest(present=present):
-                row = module.score_row(self.sample(**{key: None for key in gone if key not in present}), self.config, V5)
+                row = module.score_row(self.sample(**{key: None for key in (flow, active, share, wall) if key not in present}), self.config, V5)
                 self.assertEqual(row["session_light"], light)
                 if value is None:
                     self.assertIsNone(row["factors"]["session"])
-                    self.assertAlmostEqual(row["available_weight"], .92 * .91 + .08, places=6)
+                    self.assertAlmostEqual(row["available_weight"], .92 * .90 + .08, places=6)
                 else:
                     self.assertAlmostEqual(row["factors"]["session"], value, places=12)
         # One of the two readings of placed orders is enough for their group.
@@ -493,10 +542,10 @@ class SsiV5Tests(unittest.TestCase):
                                  -.3: "adverse", -1.0: "adverse", None: None}.items():
                 with self.subTest(light=name, value=value):
                     self.assertEqual(v5.lights({**dict.fromkeys(v5.GROUPS, .9), group: value})[name], light)
-        row = module.score_row(self.sample(ff_intra_ratio=-.15, active_buy_share=.3, book_bid_share_3=.25), self.config, V5)
+        row = module.score_row(self.sample(ff_intra_ratio=-.15, active_buy_share=.3, book_bid_share_gap=-.3, wall_balance=-1.2), self.config, V5)
         self.assertEqual((row["factors"]["session"], row["session_light"], row["proprietary_light"]), (-1.0, "adverse", "favourable"))
-        # It moves the score by its own weight only: from +1.7/6 to -1 of 9%, of the 92% left by the fall group.
-        self.assertAlmostEqual(46.61 - row["score_trade"], .92 * 9 * (1 + 1.7 / 6), places=1)
+        # It moves the score by its own weight only: from +1.2/7 to -1 of 10%, of the 92% left by the fall group.
+        self.assertAlmostEqual(45.33 - row["score_trade"], 1.2 * .92 * 10 * (1 + 1.2 / 7), places=1)
         # One step of the proprietary signal is enough for its light: bought for more than half a billion.
         row = module.score_row(self.sample(proprietary_net_5d=.6e9), self.config, V5)
         self.assertEqual((row["signals"]["prop_5d"], row["proprietary_light"]), (1.0, "favourable"))
@@ -507,11 +556,11 @@ class SsiV5Tests(unittest.TestCase):
         result = {"available_weight": .9, "n_aligned": 3}
         self.assertEqual(module._confidence(result), "HIGH")            # 3 of the 6 v4 groups
         self.assertEqual(module._confidence(result, 7), "MEDIUM")
-        # Nine groups in a normal market, ten after a fall: five have to agree in both.
-        for drawdown, groups in ((-1.0, 9), (-7.0, 10)):
+        # Eleven groups in a normal market, twelve after a fall: six have to agree in both.
+        for drawdown, groups in ((-1.0, 11), (-7.0, 12)):
             counted = v5.score(self.sample(vnindex_drawdown_60d_pct=drawdown), self.weights, self.profile["market_fall"])["n_groups"]
             self.assertEqual(counted, groups)
-            self.assertEqual([module._confidence({**result, "n_aligned": aligned}, counted) for aligned in (4, 5)], ["MEDIUM", "HIGH"])
+            self.assertEqual([module._confidence({**result, "n_aligned": aligned}, counted) for aligned in (5, 6)], ["MEDIUM", "HIGH"])
 
     def test_row_keeps_the_ledger_shape_and_leaves_v4_fields_empty(self):
         old = module.score_row(self.sample(), self.config, PUBLISHED[0])
@@ -525,14 +574,13 @@ class SsiV5Tests(unittest.TestCase):
         self.assertEqual(new["signal_groups"], v5.SIGNAL_GROUPS)
         self.assertEqual(list(new["signals"]), list(new["signal_groups"]))
         self.assertEqual(set(new["factors"]), {*self.weights, v5.CONDITIONAL_GROUP})
-        self.assertEqual(new["signal_definition_version"], "ssi-v5-signal-defs-3")
+        self.assertEqual(new["signal_definition_version"], "ssi-v5-signal-defs-4")
         # The raw value behind every signal is on the row; the v4 rows carry none of its own inputs.
         self.assertEqual(set(new["indicator_evidence"]) - set(old["indicator_evidence"]),
                          {*v5.SHADOW_INPUTS, *v5.OWN_INPUTS})
         self.assertEqual(new["indicator_evidence"]["placed_orders_as_of"], "2026-11-20")
         for signal in v5.SIGNALS:
             self.assertIn(signal.field, new["indicator_evidence"])
-        self.assertNotIn("hurst_rs_126", new["indicator_evidence"])
 
     def test_the_analysis_tab_of_v5_lists_its_own_inputs_only(self):
         from scripts.signal_outcome_analysis import variables
@@ -553,7 +601,8 @@ class SsiV5Tests(unittest.TestCase):
         self.assertEqual(up["score_trade"], bear["score_trade"])
 
     def test_a_shadow_field_enters_no_published_score(self):
-        strong = {"zero_return_ratio_252": 0.0, "choppiness_14": 70.0, "squeeze_on": 0.0, "linreg_r2_20": 0.0}
+        strong = {"zero_return_ratio_252": 0.0, "choppiness_14": 70.0, "squeeze_on": 0.0, "linreg_r2_20": 0.0,
+                  "floor_hit_ratio_120": .5, "hurst_rs_126": 1.0, "up_ratio_252": 1.0}
         for version in PUBLISHED:
             before = module.score_row(self.sample(), self.config, version)
             after = module.score_row(self.sample(shadow_features=strong), self.config, version)
@@ -574,11 +623,15 @@ class SsiV5Tests(unittest.TestCase):
         with patch.object(module.feature_engine, "shadow_fields_of", return_value={"squeeze_on"}), \
                 self.assertRaisesRegex(ValueError, "SSI_V5_INPUTS_NOT_DECLARED"):
             module.check_profiles(self.config)
-        old_groups = {"risk": .175, "value": .175, "trend": .14, "earnings": .105, "position": .105, "orders": .20, "session": .10}
-        with_fall = {**self.weights, "risk": .06, "rebound": .10}       # its weight is the market's, never the profile's
-        for weights in ({"risk": 1.0}, old_groups, with_fall, {**self.weights, "risk": .30}, {**self.weights, "risk": -.16, "value": .48}):
+        old_groups = {"risk": .16, "value": .16, "trend": .13, "earnings": .09, "quality": .05, "position": .09, "orders": .18,
+                      "proprietary": .05, "session": .09}
+        with_fall = {**self.weights, "risk": .04, "rebound": .10}       # its weight is the market's, never the profile's
+        for weights in ({"risk": 1.0}, old_groups, with_fall, {**self.weights, "risk": .30}, {**self.weights, "risk": -.14, "value": .40}):
             with self.subTest(weights=weights), self.assertRaisesRegex(ValueError, "SSI_V5_WEIGHT"):
                 module.score_row(self.sample(), changed(weights=weights), V5)
+        for scale in (None, 0, -1.2, "x", float("inf")):
+            with self.subTest(score_scale=scale), self.assertRaisesRegex(ValueError, "SSI_V5_SCORE_SCALE"):
+                module.score_row(self.sample(), changed(score_scale=scale), V5)
         fall, plan = self.profile["market_fall"], self.profile["trade_plan"]
         for rule in (None, {}, {**fall, "more": 1}, {**fall, "full_pct": 5}, {**fall, "max_weight": 1}, {**fall, "from_pct": -1},
                      {**fall, "max_weight": "x"}):
@@ -663,7 +716,8 @@ class SsiV5Tests(unittest.TestCase):
 
     def test_a_run_is_scored_symbol_by_symbol_with_the_label_of_the_session_before(self):
         rows = [self.sample(symbol=symbol, return_60d=value, quality_peer_rank="not used", return_60d_gap="not used",
-                            drawdown_60d_gap="not used") for symbol, value in (("AAA", -30.0), ("BBB", 0.0))]
+                            drawdown_60d_gap="not used", share_turnover_20=turnover, share_turnover_vs_median="not used")
+                for symbol, value, turnover in (("AAA", -30.0, .1), ("BBB", 0.0, .3))]
         def label(symbol, day, decision, **changes):
             return {"scoring_version": V5, "symbol": symbol, "signal_date": day, "decision": decision,
                     "signal_definition_version": v5.SIGNAL_DEFINITION_VERSION, **changes}
@@ -678,6 +732,7 @@ class SsiV5Tests(unittest.TestCase):
         self.assertEqual([row["trade_plan"]["reason"] for row in trial], ["still_buy", "unknown"])
         self.assertEqual([row["indicator_evidence"]["return_60d_gap"] for row in trial], [15.0, -15.0])
         self.assertEqual([row["indicator_evidence"]["quality_peers"] for row in trial], [2, 2])
+        self.assertEqual([row["indicator_evidence"]["share_turnover_vs_median"] for row in trial], [.5, 1.5])
         # The published profiles are scored one row at a time, exactly as before.
         self.assertEqual([row for row in scored if row["scoring_version"] != V5],
                          [module.score_row(row, self.config, version) for row in rows for version in PUBLISHED])
@@ -751,7 +806,7 @@ class SsiBuildTests(unittest.TestCase):
         self.assertEqual(dashboard["versions"][V5]["stage"], "shadow")
         self.assertNotIn("stage", dashboard["versions"][PUBLISHED[0]])
         summary = dashboard["versions"][V5]["summary"]
-        self.assertEqual((summary["signal_count"], summary["full_17_signal_rows"]), (19, 80))
+        self.assertEqual((summary["signal_count"], summary["full_17_signal_rows"]), (27, 80))
         self.assertEqual(dashboard["summary"]["signal_count"], 17)
         self.assertEqual(len(self.ledger()), 80 * 4)
         ic = self.serving("ic.json")

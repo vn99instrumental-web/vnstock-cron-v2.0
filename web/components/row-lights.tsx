@@ -6,7 +6,7 @@
 const LIGHTS = {
   session_light: {
     name: "Nhịp trong phiên",
-    meaning: "gộp khối ngoại, lệnh mua bán chủ động và bid/ask tới giờ chụp. Thuận là bên mua đang mạnh hơn rõ, ngược là bên bán đang mạnh hơn rõ.",
+    meaning: "gộp khối ngoại, lệnh mua bán chủ động, bid/ask và tường thanh khoản tới giờ chụp. Thuận là bên mua đang mạnh hơn rõ, ngược là bên bán đang mạnh hơn rõ.",
     favourable: "Nhịp thuận", neutral: "Nhịp trung tính", adverse: "Nhịp ngược", missing: "Nhịp: thiếu dữ liệu",
   },
   proprietary_light: {

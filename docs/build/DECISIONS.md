@@ -1867,3 +1867,84 @@
 - **Giới hạn của phép đo:** SSI chỉ ghi riêng số thỏa thuận từ 02/11/2026. Trước đó phải ước lượng từ các phiên có lệnh đặt hai bên cùng lớn bất thường.
 - **Xem lại:** so hai cách trên số forward ở E15.14.
 - **Quay lại nếu có sự cố:** revert commit của ADR này.
+
+## ADR-064 — v5.0 đủ chủ đề của v4.17 và có thêm nhóm Thanh khoản: 27 chỉ báo, 12 nhóm (2026-12-26)
+
+- **Trạng thái:** ACCEPTED. Owner yêu cầu 26/12: "đưa các chỉ báo vào (thanh khoản...)", nguyên tắc là đủ chỉ báo và tối ưu nhất. Sửa thẳng vào v5.0 đang chạy thử, không tạo v5.1. Bản chính vẫn là v4.19; điểm, nhãn và các mức giá của v4.17–4.19 không đổi.
+- **Vấn đề:**
+  - *Còn thiếu chủ đề.* So với v4.17, v5.0 chưa có tường thanh khoản, mức thanh khoản của mã, giao dịch nội bộ và chiều của Supertrend. Số phiên giá sàn, Hurst và tỷ lệ phiên tăng giá mới chỉ được ghi lại để quan sát (E15.5).
+  - *Bid/Ask trong phiên so sai mốc.* Nó so phần chờ mua với 50%, trong khi có mã lúc nào cũng dày một bên. Vì vậy sau 20 phiên nó đi ngược chiều (IC −0,043, t −2,5).
+- **Quyết định:**
+  1. **Nhóm mới Thanh khoản (9%):** Vòng quay cổ phiếu, so với mã đứng giữa danh sách; và Khối lượng co lại, 20 phiên so với 120 phiên của chính mã. Mã **ít** người giao dịch được cộng, ngược với chỉ báo khối lượng của v4, vì trên dữ liệu những mã này lời hơn về sau.
+  2. **Nhóm mới Giao dịch nội bộ (3%):** số lần mua trừ số lần bán trong 90 ngày.
+  3. **Thêm vào nhóm cũ:** Số phiên giá sàn và Tỷ lệ phiên tăng giá vào Rủi ro thấp; Hurst và Supertrend vào Chất lượng xu hướng; Tường thanh khoản vào Dòng tiền trong phiên.
+  4. **Bid/Ask và Tường thanh khoản so với mức thường của chính mã**, là trung vị 10 phiên trước, cần ít nhất 4 phiên. Pipeline đọc sổ lệnh thô của các phiên đó trong repo, chỉ lấy sổ chụp lúc thị trường mở cửa như ADR-023.
+  5. **Trọng số:** Rủi ro thấp 14, Định giá 12, Chất lượng xu hướng 13, Tăng trưởng lợi nhuận 6, Chất lượng doanh nghiệp 4, Vị trí giá 52 tuần 8, Cung cầu đặt lệnh 17, Thanh khoản 9, Tự doanh 4, Giao dịch nội bộ 3, Dòng tiền trong phiên 10. Rơi sâu vẫn 0–20% theo mức rơi của thị trường. Điểm nhân thêm 1,2 (`score_scale`) để số mã từ BUY trở lên giữ như trước (18,5 so với 18,0 mã mỗi phiên); thứ hạng không đổi.
+  6. **Kế hoạch mua giữ nguyên** (đo lại trên 9.030 lượt BUY của danh sách mới): cắt lỗ 3 ATR, chốt 5 và 8 ATR được +1,41% mỗi lượt sau phí so với thị trường (t 5,3).
+  7. **Sửa tại chỗ như ADR-059 và ADR-060.** Định nghĩa `ssi-v5-signal-defs-4`, tính theo `5.0.3`. Dòng v5.0 chấm theo định nghĩa cũ rời khỏi số forward; lúc sửa, v5.0 chưa có phiên nào đủ 5 ngày kết quả.
+  8. **Web không ghi cứng công thức.** Nhóm, phần của nhóm và số điểm từng nhóm góp vào đều đọc từ dòng dữ liệu; dòng cũ vẫn hiện đúng 5, 7 hoặc 10 nhóm. Biểu đồ của v5.0 có thêm đường Supertrend ở chế độ Nâng cao.
+  9. **Để ngoài:** dòng tiền kinh doanh, nợ vay, thanh toán hiện hành, ROE và ROA trên mọi ngành, biên lợi nhuận, tăng trưởng doanh thu và EBIT, khối ngoại ròng nhiều phiên. Thêm bất kỳ thứ nào thì xếp hạng kém đi (bảng dưới).
+- **Đã cân nhắc:**
+
+  | Phương án | Được | Mất |
+  |---|---|---|
+  | **Thêm tám chỉ báo, hai nhóm mới, đặt lại trọng số** (chọn) | IC 5 phiên +0,117 → +0,130; nhận ra mã yếu tốt hơn | Nhãn đổi nhiều hơn trong ngày: 8,7% số mã giữa hai lượt, trước là 6,4% |
+  | Lấy đủ y như v4.17, kể cả dòng tiền kinh doanh, nợ vay, ROA, biên lợi nhuận, doanh thu | Không thiếu tên nào | Mỗi thứ làm IC giảm 0,002 đến 0,004 sau 5 phiên và 0,003 đến 0,008 sau 20 phiên |
+  | Tường thanh khoản theo công thức v4 | Giống v4 | IC của nhóm Dòng tiền trong phiên giảm 0,003 (t −3,4) |
+  | Bỏ Giao dịch nội bộ, vì đứng một mình nó không dự báo được | Bớt một nhóm | Thiếu một chủ đề; IC kém đi 0,002 đến 0,003 trên 207 phiên có số |
+  | Dòng tiền trong phiên 12% thay vì 10% | IC tới cuối phiên tăng thêm 0,003 | Cứ 100 mã BUY thì 11 mã mất nhãn ngay lượt sau, thay vì 9 |
+  | Rơi sâu tối đa 25–30% thay vì 20% | IC 5 phiên +0,002 đến +0,003 (t 1,3) | Phụ thuộc thêm vào việc thị trường có bật lại hay không |
+- **Kết quả đo trên quá khứ** (lượt chốt, 501 phiên; chi tiết ở `docs/V5_SCORING.md`):
+
+  | Phép đo | 19 chỉ báo | 27 chỉ báo |
+  |---|---:|---:|
+  | IC 5 phiên | +0,117 | +0,130 (chênh t 2,8) |
+  | IC 20 phiên | +0,187 | +0,213 (chênh t 2,8) |
+  | Rổ BUY hơn thị trường sau 5 phiên, sau phí | +0,40% (t 4,1) | +0,53% (t 5,5) |
+  | Như trên, riêng chín tháng gần nhất (từ 04/2026) | +0,64% | +0,62% |
+  | 20% mã điểm thấp nhất so với trung bình sau 5 phiên, từ 04/2026 | −0,39% | −0,63% (chênh t −2,8) |
+  | Lượt trong phiên: IC tới giá đóng cửa / 5 phiên | +0,073 / +0,120 | +0,091 (chênh t 4,8) / +0,136 (chênh t 2,5) |
+
+  Phần tăng nhiều nhất đến từ nhóm Thanh khoản: gỡ ra thì IC giảm 0,006 sau 5 phiên (t −1,4) và 0,019 sau 20 phiên (t −2,6).
+- **Đã thử** (dựng trọn một lượt production trên release `20261225T163054Z-acbdf4d7` của lượt 23:30 ngày 25/12):
+
+  | Kiểm tra | Kết quả |
+  |---|---|
+  | v4.17–4.19 có đổi không | Không. 300/300 dòng ngày 25/12 giữ nguyên điểm, nhãn và các mức giá; chỉ tên phiên bản của bộ số đầu vào đổi từ 3.10.0 sang 3.11.0. 6.800 dòng của các phiên trước không đổi một byte nào |
+  | v5.0 có đủ số không | 100 mã có điểm, 99 mã đủ 27 chỉ báo. VIC thiếu khối ngoại trong phiên vì giao dịch thỏa thuận lớn hơn giá trị khớp |
+  | Nhãn v5.0 ngày 25/12, 19 → 27 chỉ báo | STRONG BUY 1 → 2, BUY 24 → 18, NEUTRAL 59 → 66, SELL 9 → 6, STRONG SELL 7 → 8; 83/100 mã giữ nhãn |
+  | Code production so với bản nghiên cứu | Phiên 24/12: 100/100 mã cùng điểm |
+  | Thời gian tính một lượt | 124 giây, trước là 116 giây |
+  | Test | 645 test Python, 63 test web, kiểm kiểu, lint và build đều đạt |
+  | Web trên dữ liệu mới | 11 màn hình ở 1280 và 390 px, sáng và tối: 0 tràn ngang, 0 lỗi. Nhãn, hai đèn, kế hoạch mua và phần của từng nhóm khớp số pipeline ở cả 20 mã BUY. Dòng cũ 10 nhóm vẫn hiện đúng |
+- **Đánh đổi:**
+  - **Phía mua chưa khá hơn gần đây.** Trong chín tháng gần nhất, rổ BUY và nhóm 20% điểm cao nhất lời ngang bản 19 chỉ báo; phần tốt lên nằm ở chỗ nhận ra mã yếu.
+  - **Nhãn đổi nhiều hơn trong ngày.** 91% mã BUY còn BUY ở lượt sau, trước là 94%.
+  - **Nhãn Tin cậy CAO hiếm hơn:** cần 6 nhóm cùng chiều, trước là 5. Lượt chốt 25/12 có 15 trong 20 mã BUY trở lên đạt, trước là 23 trong 25.
+  - **Rơi sâu quyết định nhiều hơn phần điểm của nó.** Khi chiếm đủ 20% điểm, nó quyết định trung bình 36% chênh lệch điểm giữa các mã (trước là 28%); riêng 25/12 là 49% (trước là 42%). E15.10 theo dõi tiếp.
+  - **Giá trị của sổ lệnh hết nhanh.** Tới lượt sau mới mua thì IC 1 phiên của Bid/Ask còn +0,011 và của Tường thanh khoản +0,014, nên mỗi chỉ báo chỉ nhận 1 trong 7 điểm của nhóm.
+  - **Điểm Thanh khoản cao không có nghĩa là dễ mua bán.** Trong 15 mã điểm cao nhất, 12% số lượt giao dịch dưới 5 tỷ một phiên (trước là 10%).
+  - **Cần giữ sổ lệnh thô ít nhất 15 phiên** (`docs/DATA_RETENTION.md`).
+  - Vẫn là ngoại lệ của quy tắc "Bump `SCORING_VERSION`" và "một thay đổi mỗi chu kỳ", như ADR-059: theo yêu cầu của owner, trên bản đang chạy thử chưa có số forward.
+  - **Kỳ vọng thực tế vẫn là IC khoảng +0,04 đến +0,06.** Lần này đã thử khoảng 200 cách tính và chọn khi đã nhìn hết dữ liệu, nên phần tăng lên +0,130 chưa chắc giữ được.
+- **Quay lại nếu có sự cố:** tắt riêng v5.0 bằng cấu hình như ADR-058, hoặc revert commit của ADR này để về công thức 19 chỉ báo; cả hai cách đều cần một lượt tính lại trên bản thu đang phục vụ.
+
+## ADR-065 — Có điểm chốt từ khoảng 19:05, lượt 23:30 vẫn là số cuối; giữ Gen 6 chạy song song (2026-12-26)
+
+- **Trạng thái:** ACCEPTED, owner duyệt 26/12 (E14.10 phương án C, E9.10, E12.3). Không đổi cách chấm điểm.
+- **Vấn đề:** điểm chốt của ngày chỉ có vào khoảng 00:05. Bốn ngày 22–25/12, lượt chạy đầu buổi tối (16:59 đến 18:47) đã nhận đúng nến, khối ngoại, băng lệnh và báo cáo tài chính mà lượt 23:30 nhận. Ngoài ra, còn bỏ ngỏ việc tắt Gen 6 khi cổng 10 phiên đạt.
+- **Quyết định:**
+  1. **n8n chạy lượt chốt hai lần mỗi ngày giao dịch, 18:30 và 23:30.** Lượt 23:30 thay số của lượt 18:30 (`same_day_recollection`, ADR-043) và là số chính thức của phiên. Mọi lịch khác giữ nguyên.
+  2. **Giữ Gen 6, n8n giữ `engine=both`.** Cổng 10 phiên khớp liên tiếp (E9.7) vẫn đo để biết hai bên còn khớp, nhưng không còn là điều kiện để tắt.
+  3. **Gen 6 cần gói vnstock Silver, hết hạn 10:43 ngày 21/03/2027** (log của lượt 51819054175). Owner gia hạn trước ngày đó. Hồi 18–20/12 tài khoản tụt về gói miễn phí thì lượt Gen 6 lỗi, trong khi SSI không dùng gói này.
+  4. **Chuyển beta và biến động riêng 60 phiên sang thư viện chung (E12.3)** làm cùng đợt bỏ code cũ (E12.2), sớm nhất 07/01/2027, vì yêu cầu là điểm không đổi nên không gấp.
+- **Đã cân nhắc** cho giờ chốt:
+
+  | Phương án | Được | Mất |
+  |---|---|---|
+  | **Thêm 18:30, giữ 23:30** (chọn) | Có điểm sớm khoảng 5 giờ, số cuối vẫn đủ dữ liệu | Mỗi ngày chạy thêm khoảng 50 phút; `main` nặng thêm khoảng 17 MiB một tuần |
+  | Giữ 23:30 | Không đổi gì | Tới 00:05 mới có điểm |
+  | Dời hẳn về 18:30 | Có điểm sớm, chỉ một lượt | Số ra buổi tối phải đợi hôm sau. Ngày 24/12, tự doanh của 52 mã về sau lượt đầu làm đổi 15/300 khuyến nghị |
+- **Đã thử:** bản n8n đang chạy là `c77ed511-482c-4875-a03e-b43cfb7cbb24`, đã đọc lại: trigger daily có đủ hai mốc, bốn trigger đều hoạt động. Bốn tối 22–25/12 đã có lượt sớm rồi tới lượt 23:30, SSI và Gen 6 vẫn khớp 0 lệch. Lượt 18:30 tự động đầu tiên là 28/12.
+- **Đánh đổi:** từ 19:05 tới khoảng 00:05, tự doanh của ngày, giao dịch nội bộ và báo cáo tài chính công bố buổi tối có thể chưa vào điểm.
+- **Quay lại nếu có sự cố:** trên n8n, đưa bản `f6386ec1-46c1-47a9-a254-6752837b9e57` (chỉ có 23:30) chạy lại.

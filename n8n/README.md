@@ -1,6 +1,6 @@
 # n8n schedule - one owner, two independent data paths
 
-Updated: 2026-12-21.
+Updated: 2026-12-26.
 
 ## Repository export and migration target
 
@@ -21,12 +21,14 @@ The first automatic 11:25 ICT trigger created dispatcher [#49718052037](https://
 
 The 15:05 ICT daily dispatch on 15Dec found prior-day daily bars: Gen 6 deferred and SSI stored raw but skipped older serving. The active daily trigger was therefore moved to 23:30 ICT and published as `EOD finalized bars 23:30 ICT 2026-12-16`; reloading the editor confirmed the cron expression. Tonight's first actual EOD run remains to be verified. If the provider is still late at 23:30, preserve the newer serving and investigate a later source-ready time. No duplicate trigger was added.
 
+On 2026-12-26 the daily trigger got a second time, 18:30 ICT, on the owner's approval (ADR-065). Published version `c77ed511-482c-4875-a03e-b43cfb7cbb24`; version `f6386ec1-46c1-47a9-a254-6752837b9e57` is the one before, with 23:30 only. Nothing else in the graph changed.
+
 ## Schedule
 
 | Cadence | Asia/Ho_Chi_Minh schedule | Raw scope |
 |---|---|---|
 | intraday | Monday-Friday 09:25, 10:25, 11:25, 13:25, 14:25 | current market and flow; slow data from SSI-owned last-known-good |
-| daily | Monday-Friday 23:30 | finalized daily market and flow, proprietary/insider (all FHSC pages), BCTC once per day |
+| daily | Monday-Friday 18:30 and 23:30 | finalized daily market and flow, proprietary/insider (all FHSC pages), BCTC. The 18:30 run (since 2026-12-26, ADR-065) gives the scores of the day about five hours earlier; the 23:30 run replaces it and is the official row of the session |
 | weekly | Sunday 07:15 | full slow refresh, including FHSC annual income and cash-flow |
 | trade tape | Monday-Friday 09:05, one job until 14:50; snapshots pushed at :22 | SSI V3 `trade.<symbol>` ticks for the 100-symbol universe; aggregates per symbol; embedded into SSI raw releases; production SSI `depth_wall` when the tape is complete (ADR-016/017) |
 

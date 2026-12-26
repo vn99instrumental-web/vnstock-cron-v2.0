@@ -195,7 +195,7 @@ export async function SsiAlignedDashboard({
   }
 
   const horizons = [3, 5, 10] as const;
-  // 17 chỉ báo ở công thức v4, 19 ở v5: đọc từ dòng dữ liệu, không ghi cứng.
+  // 17 chỉ báo ở công thức v4, 27 ở v5: đọc từ dòng dữ liệu, không ghi cứng.
   const signalCount = dashboard.latest[0].signal_count;
   const formula = formulaOfGroups(Object.keys(dashboard.latest[0].factors));
   // ADR-028: official daily-mean Spearman IC by factor, signal and industry from

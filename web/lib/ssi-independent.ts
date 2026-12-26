@@ -42,6 +42,8 @@ export type SsiLatestRow = {
   /** Điểm khi chưa tính nhóm Rơi sâu, và phần thật của từng nhóm trong điểm lượt này. */
   score_trade_base?: number;
   factor_shares?: Record<string, number>;
+  /** Số điểm mỗi nhóm góp vào điểm trade. */
+  factor_contributions?: Record<string, number>;
   /** Cách mua của dòng BUY: mua ngay hay đặt lệnh chờ, vì sao, và khoảng cách cắt lỗ, chốt lời; null ở dòng khác. */
   trade_plan?: ({ action: "wait" | "now"; reason: string } & Record<string, number | string>) | null;
   source_provenance: { market: "SSI"; fundamental: "FHSC"; feature_layer: string; gen6_scores_consumed: false; gen6_signals_consumed: false };

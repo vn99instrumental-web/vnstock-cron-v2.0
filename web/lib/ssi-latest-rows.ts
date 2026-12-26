@@ -10,7 +10,7 @@ const REQUIRED_INDICATOR_FIELDS = [
 ] as const;
 
 /**
- * Số chỉ báo của mỗi bản do pipeline khai báo ở từng dòng (`signal_count`: 17 với công thức v4, 19 với v5).
+ * Số chỉ báo của mỗi bản do pipeline khai báo ở từng dòng (`signal_count`: 17 với công thức v4, 27 với v5).
  * Web không ghi cứng con số đó, chỉ đòi mọi dòng của một bản khai cùng một số và độ phủ không vượt quá nó.
  */
 function validSignalCounts(row: Partial<SsiLatestRow>, count: number | undefined): boolean {

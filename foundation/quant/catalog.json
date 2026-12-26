@@ -11204,7 +11204,7 @@
       "field": "floor_hit_ratio_120",
       "file": "config/ssi_features.json",
       "stage": "shadow",
-      "note": "chỉ đo forward, không vào điểm; tham số window=120, limit=0.07"
+      "note": "chỉ vào điểm của bản chạy thử ssi-v5.0-shadow-independent; tham số window=120, limit=0.07"
      }
     ]
    }
@@ -11346,7 +11346,7 @@
       "field": "hurst_rs_126",
       "file": "config/ssi_features.json",
       "stage": "shadow",
-      "note": "chỉ đo forward, không vào điểm; tham số window=126"
+      "note": "chỉ vào điểm của bản chạy thử ssi-v5.0-shadow-independent; tham số window=126"
      }
     ]
    }
@@ -12709,7 +12709,7 @@
       "field": "up_ratio_252",
       "file": "config/ssi_features.json",
       "stage": "shadow",
-      "note": "chỉ đo forward, không vào điểm; tham số window=252"
+      "note": "chỉ vào điểm của bản chạy thử ssi-v5.0-shadow-independent; tham số window=252"
      }
     ]
    }

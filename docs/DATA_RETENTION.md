@@ -30,6 +30,8 @@ git restore --source=bab9295113e108a9b778c58c8a04b21883f4ddee --worktree -- outp
 - Script phân tích v2/v4 (`scripts/diag_*.py`, `eval_forward_ic.py`, `analyze_marginal_ic.py`, `sync_supabase.py`, `export_*_to_supabase.py`, `backtest/`) cần lấy lại sổ trước khi chạy.
 - Commit lưu trữ mất nếu có người viết lại lịch sử `main`. Không làm việc đó.
 
+**Sổ lệnh thô của SSI phải giữ ít nhất 15 phiên gần nhất** trong `output/ssi/raw/releases` (ADR-064). v5.0 so Bid/Ask và tường thanh khoản với mức thường của chính mã, tính từ sổ lệnh của 10 phiên trước; dưới 4 phiên thì hai chỉ báo này bỏ trống. Hiện không chương trình nào xóa thư mục này. Nếu sau này dọn số gốc cũ, chừa lại phần đó.
+
 ## Phạm vi dữ liệu nóng
 
 - Scoring version được giữ trên dashboard: `v4.19-shadow`, `v4.18`, `v4.17`, `v4.8`, `v4.1`, `v2.3`.

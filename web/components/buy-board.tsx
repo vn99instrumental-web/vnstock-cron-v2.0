@@ -48,7 +48,8 @@ export interface RobustnessRow {
 }
 
 type SortKey = "score" | "chg_desc" | "chg_asc" | "adtv_desc" | "persist_desc"
-  | "ff_desc" | "ff_asc" | "session_desc" | "prop_desc" | "fall_desc" | "quality_desc" | "pe_asc" | "vol_asc" | "profit_desc";
+  | "ff_desc" | "ff_asc" | "session_desc" | "prop_desc" | "insider_desc" | "fall_desc" | "quality_desc" | "pe_asc" | "vol_asc"
+  | "quiet_asc" | "profit_desc";
 const COMMON_SORTS: { key: SortKey; label: string }[] = [
   { key: "score", label: "Score ↓" },
   { key: "persist_desc", label: "Bền tín hiệu ↓" },
@@ -65,10 +66,12 @@ const SORT_OPTIONS: Record<Formula, { key: SortKey; label: string }[]> = {
     ...COMMON_SORTS,
     { key: "session_desc", label: "Nhịp trong phiên thuận ↓" },
     { key: "prop_desc", label: "Tự doanh MUA ↓" },
+    { key: "insider_desc", label: "Nội bộ MUA ↓" },
     { key: "fall_desc", label: "Rơi sâu hơn trung bình ↓" },
     { key: "quality_desc", label: "Chất lượng doanh nghiệp ↓" },
     { key: "pe_asc", label: "P/E thấp ↑" },
     { key: "vol_asc", label: "Biến động riêng thấp ↑" },
+    { key: "quiet_asc", label: "Khối lượng co lại ↑" },
     { key: "profit_desc", label: "Lợi nhuận tăng ↓" },
   ],
 };
@@ -77,6 +80,12 @@ const SORT_OPTIONS: Record<Formula, { key: SortKey; label: string }[]> = {
 function positivePe(b: BuyBreakdown): number | null {
   const pe = num(b.pe_ttm);
   return pe != null && pe > 0 ? pe : null;
+}
+
+/** Số lần nội bộ mua trừ số lần bán trong khung ngày pipeline đếm. */
+function insiderNet(b: BuyBreakdown): number | null {
+  const bought = num(b.insider_90d_buy_count), sold = num(b.insider_90d_sell_count);
+  return bought == null || sold == null ? null : bought - sold;
 }
 
 /** Giá trị giao dịch của phiên/snapshot hiện tại (tỷ VND). */
@@ -293,14 +302,14 @@ function V5Guide({ groups, row }: { groups: FactorGroupView[]; row: BuyBreakdown
   return (
     <div className="border-t border-[var(--color-border)] px-3 py-3">
       <p className="mb-2 text-xs text-[var(--color-muted)]">
-        Điểm chỉ tính từ các chỉ báo dưới đây. EMA, RSI, MACD và khối lượng không vào điểm của bản này.
+        Điểm chỉ tính từ các chỉ báo dưới đây. EMA, RSI và MACD không vào điểm của bản này.
       </p>
       <RowLightsNote rows={[row]} className="mb-2" />
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-xs">
           <thead className="bg-black/[0.03] text-left text-[var(--color-muted)] dark:bg-white/[0.03]"><tr><th className="px-3 py-2">Nhóm</th><th className="px-3 py-2">Chỉ báo</th><th className="px-3 py-2">Được cộng khi</th><th className="px-3 py-2">Bị trừ khi</th></tr></thead>
           <tbody className="divide-y divide-[var(--color-border)]">
-            {groups.flatMap((group) => signalGuide(group.key).map((signal) => (
+            {groups.flatMap((group) => signalGuide(group.key).filter(({ key }) => [...group.members, ...group.missing].some((shown) => shown.key === key)).map((signal) => (
               <tr key={signal.key}>
                 <td className="px-3 py-2 font-medium">
                   {group.label}
@@ -495,10 +504,12 @@ export function BuyBoard({
         case "ff_asc": return cmpNull(ffNum(a), ffNum(b), 1);
         case "session_desc": return cmpNull(num(a.breakdown?.trade_session_norm), num(b.breakdown?.trade_session_norm), -1);
         case "prop_desc": return cmpNull(num(a.breakdown?.proprietary_net_5d), num(b.breakdown?.proprietary_net_5d), -1);
+        case "insider_desc": return cmpNull(insiderNet(a.breakdown ?? {}), insiderNet(b.breakdown ?? {}), -1);
         case "fall_desc": return cmpNull(num(a.breakdown?.trade_rebound_norm), num(b.breakdown?.trade_rebound_norm), -1);
         case "quality_desc": return cmpNull(num(a.breakdown?.quality_peer_rank), num(b.breakdown?.quality_peer_rank), -1);
         case "pe_asc": return cmpNull(positivePe(a.breakdown ?? {}), positivePe(b.breakdown ?? {}), 1);
         case "vol_asc": return cmpNull(num(a.breakdown?.idio_vol_60), num(b.breakdown?.idio_vol_60), 1);
+        case "quiet_asc": return cmpNull(num(a.breakdown?.volume_ratio_20_120), num(b.breakdown?.volume_ratio_20_120), 1);
         case "profit_desc": return cmpNull(num(a.breakdown?.growth_profit_yoy), num(b.breakdown?.growth_profit_yoy), -1);
         case "adtv_desc": return cmpNull(adtvOf(a), adtvOf(b), -1);
         case "persist_desc": return cmpNull(persistScore(a), persistScore(b), -1);
