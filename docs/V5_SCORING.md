@@ -1,6 +1,6 @@
 # v5.0 chạy thử: công thức, bằng chứng và điều kiện lên bản chính
 
-Cập nhật: 2026-12-26 · Quyết định: ADR-058, ADR-059, ADR-060 · Code: `scripts/ssi_v5_scoring.py` · Trọng số và kế hoạch mua: `config/ssi_independent.json`
+Cập nhật: 2026-12-26 · Quyết định: ADR-058, ADR-059, ADR-060, ADR-063 · Code: `scripts/ssi_v5_scoring.py` · Trọng số và kế hoạch mua: `config/ssi_independent.json`
 
 ## Tóm tắt
 
@@ -35,7 +35,7 @@ IC (Information Coefficient) là mức khớp giữa thứ hạng điểm hôm n
 | **Chất lượng doanh nghiệp (5%)** | Thứ hạng trong nhóm cùng ngành | ±4 | giữa nhóm | đứng đầu | đứng cuối |
 | Vị trí giá 52 tuần (9%) | Vị trí trong biên 52 tuần | ±4 | 20–35% và 65–80% | ≥ 95%: +4; 80–95% và < 20%: +2 | 35–65%: −2 |
 | Cung cầu đặt lệnh (18%) | Cỡ lệnh đặt mua chia cỡ lệnh đặt bán, 10 phiên trước | ±5 | 0,78 lần | ≥ 1,05 lần | ≤ 0,58 lần |
-| | Lượng đặt mua chia lượng khớp, 3 phiên trước | ±3 | 1,75 lần | ≥ 2,2 lần | ≤ 1,39 lần |
+| | Lượng đặt mua (gồm cả thỏa thuận) chia lượng khớp trên sàn, 3 phiên trước | ±3 | 1,75 lần | ≥ 2,2 lần | ≤ 1,39 lần |
 | **Tự doanh (5%)** | Tự doanh mua bán ròng, 5 phiên | ±3 | trong ±0,5 tỷ | > 5 tỷ, 20 phiên cũng mua ròng và mua nhiều hơn 5 phiên trước đó | ≤ −5 tỷ |
 | Dòng tiền trong phiên (9%) | Khối ngoại mua ròng chia giá trị khớp của phiên | ±3 | 0% | ≥ +15% | ≤ −15% |
 | | Phần mua chủ động trong khối lượng khớp chủ động | ±2 | 50% | ≥ 70% | ≤ 30% |
@@ -50,6 +50,14 @@ Khi Rơi sâu chiếm 20%, chín nhóm kia cùng nhân với 0,8: Cung cầu đ�
 Nhóm Chất lượng xu hướng không phân biệt lên hay xuống: nó hỏi giá có đi thành xu hướng rõ, gọn hay không. Hướng nằm ở nhóm Vị trí giá.
 
 **Cung cầu đặt lệnh** đọc mọi lệnh đặt của các phiên trước, kể cả lệnh chưa khớp. Nguồn chốt số này vào sáng hôm sau, nên nó giống nhau ở mọi lượt trong ngày. Lệnh mua thường nhỏ hơn lệnh bán, vì vậy mức trung tính là 0,78 lần chứ không phải 1.
+
+**Số đặt mua gồm cả giao dịch thỏa thuận, số khớp thì không.** SSI cộng khối lượng thỏa thuận vào lượng đặt mua và đặt bán. Nguồn ghi riêng số thỏa thuận từ 02/11/2026; từ đó tới 24/12/2026 có 1.502 lượt mã–phiên có thỏa thuận và cả 1.502 đều như vậy. Vì thế mã vừa có thỏa thuận lớn cũng được cộng hết ở Lượng đặt mua, dù lệnh mua trên sàn không nhiều:
+
+- SJS ngày 23/12/2026 đặt mua 1.366.760 cổ phiếu, trong đó 1.340.000 là thỏa thuận, khớp trên sàn 13.400. Tỷ lệ 3 phiên thành 214 lần; bỏ thỏa thuận ra còn 2,2 lần.
+- Tỷ lệ từ 5 lần trở lên hầu hết là do thỏa thuận: ở 191 trong 194 lượt (05/11–24/12/2026), thỏa thuận chiếm hơn nửa phần vượt mức trung tính 1,75 lần.
+- Chấm thử lượt chốt 25/12/2026 khi trừ thỏa thuận: số mã được cộng hết giảm từ 28 còn 11, 10 mã đổi nhãn.
+
+Công thức vẫn giữ nguyên (ADR-063), vì trừ thỏa thuận ra thì xếp hạng kém đi: IC 5 phiên giảm 0,001 trên 501 phiên (t −1,5) và giảm 0,004 từ 04/2026 (t −2,4). Trước 02/11/2026, phép đo này phải ước lượng số thỏa thuận từ lệnh đặt hai bên.
 
 **Dòng tiền trong phiên** đổi theo từng lượt. Lượt chốt ngày dùng khối ngoại và khớp lệnh của cả phiên, cộng bid/ask của lượt trong phiên gần nhất. Khi giao dịch thỏa thuận làm khối ngoại ròng lớn hơn cả giá trị khớp thì tỷ lệ không còn nghĩa, nhóm bị bỏ (ví dụ VIC ngày 25/12: bán ròng 464 tỷ, phiên khớp 262 tỷ).
 

@@ -64,7 +64,7 @@ export const SIGNAL_META: {
   { key: "s_pos_52w", name: "Vị trí trong biên 52 tuần", buy: "ở gần đỉnh hoặc sát đáy năm", sell: "ở khoảng giữa biên năm" },
   // Công thức v5, thêm ở ADR-059
   { key: "s_order_size", name: "Cỡ lệnh đặt mua so với đặt bán", buy: "bên mua đặt lệnh to hơn mức thường thấy", sell: "bên mua đặt lệnh nhỏ hơn mức thường thấy" },
-  { key: "s_buy_demand", name: "Lượng đặt mua so với lượng khớp", buy: "còn nhiều lệnh mua chưa được khớp", sell: "lệnh mua đặt vào mỏng" },
+  { key: "s_buy_demand", name: "Lượng đặt mua so với lượng khớp", buy: "đặt mua nhiều hơn mức thường thấy, có khi do giao dịch thỏa thuận", sell: "đặt mua ít hơn mức thường thấy" },
   { key: "s_foreign_session", name: "Khối ngoại trong phiên", buy: "nước ngoài đang mua ròng", sell: "nước ngoài đang bán ròng" },
   { key: "s_active_buy", name: "Mua chủ động trong phiên", buy: "bên mua chấp nhận giá bán để khớp ngay", sell: "bên bán chấp nhận giá mua để khớp ngay" },
   { key: "s_book_balance", name: "Bid/Ask ba mức giá", buy: "lượng chờ mua dày hơn chờ bán", sell: "lượng chờ bán dày hơn chờ mua" },
@@ -141,7 +141,7 @@ export const VAR_NAME: Record<string, string> = {
   growth_profit_yoy: "LNST quý so với cùng kỳ",
   position_52w: "Vị trí trong biên 52 tuần (số thô)",
   order_size_ratio_10: "Cỡ lệnh đặt mua / đặt bán, 10 phiên trước",
-  buy_demand_ratio_3: "Lượng đặt mua / lượng khớp, 3 phiên trước",
+  buy_demand_ratio_3: "Lượng đặt mua (gồm thỏa thuận) / lượng khớp, 3 phiên trước",
   active_buy_share: "Tỷ trọng mua chủ động trong phiên",
   book_bid_share_3: "Tỷ trọng chờ mua ở ba mức giá",
   quality_peer_rank: "Thứ hạng trong nhóm cùng ngành (số thô)",
@@ -247,7 +247,7 @@ const V5_GROUPS: FactorGroupMeta[] = [
     members: ["s_pos_52w"], desc: "Giá đang ở đâu trong biên 52 tuần. Hai đầu được cộng, khoảng giữa bị trừ." },
   { key: "orders", label: "Cung cầu đặt lệnh (orders)", normKey: "trade_orders_norm", shareKey: "share_orders",
     members: ["s_order_size", "s_buy_demand"],
-    desc: "Mọi lệnh đặt của các phiên trước, kể cả lệnh chưa khớp. Số này không đổi giữa các lượt trong ngày." },
+    desc: "Mọi lệnh đặt của các phiên trước, kể cả lệnh chưa khớp và giao dịch thỏa thuận. Số này không đổi giữa các lượt trong ngày." },
   { key: "proprietary", label: "Tự doanh (proprietary)", normKey: "trade_proprietary_norm", shareKey: "share_proprietary",
     members: ["s_prop_5d"],
     desc: "Công ty chứng khoán mua bán cho chính mình trong 5 phiên gần nhất có số. Đèn Tự doanh lấy từ nhóm này." },
@@ -694,8 +694,9 @@ function rawAnnot(key: string, b: FactorBreakdown): string | undefined {
       return ratio != null ? `lệnh mua bằng ${ratio.toFixed(2)} lần lệnh bán${lastSession(b.placed_orders_as_of)}` : undefined;
     }
     case "s_buy_demand": {
+      // SSI cộng khối lượng thỏa thuận vào số đặt mua, còn số khớp chỉ tính khớp lệnh trên sàn (ADR-063).
       const ratio = g("buy_demand_ratio_3");
-      return ratio != null ? `đặt mua gấp ${ratio.toFixed(2)} lần lượng khớp${lastSession(b.placed_orders_as_of)}` : undefined;
+      return ratio != null ? `đặt mua (gồm thỏa thuận) gấp ${ratio.toFixed(2)} lần lượng khớp${lastSession(b.placed_orders_as_of)}` : undefined;
     }
     case "s_active_buy": {
       const share = g("active_buy_share");

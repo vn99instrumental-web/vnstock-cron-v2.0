@@ -99,7 +99,7 @@ test("dòng v5 hiện 10 nhóm, đủ 19 chỉ báo với điểm, số thô và
   for (const part of [
     "1.19%/phiên", "17.9% số phiên", "P/E 9.47", "P/B 1.27", "ADX 22.31", "Choppiness 40.94", "không nén", "R² 0.75", "+29.43% (kỳ 2026-Q3)", "97% biên 52T",
     "NIM 3.20%, tốt hơn khoảng 75% số mã trong nhóm ngân hàng (18 mã)",
-    "lệnh mua bằng 1.41 lần lệnh bán (tới phiên 24/12)", "đặt mua gấp 6.16 lần lượng khớp (tới phiên 24/12)",
+    "lệnh mua bằng 1.41 lần lệnh bán (tới phiên 24/12)", "đặt mua (gồm thỏa thuận) gấp 6.16 lần lượng khớp (tới phiên 24/12)",
     "TD 5P −1.45 tỷ · 20P +160.46 tỷ (tới phiên 24/12)",
     "KN ròng −57.03 tỷ (-46.60% GT)", "37.9% khối lượng khớp chủ động là mua", "Bid/Ask hiện tại, bên mua 68.7% lượng chờ",
     "mã +20.57% trong 60 phiên, trung bình các mã -11.53%", "so với đỉnh 60 phiên: mã -0.94%, trung bình các mã -17.52%",
