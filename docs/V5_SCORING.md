@@ -61,6 +61,18 @@ Khi Rơi sâu chiếm 20%, mười một nhóm kia cùng nhân với 0,8: Cung c
 
 **Phần trong điểm khác phần quyết định thứ hạng.** Khi chiếm đủ 20% điểm, Rơi sâu quyết định trung bình 36% chênh lệch điểm giữa các mã (34 phiên trên quá khứ, từ 23% đến 48%). Lượt chốt 25/12/2026 là 49%, cao hơn mọi phiên đã đo. Các số IC trong tài liệu này đã tính cả việc đó; E15.10 theo dõi tiếp trên số forward. Để so sánh, trên 21 phiên từ 27/11 đến 25/12/2026, nhóm Hồi về trung bình của v4.18 khai 50% nhưng quyết định 84%, nhóm Tăng trưởng của v4.19 khai 35% cũng quyết định 84%.
 
+**Vì sao trần của Rơi sâu là 20%.** Đo trên công thức 27 chỉ báo, 501 phiên; cột cuối so với trần 20%:
+
+| Trần | Quyết định trung bình khi nặng nhất | IC 5 phiên | t của phần chênh |
+|---:|---:|---:|---:|
+| 10% | 10% thứ hạng | +0,124 | −1,9 |
+| 15% | 22% | +0,128 | −1,6 |
+| **20%** | **36%** | **+0,130** | — |
+| 25% | 50% | +0,132 | +1,3 |
+| 30% | 62% | +0,133 | +1,3 |
+
+Trần cao hơn 20% chỉ thêm 0,002 đến 0,003 IC, chưa chắc khác 0, mà để một nhóm quyết định từ nửa thứ hạng trở lên.
+
 Nhóm Chất lượng xu hướng chủ yếu hỏi giá có đi thành xu hướng rõ, gọn và nối tiếp hay không, dù lên hay xuống. Chỉ Supertrend (2 trong 14 điểm của nhóm) phân biệt chiều.
 
 **Cung cầu đặt lệnh** đọc mọi lệnh đặt của các phiên trước, kể cả lệnh chưa khớp. Nguồn chốt số này vào sáng hôm sau, nên nó giống nhau ở mọi lượt trong ngày. Lệnh mua thường nhỏ hơn lệnh bán, vì vậy mức trung tính là 0,78 lần chứ không phải 1.
@@ -69,9 +81,9 @@ Nhóm Chất lượng xu hướng chủ yếu hỏi giá có đi thành xu hư�
 
 - SJS ngày 23/12/2026 đặt mua 1.366.760 cổ phiếu, trong đó 1.340.000 là thỏa thuận, khớp trên sàn 13.400. Tỷ lệ 3 phiên thành 214 lần; bỏ thỏa thuận ra còn 2,2 lần.
 - Tỷ lệ từ 5 lần trở lên hầu hết là do thỏa thuận: ở 191 trong 194 lượt (05/11–24/12/2026), thỏa thuận chiếm hơn nửa phần vượt mức trung tính 1,75 lần.
-- Chấm thử lượt chốt 25/12/2026 khi trừ thỏa thuận: số mã được cộng hết giảm từ 28 còn 11; với công thức 19 chỉ báo lúc đó, 10 mã đổi nhãn.
+- Chấm thử lượt chốt 25/12/2026 khi trừ thỏa thuận: số mã được cộng hết giảm từ 28 còn 11 và 7 mã đổi nhãn, trong đó HDB và TCB rời BUY (với công thức 19 chỉ báo là 10 mã).
 
-Công thức vẫn giữ nguyên (ADR-063), vì trừ thỏa thuận ra thì xếp hạng của công thức 19 chỉ báo kém đi: IC 5 phiên giảm 0,001 trên 501 phiên (t −1,5) và giảm 0,004 từ 04/2026 (t −2,4). Trước 02/11/2026, phép đo này phải ước lượng số thỏa thuận từ lệnh đặt hai bên.
+Công thức vẫn giữ nguyên (ADR-063), vì trừ thỏa thuận ra thì xếp hạng kém đi: IC 5 phiên giảm 0,001 trên 501 phiên (t −1,4) và giảm 0,004 từ 04/2026 (t −2,4). Kết quả giống nhau ở công thức 19 và 27 chỉ báo. Trước 02/11/2026, phép đo này phải ước lượng số thỏa thuận từ lệnh đặt hai bên.
 
 **Thanh khoản** cộng điểm cho mã **ít** người giao dịch, ngược với chỉ báo khối lượng của v4. Nhóm hỏi hai câu: mỗi phiên có bao nhiêu phần trăm số cổ phiếu niêm yết sang tay, so với mã đứng giữa danh sách; và khối lượng 20 phiên gần đây bằng mấy phần mức 120 phiên của chính mã. Cả hai chỉ đọc các phiên trước, nên giống nhau ở mọi lượt trong ngày.
 
@@ -218,7 +230,9 @@ Mọi số trong mục này đo trên công thức 19 chỉ báo của ADR-060.
 | 13/07–24/08/2026 | −13,5% | 31 | **+0,070** |
 | 02/10–24/12/2026 (đang diễn ra) | −12,1% | 54 | +0,002 |
 
-Khoảng 85% lợi ích đến từ hai đợt (in đậm). Đợt hiện tại nhóm này gần như chưa giúp gì: trong các phiên của đợt, VN-Index giảm thêm trung bình 0,6% sau mỗi 5 phiên. Tính từ 02/10, IC 5 phiên của cả công thức là 0,121, bản 15 chỉ báo là 0,127; riêng từ 18/11, khi mức rơi vượt 8%, là 0,131 so với 0,113.
+Đo lại trên công thức 27 chỉ báo, tám đợt lần lượt thêm +0,030, +0,012, +0,017, +0,007, **+0,114**, −0,003, **+0,085** và +0,002.
+
+Khoảng 85% lợi ích đến từ hai đợt (in đậm), ở cả hai công thức. Đợt hiện tại nhóm này gần như chưa giúp gì: trong các phiên của đợt, VN-Index giảm thêm trung bình 0,6% sau mỗi 5 phiên. Tính từ 02/10, IC 5 phiên của cả công thức là 0,121, bản 15 chỉ báo là 0,127; riêng từ 18/11, khi mức rơi vượt 8%, là 0,131 so với 0,113.
 
 Mỗi dòng trong sổ lưu cả điểm khi chưa tính Rơi sâu (`score_trade_base`), để so hai cách trên số forward.
 
@@ -295,7 +309,7 @@ Giới hạn cần biết: tab Phân tích đếm lời lỗ trong 16 ngày lị
 
 Đọc bảng này: thông tin trong phiên có giá trị khi quyết định **trong phiên**, và hết nhanh. So với mức thường của chính mã thì Bid/Ask dự báo tốt gấp đôi cách cũ và không còn ngược dấu về dài. Nhưng phần lớn giá trị của sổ lệnh nằm ngay sau lúc chụp: nếu tới lượt sau mới mua thì IC 1 phiên của Bid/Ask chỉ còn +0,011 (t 1,8) và của tường thanh khoản +0,014 (t 2,1), trong khi cả nhóm còn +0,042 (t 4,2). Vì vậy mỗi chỉ báo sổ lệnh chỉ nhận 1 trong 7 điểm của nhóm.
 
-Các chỉ báo **chưa được kỳ kiểm chứng xác nhận**: P/B, LNST so với cùng kỳ, Vị trí 52 tuần và Giao dịch nội bộ. Bỏ hẳn nhóm Định giá thì IC 5 phiên của kỳ kiểm chứng còn tăng từ +0,143 lên +0,150, trong khi IC toàn kỳ giảm từ +0,130 còn +0,126. Bỏ nhóm Tăng trưởng lợi nhuận hoặc nhóm Chất lượng doanh nghiệp thì IC toàn kỳ gần như không đổi (+0,129 và +0,130). Ba nhóm này được giữ để đủ chủ đề, với trọng số thấp hơn trước; đây là các chỗ cần đo lại trước tiên.
+Các chỉ báo **chưa được kỳ kiểm chứng xác nhận**: P/B, LNST so với cùng kỳ, Vị trí 52 tuần và Giao dịch nội bộ. Bỏ hẳn nhóm Định giá thì IC 5 phiên của kỳ kiểm chứng còn tăng từ +0,143 lên +0,150, trong khi IC toàn kỳ giảm từ +0,130 còn +0,126. Bỏ nhóm Tăng trưởng lợi nhuận hoặc nhóm Chất lượng doanh nghiệp thì IC toàn kỳ gần như không đổi (+0,129 và +0,130). Ba nhóm này được giữ để đủ chủ đề, với trọng số thấp hơn trước; đây là các chỗ cần đo lại trước tiên. Hạ thêm một nửa hai nhóm Định giá và Tăng trưởng lợi nhuận thì IC toàn kỳ gần như không đổi (+0,002, t 0,7), riêng từ 04/2026 tăng 0,008 (t 2,0); chưa làm vì phần tăng chỉ thấy ở một kỳ.
 
 **Bị bỏ khỏi điểm.** Trong 14 chỉ báo v4 đo được, không chỉ báo nào có t từ 2 trở lên ở mốc 5 phiên:
 
