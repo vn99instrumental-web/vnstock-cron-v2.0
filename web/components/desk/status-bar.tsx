@@ -31,13 +31,15 @@ export function VersionSelect({ name, route, version, versions, keep = {} }: {
 }
 
 /** Dòng tình trạng dưới đầu trang: đang xem gì, phiên nào, và ngăn "Thống kê và ghi chú". */
-export function StatusBar({ title, lead, facts, note, children }: {
+export function StatusBar({ title, lead, facts, note, action, children }: {
   /** Tiêu đề trang, dành cho trình đọc màn hình. */
   title: string;
   lead: ReactNode;
   facts: ReactNode;
   /** Câu ngắn bên phải, chỉ ở màn hình rộng. */
   note?: ReactNode;
+  /** Nút bên phải, luôn hiện; ở điện thoại thì xuống dòng riêng. */
+  action?: ReactNode;
   /** Nội dung ngăn "Thống kê và ghi chú". */
   children?: ReactNode;
 }) {
@@ -50,6 +52,7 @@ export function StatusBar({ title, lead, facts, note, children }: {
         <span className="soft">{facts}</span>
         {children ? <button type="button" className="textlink" aria-expanded={open} onClick={() => setOpen(!open)}>Thống kê và ghi chú</button> : null}
         {note ? <span className="wide-only push">{note}</span> : null}
+        {action ? <div className="action">{action}</div> : null}
       </div>
       {children && open ? <div className="notes">{children}</div> : null}
     </>

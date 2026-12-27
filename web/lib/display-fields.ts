@@ -119,6 +119,9 @@ const ANALYSIS_FIELDS: Record<keyof SignalResult, true> = {
   std_outcome: true, std_days: true, std3_outcome: true, own_outcome: true,
 };
 
+/** Các mức giá của kế hoạch mua lúc phát tín hiệu. Tab Phân tích của công thức v5 hiện chúng cho tới khi có kết quả. */
+const WATCHED_FIELDS = ["own_entry", "own_stop", "own_tp1", "own_tp2"] as const;
+
 /** Định nghĩa bảng cần đọc: P/E, P/B nằm trong điểm Cơ bản (v4) hay là hai chỉ báo riêng (v5). */
 const VALUATION_DEFINITIONS = ["fund_core", "earnings_yield", "pb_value"] as const;
 
@@ -127,6 +130,8 @@ export type TodayBreakdown = Fields<Exclude<(typeof TODAY_FIELDS)[number] | (typ
   & { signal_definitions?: Fields<(typeof VALUATION_DEFINITIONS)[number]> | null };
 export type BuyBreakdown = Fields<(typeof BUY_FIELDS)[number]>;
 export type DetailBreakdown = Fields<(typeof DETAIL_FIELDS)[number]>;
+/** Một dòng của tab Phân tích, công thức v5 (`components/desk/analysis-desk.tsx`). */
+export type WatchedSignal = SignalResult & Fields<(typeof WATCHED_FIELDS)[number]>;
 
 type Row = Readonly<Record<string, unknown>>;
 
@@ -162,4 +167,9 @@ export function detailBreakdown(row: Row): DetailBreakdown {
 
 export function analysisResult(row: Row): Fields<keyof SignalResult> {
   return pick(row, Object.keys(ANALYSIS_FIELDS) as Array<keyof SignalResult>);
+}
+
+/** Như `analysisResult`; dòng chưa có kết quả thì kèm các mức giá của kế hoạch mua. */
+export function watchedSignal(row: Row): WatchedSignal {
+  return { ...analysisResult(row), ...(row.std_outcome == null ? pick(row, WATCHED_FIELDS) : {}) } as WatchedSignal;
 }

@@ -6,6 +6,10 @@ import { fmtNum, fmtPct, signClass } from "@/lib/format";
 import { varName, GROUP_LABEL, GROUP_ORDER, CONFIDENCE_LABEL } from "@/lib/interpret";
 import { CorrHeatmap, type FactorPair } from "@/components/corr-heatmap";
 import { SignalTimeline } from "@/components/signal-timeline";
+import {
+  dailySignals, fiveDayReturns, matrixFactors, nearDuplicates, rankedFactors, scoreBuckets, signalCoverage, splitBuckets,
+  strongestLink, tallyOutcomes, type CorrMetric, type OutcomeTarget, type SplitDimension,
+} from "@/lib/signal-results";
 
 export type { FactorPair };
 
@@ -83,10 +87,9 @@ function ConfMini({ conf }: { conf: string | null }) {
   return <span style={{ color: c.color }}>{c.text}</span>;
 }
 
-type TargetKey = "std3_outcome" | "std_outcome";
-const TARGETS: { key: TargetKey; label: string; days: keyof SignalResult }[] = [
-  { key: "std3_outcome", label: "Mục tiêu +3% / cắt −3%", days: "std_days" },
-  { key: "std_outcome", label: "Mục tiêu +6% / cắt −4%", days: "std_days" },
+const TARGETS: { key: OutcomeTarget; label: string }[] = [
+  { key: "std3_outcome", label: "Mục tiêu +3% / cắt −3%" },
+  { key: "std_outcome", label: "Mục tiêu +6% / cắt −4%" },
 ];
 
 /** Thanh xếp chồng tỷ lệ TP / chưa chạm / SL. */
@@ -130,25 +133,17 @@ export function AnalysisBoard({
   planSessions?: number;
 }) {
   const [tab, setTab] = useState<"overall" | "symbol">("overall");
-  const [target, setTarget] = useState<TargetKey>("std3_outcome");
-  const [corrMetric, setCorrMetric] = useState<"corr_ret5" | "corr_win">("corr_win");
+  const [target, setTarget] = useState<OutcomeTarget>("std3_outcome");
+  const [corrMetric, setCorrMetric] = useState<CorrMetric>("corr_win");
   const [grpFilter, setGrpFilter] = useState<string>("all");
-  const [splitDim, setSplitDim] = useState<"none" | "confidence" | "regime">("none");
+  const [splitDim, setSplitDim] = useState<"none" | SplitDimension>("none");
   const [bucket, setBucket] = useState<string>("");
   const [showAllCorr, setShowAllCorr] = useState(false);
   const [symbolQuery, setSymbolQuery] = useState("");
 
   // GỘP THEO NGÀY: outcome forward tính 1 lần/ngày nên mọi snap cùng ngày giống hệt.
   // Giữ 1 dòng/(mã, ngày) — snap MUỘN nhất trong ngày — để không lặp & thấy khác biệt qua ngày.
-  const dailyResults = useMemo(() => {
-    const byKey = new Map<string, SignalResult>();
-    for (const r of results) {
-      const k = `${r.symbol}|${r.signal_date}`;
-      const prev = byKey.get(k);
-      if (!prev || String(r.snap_time) > String(prev.snap_time)) byKey.set(k, r);
-    }
-    return [...byKey.values()];
-  }, [results]);
+  const dailyResults = useMemo(() => dailySignals(results), [results]);
 
   const symbols = useMemo(
     () => [...new Set(dailyResults.map((r) => r.symbol))].sort(),
@@ -174,65 +169,16 @@ export function AnalysisBoard({
   };
 
   // Khung dữ liệu (độ tươi, phạm vi).
-  const meta = useMemo(() => {
-    const dates = dailyResults.map((r) => r.signal_date).sort();
-    const hasOwn = dailyResults.some((r) => r.own_outcome != null);
-    const mature = dailyResults.filter((r) => r.std_outcome != null).length;
-    return {
-      n: dailyResults.length,
-      mature,
-      pending: dailyResults.length - mature,
-      nSym: symbols.length,
-      d0: dates[0],
-      d1: dates[dates.length - 1],
-      hasOwn,
-    };
-  }, [dailyResults, symbols]);
-
-  const performance = useMemo(() => {
-    const values = dailyResults.map((r) => num(r.ret_5d)).filter((v): v is number => v != null).sort((a, b) => a - b);
-    const mean = values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
-    const median = values.length ? (values[Math.floor((values.length - 1) / 2)] + values[Math.ceil((values.length - 1) / 2)]) / 2 : null;
-    const winRate = values.length ? values.filter((value) => value > 0).length / values.length * 100 : null;
-    const mfe = dailyResults.map((r) => num(r.mfe_pct)).filter((v): v is number => v != null);
-    const mae = dailyResults.map((r) => num(r.mae_pct)).filter((v): v is number => v != null);
-    const avg = (xs: number[]) => xs.length ? xs.reduce((sum, value) => sum + value, 0) / xs.length : null;
-    return { n: values.length, mean, median, winRate, mfe: avg(mfe), mae: avg(mae) };
-  }, [dailyResults]);
-
-  const calibration = useMemo(() => {
-    const source = dailyResults
-      .map((row) => ({ score: num(row.score_trade), ret: num(row.ret_5d) }))
-      .filter((row): row is { score: number; ret: number } => row.score != null && row.ret != null)
-      .sort((a, b) => a.score - b.score);
-    return Array.from({ length: 5 }, (_, index) => {
-      const from = Math.floor(index * source.length / 5);
-      const to = Math.floor((index + 1) * source.length / 5);
-      const bucketRows = source.slice(from, to);
-      const avgRet = bucketRows.length ? bucketRows.reduce((sum, row) => sum + row.ret, 0) / bucketRows.length : null;
-      const winRate = bucketRows.length ? bucketRows.filter((row) => row.ret > 0).length / bucketRows.length * 100 : null;
-      return { label: `Q${index + 1}`, n: bucketRows.length, avgRet, winRate };
-    }).filter((bucket) => bucket.n);
-  }, [dailyResults]);
+  const meta = useMemo(() => signalCoverage(dailyResults), [dailyResults]);
+  const hasOwn = useMemo(() => dailyResults.some((r) => r.own_outcome != null), [dailyResults]);
+  const performance = useMemo(() => fiveDayReturns(dailyResults), [dailyResults]);
+  const calibration = useMemo(() => scoreBuckets(dailyResults), [dailyResults]);
   // Đếm kết quả cho target đang chọn (tổng + theo quyết định) — theo NGÀY.
-  const agg = useMemo(() => {
-    const tally = (rows: SignalResult[]) => {
-      let tp = 0, sl = 0, open = 0, pending = 0;
-      for (const r of rows) {
-        const o = r[target] as string | null;
-        if (o == null) pending++;
-        else if (o === "tp") tp++;
-        else if (o === "sl") sl++;
-        else open++;
-      }
-      return { tp, sl, open, pending, n: tp + sl + open };
-    };
-    return {
-      all: tally(dailyResults),
-      buy: tally(dailyResults.filter((r) => r.decision === "BUY")),
-      sbuy: tally(dailyResults.filter((r) => r.decision === "STRONG BUY")),
-    };
-  }, [dailyResults, target]);
+  const agg = useMemo(() => ({
+    all: tallyOutcomes(dailyResults, target),
+    buy: tallyOutcomes(dailyResults.filter((r) => r.decision === "BUY"), target),
+    sbuy: tallyOutcomes(dailyResults.filter((r) => r.decision === "STRONG BUY"), target),
+  }), [dailyResults, target]);
 
   const grpsPresent = useMemo(
     () => GROUP_ORDER.filter((g) => corr.some((c) => c.grp === g)),
@@ -240,17 +186,7 @@ export function AnalysisBoard({
   );
 
   // Buckets cho split đang chọn (confidence: HIGH/MEDIUM/LOW; regime: theo n giảm dần).
-  const buckets = useMemo(() => {
-    if (splitDim === "none") return [] as { bucket: string; n: number }[];
-    const m = new Map<string, number>();
-    for (const s of split) if (s.dim === splitDim) m.set(s.bucket, Math.max(m.get(s.bucket) ?? 0, s.n));
-    const arr = [...m.entries()];
-    if (splitDim === "confidence") {
-      const ord = ["HIGH", "MEDIUM", "LOW"];
-      arr.sort((a, b) => ord.indexOf(a[0]) - ord.indexOf(b[0]));
-    } else arr.sort((a, b) => b[1] - a[1]);
-    return arr.map(([b, n]) => ({ bucket: b, n }));
-  }, [split, splitDim]);
+  const buckets = useMemo(() => (splitDim === "none" ? [] : splitBuckets(split, splitDim)), [split, splitDim]);
   const activeBucket = buckets.some((b) => b.bucket === bucket) ? bucket : (buckets[0]?.bucket ?? "");
 
   // Nguồn corr đang hiển thị: toàn cục hoặc theo bucket.
@@ -258,39 +194,14 @@ export function AnalysisBoard({
     () => (splitDim === "none" ? corr : split.filter((s) => s.dim === splitDim && s.bucket === activeBucket)),
     [splitDim, corr, split, activeBucket],
   );
-  const corrSorted = useMemo(
-    () =>
-      activeCorr
-        .map((c) => ({ factor: c.factor, grp: c.grp, n: c.n, v: num(c[corrMetric]) }))
-        .filter((c) => c.v != null && (grpFilter === "all" || c.grp === grpFilter))
-        .sort((a, b) => Math.abs(b.v!) - Math.abs(a.v!)),
-    [activeCorr, corrMetric, grpFilter],
-  );
-  const corrMax = useMemo(
-    () => Math.max(0.2, ...activeCorr.map((c) => Math.abs(num(c[corrMetric]) ?? 0))),
-    [activeCorr, corrMetric],
-  );
+  const corrSorted = useMemo(() => rankedFactors(activeCorr, corrMetric, grpFilter), [activeCorr, corrMetric, grpFilter]);
+  const corrMax = useMemo(() => strongestLink(activeCorr, corrMetric), [activeCorr, corrMetric]);
 
   // Tập biến cho heatmap: theo nhóm đang chọn; nếu "tất cả" → 10 biến mạnh nhất (đọc dễ).
-  const heatFactors = useMemo(() => {
-    if (grpFilter !== "all") return corr.filter((c) => c.grp === grpFilter).map((c) => c.factor).slice(0, 12);
-    return [...corr]
-      .map((c) => ({ f: c.factor, v: Math.abs(num(c.corr_ret5) ?? 0) }))
-      .sort((a, b) => b.v - a.v)
-      .slice(0, 10)
-      .map((x) => x.f);
-  }, [corr, grpFilter]);
+  const heatFactors = useMemo(() => matrixFactors(corr, grpFilter), [corr, grpFilter]);
 
   // Cặp biến gần trùng — quét TOÀN BỘ biến (đa cộng tuyến), để cảnh báo luôn nổi.
-  const nearDup = useMemo(
-    () =>
-      pairs
-        .map((p) => ({ ...p, v: num(p.corr) }))
-        .filter((p) => p.v != null && Math.abs(p.v) >= 0.9)
-        .sort((a, b) => Math.abs(b.v!) - Math.abs(a.v!))
-        .slice(0, 6),
-    [pairs],
-  );
+  const nearDup = useMemo(() => nearDuplicates(pairs), [pairs]);
 
   const symRows = useMemo(
     () => dailyResults.filter((r) => r.symbol === activeSym).sort((a, b) => a.signal_date.localeCompare(b.signal_date)),
@@ -300,14 +211,14 @@ export function AnalysisBoard({
   return (
     <div className="flex flex-col gap-3">
       <InsightStrip metrics={[
-        { value: meta.n.toLocaleString("vi-VN"), label: "Tín hiệu-ngày", detail: `${meta.nSym} mã` },
+        { value: meta.n.toLocaleString("vi-VN"), label: "Tín hiệu-ngày", detail: `${meta.symbols} mã` },
         { value: meta.mature.toLocaleString("vi-VN"), label: "Đã đủ outcome", tone: "positive" },
         { value: meta.pending.toLocaleString("vi-VN"), label: "Đang chờ đủ phiên", tone: meta.pending ? "warning" : "default" },
         { value: performance.winRate == null ? "—" : `${performance.winRate.toFixed(1)}%`, label: "Win 5 phiên", detail: `n=${performance.n}` },
         { value: performance.median == null ? "—" : fmtPct(performance.median), label: "Median 5 phiên", tone: performance.median != null && performance.median >= 0 ? "positive" : "negative" },
         { value: performance.mean == null ? "—" : fmtPct(performance.mean), label: "Trung bình 5 phiên", tone: performance.mean != null && performance.mean >= 0 ? "positive" : "negative" },
         { value: performance.mfe == null ? "—" : fmtPct(performance.mfe), label: "MFE trung bình", tone: "positive" },
-        { value: performance.mae == null ? "—" : fmtPct(performance.mae), label: "MAE trung bình", tone: "negative", detail: `${meta.d0 ?? "?"} → ${meta.d1 ?? "?"}` },
+        { value: performance.mae == null ? "—" : fmtPct(performance.mae), label: "MAE trung bình", tone: "negative", detail: `${meta.from ?? "?"} → ${meta.to ?? "?"}` },
       ]} />
 
       {/* Cách đọc & giới hạn — thu gọn, không lấn nội dung */}
@@ -316,7 +227,7 @@ export function AnalysisBoard({
         <div className="mt-1.5 flex flex-col gap-1">
           <p>• Kết quả “chạm TP/SL” xác định bằng <b className="text-[var(--color-ink)]">đường giá nến thật</b> — chạm cái nào trước, theo ngày.</p>
           <p>• Tương quan biến là <b className="text-[var(--color-ink)]">khám phá</b> (mẫu 1 tháng), <i>không phải IC chính thức</i> — IC chuẩn ở tab Chất lượng (IC).</p>
-          {!meta.hasOwn ? (
+          {!hasOwn ? (
             <p className="text-[var(--color-sell)]">• TP/SL <b>riêng</b> của model chỉ lưu từ T9/2026 → chưa mã nào đủ chín; tạm dùng mục tiêu chuẩn ±%. Cột “own” sẽ tự đầy từ cuối T9.</p>
           ) : null}
         </div>
@@ -408,8 +319,8 @@ export function AnalysisBoard({
             </div>
             <div className="grid grid-cols-5 gap-1.5">
               {calibration.map((bucket) => (
-                <div key={bucket.label} className="rounded-md border border-[var(--color-border)] px-2 py-2 text-center">
-                  <div className="text-[11px] font-semibold">{bucket.label}</div>
+                <div key={bucket.rank} className="rounded-md border border-[var(--color-border)] px-2 py-2 text-center">
+                  <div className="text-[11px] font-semibold">Q{bucket.rank}</div>
                   <div className={`tabular text-sm font-semibold ${signClass(bucket.avgRet)}`}>{bucket.avgRet == null ? "—" : fmtPct(bucket.avgRet)}</div>
                   <div className="text-[10px] text-[var(--color-muted)]">win {bucket.winRate?.toFixed(0) ?? "—"}% · n={bucket.n}</div>
                 </div>
@@ -459,7 +370,7 @@ export function AnalysisBoard({
             </div>
             <div className="flex flex-col gap-1.5">
               {(showAllCorr ? corrSorted : corrSorted.slice(0, 12)).map((c) => {
-                const v = c.v!;
+                const v = c.value;
                 const w = Math.min(50, (Math.abs(v) / corrMax) * 50);
                 const color = v >= 0 ? BUY : SELL;
                 return (
@@ -499,7 +410,7 @@ export function AnalysisBoard({
                 <div className="flex flex-col gap-0.5">
                   {nearDup.map((p) => (
                     <div key={`${p.fa}|${p.fb}`} className="flex items-center gap-2">
-                      <span className="tabular w-10 shrink-0 font-semibold" style={{ color: p.v! >= 0 ? BUY : SELL }}>{p.v! >= 0 ? "+" : ""}{p.v!.toFixed(2)}</span>
+                      <span className="tabular w-10 shrink-0 font-semibold" style={{ color: p.value >= 0 ? BUY : SELL }}>{p.value >= 0 ? "+" : ""}{p.value.toFixed(2)}</span>
                       <span>{varName(p.fa)} <span className="text-[var(--color-muted)]">≈</span> {varName(p.fb)}</span>
                     </div>
                   ))}

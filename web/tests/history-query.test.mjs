@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { HISTORY_PAGE_SIZE, historyHref, historyPage, parseHistoryQuery } from "../lib/history-query.ts";
+import { HISTORY_DECISIONS, HISTORY_PAGE_SIZE, historyHref, historyPage, historySessions, parseHistoryQuery } from "../lib/history-query.ts";
 import { readScreen } from "./screens.mjs";
 
 const { primary_version: primary, scoring_versions: versions } = readScreen("ssi/current/metadata.json");
@@ -52,6 +52,29 @@ test("ghép điều kiện; không khớp thì rỗng; trang vượt quá trả 
   const last = historyPage(history, { ...everything, page: 9999 });
   assert.equal(last.page, last.totalPages);
   assert.ok(last.rows.length > 0 && last.rows.length <= HISTORY_PAGE_SIZE);
+});
+
+test("gom theo phiên (ADR-067): gõ phần đầu của mã là ra, đếm đủ từng khuyến nghị, qua mọi trang không sót dòng", () => {
+  for (const version of versions) {
+    const history = historyOf(version), [{ signal_date: newest }] = history;
+    for (const query of [everything, { ...everything, symbol: "VC" }, { ...everything, decision: "BUY" }, { ...everything, date: newest }]) {
+      const wanted = history.filter((row) => row.symbol.startsWith(query.symbol) && (!query.date || row.signal_date === query.date));
+      const first = historySessions(history, query, 100), shown = [];
+      for (let page = 1; page <= first.totalPages; page++) {
+        const { sessions } = historySessions(history, { ...query, page }, 100);
+        for (const session of sessions) {
+          assert.ok(session.rows.length && session.rows.every((row) => row.signal_date === session.date));
+          assert.equal(session.total, wanted.filter((row) => row.signal_date === session.date && (!query.decision || row.decision === query.decision)).length);
+          shown.push(...session.rows);
+        }
+      }
+      assert.deepEqual(shown, wanted.filter((row) => !query.decision || row.decision === query.decision), version);
+      const [{ count: every }, ...each] = first.counts;
+      assert.equal(every, wanted.length, "số đếm không theo khuyến nghị đang lọc, để bấm sang khuyến nghị khác biết trước còn bao nhiêu");
+      assert.deepEqual(each.map((item) => item.decision), [...HISTORY_DECISIONS]);
+      assert.equal(each.reduce((sum, item) => sum + item.count, 0), wanted.length);
+    }
+  }
 });
 
 test("link sang trang giữ nguyên bản chấm điểm và bộ lọc", () => {

@@ -26,7 +26,7 @@ export function QuoteHead({ symbol, company, decision, row, price, changePct, fa
       <div className="quote-row">
         {children}
         <h2>{symbol}</h2>
-        {company ? <span className="company" title={company}>{company}</span> : null}
+        {company && company !== symbol ? <span className="company" title={company}>{company}</span> : null}
         <Call decision={decision} />
         <div className="lights">
           <LightMark name="session_light" value={row.session_light} label />

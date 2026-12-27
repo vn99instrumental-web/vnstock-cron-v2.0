@@ -1,5 +1,6 @@
 import { AnalysisBoard, type FactorCorr, type FactorCorrSplit, type FactorPair, type SignalResult } from "@/components/analysis-board";
 import { BuyBoard, type BuySignal, type ExpectancyRow, type RobustnessRow } from "@/components/buy-board";
+import { AnalysisPage } from "@/components/desk/analysis-page";
 import { BuyPage } from "@/components/desk/buy-page";
 import { HistoryPage } from "@/components/desk/history-page";
 import { HistoryFilters, HistoryPager } from "@/components/history-filters";
@@ -165,6 +166,8 @@ export async function SsiAlignedDashboard({
       ...(!data.results.some((row) => row.mfe_pct != null) ? ["MFE/MAE"] : []),
       ...(!data.results.some((row) => row.std_outcome != null) ? ["Kết quả TP/SL chuẩn"] : []),
     ];
+    const planSessions = Number(dashboard.latest.find((row) => row.trade_plan)?.trade_plan?.max_sessions) || undefined;
+    if (formula === "v5") return <AnalysisPage dashboard={dashboard} versions={versionOptions} data={data} missing={missing} planSessions={planSessions} />;
     return (
       <>
         <PageHeader title="Phân tích" desc={`SSI độc lập · ${dashboard.summary.history_rows} dự báo`} actions={<VersionAction tab={tab} currentVersion={currentVersion} versions={versions} dates={versionDates} />} />
@@ -176,7 +179,7 @@ export async function SsiAlignedDashboard({
           corr={data.corr as unknown as FactorCorr[]}
           pairs={data.pairs as unknown as FactorPair[]}
           split={data.split as unknown as FactorCorrSplit[]}
-          planSessions={Number(dashboard.latest.find((row) => row.trade_plan)?.trade_plan?.max_sessions) || undefined}
+          planSessions={planSessions}
         />
       </>
     );

@@ -5,10 +5,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { chartGeometry, moved, visibleRange, zoomed } from "../components/desk/chart-geometry.ts";
-import { contributionBars, scoreStrip, sideOf } from "../components/desk/scales.ts";
+import { contributionBars, reachScale, scoreBar, scoreStrip, sideOf, twoWayBar } from "../components/desk/scales.ts";
 import {
-  localText, dayMonth, decimal, percent, searchable, sessionText, shortDate, signed, signTone, toNumber,
+  capital, countWord, dateRange, localText, dayMonth, decimal, percent, searchable, sessionText, shortDate, signed, signTone, toNumber,
 } from "../components/desk/text.ts";
+import { buyVotes, CALL_FILTERS, isThin, sortToday } from "../components/desk/today-rows.ts";
 import { buyBreakdown } from "../lib/display-fields.ts";
 import { formulaOfGroups } from "../lib/interpret.ts";
 import { flatSsiFields } from "../lib/ssi-flat-row.ts";
@@ -56,6 +57,39 @@ test("ngày, giờ chụp giá của phiên, tìm không dấu, số dạng ch�
   assert.deepEqual([1.2, -0.1, 0, null].map(signTone), ["up", "down", "flat", "flat"]);
 });
 
+test("khoảng ngày viết gọn khi cùng năm, số đếm nhỏ viết bằng chữ", () => {
+  assert.equal(dateRange("2026-11-27", "2026-12-25"), "27/11 đến 25/12/2026");
+  assert.equal(dateRange("2026-12-30", "2027-01-04"), "30/12/2026 đến 04/01/2027");
+  assert.equal(dateRange("2026-12-25", "2026-12-25"), "25/12/2026");
+  assert.deepEqual([1, 4, 10, 12].map(countWord), ["một", "bốn", "mười", "12"]);
+  assert.equal(capital(countWord(4)), "Bốn");
+});
+
+// ── Bảng Hôm nay ──
+
+test("bảng Hôm nay: sắp theo bản đang xem, số thiếu xuống cuối, bằng nhau thì theo điểm rồi tên mã", () => {
+  const row = (symbol, over = {}) => ({ symbol, company: null, price: 10, changePct: 0, traded: 50, calls: [{ score: 20, decision: "BUY" }], detail: null, ...over });
+  const rows = [
+    row("CCC", { price: null }), row("BBB"), row("AAA"), row("DDD", { price: 30, changePct: -4, calls: [{ score: 9, decision: "NEUTRAL" }, { score: 80, decision: "STRONG BUY" }, null] }),
+    row("EEE", { calls: [null, { score: 50, decision: "BUY" }, { score: 50, decision: "BUY" }], changePct: null }),
+  ];
+  const order = (key) => sortToday(rows, key).map((item) => item.symbol).join(" ");
+  assert.equal(order("score"), "AAA BBB CCC DDD EEE", "bản đang xem không chấm mã nào thì mã đó xuống cuối");
+  assert.equal(order("votes"), "EEE AAA BBB CCC DDD");
+  assert.equal(order("price-high"), "DDD AAA BBB EEE CCC");
+  assert.equal(order("price-low"), "AAA BBB EEE DDD CCC");
+  assert.equal(order("fall"), "DDD AAA BBB CCC EEE");
+  assert.deepEqual(rows.map((item) => item.symbol), ["CCC", "BBB", "AAA", "DDD", "EEE"], "không đổi thứ tự mảng gốc");
+  assert.deepEqual(rows.map(buyVotes), [1, 1, 1, 1, 2]);
+});
+
+test("lọc khuyến nghị và mã mỏng; mã chưa có số thanh khoản không bị coi là mỏng", () => {
+  const calls = ["STRONG BUY", "BUY", "NEUTRAL", "SELL", null];
+  const kept = Object.fromEntries(CALL_FILTERS.map(({ key, match }) => [key, calls.filter(match).length]));
+  assert.deepEqual(kept, { both: 2, strong: 1, buy: 1, all: 5 });
+  assert.deepEqual([{ traded: 4.9 }, { traded: 5 }, { traded: null }].map((row) => isThin(row, 5)), [true, false, false]);
+});
+
 // ── Thước điểm ──
 
 test("thanh góp điểm: chung một mốc 0, dài theo số điểm, không tràn khung", () => {
@@ -82,6 +116,24 @@ test("thước điểm của lượt: đúng thứ tự, đếm đủ ba phía, 
   assert.deepEqual(scoreStrip([]).sides, []);
   assert.deepEqual(scoreStrip([{ score: 5, side: "buy" }]).sides.map(({ count }) => count), [1]);
   assert.equal(sideOf(null), "neutral");
+});
+
+test("thanh hai phía: mốc 0 ở giữa, âm sang trái, vượt thước thì dừng ở mép", () => {
+  assert.deepEqual(twoWayBar(0.1, 0.2), { left: 50, width: 25 });
+  assert.deepEqual(twoWayBar(-0.1, 0.2), { left: 25, width: 25 });
+  assert.deepEqual(twoWayBar(-9, 0.2), { left: 0, width: 50 });
+  assert.deepEqual(twoWayBar(0, 0.2), { left: 50, width: 0 });
+  assert.equal(scoreBar(null), null);
+  assert.deepEqual(scoreBar(65), { left: 50, width: 50 });
+});
+
+test("thước lời lỗ: hai đầu giữ chỗ cho nhãn, mốc 0 luôn nằm trong thước", () => {
+  const at = reachScale([-5.81, -1.34, -1.08, 3.98]);
+  assert.deepEqual([at(-5.81), at(3.98)], [4.75, 86.35]);
+  assert.ok(at(-1.34) < at(-1.08) && at(-1.08) < at(0) && at(0) < at(3.98));
+  assert.equal(reachScale([1, 2])(0), 4.75, "mọi mức đều lời: mốc 0 ở mép trái");
+  assert.equal(reachScale([-2, -1])(0), 86.35, "mọi mức đều lỗ: mốc 0 ở mép phải");
+  assert.equal(reachScale([0])(0), 4.75);
 });
 
 // ── Chart ──

@@ -19,14 +19,21 @@ export function contributionBars(points: readonly (number | null)[]): { zero: nu
   return { zero: round(zero), bars };
 }
 
-/** Điểm này trở lên thì thanh hai phía dài hết nửa của nó. */
+/** Thanh hai phía, mốc 0 ở giữa, dài hết nửa của nó khi giá trị từ `full` trở lên; tính bằng % bề ngang. */
+export function twoWayBar(value: number, full: number): Bar {
+  const width = Math.min(50, (Math.abs(value) / full) * 50);
+  return { left: round(value < 0 ? 50 - width : 50), width: round(width) };
+}
+
+/** Điểm này trở lên thì thanh điểm dài hết nửa của nó. */
 const FULL_SCORE = 65;
 
-/** Thanh điểm hai phía, mốc 0 ở giữa: chỗ bắt đầu và độ dài, tính bằng % bề ngang. */
-export function scoreBar(score: number | null): Bar | null {
-  if (score == null) return null;
-  const width = Math.min(50, (Math.abs(score) / FULL_SCORE) * 50);
-  return { left: round(score < 0 ? 50 - width : 50), width: round(width) };
+export const scoreBar = (score: number | null): Bar | null => (score == null ? null : twoWayBar(score, FULL_SCORE));
+
+/** Thước của các mức lời lỗ: mốc 0 luôn nằm trong thước, hai đầu chừa chỗ cho nhãn. */
+export function reachScale(values: readonly number[]): (value: number) => number {
+  const low = Math.min(0, ...values), high = Math.max(0, ...values);
+  return (value) => round(4.75 + ((value - low) / (high - low || 1)) * 81.6);
 }
 
 export type Side = "buy" | "neutral" | "sell";

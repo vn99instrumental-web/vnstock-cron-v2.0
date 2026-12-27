@@ -50,6 +50,20 @@ export function fullDate(date: string): string {
   return date.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3/$2/$1");
 }
 
+/** "27/11 đến 25/12/2026"; khác năm thì ghi đủ cả hai ngày, cùng một ngày thì ghi một lần. */
+export function dateRange(from: string, to: string): string {
+  if (from === to) return fullDate(to);
+  return `${from.slice(0, 4) === to.slice(0, 4) ? dayMonth(from) : fullDate(from)} đến ${fullDate(to)}`;
+}
+
+const COUNT_WORDS = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín", "mười"];
+
+/** 4 → "bốn"; từ 11 trở lên thì viết bằng số. */
+export const countWord = (count: number) => COUNT_WORDS[count] ?? decimal(count, 0);
+
+/** "bốn bản" → "Bốn bản". */
+export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 /** ", giá lúc 15:00": giờ chụp giá mới nhất trong các dòng của phiên; không dòng nào ghi giờ thì để trống. */
 function snapshotText(rows: readonly { signal_date: string; snap_time: string | null }[], date: string): string {
   const times = rows.filter((row) => row.signal_date === date).map((row) => row.snap_time ?? "").filter((time) => /^\d{2}:\d{2}$/.test(time)).sort();
