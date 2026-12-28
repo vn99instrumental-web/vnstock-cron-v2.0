@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "candidate_status": "PASS_DEGRADED",
-  "generated_at": "2026-12-25T17:17:15.929650+00:00",
+  "generated_at": "2026-12-28T12:20:00.061726+00:00",
   "run": {
-    "id": "51819054175",
-    "url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/51819054175"
+    "id": "52291270591",
+    "url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/52291270591"
   },
   "sources": {
     "reference": "SSI",
@@ -45,7 +45,7 @@
   },
   "data_quality": {
     "schema_version": 1,
-    "generated_at": "2026-12-25T17:17:15.929215+00:00",
+    "generated_at": "2026-12-28T12:20:00.061283+00:00",
     "status": "WARN",
     "rows": 300,
     "total_serving_rows": 300,
@@ -65,10 +65,10 @@
       "position_52w": 300,
       "s_depth_wall": 297,
       "depth_average_trade_size": 0,
-      "order_book_bid_price": 300,
-      "order_book_bid_volume": 300,
-      "order_book_ask_price": 297,
-      "order_book_ask_volume": 297,
+      "order_book_bid_price": 291,
+      "order_book_bid_volume": 291,
+      "order_book_ask_price": 300,
+      "order_book_ask_volume": 300,
       "growth_input_count": 300
     },
     "metadata_coverage": {
@@ -77,23 +77,23 @@
     },
     "low_coverage": {},
     "warnings": {
-      "stale_proprietary_symbols": 0,
+      "stale_proprietary_symbols": 100,
       "missing_insider_as_of_symbols": 28,
       "estimated_turnover_symbols": 0,
       "single_input_growth_symbols": 0,
       "missing_same_session_depth_symbols": 1,
       "missing_cash_flow_overlay_symbols": 0,
-      "missing_order_book_symbols": 1
+      "missing_order_book_symbols": 3
     },
     "optional_source_coverage": {
       "ff_intra_net": 300,
       "ff_intra_ratio": 297,
       "s_depth_wall": 297,
       "depth_average_trade_size": 0,
-      "order_book_bid_price": 300,
-      "order_book_bid_volume": 300,
-      "order_book_ask_price": 297,
-      "order_book_ask_volume": 297
+      "order_book_bid_price": 291,
+      "order_book_bid_volume": 291,
+      "order_book_ask_price": 300,
+      "order_book_ask_volume": 300
     },
     "optional_indicator_coverage": {
       "s_depth_wall": 297,
@@ -121,8 +121,8 @@
       "native_unavailable": 0
     },
     "update_detection": null,
-    "source_run_id": "51819054175",
-    "generated_at": "2026-12-25T17:14:23.495494+00:00",
+    "source_run_id": "52291270591",
+    "generated_at": "2026-12-28T12:17:37.391183+00:00",
     "last_refresh_counts": {
       "same_period": 100,
       "period_mismatch": 0,
