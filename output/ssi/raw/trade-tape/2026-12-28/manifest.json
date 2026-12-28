@@ -8,45 +8,73 @@
   },
   "files": {
     "marks.jsonl.gz": {
-      "bytes": 72346,
-      "sha256": "69ba997573f7dd53c6025abcdf03e334e95d0e46c6406105032232efc5b16f42"
+      "bytes": 177311,
+      "sha256": "bfa880d4ea3c95f9d123cf818f399c2777ec598f03b9307ddd5430dbadbadd40"
     },
     "session-trade-counts.jsonl": {
-      "bytes": 73150,
-      "sha256": "e14709c3281f359b03c1bbc2a453fcef9f15c9f4ae4a676ce8f6c77ef810af71"
+      "bytes": 73567,
+      "sha256": "562bf7303811fd969eaa4b68c4c8f5bd5f7043709f94004b3ce16da9fb706142"
+    },
+    "snapshots/0922.json": {
+      "bytes": 578,
+      "sha256": "8a358b7096e60e058e2987526e40b2a5a5817fe9a31211d5c5ef84bc8ad3291f"
+    },
+    "snapshots/0922.jsonl": {
+      "bytes": 71609,
+      "sha256": "a7d6583535a59e5d5f66d9be07e15954e9cf8ea4830aa9a0b9a1a69181a1ca90"
+    },
+    "snapshots/1022.json": {
+      "bytes": 580,
+      "sha256": "e956d89d076270665b832fd2b104066021af10e3e0e45cc7136427d1da85953b"
+    },
+    "snapshots/1022.jsonl": {
+      "bytes": 72936,
+      "sha256": "998874469eaab69ec2b55d42a25dce1bad01562faa960af17e670bcac23e2285"
+    },
+    "snapshots/1122.json": {
+      "bytes": 580,
+      "sha256": "2b2037a0d81ee8bcbe96f6c2dfe3ce075d4af2a992346494db17761524453c2f"
+    },
+    "snapshots/1122.jsonl": {
+      "bytes": 73176,
+      "sha256": "858d6c0ed77b89c192bb1a9f588728a83a45ac76d3d70531ff4a4845b9653c8c"
     },
     "state.json": {
-      "bytes": 46379,
-      "sha256": "84dbffc6ef624d1d05cd47d5f0643c96a98c113caad8b89069713ab4cd51374f"
+      "bytes": 46702,
+      "sha256": "b5c47592b4ef9f36f32d454d8df0678ab1e9e246fe6d5baf337b9f5e2e919eab"
     },
     "ticks/090625-52206804181.jsonl.gz": {
       "bytes": 869232,
       "sha256": "68130683777013ae3089b41d83a259cb73358671e1fe4a3c11421ce0940d92e6"
+    },
+    "ticks/113622-52206804181.jsonl.gz": {
+      "bytes": 1624056,
+      "sha256": "54bdf532a50bfe9be75969fba458b61e52c99db5dcfceed6583eb033c5ffa573"
     }
   },
-  "final": false,
+  "final": true,
   "namespace": "ssi-trade-tape",
   "schema_version": 1,
   "source": "SSI_V3_STREAM_TRADE",
   "stream_url": "wss://stream.ssi.com.vn/ws/v3",
   "summary": {
     "health": {
-      "connections": 1,
+      "connections": 2,
       "foreign_symbol_frames": 0,
-      "frames": 88418,
-      "heartbeat_acks": 293,
-      "reconnects": 0,
-      "runs": 1,
-      "subscribe_acks_ok": 1,
+      "frames": 267617,
+      "heartbeat_acks": 671,
+      "reconnects": 1,
+      "runs": 2,
+      "subscribe_acks_ok": 2,
       "subscribe_refusals": 0,
-      "trade_frames": 88124
+      "trade_frames": 266944
     },
-    "observed_at": "2026-12-28T11:35:01+07:00",
+    "observed_at": "2026-12-28T14:50:03+07:00",
     "quality": {
       "average_active_trade_size": {
-        "p10": 402.7,
-        "p50": 964.1,
-        "p90": 2332.3
+        "p10": 515.3,
+        "p50": 1108.9,
+        "p90": 3130.8
       },
       "duplicates": 0,
       "gap_events": 0,
@@ -55,19 +83,19 @@
       "no_cumulative_ticks": 0,
       "out_of_order": 0,
       "sample_average_active_trade_size": {
-        "FPT": 838.3,
-        "HPG": 1503.3,
-        "MBB": 1274.0,
-        "SSI": 1679.4,
-        "VCB": 637.1
+        "FPT": 803.5,
+        "HPG": 1793.1,
+        "MBB": 1351.8,
+        "SSI": 1777.0,
+        "VCB": 672.9
       },
       "side_share": {
-        "buy": 0.377,
-        "sell": 0.623,
+        "buy": 0.339,
+        "sell": 0.661,
         "unclassified": 0.0
       },
-      "total_buy_trade": 33219,
-      "total_sell_trade": 54877,
+      "total_buy_trade": 90479,
+      "total_sell_trade": 176437,
       "unclassified_trade": 28
     },
     "symbols": 100,
@@ -76,7 +104,7 @@
     "symbols_traded": 100,
     "symbols_with_gaps": 0,
     "symbols_with_ticks": 100,
-    "ticks": 88124,
+    "ticks": 266944,
     "trading_date": "2026-12-28"
   }
 }
