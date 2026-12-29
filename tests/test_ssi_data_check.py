@@ -440,6 +440,25 @@ class RunTests(WorldTests):
         self.assertEqual(due(29, 0, 14), "Mon 18:30 daily")
         self.assertEqual(due(29, 0, 18), "Mon 23:30 daily")
 
+    def test_n8n_asks_for_one_check_right_after_every_run_is_due(self):
+        """A run GitHub forgot ends nowhere, so it starts no check: only a clock finds it in time (ADR-070)."""
+        schedule = json.loads((ROOT / check.SCHEDULE).read_text(encoding="utf-8"))
+        nodes = {node["name"]: node["parameters"] for node in schedule["nodes"]}
+        [clock] = [nodes[trigger] for trigger, links in schedule["connections"].items()
+                   if nodes[links["main"][0][0]["node"]]["url"].endswith("/ssi_data_check.yml/dispatches")]
+        sunday = datetime(2026, 12, 27, tzinfo=ICT)
+        week = lambda at, weekdays: [sunday + timedelta(days=day, hours=at.hour, minutes=at.minute) for day in weekdays]
+        runs, found = check.scheduled_runs(schedule), []
+        for item in clock["rule"]["interval"]:
+            minute, hour, day, month, weekdays = item["expression"].split()
+            self.assertEqual((day, month), ("*", "*"))
+            for moment in week(time(int(hour), int(minute)), check._weekdays(weekdays)):
+                start, cadence = check.last_due(runs, RULES["late_minutes"], moment)
+                waited = moment - start - timedelta(minutes=RULES["late_minutes"][cadence])
+                self.assertTrue(timedelta(minutes=2) <= waited <= timedelta(minutes=5), f"{start} is checked at {moment}")
+                found.append(start)
+        self.assertEqual(sorted(found), sorted(moment for _, at, weekdays in runs for moment in week(at, weekdays)))
+
 
 class IssueTests(unittest.TestCase):
     def found(self, *names, beyond=()):
@@ -548,6 +567,9 @@ class WorkflowTests(unittest.TestCase):
 
     def name_of(self, workflow):
         return re.search(r"^name: (.+)$", (self.FOLDER / workflow).read_text(encoding="utf-8"), re.M)[1]
+
+    def test_it_can_be_started_by_a_clock_from_outside(self):
+        self.assertIn("\n  workflow_dispatch:\n\npermissions:", self.TEXT)  # n8n sends no inputs
 
     def test_it_follows_every_ssi_run_and_may_only_write_issues(self):
         self.assertIn(f"    workflows:\n      - {self.name_of(check.SSI_RUN)}\n    types: [completed]\n", self.TEXT)

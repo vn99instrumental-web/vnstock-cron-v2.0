@@ -1,14 +1,15 @@
 # n8n schedule - one owner, two independent data paths
 
-Updated: 2026-12-26.
+Updated: 2026-12-29.
 
 ## Repository export and migration target
 
 - Existing live workflow ID: RPjyobbCgj9dcOLM.
 - Repository export: n8n/shared-raw-ssi-fhsc-schedule.json. It dispatches one GitHub orchestrator; merged PR #102 makes that orchestrator launch two independent jobs.
-- The export has four Schedule Trigger nodes: three cadences for the unified orchestrator and one trade-tape trigger.
+- The export has five Schedule Trigger nodes: three cadences for the unified orchestrator, one trade-tape trigger and one data-check trigger.
 - The trade-tape trigger dispatches .github/workflows/ssi_trade_tape.yml (SSI V3 tick collector; production `depth_wall` input since ADR-017) once per weekday at 09:05 ICT; the job collects until 14:50 ICT (cap 345 minutes) and commits `output/ssi/raw/trade-tape/<date>/` to `main`. While collecting it also pushes immutable snapshots `snapshots/<HHMM>.jsonl` at 09:22, 10:22, 11:22, 13:22 and 14:22 (workflow input `snapshot_slots`, default used because n8n does not send it), three minutes before each intraday run, so the SSI intraday release can embed a same-session tape observation (ADR-016). No n8n change is needed for this.
-- Every trigger dispatches .github/workflows/unified_raw_gen6_ssi.yml with engine=both and the matching cadence. On `main`, it dispatches native Gen 6 and direct SSI/Finhay independently.
+- The data-check trigger (ADR-070) dispatches .github/workflows/ssi_data_check.yml, the read-only check of ADR-068, two or three minutes after the data of each run is due (`late_minutes` in `config/ssi_data_check.json`). It sends no inputs. A run GitHub forgot ends nowhere, so nothing else finds it in time. When a run time changes, change its check time in the same edit: `tests/test_ssi_data_check.py` fails when they do not match.
+- Every cadence trigger dispatches .github/workflows/unified_raw_gen6_ssi.yml with engine=both and the matching cadence. On `main`, it dispatches native Gen 6 and direct SSI/Finhay independently.
 - Preserve the existing n8n GitHub credential when updating nodes.
 - Inspect the existing live graph and update it in place only if it differs from the reviewed export. Never activate a second scheduled workflow.
 - n8n/parallel-gen6-ssi-schedule.json is a legacy alternative and must remain inactive to avoid duplicate schedule ownership.
@@ -23,6 +24,10 @@ The 15:05 ICT daily dispatch on 15Dec found prior-day daily bars: Gen 6 deferred
 
 On 2026-12-26 the daily trigger got a second time, 18:30 ICT, on the owner's approval (ADR-065). Published version `c77ed511-482c-4875-a03e-b43cfb7cbb24`; version `f6386ec1-46c1-47a9-a254-6752837b9e57` is the one before, with 23:30 only. Nothing else in the graph changed.
 
+On 2026-12-29 the data-check trigger and its request node were added on the owner's approval (ADR-070). Published version `57c1b691-01be-4162-8772-96216a5b4ad6`; version `c77ed511-482c-4875-a03e-b43cfb7cbb24` is the one before, without them. The four other triggers and their nodes are unchanged.
+
+The GitHub key in the credential `GitHub account` expires at 00:00 on 2027-06-02 ICT (header `github-authentication-token-expiration` of a dispatch on 2026-12-29). From then on every dispatch is refused, so no run starts and no check is asked for: put a new key in the credential before that date (E14.13).
+
 ## Schedule
 
 | Cadence | Asia/Ho_Chi_Minh schedule | Raw scope |
@@ -31,8 +36,9 @@ On 2026-12-26 the daily trigger got a second time, 18:30 ICT, on the owner's app
 | daily | Monday-Friday 18:30 and 23:30 | finalized daily market and flow, proprietary/insider (all FHSC pages), BCTC. The 18:30 run (since 2026-12-26, ADR-065) gives the scores of the day about five hours earlier; the 23:30 run replaces it and is the official row of the session |
 | weekly | Sunday 07:15 | full slow refresh, including FHSC annual income and cash-flow |
 | trade tape | Monday-Friday 09:05, one job until 14:50; snapshots pushed at :22 | SSI V3 `trade.<symbol>` ticks for the 100-symbol universe; aggregates per symbol; embedded into SSI raw releases; production SSI `depth_wall` when the tape is complete (ADR-016/017) |
+| data check | Monday-Friday 09:52, 10:52, 11:52, 13:52, 14:52 and 19:18; Tuesday-Saturday 00:18; Sunday 08:07 | none: it reads what the last run stored and tells the owner what is missing (ADR-068/070) |
 
-n8n is the only schedule owner. GitHub production workflows are dispatch-only executors and must not add competing cron schedules.
+n8n is the only schedule owner. GitHub production workflows are dispatch-only executors and must not add competing cron schedules. The one cron in `.github/workflows` belongs to the read-only data check: the last net, for when n8n or its key is down.
 
 ## Production `main` flow (ADR-018, 2026-12-21)
 
@@ -73,7 +79,7 @@ For subsequent changes to the existing workflow:
 1. Open RPjyobbCgj9dcOLM.
 2. Export its current definition and preserve credentials/settings.
 3. Compare its graph with the reviewed export and preserve dispatch to the unified workflow on `main`.
-4. Rebind the existing GitHub credential to the three request nodes.
+4. Rebind the existing GitHub credential to the five request nodes.
 5. Confirm timezone and all schedule expressions.
 6. Publish using the same workflow ID.
 7. Confirm that only one scheduled workflow is active.

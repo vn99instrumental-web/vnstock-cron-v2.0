@@ -2107,7 +2107,7 @@
   | Soát lại sổ điểm ở 88 lượt công bố từ 14/12 | Từ 22/12 không báo gì. Trước đó chỉ báo chuyện có thật: phiên 15/12 không có bản chốt, `depth_wall` trống ở 100/100 mã khi chưa có băng lệnh, `insider` trống ở 26/100 mã |
   | Tải về như trong workflow, từ một bản sao trống | 41 file dữ liệu, 9 giây tải và 2 giây soát (repo đầy đủ tải mất hơn một phút) |
 - **Giới hạn:**
-  - **Lượt bị kẹt chỉ được thấy khi có ai gọi bước soát**, vì lượt chưa chạy thì không có gì kết thúc để gọi nó. Lịch của GitHub chỉ là lưới cuối: 279 lần chạy theo lịch trong repo này trễ trung vị 243 phút, chỉ 3 lần trễ dưới 30 phút. Muốn biết trong vòng nửa giờ thì n8n phải gọi thêm bước này; đó là đổi lịch n8n đang chạy nên chờ owner duyệt (E14.12).
+  - **Lượt bị kẹt chỉ được thấy khi có ai gọi bước soát**, vì lượt chưa chạy thì không có gì kết thúc để gọi nó. Lịch của GitHub chỉ là lưới cuối: 279 lần chạy theo lịch trong repo này trễ trung vị 243 phút, chỉ 3 lần trễ dưới 30 phút. Muốn biết trong vòng nửa giờ thì n8n phải gọi thêm bước này; đó là đổi lịch n8n đang chạy nên chờ owner duyệt (E14.12). Đã làm ở ADR-070.
   - Đổi giờ trên n8n thì sửa bản chép `n8n/shared-raw-ssi-fhsc-schedule.json` cùng lúc.
   - Gen 6 không nằm trong bước soát này (owner 25/12: chỉ cần SSI đủ dữ liệu).
 - **Quay lại nếu có sự cố:** tắt workflow "SSI data check" trên GitHub hoặc revert commit của ADR này. Không lượt chấm nào phụ thuộc vào nó.
@@ -2155,3 +2155,44 @@
 - **Chưa kiểm:** Safari và iPhone (ở đây chỉ có Chromium).
 - **Thấy trong lúc làm:** Gen 6 ghi 2–3 dòng cùng giờ 15:00 cho một phiên khi có nhiều lượt chốt, và file chart xếp dòng mới nhất lên trước. Bản thử đầu tiên lấy nhầm lượt cũ ở ba mã (SHB, VCB, MWG); web nay lấy dòng gặp trước khi trùng giờ. Pipeline không đổi.
 - **Quay lại nếu có sự cố:** revert PR của ADR này. Chỉ có `web/` thay đổi.
+
+## ADR-070 — n8n gọi bước soát đúng giờ, lượt bị bỏ quên được báo trước lượt sau (2026-12-29)
+
+- **Trạng thái:** ACCEPTED, owner duyệt 29/12 (E14.12). Chỉ thêm giờ gọi bước soát chỉ đọc của ADR-068. Giờ của các lượt chấm, điểm, nhãn, mức giá và dữ liệu không đổi.
+- **Vấn đề:** bước soát chạy khi một lượt SSI kết thúc. Lượt chưa từng chạy thì không có gì kết thúc, nên chỗ thiếu chỉ lộ ra ở lượt sau: hơn một giờ với lượt 13:25, hơn một ngày với lượt chốt tối thứ Sáu. Lịch riêng của GitHub không thay được vì trễ trung vị 243 phút (ADR-068).
+- **Quyết định:**
+  1. **Thêm nhánh thứ năm vào flow n8n đang chạy** (`RPjyobbCgj9dcOLM`): trigger "Data check ICT" và node "Dispatch SSI data check", gọi `ssi_data_check.yml`. Bốn nhánh cũ giữ nguyên từng tham số.
+  2. **Mỗi lượt có đúng một lần gọi**, 2–3 phút sau khi số của lượt đó đến hạn:
+
+     | Lượt chạy | Số đến hạn sau | n8n gọi soát | Lượt mất được báo sau |
+     |---|---:|---|---:|
+     | Thứ 2–6: 09:25, 10:25, 11:25, 13:25, 14:25 | 25 phút | 09:52, 10:52, 11:52, 13:52, 14:52 | 27 phút |
+     | Thứ 2–6: chốt 18:30 | 45 phút | 19:18 | 48 phút |
+     | Thứ 2–6: chốt 23:30 | 45 phút | 00:18 hôm sau | 48 phút |
+     | Chủ nhật 07:15 | 50 phút | 08:07 | 52 phút |
+
+  3. **Giờ soát buộc vào giờ chạy bằng test.** Thêm hay đổi giờ một lượt mà quên giờ soát của nó thì `tests/test_ssi_data_check.py` báo lỗi.
+  4. **Lịch của GitHub (10:05 và 19:25) giữ lại làm lưới cuối**, cho lúc chính n8n hoặc khóa của nó hỏng.
+  5. **Gọi không được thì thử lại**, tối đa 3 lần, cách nhau 5 giây. Gọi thừa cũng không sao: bước soát chỉ đọc và chỉ nhắc owner một lần cho mỗi chỗ thiếu.
+- **Đã cân nhắc:**
+
+  | Phương án | Được | Mất |
+  |---|---|---|
+  | **A. Thêm nhánh vào flow đang chạy** (chọn) | Một flow giữ lịch, một bản chép trong repo; giờ soát nằm cạnh giờ chạy nên test buộc được vào nhau | Tắt cả flow thì lần gọi này cũng tắt; khi đó chỉ còn lịch của GitHub, trễ khoảng 4 giờ |
+  | B. Flow riêng cho bước soát | Báo được cả khi flow chính bị tắt | Trái quy tắc "chỉ một flow giữ lịch"; thêm một bản chép phải giữ khớp |
+  | C. Giữ như ADR-068 | Không đụng n8n | Lượt mất vẫn chỉ lộ ra ở lượt sau |
+- **Đã thử:**
+
+  | Phép thử | Kết quả |
+  |---|---|
+  | Chạy đúng hàm soát trên lịch sử thật ở 57 giờ gọi, từ 17/12 tới 14:52 ngày 29/12 | 0 lần báo nhầm: 56 lần đủ, 1 lần "đang chạy, chờ" lúc 13:52 ngày 29/12 vì lượt thay thế vừa được chạy tay lúc 13:49 |
+  | Cũng 13:52 hôm đó, nếu không ai chạy tay | Báo ngay: "GitHub nhận lệnh lúc 13:25 nhưng chưa bắt đầu chạy" |
+  | Bỏ hẳn một lượt: 10:25, 18:30, 23:30, Chủ nhật 07:15 | Báo ở lần gọi kế tiếp: 10:52, 19:18, 00:18, 08:07 |
+  | Ngày lễ rơi vào ngày thường: lấy câu trả lời thật của nguồn hôm Chủ nhật 27/12 đặt vào một thứ Hai nghỉ, đủ 7 lần gọi | 0 lần báo. Bỏ mất một lượt trong ngày nghỉ đó thì vẫn báo |
+  | Đồng hồ n8n: 37 lần chạy của flow từ 22/12 | Lần nào cũng bắt đầu cách giờ hẹn không quá 0,3 giây |
+  | Gọi thử nhánh mới trên n8n, 17:26 ngày 29/12 | GitHub nhận lệnh; bước soát chạy xong sau 25 giây, kết luận "Dữ liệu SSI đủ", không mở issue |
+- **Giới hạn:**
+  - Bước soát cũng chạy trên GitHub, nên GitHub kẹt toàn bộ thì nó kẹt theo. Hôm 29/12 chỉ lượt 13:25 bị kẹt: hai lượt khác tạo lúc 13:27 và 13:49 chạy ngay.
+  - **Khóa GitHub mà n8n dùng hết hạn lúc 00:00 ngày 02/06/2027** (GitHub ghi trong câu trả lời của lần gọi thử). Từ lúc đó mọi lệnh của n8n bị từ chối: không lượt nào chạy, bước soát cũng không được gọi, chỉ còn lịch của GitHub báo. Phải thay khóa trước ngày này (E14.13).
+  - Cũng theo câu trả lời đó, GitHub ngừng phiên bản API `2022-11-28` mà năm node đang dùng vào 10/03/2028.
+- **Quay lại nếu có sự cố:** khôi phục bản n8n `c77ed511-482c-4875-a03e-b43cfb7cbb24`, hoặc chỉ tắt node "Data check ICT". Không lượt chấm nào phụ thuộc vào nhánh này.
