@@ -229,7 +229,13 @@ main:has([data-desk]) > [role="status"] { margin: 0; border-width: 0 0 1px; bord
 .desk .tick { position: absolute; color: var(--ink-3); font-size: 12px; line-height: 1; font-stretch: 84%; white-space: nowrap; }
 .desk .axis > .tick { right: 8px; transform: translateY(-50%); }
 .desk .canvas > .day { bottom: 4px; transform: translateX(-50%); }
-.desk .range-name { left: 6px; padding: 2px 0; color: var(--ink-2); text-shadow: 0 0 3px var(--face), 0 0 3px var(--face), 0 0 3px var(--face), 0 0 3px var(--face); }
+.desk .range-name {
+  padding: 0 5px 0 6px; color: var(--ink-2); transform: translateY(-50%);
+  text-shadow: 1px 1px var(--face), 1px -1px var(--face), -1px 1px var(--face), -1px -1px var(--face),
+    2px 0 var(--face), -2px 0 var(--face), 0 2px var(--face), 0 -2px var(--face), 0 0 3px var(--face), 0 0 3px var(--face);
+}
+/* Tên ghi ngay trên đường của nó: nền đặc, để nét đứt không lọt vào giữa chữ như dấu trừ và vạch sát chữ không bị cắt răng cưa. */
+.desk .range-name.on-line { padding-block: 1.5px; background: var(--face); }
 .desk .cross { position: absolute; top: 14px; bottom: 24px; width: 1px; background: var(--ink-3); }
 .desk .signal { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; transform: rotate(45deg); background: var(--signal); box-shadow: 0 0 0 1.5px var(--face); }
 .desk .signal.strong { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; }

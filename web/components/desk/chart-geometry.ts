@@ -40,6 +40,11 @@ export const PLOT_BOTTOM = 24;
 const LEAST_SESSIONS = 5;
 const TAG_GAP = 25;
 const TAG_HALF = 11;
+/** Tên đường 52 tuần: tâm chữ cách đường và nửa chiều cao chữ (px); bề dài chữ trên máy tính và điện thoại, chia chart làm 20 phần. */
+const NAME_AWAY = 10;
+const NAME_HALF = 7;
+const NAME_DESKTOP = 4;
+const NAME_PHONE = 9;
 
 const round = (value: number) => Math.round(value * 100) / 100;
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
@@ -216,8 +221,25 @@ export function chartGeometry({ bars, levels, markers, shapes, range, layers, he
     ? { second: y(tp2), first: y(tp1), entry: y(entry), stop: y(stop) }
     : null;
 
-  const range52 = (layers.range52 ? [["Đỉnh 52 tuần", levels.high52w, -17], ["Đáy 52 tuần", levels.low52w, 2]] as const : [])
-    .flatMap(([name, price, offset]) => (inside(price) ? [{ name, price, y: y(price), textY: round(y(price) + offset) }] : []));
+  // Tên đường 52 tuần nằm phía ngoài đường, sát mép trái. Vạch giá chạy qua chữ thì sang phía trong, kẹt cả hai thì ghi ngay trên
+  // đường; vướng nến thì dời sang phải. Luôn lấy chỗ đè lên ít nến nhất, bằng nhau thì theo thứ tự vừa kể.
+  const nameSpot = (line: number, away: number): { nameX: number; nameY: number } => {
+    let nameX = 0, nameY = line, least = Infinity;
+    for (const at of [line + away, line - away, line]) {
+      const over = (head: number, foot: number) => head <= at + NAME_HALF && foot >= at - NAME_HALF;
+      if (at !== line && tags.some((tag) => over(tag.y, tag.y))) continue;
+      const hits = bars.slice(start, end).map((bar) => Number(over(y(bar.high), y(bar.low))));
+      const covered = (from: number, parts: number) => hits
+        .slice(Math.floor((from * count) / 20), Math.ceil(((from + parts) * count) / 20)).reduce((sum, hit) => sum + hit, 0);
+      for (let from = 0; from <= 20 - NAME_PHONE; from++) {
+        const cost = 2 * covered(from, NAME_DESKTOP) + covered(from, NAME_PHONE);
+        if (cost < least) { least = cost; nameX = from * 5; nameY = round(at); }
+      }
+    }
+    return { nameX, nameY };
+  };
+  const range52 = (layers.range52 ? [["Đỉnh 52 tuần", levels.high52w, -NAME_AWAY], ["Đáy 52 tuần", levels.low52w, NAME_AWAY]] as const : [])
+    .flatMap(([name, price, away]) => (inside(price) ? [{ name, price, y: y(price), ...nameSpot(y(price), away) }] : []));
 
   const dayOf = new Map(bars.slice(start, end).map((bar, index) => [bar.date, start + index]));
   const signals = markers.flatMap((marker) => {

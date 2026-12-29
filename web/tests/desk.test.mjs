@@ -208,6 +208,34 @@ test("tắt lớp nào thì hình của lớp đó biến mất, giá đang xem 
   assert.ok(all.fit && all.supertrend.up && all.supertrend.down);
 });
 
+test("tên đường 52 tuần tránh vạch giá và nến: phía ngoài, phía trong, kẹt cả hai thì ngay trên đường", () => {
+  const LOW = 40;
+  /** 100 phiên, giá đóng cửa theo `close`, một bóng nến xuống 38 ở cuối để trục giá đứng yên. Vạch giá đặt cách đường đáy đúng số px cần thử, dương là phía dưới. */
+  const away = (close, plan = {}, line = { high52w: null, low52w: LOW }) => {
+    const series = bars.slice(0, 100).map(({ date }, index) => (
+      { date, open: close(index), close: close(index), high: close(index) + 0.4, low: index === 98 ? 38 : close(index) - 0.4 }
+    ));
+    const scene = (levels) => chartGeometry({
+      bars: series, levels: { ...line, ...levels }, markers: [], shapes: { supertrend: [], squeeze: [], fit: null },
+      range: { start: 0, end: 100, count: 100 }, layers: SIMPLE, height: 380,
+    });
+    const [first, second] = scene({}).ticks, unit = (first.y - second.y) / (second.price - first.price);
+    const levels = Object.fromEntries(Object.entries(plan).map(([key, px]) => [key, LOW - px / unit]));
+    const [{ y, nameX, nameY }] = scene(levels).range52;
+    return [nameX, Math.round(nameY - y)];
+  };
+  const high = () => 50, near = (index) => (index < 90 ? LOW + 0.7 : 50);
+  assert.deepEqual(away(high), [0, 10], "không vướng gì: phía ngoài, tức dưới đường đáy");
+  assert.deepEqual(away(high, { stop: 18 }), [0, 10], "vạch cắt lỗ đủ xa chữ");
+  assert.deepEqual(away(high, { stop: 11 }), [0, -10], "cắt lỗ chạy qua chữ: sang phía trên đường");
+  assert.deepEqual(away(high, { stop: 11, entry: -8 }), [0, 0], "giá mua chắn nốt phía trên: ghi ngay trên đường");
+  assert.deepEqual(away(near, { stop: 11 }), [0, 0], "phía trên toàn nến: ghi ngay trên đường");
+  assert.deepEqual(away((index) => (index < 14 ? LOW - 0.4 : 50)), [15, 10], "nến cũ nằm dưới đường ở mép trái: dời sang phải");
+  const thin = (index) => index >= 95 || (index >= 40 && index < 85 && index % 3);
+  assert.deepEqual(away((index) => (thin(index) ? 50 : LOW - 0.4), { entry: -8 }), [40, 10], "nến khắp nơi: chỗ đè lên ít nến nhất");
+  assert.deepEqual(away(high, {}, { high52w: 51, low52w: null }), [0, -10], "đường đỉnh: phía ngoài là phía trên");
+});
+
 test("mức chốt lời quá xa thì không kéo giãn trục làm bẹp nến", () => {
   const far = draw({ levels: { ...levels, tp2: last * 5 } });
   assert.ok(!far.tags.some(({ key }) => key === "tp2"));

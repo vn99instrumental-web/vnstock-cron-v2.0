@@ -230,7 +230,12 @@ const Drawing = memo(function Drawing({ geometry }: { geometry: ChartGeometry })
         <path className="line" d={fit} stroke="var(--fit)" strokeWidth={2.4} strokeLinecap="round" />
         <path className="line" d={across(tags, "entry")} stroke="var(--entry)" strokeWidth={1.8} />
       </svg>
-      {range52.map(({ name, price, textY }) => <span key={name} className="tick range-name" style={{ top: textY }}>{name} {decimal(price)}</span>)}
+      {range52.map(({ name, price, y, nameX, nameY }) => (
+        // Dời sang phải tới đâu cũng chừa đủ chỗ cho chữ: máy hẹp thì không tràn sang cột nhãn giá.
+        <span key={name} className={`tick range-name${nameY === y ? " on-line" : ""}`} style={{ left: `min(${nameX}%, 100% - 106px)`, top: nameY }}>
+          {name} {decimal(price)}
+        </span>
+      ))}
       {signals.map(({ marker, x, y }) => <span key={marker.date} className={`signal${marker.strong ? " strong" : ""}`} style={{ left: `${x}%`, top: y }} />)}
       {days.map(({ x, text }, index) => <span key={x} className={`tick day${index % 2 ? " odd" : ""}`} style={{ left: `${x}%` }}>{text}</span>)}
     </>
