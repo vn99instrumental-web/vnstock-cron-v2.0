@@ -187,7 +187,7 @@ class WorkflowContractTests(unittest.TestCase):
         names = {line.strip()[2:].strip() for line in block.splitlines() if line.strip().startswith("- ")}
         self.assertIn("    types: [completed]", text)
         files = ("unified_raw_gen6_ssi.yml", "ssi_e2e_production.yml", "gen6_e2e_production.yml",
-                 "ssi_trade_tape.yml", "pages.yml")
+                 "ssi_trade_tape.yml", "ssi_data_check.yml", "pages.yml")
         for name in files:
             self.assertIn(self.declared_name(ROOT / ".github" / "workflows" / name), names, name)
         self.assertEqual(len(names), len(files))

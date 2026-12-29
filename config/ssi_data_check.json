@@ -1,0 +1,30 @@
+{
+  "window_sessions": 10,
+  "ledger_sessions": 21,
+  "few_symbols": {"intraday": 5, "daily": 2, "weekly": 2},
+  "symbol_absent_sessions": 3,
+  "signal_missing_symbols": {"intraday": 80, "daily": 10, "weekly": 10},
+  "late_minutes": {"intraday": 25, "daily": 45, "weekly": 50},
+  "tape_missed_volume_pct": 1.0,
+  "sources": {
+    "reference": {"name": "Danh sách mã"},
+    "index_ohlcv": {"name": "VN-Index theo ngày", "ready_after_hours": 17},
+    "ohlcv": {"name": "Nến ngày", "ready_after_hours": 17},
+    "ohlcv_intraday": {"name": "Nến 5 phút", "ready_after_hours": 9, "newest_only": true, "today_only": true, "max_delay_minutes": 20},
+    "index_ohlcv_intraday": {"name": "VN-Index trong phiên", "ready_after_hours": 9, "newest_only": true, "today_only": true, "max_delay_minutes": 20},
+    "foreign_flow": {"name": "Khối ngoại (SSI)", "ready_after_hours": 17},
+    "foreign_flow_fhsc": {"name": "Khối ngoại (FHSC)", "ready_after_hours": 9},
+    "session_stats": {"name": "Thống kê đặt lệnh", "ready_after_hours": 17},
+    "session_trade_counts": {"name": "Đếm lệnh theo phiên"},
+    "active_session": {"name": "Mua bán chủ động (FHSC)", "ready_after_hours": 33, "newest_only": true},
+    "balance_sheet": {"name": "Bảng cân đối kế toán quý", "quarterly": true},
+    "income_statement": {"name": "Kết quả kinh doanh quý", "quarterly": true},
+    "income_statement_annual": {"name": "Kết quả kinh doanh năm"},
+    "cash_flow": {"name": "Dòng tiền quý", "quarterly": true},
+    "cash_flow_annual": {"name": "Dòng tiền năm"},
+    "order_book": {"name": "Sổ lệnh", "ready_after_hours": 9, "newest_only": true, "max_delay_minutes": 20},
+    "proprietary_flow": {"name": "Tự doanh", "ready_after_hours": 33},
+    "insider_deal": {"name": "Giao dịch nội bộ"},
+    "trade_tape": {"name": "Băng lệnh", "ready_after_hours": 9, "newest_only": true, "max_delay_minutes": 60}
+  }
+}

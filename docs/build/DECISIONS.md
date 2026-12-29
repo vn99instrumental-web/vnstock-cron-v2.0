@@ -2070,3 +2070,44 @@
   - Mở trang chủ vẫn vào bảng Hôm nay chung của bốn bản. Muốn vào giao diện mới thì chọn SSI v5.0 ở ô "Theo" của bảng này, hoặc ở ô chọn bản của các tab khác.
 - **Thấy trong lúc làm, chưa đổi:** dòng "Từ ngày báo đã đạt +3%" dưới chart tính cả giá cao và thấp của chính phiên báo, tức là giá có trước lúc báo. Lượt chốt 28/12, dòng này hiện ở 24/26 mã BUY của v5.0 và 30/50 mã của v4.19 mà chưa có phiên nào sau ngày báo. Giao diện mới giữ đúng cách tính cũ; sửa hay không là việc E15.20.
 - **Quay lại nếu có sự cố:** revert PR của ADR này. Chỉ có `web/` thay đổi, pipeline và dữ liệu không dính tới. Cookie `desk-version` còn sót lại thì bản cũ không đọc.
+
+## ADR-068 — Tự soát dữ liệu SSI sau mỗi lượt, thiếu là báo ngay (2026-12-29)
+
+- **Trạng thái:** ACCEPTED, owner duyệt 29/12 ("cách tối ưu nhất và dùng lâu dài"). Không đổi điểm, nhãn và mức giá của bản nào.
+- **Vấn đề:** báo động sẵn có (ADR-031, ADR-061) chỉ kêu khi một lượt chạy lỗi. Hai kiểu thiếu sau không làm lượt nào lỗi nên không ai được báo:
+  1. **Nguồn bỏ trống mà vẫn trả lời bình thường.** FHSC bỏ 11 phiên tự doanh; chỉ dò tay ngày 25/12 mới thấy (E14.8).
+  2. **Lượt chưa từng chạy.** 13:25 ngày 29/12, GitHub nhận lệnh của n8n nhưng để đó 45 phút, tới 14:10 mới bắt đầu.
+- **Quyết định:**
+  1. **Một việc riêng, chỉ đọc** (`ssi_data_check.yml`, `scripts/ssi_data_check.py`) chạy ngay sau mỗi lượt SSI. Nó không chặn việc đăng điểm, không ghi gì vào repo và không chạm tới điểm.
+  2. **Bốn câu hỏi, đi theo đường của dữ liệu.** Ngưỡng nằm trong `config/ssi_data_check.json`:
+
+     | Chỗ soát | Coi là thiếu khi |
+     |---|---|
+     | Lượt chạy | Quá giờ hẹn 25 phút (trong phiên), 45 phút (chốt) hoặc 50 phút (tuần) mà chưa có số mới |
+     | Nguồn (18 nguồn đang thu) | Một phiên trống ở quá 5 mã (lượt trong phiên) hoặc quá 2 mã (lượt chốt); một mã trống từ 3 trong 10 phiên; số trong phiên đứng quá 20 phút giao dịch (băng lệnh: 60); băng lệnh hụt quá 1% khối lượng; nguồn chưa được thu lại từ phiên gần nhất |
+     | Sổ điểm | Phiên mới nhất thiếu dòng, điểm hoặc khuyến nghị; một tín hiệu bị bỏ ở quá 10 mã lúc chốt (80 mã trong phiên); kết quả đã đến hạn mà chưa ghi; phiên đã qua không có dòng hoặc không có bản chốt |
+     | Màn hình | Cũ hơn sổ điểm |
+
+  3. **Không đòi số mà nguồn chưa công bố.** Đo trên mọi bản thu cuối ngày: nến 5 phút, sổ lệnh, băng lệnh và khối ngoại FHSC có ngay trong phiên; nến ngày, VN-Index, khối ngoại SSI và thống kê đặt lệnh có từ khoảng 17:00; tự doanh và mua bán chủ động có vào sáng hôm sau.
+  4. **Lịch phiên lấy từ chính số liệu:** một ngày là phiên khi ít nhất hai nguồn có số ở quá nửa số mã. Nhờ vậy ngày lễ không bị báo thiếu, và một nguồn không tự che được chỗ trống của mình.
+  5. **Báo bằng một issue duy nhất**, `[Dữ liệu SSI] Đang thiếu số`: nhắc owner đúng một lần cho mỗi chỗ thiếu mới, ghi kèm việc cần làm, tự cập nhật và tự đóng khi hết thiếu. Khóa của nguồn hết hạn (đã xảy ra với FHSC từ chiều 09/12 tới tối 10/12) thì chờ lượt sau không hết, nên issue chỉ thẳng chỗ thay khóa. Chỗ thiếu mà nguồn không bao giờ bù thì lúc đóng issue nói rõ là vẫn chưa có số.
+  6. **Giờ chạy và danh sách bản chấm không khai lại lần thứ hai:** đọc từ bản chép lịch n8n trong repo và từ `config/ssi_independent.json`. Bước soát tự nó mà lỗi thì `pipeline_failure_alert` báo như các workflow khác.
+- **Đã cân nhắc:**
+
+  | Phương án | Được | Mất |
+  |---|---|---|
+  | **A. Việc riêng sau mỗi lượt SSI, chỉ đọc** (chọn) | Bước soát có lỗi cũng không hỏng lượt chấm; thấy được cả lượt chưa từng chạy | Thêm một workflow, mỗi lần khoảng 1 phút |
+  | B. Thêm vào cuối lượt SSI | Không thêm workflow | Không thấy lượt chưa chạy; lỗi của bước soát làm lượt chấm báo hỏng |
+  | C. Hiện trên web | Thấy ngay trên trang | Chỉ biết khi mở web, không nhắc được ai |
+- **Đã thử trên số thật:**
+
+  | Phép thử | Kết quả |
+  |---|---|
+  | Soát lại 134 bản thu từ 02/12 tới 14:25 ngày 29/12 | Báo đúng các lỗi đã biết: SSI lỗi khối ngoại và thống kê đặt lệnh 02/12; khóa FHSC hết hạn từ chiều 09/12 tới tối 10/12; FHSC chặn vì gọi quá nhiều 03–13/12; báo cáo tài chính lỗi 06–08/12, riêng bảng cân đối tới 18/12; các phiên tự doanh bị bỏ; băng lệnh hụt 38% ngày 21/12. Phiên tự doanh 03/12 sẽ được báo lúc 15:06 ngày 04/12, tức sớm hơn 21 ngày. Có hai chỗ báo thừa, chỉ ở bản thu cũ: giao dịch nội bộ trước 22/12 (bộ thu khi đó chưa ghi lời xác nhận "không có giao dịch" của nguồn) và báo cáo tài chính 14–18/12 (khi đó một tuần mới thu một lần). **15 bản thu từ 17:16 ngày 25/12: 0 chỗ thiếu** |
+  | Soát lại sổ điểm ở 88 lượt công bố từ 14/12 | Từ 22/12 không báo gì. Trước đó chỉ báo chuyện có thật: phiên 15/12 không có bản chốt, `depth_wall` trống ở 100/100 mã khi chưa có băng lệnh, `insider` trống ở 26/100 mã |
+  | Tải về như trong workflow, từ một bản sao trống | 41 file dữ liệu, 9 giây tải và 2 giây soát (repo đầy đủ tải mất hơn một phút) |
+- **Giới hạn:**
+  - **Lượt bị kẹt chỉ được thấy khi có ai gọi bước soát**, vì lượt chưa chạy thì không có gì kết thúc để gọi nó. Lịch của GitHub chỉ là lưới cuối: 279 lần chạy theo lịch trong repo này trễ trung vị 243 phút, chỉ 3 lần trễ dưới 30 phút. Muốn biết trong vòng nửa giờ thì n8n phải gọi thêm bước này; đó là đổi lịch n8n đang chạy nên chờ owner duyệt (E14.12).
+  - Đổi giờ trên n8n thì sửa bản chép `n8n/shared-raw-ssi-fhsc-schedule.json` cùng lúc.
+  - Gen 6 không nằm trong bước soát này (owner 25/12: chỉ cần SSI đủ dữ liệu).
+- **Quay lại nếu có sự cố:** tắt workflow "SSI data check" trên GitHub hoặc revert commit của ADR này. Không lượt chấm nào phụ thuộc vào nó.

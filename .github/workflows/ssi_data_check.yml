@@ -1,0 +1,59 @@
+name: SSI data check
+
+# ADR-068: are all the numbers behind the SSI scores there? After every SSI run this counts
+# symbols and sessions per source, the ledger rows and the screens. What is missing goes into
+# one GitHub issue that calls the owner. It writes nothing to the repository, holds no run
+# back and changes no score.
+# A run that never started completes nowhere, so workflow_run cannot see it. The schedule is
+# the last net for that: GitHub starts it about four hours late in this repository. A punctual
+# check needs a punctual clock, which can start this workflow through workflow_dispatch.
+on:
+  workflow_run:
+    workflows:
+      - SSI standalone end-to-end production
+    types: [completed]
+  schedule:
+    - cron: "5 3 * * 1-5"
+    - cron: "25 12 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+concurrency:
+  group: ssi-data-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # The code first, then only the data files one check reads: a full checkout costs minutes.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/
+            /config/
+            /n8n/
+            /output/ssi/raw/current.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Download the data of the newest run
+        shell: bash
+        run: |
+          git ls-tree -r --name-only HEAD output/ssi/raw/releases output/history/ssi-independent/predictions \
+            | python -m scripts.ssi_data_check files | git sparse-checkout add --stdin
+      - name: Count what is there and report what is missing
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ALERT_MENTION: "@${{ github.repository_owner }}"
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python -m scripts.ssi_data_check check

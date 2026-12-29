@@ -28,6 +28,10 @@ RUNTIME_FILES = (
     ROOT / "config" / "paper_portfolio.json",
     ROOT / "scripts" / "eval_forward_ic.py",
     ROOT / "scripts" / "ssi_serving_freshness.py",
+    # ADR-068: counts what is missing after every run; read only.
+    ROOT / "scripts" / "ssi_data_check.py",
+    ROOT / "config" / "ssi_data_check.json",
+    ROOT / ".github" / "workflows" / "ssi_data_check.yml",
     # ADR-044: intraday snapshots, stability vs the official row, volume-curve shadow.
     ROOT / "scripts" / "ssi_intraday_stability.py",
     ROOT / "scripts" / "ssi_intraday_snapshot_backfill.py",
