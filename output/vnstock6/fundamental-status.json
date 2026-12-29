@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-29T12:15:17.721519+00:00",
+  "generated_at": "2026-12-29T16:25:51.977461+00:00",
   "reference_source": "SSI",
   "fundamental_source": "FHSC",
   "input_layer": "shared_provider_raw",
@@ -10,7 +10,7 @@
   "configured_symbols": 100,
   "symbols_requested": 100,
   "cache_symbols": 100,
-  "run_id": "52516893929",
+  "run_id": "52561622306",
   "counts": {
     "same_period": 100,
     "period_mismatch": 0,
@@ -1519,14 +1519,14 @@
     }
   },
   "native_refresh": {
-    "generated_at": "2026-12-29T12:15:12.962695+00:00",
+    "generated_at": "2026-12-29T16:25:48.655442+00:00",
     "update_detection": "fhsc_latest_statements_limit_1",
     "check_updates": true,
     "symbols_requested": 100,
-    "probe_request_count": 306,
+    "probe_request_count": 317,
     "signatures_recorded": 100,
     "max_minutes": 200.0,
-    "elapsed_minutes": 8.6,
+    "elapsed_minutes": 8.9,
     "deadline_reached": false,
     "counts": {
       "updated": 0,

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-29T12:18:28.617877+00:00",
+  "generated_at": "2026-12-29T16:27:47.447388+00:00",
   "adr": "ADR-022",
   "rule": "10 consecutive sessions, every measurement 0 mismatches on the production basis, end-of-day run measured; a past session without a measured daily run neither counts nor breaks (ADR-043)",
   "required_clean_sessions": 10,
@@ -18,6 +18,7 @@
       "daily",
       "intraday"
     ],
+    "compared_fields": null,
     "mismatches": {
       "signal": 3,
       "score": 4,
@@ -26,7 +27,45 @@
     }
   },
   "unattributed_measurements": 0,
-  "measurement_count": 44,
+  "measurement_count": 45,
+  "scope": {
+    "market_signal_date": "2026-12-29",
+    "market_snap_time": "15:00",
+    "cadence": "daily",
+    "parity_status": "PASS",
+    "failure_count": 0,
+    "by_group": {
+      "flow": 12,
+      "fundamental": 21,
+      "insider": 8,
+      "market": 12,
+      "order_book": 41,
+      "price_plan": 6,
+      "score_parts": 13,
+      "scores": 5,
+      "signals": 17,
+      "technical": 30
+    },
+    "empty_fields": [
+      "depth_bid_price",
+      "depth_bid_volume",
+      "depth_ask_price",
+      "depth_ask_volume",
+      "depth_bid_ask_ratio",
+      "depth_average_trade_size",
+      "depth_bid_multiple",
+      "depth_ask_multiple"
+    ],
+    "fields": 165,
+    "fields_with_values": 157,
+    "pairs": 55508,
+    "pairs_with_values": 51722,
+    "skipped_fields": [],
+    "unlisted_fields": [],
+    "unpaired_ssi_profiles": [
+      "ssi-v5.0-shadow-independent"
+    ]
+  },
   "sessions": [
     {
       "market_signal_date": "2026-12-21",
@@ -36,6 +75,7 @@
         "daily",
         "intraday"
       ],
+      "compared_fields": null,
       "mismatches": {
         "signal": 3,
         "score": 4,
@@ -51,6 +91,7 @@
         "daily",
         "intraday"
       ],
+      "compared_fields": null,
       "mismatches": {
         "signal": 0,
         "score": 0,
@@ -66,6 +107,7 @@
         "daily",
         "intraday"
       ],
+      "compared_fields": null,
       "mismatches": {
         "signal": 0,
         "score": 0,
@@ -81,6 +123,7 @@
         "daily",
         "intraday"
       ],
+      "compared_fields": null,
       "mismatches": {
         "signal": 0,
         "score": 0,
@@ -96,6 +139,7 @@
         "daily",
         "intraday"
       ],
+      "compared_fields": null,
       "mismatches": {
         "signal": 0,
         "score": 0,
@@ -111,6 +155,7 @@
         "daily",
         "intraday"
       ],
+      "compared_fields": null,
       "mismatches": {
         "signal": 0,
         "score": 0,
@@ -121,11 +166,12 @@
     {
       "market_signal_date": "2026-12-29",
       "status": "clean",
-      "measurements": 6,
+      "measurements": 7,
       "cadences": [
         "daily",
         "intraday"
       ],
+      "compared_fields": null,
       "mismatches": {
         "signal": 0,
         "score": 0,

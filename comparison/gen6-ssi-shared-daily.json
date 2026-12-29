@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-29T12:18:28.515645+00:00",
+  "generated_at": "2026-12-29T16:27:47.403516+00:00",
   "status": "PASS",
   "raw_release_id": "20261229T113100Z-4d5c05a7",
   "market_signal_date": "2026-12-29",
@@ -10,6 +10,39 @@
   "signal_count": 17,
   "universe_size": 100,
   "minimum_coverage": 80,
+  "scope": {
+    "fields": 165,
+    "fields_with_values": 157,
+    "pairs": 55508,
+    "pairs_with_values": 51722,
+    "by_group": {
+      "signals": 17,
+      "scores": 5,
+      "score_parts": 13,
+      "price_plan": 6,
+      "technical": 30,
+      "flow": 12,
+      "insider": 8,
+      "order_book": 41,
+      "fundamental": 21,
+      "market": 12
+    },
+    "empty_fields": [
+      "depth_bid_price",
+      "depth_bid_volume",
+      "depth_ask_price",
+      "depth_ask_volume",
+      "depth_bid_ask_ratio",
+      "depth_average_trade_size",
+      "depth_bid_multiple",
+      "depth_ask_multiple"
+    ],
+    "skipped_fields": [],
+    "unlisted_fields": [],
+    "unpaired_ssi_profiles": [
+      "ssi-v5.0-shadow-independent"
+    ]
+  },
   "versions": {
     "v6.4.17": {
       "ssi_version": "ssi-v4.17-independent",
@@ -28,6 +61,7 @@
       "decision_mismatch_count": 0,
       "display_value_mismatch_count": 0,
       "signal_mismatch_by_name": {},
+      "display_mismatch_by_name": {},
       "ssi_comparison_basis": [
         "legacy_definitions",
         "production"
@@ -62,6 +96,7 @@
       "decision_mismatch_count": 0,
       "display_value_mismatch_count": 0,
       "signal_mismatch_by_name": {},
+      "display_mismatch_by_name": {},
       "ssi_comparison_basis": [
         "legacy_definitions",
         "production"
@@ -96,6 +131,7 @@
       "decision_mismatch_count": 0,
       "display_value_mismatch_count": 0,
       "signal_mismatch_by_name": {},
+      "display_mismatch_by_name": {},
       "ssi_comparison_basis": [
         "legacy_definitions",
         "production"
