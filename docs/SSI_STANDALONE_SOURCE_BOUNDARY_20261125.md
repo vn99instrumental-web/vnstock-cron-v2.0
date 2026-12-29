@@ -1,19 +1,22 @@
 # Ranh giới kiến trúc SSI standalone
 
-Cập nhật: 2026-12-05. Quy tắc đầy đủ: `GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md`.
+Cập nhật: 2026-12-29 (đường đi của số theo ADR-018). Quy tắc đầy đủ: [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md). Một lượt chạy đi qua những bước nào: [vnstock6-flow.md](vnstock6-flow.md).
 
 ## Quyết định chuẩn
 
-Gen 6 và SSI phải độc lập cả đường thu thập lẫn tính toán. Gen 6 collect đầu vào chỉ báo bằng thư viện `vnstock` Gen 6 và tính chỉ báo qua `vnstock`/`vnstock_quant`. SSI là đường trực tiếp SSI + Finhay (FHSC); tham chiếu format, định nghĩa chỉ báo, chuẩn hóa và nội suy của Gen 6 như đặc tả rồi tự triển khai. SSI không đọc feature, signal, factor, score, decision hoặc current serving của Gen 6.
+SSI tự thu số trực tiếp từ SSI và Finhay (FHSC), tự tính và tự đăng. SSI tham chiếu format, định nghĩa chỉ báo, chuẩn hóa và nội suy của Gen 6 như đặc tả rồi tự triển khai; SSI không đọc feature, signal, factor, score, decision hoặc current serving của Gen 6.
+
+Từ ADR-018 (21/12/2026), Gen 6 tính trên chính bản số gốc mà SSI vừa thu trong cùng lượt, bằng code riêng (`vnstock_quant`), sổ riêng và màn hình riêng. Nhờ vậy hai bên so được trên cùng một dữ liệu. Gen 6 chỉ tự thu qua `vnstock` khi lượt đó SSI không có bản số gốc. Phụ thuộc chỉ đi một chiều: Gen 6 đọc số gốc của SSI, SSI không đọc gì của Gen 6.
 
 ```text
 n8n cadence (một schedule owner)
-  -> Gen 6: vnstock collect -> Gen 6 calculator/cache/serving
-  -> SSI: direct SSI + Finhay collect -> SSI calculator/cache/serving
-  -> parity/drift chỉ quan sát sau publish khi cùng market observation
+  -> SSI: thu SSI + Finhay -> số gốc R -> SSI tự tính -> đăng
+  -> Gen 6 (sau SSI, dù SSI xong hay lỗi): đọc R -> Gen 6 tự tính -> đăng
+       không có R -> tự thu qua vnstock
+  -> so hai bên trên cùng R, chỉ ghi nhận, không chặn việc đăng
 ```
 
-Một Gen 6 run thành công không phải điều kiện để SSI collect, calculate, publish hoặc render. Raw release SSI/Finhay thuộc SSI; không dùng làm đầu vào production của Gen 6. PR #102 đã merge phần tách nguồn và bỏ parity gate trước publish vào `main`; còn phải xác minh n8n, provenance và SSI Gen 6-off trên production.
+Một Gen 6 run thành công không phải điều kiện để SSI collect, calculate, publish hoặc render. Đã kiểm trên production: 6 lượt Gen 6 lỗi từ 17/12 đến 29/12/2026 thì cả 6 lượt SSI vẫn đăng điểm; [lượt SSI 48726899193](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/48726899193) ngày 11/12 đạt khi tắt hẳn workflow Gen 6; job CI `ssi_without_gen6` lặp lại phép thử này ở mỗi thay đổi của pipeline.
 
 ## SSI được phép đọc
 

@@ -1,86 +1,78 @@
-# Gen 6 and SSI production flow
+# SSI and Gen 6 production flow
 
-Updated: 2026-12-05. Canonical repository: vn99instrumental-web/vnstock-cron-v2.0.
+Updated: 2026-12-29, checked against the workflows on `main`, the live n8n graph and the runs of that day. Canonical repository: vn99instrumental-web/vnstock-cron-v2.0.
 
-## Target architecture
+What the engines may and may not share is ruled by [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md). This file describes how one run works.
 
-    n8n intraday / daily / weekly (one schedule owner)
-      -> Gen 6: collect via vnstock -> calculate indicators via vnstock/vnstock_quant -> Gen 6 serving
-      -> SSI: collect via SSI + Finhay/FHSC -> independent indicators/scoring -> SSI serving
-      -> read-only parity/drift for the same market observation after publication
-      -> independent Vercel revalidation
+## One run, end to end
 
-- The n8n export dispatches `.github/workflows/unified_raw_gen6_ssi.yml`. On `main`, merged PR #102 dispatches native Gen 6 and direct SSI as two independent jobs.
-- Gen 6 production must collect through `vnstock`; SSI alone owns its direct SSI/Finhay `raw_release_id`.
-- Gen 6 remains the one-way specification and test benchmark for SSI indicators, normalization, interpolation, signals and display.
-- SSI runs through its own raw store, feature normalization, BCTC formula, scoring, history, and serving code.
-- SSI current/post-cutoff raw comes only from SSI and Finhay/FHSC; past-only immutable SSI-owned bootstrap is the narrow exception for historical Gen 6-origin material.
-- Neither engine reads the other's features, signals, factors, scores, decisions, ledger, or current serving rows.
-- SSI never requires `vnstock` or a successful Gen 6 run. Parity and drift must not block SSI publication.
+    n8n RPjyobbCgj9dcOLM (the only scheduler)
+      -> unified_raw_gen6_ssi.yml, engine=both
+         1. job ssi  -> ssi_e2e_production.yml
+              collect once from SSI + Finhay (FHSC) -> immutable raw release R on main
+              -> SSI features, indicators (scripts/ssi_quant), four profiles
+              -> ledger on main + screens on serving-ssi, in one push
+         2. job gen6 (after ssi, whatever its outcome) -> gen6_e2e_production.yml
+              calculate on the same R with vnstock_quant, three profiles
+              (no R this cycle -> native vnstock collection, labelled native)
+              -> compare with SSI, append one line to the parity ledger
+              -> ledger on main + screens on serving-gen6, in one push
+         3. when the parent ends -> ssi_data_check.yml and pipeline_failure_alert.yml
+      -> the dashboard reads the newest commit of each branch within about 15 seconds
+
+- **SSI never waits for Gen 6.** Gen 6 waits for SSI only to read the same observation (ADR-018). All six parent runs that failed between 2026-12-17 and 2026-12-29 failed in Gen 6; SSI finished and published in each of them.
+- **Each engine calculates with its own code.** Gen 6 reads the raw release of SSI and nothing else of SSI. The SSI calculation reads nothing of Gen 6.
+- **The comparison only reports** (ADR-022, ADR-072). It covers every number both engines publish, 165 per symbol, from the list in `config/gen6_ssi_parity.json`, and holds back no publication.
+
+## Schedule (Asia/Ho_Chi_Minh)
+
+| What | When | What it does |
+|---|---|---|
+| Trade tape | Mon-Fri 09:05, until 14:50 | `ssi_trade_tape.yml` records the SSI V3 ticks and pushes a snapshot three minutes before each intraday run |
+| Intraday | Mon-Fri 09:25, 10:25, 11:25, 13:25, 14:25 | current market and flow; slow data from the last verified SSI release |
+| Daily | Mon-Fri 18:30 and 23:30 | closing bars, foreign and proprietary flow, insider deals, financial statements. The 23:30 run replaces the 18:30 numbers and is the official row of the session (ADR-065) |
+| Weekly | Sunday 07:15 | full slow refresh. It does not rewrite a closed session (ADR-043) |
+| Data check | 2-3 minutes after the data of each run is due | read-only count of symbols and sessions; what is missing goes into one GitHub issue (ADR-068, ADR-070) |
+
+n8n owns the schedule; the exact times are in `n8n/shared-raw-ssi-fhsc-schedule.json` and explained in [n8n/README.md](../n8n/README.md). Production workflows define no cron of their own. The one cron in `.github/workflows` belongs to the data check, as the last net for when n8n is down.
+
+## Where things are stored
+
+| Data | Place |
+|---|---|
+| SSI provider raw, immutable | `output/ssi/raw/releases` on `main` |
+| Trade tape | `output/ssi/raw/trade-tape` on `main` |
+| Past-only seeds, copied once from Gen 6, never refreshed | `output/ssi/raw/history-bootstrap`, `output/ssi/raw/bctc-bootstrap`, `output/serving/ssi/history-bootstrap` (display only) on `main` |
+| SSI ledger | `output/history/ssi-independent` on `main` |
+| Gen 6 ledger, including the parity ledger | `output/history/vnstock6` on `main` |
+| Screens, newest version only (ADR-056) | `output/serving/ssi/current` on branch `serving-ssi`, `output/serving/vnstock6` on branch `serving-gen6` |
+| Retirement-gate count (ADR-022, information only since ADR-065) | `comparison/gen6-retirement-gate.json` on `main` |
+
+## Financial statements
+
+- The daily and weekly runs refresh the five FHSC statement endpoints (ADR-015); intraday runs reuse the last verified SSI data and make no slow call. A deadline keeps the daily refresh from running into market hours (ADR-021).
+- Gen 6 calculates its ratios with `vnstock_quant` in its own native refresh, daily since ADR-019. On a shared raw release it reuses them only when the reporting period matches; otherwise they stay null with the reason.
+- Usable quarterly data comes first for non-financial companies. Financial companies, and symbols without usable quarterly data, use the newest eligible annual or trailing-twelve-month data; the provider wins a tie. Full contract: rules document, section 4.
+- Missing SSI data stays null and yellow. It never removes a Gen 6 value.
 
 ## Failure and retry
 
-- Invalid raw collection stops calculators from consuming an unverified release.
-- Gen 6 calculation failure does not stop SSI dispatch or publication.
-- SSI calculation failure does not alter Gen 6 data.
-- Parity is evaluated only when both publications represent the same observation, after independent publication.
-- SSI calculation retry reuses its verified SSI-owned raw release. A native Gen 6 replay from its own stored input is still pending; a current Gen 6 rerun may collect again.
-- Retry must not call providers or republish the other engine.
-- Scheduling or Git writer serialization must not create a Gen 6 success dependency for SSI.
+- Invalid raw stops both calculators from using that release. Raw is saved on `main` before any calculation, so a failed calculation loses no data.
+- A Gen 6 failure changes nothing in SSI, and an SSI calculation failure changes nothing in Gen 6. When a parent run fails, `pipeline_failure_alert.yml` opens one issue for the owner; a missing v5.0 trial gets its own issue (ADR-061, ADR-071).
+- **SSI again, without collecting:** dispatch `ssi_e2e_production.yml` with the cadence and the existing `raw_release_id`.
+- **Gen 6 again on the same numbers, comparison included:** dispatch `gen6_e2e_production.yml` with the cadence and the `raw_release_id` of that cycle. Without the ID it collects natively, which is a new observation.
+- Neither retry collects market data again or republishes the other engine. A daily or weekly Gen 6 retry still asks FHSC for new statements first.
 
-## Cadence ownership
+## Checks
 
-| Cadence | Asia/Ho_Chi_Minh schedule | Raw scope |
-|---|---|---|
-| intraday | Weekdays 09:25, 10:25, 11:25, 13:25, 14:25 | current market/flow; slow endpoints from verified SSI cache |
-| daily | Weekdays 15:05 | post-market market/flow and configured daily endpoints |
-| weekly | Sunday 07:15 | full slow refresh, including annual FHSC income and cash flow |
+| Question | Where to look |
+|---|---|
+| Is SSI free of Gen 6 and vnstock code? | `python -m scripts.validate_ssi_standalone`; CI job `ssi_without_gen6` |
+| Is every number behind the scores there? | issue and run summary of `ssi_data_check.yml` |
+| Do both engines give the same numbers? | `/vnstock6` on the dashboard, `/api/dashboard-parity`, newest line of `output/history/vnstock6/parity/gen6-ssi-parity.jsonl` |
+| Which input did Gen 6 use? | `input_layer` and `raw_release_id` in `output/vnstock6/native-status.json` |
+| What is still open? | [docs/build/TASKS.md](build/TASKS.md) |
 
-n8n is the only scheduler. Production GitHub workflows must not define competing cron schedules.
+## History
 
-## BCTC lifecycle
-
-- Past provider raw lives in an immutable SSI-owned history bootstrap.
-- Past annual CFO and annual net profit live in immutable BCTC snapshot bctc-20261201-db4f32f7.
-- The BCTC snapshot has 100 symbols and 200 metric rows and contains no score, signal, factor, decision, or serving row.
-- SSI runtime never rereads Gen 6 after bootstrap creation.
-- Weekly collector requests FHSC income_statement_annual and cash_flow_annual with period=year.
-- Intraday/daily reuse SSI-owned last-known-good and do not repeat slow calls.
-- Non-financial usable quarterly data has priority.
-- Financial or quarterly-missing symbols use the newest eligible annual data; provider wins an equal-period tie.
-- SSI owns point-in-time selection, normalization, cash-flow signal, profile score, decision, and serving projection.
-
-## Storage boundaries
-
-- SSI-owned provider raw: output/ssi/raw/releases. Gen 6 production must use its own `vnstock` collection/cache provenance.
-- SSI historical raw seeds: output/ssi/raw/history-bootstrap and output/ssi/raw/bctc-bootstrap.
-- Gen 6 calculated history: output/history/vnstock6 on `main`; screens: output/serving/vnstock6 on branch `serving-gen6`, latest version only (ADR-056).
-- SSI calculated history: output/history/ssi-independent on `main`; screens: output/serving/ssi/current on branch `serving-ssi`, latest version only (ADR-056).
-- Past SSI display history: output/serving/ssi/history-bootstrap; display-only and excluded from current score/IC.
-- Missing provider data stays null/yellow in SSI and never reduces Gen 6 benchmark coverage.
-
-## Current live n8n deviation
-
-Repository workflow tests verify n8n/shared-raw-ssi-fhsc-schedule.json has three triggers and each dispatches only unified_raw_gen6_ssi.yml with engine=both. PR #102 merged the two-job dispatcher; source-boundary CI and Web quality gate passed on head `02be4388`. The live n8n graph and production run remain unverified.
-
-Live connector metadata verifies workflow RPjyobbCgj9dcOLM is active with three triggers, but availableInMCP=false. Its definition cannot currently be read or updated. The observed 2026-12-04 cadence launched separate native Gen 6 and SSI collection runs, but the live graph and independent-source production contract remain unverified.
-
-Update the existing workflow in place when MCP definition access or an authenticated UI session is available. Dispatch the independent Gen 6 and SSI source paths from that one schedule; never activate another scheduler.
-
-## Verification runbook
-
-1. Run python -m scripts.validate_ssi_standalone.
-2. Confirm Gen 6 collects through `vnstock` and calculates indicators through `vnstock`/`vnstock_quant`, with its own provenance.
-3. Confirm SSI collects through SSI/Finhay and independently calculates indicators, with verified SSI-owned raw provenance.
-4. Disable or fail Gen 6 and confirm SSI still collects, calculates, publishes, revalidates, and renders.
-5. When both observations match, confirm comparison/gen6-ssi-parity.json reports signal, score, decision, and display differences without blocking SSI publication.
-6. Confirm Gen 6 coverage has not decreased.
-7. Confirm /today, /ssi, /ssi/today, and /api/dashboard-parity in production.
-8. Confirm units, formatting, cash flow, insider, and liquidity wall match the benchmark.
-9. Confirm missing SSI data, if any, remains explicit and yellow.
-
-## Historical release boundary and current pending work
-
-PR #100 merged standalone BCTC, PR #101 merged detailed display parity, PR #102 merged independent sources, and PR #103 added observation freshness and input-drift reporting. SSI calculation-only run #34 reused current raw release `20261204T072640Z-0e6a1790`, published SSI-only files, and revalidated Vercel. The live parity API reports `INPUT_DRIFT` because Gen 6 snap `13:35` and SSI snap `14:25` are different observations. A Gen 6-off test, n8n graph inspection, matching-observation parity, and signed-in UI verification remain pending. See the current pending-task file.
-
-See docs/SHARED_RAW_SSI_FHSC_CONTRACT.md, docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md, and docs/SSI_STANDALONE_PENDING_TASKS_20261125.md.
+The flow before ADR-018 (Gen 6 and SSI collecting separately, or a shared raw store outside SSI) is described in [SHARED_RAW_SSI_FHSC_CONTRACT.md](SHARED_RAW_SSI_FHSC_CONTRACT.md) and [SSI_STANDALONE_PENDING_TASKS_20261125.md](SSI_STANDALONE_PENDING_TASKS_20261125.md). Both are records, not instructions.

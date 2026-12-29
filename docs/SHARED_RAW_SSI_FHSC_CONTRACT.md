@@ -1,6 +1,6 @@
 # Legacy shared-raw contract: historical implementation
 
-Cập nhật: 2026-12-05. Tài liệu này lưu hợp đồng shared-raw trước PR #102; không mô tả đường production hiện tại. Quy tắc hiện hành nằm ở [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md): Gen 6 collect qua `vnstock`, SSI collect trực tiếp SSI/Finhay, hai bộ tính và đầu ra độc lập; parity không chặn SSI.
+Cập nhật: 2026-12-29. Tài liệu này lưu hợp đồng shared-raw trước PR #102 (05/12/2026); không mô tả đường production hiện tại. Từ ADR-018 (21/12/2026) Gen 6 lại đọc bản số gốc của SSI, nhưng khác bản dưới đây ở ba điểm: SSI chạy trước, hai bên là hai lượt chạy riêng, và phép so không chặn SSI đăng điểm. Đường đang chạy: [vnstock6-flow.md](vnstock6-flow.md). Quy tắc hiện hành: [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md).
 
 Từ 24/12/2026 kho `output/shared-raw` rời bản hiện tại của `main`; 183 file còn nguyên ở commit `bab9295113e108a9b778c58c8a04b21883f4ddee` (ADR-053, cách lấy lại ở [DATA_RETENTION.md](DATA_RETENTION.md)).
 
@@ -10,7 +10,7 @@ Từ 24/12/2026 kho `output/shared-raw` rời bản hiện tại của `main`; 1
 - Immutable release: `output/ssi/raw/releases/<release_id>`.
 - Raw chỉ chứa provider payload và transport metadata; `contract.calculated_fields=[]`, `gen6_dependency=false`, `vnstock_dependency=false`.
 - Collector canonical: `scripts.ssi_direct_collector`.
-- Gen6 consumer lịch sử: `scripts/vnstock6_raw_adapter.py` + calculator Gen6. PR #102 đã bỏ adapter SSI raw khỏi đường production, thay bằng native `vnstock`.
+- Gen6 consumer: `scripts/vnstock6_raw_adapter.py` + calculator Gen6. PR #102 bỏ adapter này khỏi production để Gen 6 tự thu qua `vnstock`; ADR-018 dùng lại nó từ 21/12/2026.
 - SSI consumer: `scripts/ssi_raw_store.py`, `scripts/ssi_raw_features.py` + calculator SSI.
 - Hai calculator không đọc feature/signal/factor/score/decision/ledger của nhau.
 
@@ -25,7 +25,7 @@ Từ 24/12/2026 kho `output/shared-raw` rời bản hiện tại của `main`; 1
 7. Price provider SSI lưu VND; mỗi calculator tự normalize sang kVND đúng một lần. Turnover giữ VND billion theo contract hiển thị.
 8. Missing giữ `null`; không đổi thành 0.
 
-## Orchestration hiện tại cần thay
+## Orchestration lúc đó (đã thay)
 
 ```text
 n8n intraday/daily/weekly

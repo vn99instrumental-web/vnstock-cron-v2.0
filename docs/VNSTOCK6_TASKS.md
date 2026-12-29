@@ -1,6 +1,6 @@
 # VNStock 6 production task list
 
-Cập nhật: 2026-12-05. Tài liệu này lưu bằng chứng của **hợp đồng shared-raw cũ** ngày 2026-12-03; không còn là danh sách task hiện hành. Xem [danh sách pending hiện hành](SSI_STANDALONE_PENDING_TASKS_20261125.md) và [quy tắc nguồn](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md). PR #102 đã merge: Gen 6 production dùng vnstock, SSI dùng SSI/Finhay, hai job độc lập và parity không khóa publish SSI.
+Cập nhật: 2026-12-05. Tài liệu này lưu bằng chứng của **hợp đồng shared-raw cũ** ngày 2026-12-03; không còn là danh sách task hiện hành. Xem [danh sách việc hiện hành](build/TASKS.md) và [quy tắc nguồn](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md). Từ ADR-018 (21/12/2026) Gen 6 lại tính trên số gốc của SSI, trong một lượt chạy riêng sau SSI, và phép so không khóa việc SSI đăng điểm; đường đang chạy ở [vnstock6-flow.md](vnstock6-flow.md).
 
 ## Completed production contract
 

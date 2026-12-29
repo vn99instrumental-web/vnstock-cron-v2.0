@@ -1,5 +1,7 @@
 # Gen 6 / SSI: việc còn pending
 
+> **Đã khép lại, giữ làm biên bản (29/12/2026).** Danh sách việc đang mở nằm ở [docs/build/TASKS.md](build/TASKS.md), hiện trạng ở [PROJECT_STATE.md](../PROJECT_STATE.md). Các bảng dưới đây dừng ở 22–23/12 nên nhiều con số đã cũ; ví dụ cổng E9.7 nay là 6/10 phiên, không phải 2/10.
+
 Cập nhật: 2026-12-22 21:30 ICT. Repo: `vn99instrumental-web/vnstock-cron-v2.0`. Quy tắc đích: [GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md). Các mốc cũ phía dưới là lịch sử; trạng thái hiện hành ở ngay dưới.
 
 ## Việc còn pending (22/12 21:30 ICT, đọc từ dữ liệu thật)

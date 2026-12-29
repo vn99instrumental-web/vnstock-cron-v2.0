@@ -5,6 +5,16 @@
 
 **Version:** 2.0 · **Ngày:** 2026-09-12 · **HEAD gốc:** `38de5bb` · **Trạng thái:** GRILLED (đã chốt 6 quyết định qua 2 vòng grill-me)
 
+> **Đọc trước: những điểm đã đổi sau bản này (ghi chú 29/12/2026).** Phần còn lại giữ nguyên như lúc chốt, để hiểu vì sao web có hình dạng hiện nay.
+>
+> | Trong bản PRD | Hiện nay | Theo |
+> |---|---|---|
+> | Web đọc bản sao số trên Supabase | Web đọc thẳng số trên GitHub ở commit mới nhất. Supabase chỉ giữ đăng nhập, cài đặt và đề xuất cấu hình; bản sao `v4_*` dừng từ 10/11/2026 | ADR-052, ADR-055 |
+> | Pipeline v4, n8n gọi 5 lần mỗi ngày | SSI là bản chính, Gen 6 để đối chiếu. Mỗi ngày giao dịch có 5 lượt trong phiên và 2 lượt chốt (18:30, 23:30), chủ nhật 1 lượt | ADR-018, ADR-037, ADR-065 |
+> | Ai cũng xem được tín hiệu | Production bật `require_login`, nên mọi trang đều cần đăng nhập. `/config` và Promote vẫn chỉ dành cho owner | migration `0011`, ADR-007 |
+> | Promote ghi `active.json`, bộ chấm điểm đọc file đó (E5) | Promote chỉ lưu đề xuất, không bộ chấm điểm nào đọc. Đổi điểm đi qua PR, ADR và chạy thử | E5 SUPERSEDED |
+> | Tính IC rồi ghi vào `v4_ic_metrics` | Mỗi bộ máy tự tính IC từ sổ của mình và đăng kèm màn hình | ADR-028 |
+
 > **Changelog v2.0 (sau grill-me vòng 2):** (1) sửa decision buckets đúng data thật; (2) khoá auth = Supabase Auth 1 owner; (3) khoá sync = append non-blocking vào cron workflow cũ (cần duyệt lúc E1); (4) khoá config surface = weights+gates+thresholds+extras; (5) làm rõ "run" = (signal_date, snap_time).
 
 ---

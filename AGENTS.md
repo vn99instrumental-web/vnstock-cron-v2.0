@@ -1,7 +1,7 @@
 <!-- vnstock-guide:start -->
 ## vnstock
 
-This project uses the Python library `vnstock` generation 6 final (`vnstock==6.0.0`, `vnstock-oapi==0.1.1`).
+This project uses the Python library `vnstock` generation 6 final (`vnstock==6.0.4`, `vnstock-oapi==0.1.5`, `vnstock_quant==1.3.0`; pinned in `.github/workflows/gen6_e2e_production.yml`, ADR-024).
 
 - Environment: `~/.venv_6x` (Windows `$HOME\.venv_6x`) unless noted here. Run code and commands with `~/.venv_6x/bin/python` and `~/.venv_6x/bin/vnstock`. Do not install vnstock into another Python.
 - At the start of a session: run `vnstock onboard` and follow it; `vnstock doctor` when something fails.
@@ -16,49 +16,50 @@ This project uses the Python library `vnstock` generation 6 final (`vnstock==6.0
 - Errors are typed exceptions with a Vietnamese and English message; read `error.code` and `error.action`.
 <!-- vnstock-guide:end -->
 
-## Gen 6 benchmark và SSI standalone (effective 2026-12-04)
+The vnstock section above concerns Gen 6 only. SSI code (`scripts/ssi_*.py`, `scripts/ssi_quant/`) must not import `vnstock`, `vnstock-oapi` or `vnstock_quant`.
 
-### Source boundary clarified 2026-12-05
+## Gen 6 benchmark và SSI standalone (effective 2026-12-04, cập nhật 2026-12-29)
 
-- Gen 6 production collects indicator inputs through the `vnstock` Gen 6 library and calculates indicators with its `vnstock`/`vnstock_quant` path, keeping its own cache and serving data.
-- SSI collects current and post-cutoff data directly from SSI and Finhay (FHSC), then implements indicator formulas, normalization, and any interpolation independently. Gen 6 formulas and outputs are a read-only specification/test benchmark, never an SSI runtime input.
+### Source boundary (ADR-018, in production since 2026-12-21)
+
+- SSI is the only collector: it reads SSI and Finhay (FHSC) directly, persists one immutable raw release per run, then calculates indicators, scores and decisions with its own code. Gen 6 formulas and outputs are a read-only specification and test benchmark, never an SSI runtime input.
+- Gen 6 calculates on the raw release SSI persisted in the same cycle, with its own `vnstock_quant`/profile code, and keeps its own cache, ledger and serving. It collects natively through `vnstock` only when SSI produced no release in that cycle.
 - SSI must continue collecting, calculating, publishing, and serving when Gen 6 is disabled or fails. Parity/drift checks are observational and must not gate SSI publication.
 - The only exception for Gen 6-origin material is a one-time, immutable, past-only bootstrap copied into SSI-owned storage before its cutoff. Current and future SSI values cannot be copied or calculated from Gen 6.
-- PR #102 merged the independent Gen 6 and SSI workflows into `main` and removed SSI's pre-publication parity gate. Production deployment is READY; live n8n graph, source provenance, and Gen 6-off SSI publication still require verification. Track remaining gates in `docs/SSI_STANDALONE_PENDING_TASKS_20261125.md`.
+- How one run works, step by step: [docs/vnstock6-flow.md](docs/vnstock6-flow.md).
 
 Đây là invariant bắt buộc khi sửa pipeline hoặc dashboard:
 
-- Gen 6 tiếp tục chạy với vnstock và cache riêng; là benchmark một chiều về coverage, format, chỉ báo và scoring.
+- Gen 6 tiếp tục chạy với `vnstock_quant` và cache riêng; là benchmark một chiều về coverage, format, chỉ báo và scoring. Chủ dự án quyết định giữ Gen 6 (ADR-065).
 - Không được làm giảm hoặc null dữ liệu Gen 6 để ép parity với SSI.
 - SSI runtime phải chạy khi Gen 6 tắt/lỗi. SSI chỉ đọc `output/ssi/raw`, SSI-owned last-known-good/history bootstrap, config và module SSI.
-- SSI-owned immutable provider-raw SSI/Finhay được phép cho SSI. Gen 6 production phải collect qua `vnstock`; luồng shared-raw truyền vào Gen 6 hiện tại là migration gap. Feature, signal, factor, score và decision không được truyền giữa hai engine để tính current score; ngoại lệ duy nhất là immutable past-only bootstrap trong namespace SSI nêu dưới đây.
+- Hai bên chỉ dùng chung raw SSI/Finhay do SSI thu. Feature, signal, factor, score và decision không được truyền giữa hai engine để tính current score; ngoại lệ duy nhất là immutable past-only bootstrap trong namespace SSI nêu dưới đây.
 - `scripts/migrate_ssi_history_bootstrap.py` chỉ là migration thủ công một lần trước cutoff. Scheduled workflow bị cấm gọi tool này; runtime SSI không đọc lại Gen 6 sau migration.
 - `scripts/migrate_ssi_serving_history_bootstrap.py` chỉ tạo một immutable display-history snapshot trong namespace SSI. Snapshot không refresh từ Gen 6, không tham gia current score/IC và scheduled workflow bị cấm gọi tool.
 - `scripts/migrate_ssi_bctc_history_bootstrap.py` chỉ copy một lần annual CFO/net profit trước cutoff vào immutable SSI namespace; không copy score/signal/decision và runtime không bao giờ đọc lại Gen 6.
-- Weekly SSI collector phải refresh `income_statement_annual` và `cash_flow_annual` từ FHSC với `period=year`; intraday/daily chỉ dùng SSI-owned last-known-good và không lặp slow call.
-- Khi chấm điểm: non-financial quarterly usable được ưu tiên; financial hoặc thiếu quarterly chọn annual mới nhất, FHSC thắng khi cùng period, history seed chỉ là dữ liệu quá khứ.
-- SSI retry calculator phải truyền lại SSI `raw_release_id`; Gen 6 retry dùng input/cache hợp lệ của chính nó. Không recollect khi dữ liệu đầu vào còn hợp lệ. Local parity không được ghi là production parity trước khi live API/UI/Vercel cùng PASS.
-- Sau cutoff, BCTC SSI chỉ cập nhật từ FHSC direct raw do SSI collector lưu. Intraday/daily dùng SSI-owned last-known-good; weekly refresh balance/income/cash-flow.
-- SSI retry calculation dùng lại SSI `raw_release_id`, không recollect. Missing SSI giữ null/highlight vàng.
-- Không tuyên bố parity nếu 17 signal, score, decision, display chưa khớp hoặc nếu Gen 6 bị giảm coverage.
+- BCTC sau cutoff chỉ lấy từ FHSC do SSI collector lưu. Lượt chốt ngày và lượt tuần refresh cả năm endpoint BCTC (ADR-015); lượt trong phiên chỉ dùng SSI-owned last-known-good và không lặp slow call.
+- Khi chấm điểm: non-financial quarterly usable được ưu tiên; financial hoặc thiếu quarterly chọn kỳ mới nhất giữa annual và TTM bốn quý, FHSC thắng khi cùng period, history seed chỉ là dữ liệu quá khứ.
+- Chạy lại phần tính thì truyền lại `raw_release_id` của lượt đó, cho cả SSI lẫn Gen 6; không recollect khi dữ liệu đầu vào còn hợp lệ. Missing SSI giữ null/highlight vàng.
+- Phép so hai bên khai báo ở một chỗ, `config/gen6_ssi_parity.json`: mọi con số hai bên cùng đưa ra, 165 mục mỗi mã (ADR-072). Số mới mà hai bên cùng đưa ra phải được thêm vào danh sách trong cùng thay đổi. Không chép danh sách này sang nơi khác.
+- Không tuyên bố parity nếu còn mục nào trong danh sách đó bị lệch hoặc nếu Gen 6 bị giảm coverage. Local parity không được ghi là production parity trước khi live API/UI/Vercel cùng PASS.
 - Gen 6 is the one-way anchor. SSI must derive the same indicator/display contract independently and must never runtime-read Gen 6 calculated artifacts.
-- Display parity includes CFO/CFO-LNST/period, insider counts/as-of, current Bid/Ask, scored liquidity-wall values, and the wall exclusion status.
 - Preserve observed `order_book_*` even when a wall cannot be scored. If average trade size or another denominator is missing, keep `s_depth_wall` and scored `depth_*` null/yellow; never null the Gen 6 observation to force parity.
 - Canonical contract: [docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md](docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md).
-- Current task list: [docs/SSI_STANDALONE_PENDING_TASKS_20261125.md](docs/SSI_STANDALONE_PENDING_TASKS_20261125.md).
+- Current task list: [docs/build/TASKS.md](docs/build/TASKS.md). Hiện trạng: [PROJECT_STATE.md](PROJECT_STATE.md).
 
 ## Hoàn tất task: GitHub và Vercel
 
 - Với task thay đổi repository, sau khi kiểm tra cần thiết PASS, commit và push lên GitHub. Nếu làm trên branch, tạo/merge PR sau khi các CI liên quan PASS; xác nhận commit cuối cùng có trên `origin/main`. Không coi working tree local hoặc branch chưa merge là đã phát hành.
-- Project Vercel `trading-web` liên kết GitHub repo này và tự deploy production từ `main`. Sau khi merge/push task có thay đổi ứng dụng hoặc dữ liệu phục vụ dashboard, đối chiếu deployment production với đúng commit SHA trên `main`, chờ trạng thái `READY`, rồi kiểm tra endpoint/UI chịu ảnh hưởng. Không kết luận deploy thành công chỉ dựa trên GitHub push hoặc workflow revalidate.
-- Vercel có Ignored Build Step: commit chỉ sửa tài liệu có thể có deployment `CANCELED` với trạng thái GitHub `Canceled by Ignored Build Step`. Trường hợp đó ghi rõ commit đã push và production đang phục vụ deployment `READY` gần nhất; không gọi nó là bản build mới. Nếu commit đổi runtime mà bị ignore/cancel, điều tra và sửa trước khi đóng task.
+- Project Vercel `trading-web` liên kết GitHub repo này và tự deploy production từ `main` khi commit chạm `web/` hoặc `output/industry_map.json`. Sau khi merge/push task có thay đổi ứng dụng, đối chiếu deployment production với đúng commit SHA trên `main`, chờ trạng thái `READY`, rồi kiểm tra endpoint/UI chịu ảnh hưởng. Commit chỉ có số mới không dựng lại web (ADR-052): kiểm bằng `/api/dashboard-parity`, release mới hiện trong khoảng 15 giây. Không kết luận deploy thành công chỉ dựa trên GitHub push hoặc workflow revalidate.
+- Vercel có Ignored Build Step: commit chỉ sửa tài liệu hoặc chỉ có số có thể có deployment `CANCELED` với trạng thái GitHub `Canceled by Ignored Build Step`. Trường hợp đó ghi rõ commit đã push và production đang phục vụ deployment `READY` gần nhất; không gọi nó là bản build mới. Nếu commit đổi runtime mà bị ignore/cancel, điều tra và sửa trước khi đóng task.
 - Ghi SHA GitHub, link PR (nếu có), Vercel deployment ID/trạng thái và kết quả kiểm tra production trong báo cáo cuối. Nếu CI, deploy hoặc kiểm tra live chưa đạt, giữ task ở trạng thái pending và nêu lý do cụ thể.
 - Chi tiết và cách kiểm tra: [docs/RELEASE_PROCESS.md](docs/RELEASE_PROCESS.md).
+
 ## Stock-research technical source (effective 2026-11-17)
 
 For an end-user request to **analyze a Vietnamese stock ticker**, use the latest **Gen6** signals in this repository as the **technical reference**, not the old `output/v2f_signals_v4.json` or `output/v2f_trade_levels_v4.json`.
 
-- Read `output/vnstock6/native-status.json` (branch `main`), then `output/serving/vnstock6/current/metadata.json` and the Gen6 manifest on **every** analysis. Screens live on branch `serving-gen6`, not on `main` (ADR-056): `https://raw.githubusercontent.com/vn99instrumental-web/vnstock-cron-v2.0/serving-gen6/output/serving/vnstock6/current/metadata.json`. In a checkout: `python3 -m scripts.serving_branch restore gen6`. As of 2026-11-17, primary profile is `v6.4.18`. Use `v6.4.19-shadow` only for comparison; follow any later **verified** production change.
+- Read `output/vnstock6/native-status.json` (branch `main`), then `output/serving/vnstock6/current/metadata.json` and the Gen6 manifest on **every** analysis. Screens live on branch `serving-gen6`, not on `main` (ADR-056): `https://raw.githubusercontent.com/vn99instrumental-web/vnstock-cron-v2.0/serving-gen6/output/serving/vnstock6/current/metadata.json`. In a checkout: `python3 -m scripts.serving_branch restore gen6`. Checked 2026-12-29: primary profile is still `v6.4.18`. Use `v6.4.19-shadow` only for comparison; follow any later **verified** production change.
 - Prefer `today/<version>.json` for latest decisions, then same-version `history`/ledger if needed. `buy/<version>.json` includes **BUY signals only**, not all tickers/decisions. Do not conclude NEUTRAL/SELL from an absent BUY row.
 - Quote Gen6 score, decision, confidence, data date, generation time and 3–5 key indicators **without recomputing** score or mixing versions. Show missing/stale fundamentals and factor coverage if relevant. For no accessible Gen6 result, state this explicitly; do not silently substitute V4.
 - Keep technical/timing separate from financial statements, valuation and dated news. Never treat a Gen6 BUY/STRONG BUY as an independent investment recommendation.

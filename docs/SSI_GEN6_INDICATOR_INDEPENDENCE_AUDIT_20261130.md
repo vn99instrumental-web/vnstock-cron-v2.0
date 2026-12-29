@@ -1,6 +1,6 @@
 # Audit độc lập bộ chỉ báo Gen6 và SSI
 
-Cập nhật: 2026-12-03. Kết luận lịch sử: PASS cho **hai calculator trên cùng raw release**, không chứng nhận kiến trúc nguồn độc lập được làm rõ ngày 2026-12-05. PR #102 đã tách production Gen 6 dùng vnstock và SSI dùng SSI/Finhay; cần chứng minh lại provenance, Gen 6-off và parity trên cùng market observation. Xem [quy tắc hiện hành](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md) và [task pending](SSI_STANDALONE_PENDING_TASKS_20261125.md).
+Cập nhật: 2026-12-03. Kết luận lịch sử: PASS cho **hai calculator trên cùng raw release**, không chứng nhận kiến trúc nguồn độc lập được làm rõ ngày 2026-12-05. Phần đó đã được kiểm sau: nguồn số, chạy khi tắt Gen 6 và phép so trên cùng dữ liệu nằm ở mục 7 của [quy tắc hiện hành](GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md) (cập nhật 29/12/2026). Việc đang mở: [docs/build/TASKS.md](build/TASKS.md).
 
 ## Independence boundary
 

@@ -1949,6 +1949,7 @@
 - **Đã thử:** bản n8n đang chạy là `c77ed511-482c-4875-a03e-b43cfb7cbb24`, đã đọc lại: trigger daily có đủ hai mốc, bốn trigger đều hoạt động. Bốn tối 22–25/12 đã có lượt sớm rồi tới lượt 23:30, SSI và Gen 6 vẫn khớp 0 lệch. Lượt 18:30 tự động đầu tiên là 28/12.
 - **Đánh đổi:** từ 19:05 tới khoảng 00:05, tự doanh của ngày, giao dịch nội bộ và báo cáo tài chính công bố buổi tối có thể chưa vào điểm.
 - **Quay lại nếu có sự cố:** trên n8n, đưa bản `f6386ec1-46c1-47a9-a254-6752837b9e57` (chỉ có 23:30) chạy lại.
+- **Đính chính 29/12:** n8n không còn giữ bản cũ này, lịch sử của workflow chỉ liệt kê bản đang chạy. Muốn quay lại thì đặt trigger theo bản export trong Git ở commit `f00ee44c7`; các bước ở `n8n/README.md`.
 
 ## ADR-066 — Theo dõi bốn chỉ báo quen dùng mà v5.0 chưa có, chưa chấm điểm (2026-12-26)
 
@@ -2198,6 +2199,7 @@
   - **Khóa GitHub mà n8n dùng hết hạn lúc 00:00 ngày 02/06/2027** (GitHub ghi trong câu trả lời của lần gọi thử). Từ lúc đó mọi lệnh của n8n bị từ chối: không lượt nào chạy, bước soát cũng không được gọi, chỉ còn lịch của GitHub báo. Phải thay khóa trước ngày này (E14.13).
   - Cũng theo câu trả lời đó, GitHub ngừng phiên bản API `2022-11-28` mà năm node đang dùng vào 10/03/2028.
 - **Quay lại nếu có sự cố:** khôi phục bản n8n `c77ed511-482c-4875-a03e-b43cfb7cbb24`, hoặc chỉ tắt node "Data check ICT". Không lượt chấm nào phụ thuộc vào nhánh này.
+- **Đính chính 29/12:** bản `c77ed511…` không còn trong lịch sử n8n, nên chỉ còn cách tắt node, hoặc đặt lại theo bản export trong Git ở commit `274934fba`; các bước ở `n8n/README.md`.
 
 ## ADR-071 — Bước soát và báo động riêng của v5.0 nghe theo lượt mẹ, vì lượt con không gọi được bước sau (2026-12-29)
 
@@ -2275,4 +2277,5 @@
   - 8 mục sổ lệnh kiểu cũ (`depth_bid_price`…) trống ở cả hai bên trong mọi lượt đã đo lại.
   - "0 lệch" nghĩa là hai bên ra cùng con số từ cùng dữ liệu, không nói bên nào dự báo tốt hơn.
   - Các dòng sổ ghi trước hôm nay giữ nguyên, nên các phiên đó hiện "—" ở cột "Số mục so".
+- **Kết quả trên production** (29/12, PR #247, `e9fa2b20f`, Vercel READY 21:32 ICT): owner cho chạy ngay một lượt Gen 6 trên số gốc của lượt 18:30, lượt [52561622306](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/52561622306), 23:16–23:28. Dòng sổ đầu tiên có ghi phạm vi: PASS, 165 mục, 55.508 phép so (51.722 phép có số, phần còn lại trống ở cả hai bên), 0 lệch, 0 số chưa xếp loại. API trên production tự tính lại, cùng kết quả. Sổ điểm Gen 6 của ngày giữ nguyên 1.800 dòng, chỉ đổi giờ kiểm báo cáo tài chính.
 - **Quay lại nếu có sự cố:** revert commit của ADR này. Các dòng sổ đã ghi vẫn đọc được vì phần thêm vào chỉ là trường mới.
