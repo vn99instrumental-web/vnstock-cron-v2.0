@@ -2019,7 +2019,7 @@
 - **Vấn đề:** ở v5.0, tab Mua cao gần hai màn hình (1.647 px trên màn 900 px), nên chart, kế hoạch mua và 12 nhóm điểm không bao giờ hiện cùng lúc. 90% chữ chỉ cỡ 10–11 px, 17% chữ nhạt dưới mức đọc rõ. Trên điện thoại, chữ trong chart co còn dưới 4 px. Màu xanh và đỏ vừa chỉ giá, vừa chỉ điểm, vừa chỉ nhóm.
 - **Quyết định:**
   1. **Bản nào chấm theo công thức v5 thì mở trong giao diện mới**: 5 tab SSI, trang chi tiết tín hiệu, và Thư viện khi mở từ bản đó. v4.17–4.19, Gen 6 và Cấu hình giữ nguyên. Web nhận ra công thức từ các nhóm điểm trong dòng dữ liệu (`formulaOf`), không từ tên bản, nên bản mới cùng công thức tự có giao diện này.
-  2. **Giữ nguyên nội dung.** Chart nến và các lớp vẽ, nút chọn số phiên, mốc BUY, giá mua, cắt lỗ, hai mức chốt, lời giải thích: cùng số, cùng cách tính. Chỉ đổi cách bày: danh sách mã, chart, kế hoạch mua và 12 nhóm điểm nằm trên một màn hình; trên điện thoại xếp thành một cột.
+  2. **Giữ nguyên nội dung.** Chart nến và các lớp vẽ, nút chọn số phiên, mốc BUY, giá mua, cắt lỗ, hai mức chốt, lời giải thích: cùng số, cùng cách tính. Chỉ đổi cách bày: danh sách mã, chart, kế hoạch mua và 12 nhóm điểm nằm trên một màn hình; trên điện thoại xếp thành một cột. Ô "Tạm tính" của lượt trong phiên luôn ghi số của bản đang xem, ba bản kia nằm trong phần gập.
   3. **Mỗi màu một nghĩa.** Xanh lá và đỏ: giá, tiền, mua, bán. Xanh dương: giá mua. Điểm, đóng góp và IC: màu mực. Vàng: bản chạy thử và cảnh báo. Tím: ngày báo BUY.
   4. **Hai giao diện chung một đường dữ liệu.** `ssi-aligned-dashboard.tsx` và `today-page-view.tsx` vẫn là nơi đọc số, chỉ rẽ nhánh lúc vẽ. Phép tính dùng chung nằm ở `web/lib` (`chart-payload`, `signal-results`, `ic-read`, `quant-view`, `history-query`), mỗi phép tính một nơi.
   5. **Khung nằm trong trang, không nằm trong layout.** `desk.css` ẩn đầu trang dùng chung khi trang có `data-desk`, nên trang v4 và Gen 6 không phải đổi gì. Mọi quy tắc trong `desk.css` bắt đầu bằng `.desk`.
@@ -2046,17 +2046,21 @@
   | Tab Chất lượng (IC): máy tính / điện thoại | 3.429 / 4.949 px | 1.871 / 4.788 px |
 
   Tab Phân tích dài hơn trước (1.102 → 2.101 px) vì có thêm danh sách các mã đang chờ kết quả, kèm giá mua, cắt lỗ và hai mức chốt. Danh sách tự gập lại khi v5.0 có kết quả đầu tiên, khoảng 05/01/2027.
-- **Đã thử** (bản build production chạy ở máy, trên số thật ngày 25/12 và 28/12):
+- **Đã thử** (bản build production chạy ở máy, trên số thật: chốt ngày 25/12, chốt ngày 28/12 và lượt trong phiên 09:25 ngày 29/12):
 
   | Kiểm tra | Kết quả |
   |---|---|
-  | v4.17, v4.18, v4.19, Gen 6, Thư viện, trang chi tiết: chụp bản cũ và bản mới rồi so từng điểm ảnh. 58 màn và thao tác, mỗi cái 5 kiểu: máy tính và điện thoại, nền sáng và nền tối, thêm khung 1.100 px | 290/290 giống nhau, ở cả hai ngày |
-  | Bấm thử từng tab của giao diện mới, đối chiếu con số với file của pipeline | Mua 260, Hôm nay 1.332, Lịch sử 121, Phân tích 284, IC 55, Thư viện 36 phép thử: 0 sai |
+  | v4.17, v4.18, v4.19, Gen 6, Thư viện, trang chi tiết: chụp bản cũ và bản mới rồi so từng điểm ảnh. 58 màn và thao tác, mỗi cái 5 kiểu: máy tính và điện thoại, nền sáng và nền tối, thêm khung 1.100 px | 290/290 giống nhau, ở số chốt 25/12 và 28/12 |
+  | Bấm thử từng tab của giao diện mới, đối chiếu con số với file của pipeline | Chốt 28/12: Mua 260, Hôm nay 1.332, Lịch sử 121, Phân tích 284, IC 55, Thư viện 36. Lượt 09:25 ngày 29/12: 2.058. Tất cả 0 sai |
   | Số giả lập: v5.0 đã có kết quả; mới có vài phiên | IC 74 phép thử, 0 sai; Phân tích hiện đúng từng giai đoạn |
-  | Chữ đè, chữ cụt, tràn ngang ở 320, 360, 390, 768, 1.024, 1.280 và 1.440 px | 0 |
+  | Ô "Tạm tính" khi bản đang xem chưa đo, đo chưa đủ phiên và đo đủ phiên | 90 phép thử, 0 sai |
+  | Chữ đè, chữ cụt ở 320, 360, 390, 768, 1.024, 1.280 và 1.440 px | 0 |
+  | Trang rộng hơn máy ở điện thoại 320 tới 390 px, kể cả giá ba chữ số và lúc đã đăng nhập | 0 trên 479 màn |
   | Đã đăng nhập, người xem và chủ tài khoản | 104 phép thử, 0 sai |
   | 237 địa chỉ cố tình viết sai | Trả lời giống hệt bản cũ, không chuỗi nào lọt vào trang |
   | `npm test` | 106, thêm 43 |
+- **Cách đo cần nhớ:** trang có rộng hơn điện thoại hay không phải so với bề rộng thật của máy. Trên điện thoại giả lập, `innerWidth` giãn theo trang nên che mất lỗi; đo theo cách đó thì 53/156 màn hỏng vẫn được tính là đạt. Cả 53 màn đã sửa.
+- **Chưa thử được:** Safari trên iPhone và Mac, vì máy thử chỉ có Chromium. Hai chỗ Safari hay khác đã viết sẵn: ô nhập trên điện thoại dùng chữ 16 px để máy không tự phóng to trang, và mũi tên mặc định của phần gập được ẩn đi.
 - **Đánh đổi:**
   - **Nuôi hai giao diện.** Đổi một con số hay một câu dùng chung thì phải xem ở cả hai.
   - **Các tab SSI của v4 tải thêm 44 KB ở lần mở đầu** (288 → 332 KB nén: 34 KB script, 10 KB CSS), vì hai giao diện chung một địa chỉ. Trình duyệt giữ lại cho các lần sau. Phông chữ mới không tải ở v4.
