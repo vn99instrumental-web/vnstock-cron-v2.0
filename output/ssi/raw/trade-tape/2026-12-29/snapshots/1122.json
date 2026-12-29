@@ -1,0 +1,22 @@
+{
+  "bytes": 73226,
+  "contract": {
+    "fhsc_dependency": false,
+    "gen6_dependency": false,
+    "immutable": true,
+    "shadow": false,
+    "vnstock_dependency": false
+  },
+  "label": "1122",
+  "namespace": "ssi-trade-tape-snapshot",
+  "observed_at": "2026-12-29T11:22:00+07:00",
+  "rows_file": "1122.jsonl",
+  "run_id": "52430238658",
+  "schema_version": 1,
+  "sha256": "29a7ec3cbf55ac2ef0356bef906821d6cd729f4b9d9d4ca66f1bdf65e08162ee",
+  "source": "SSI_V3_STREAM_TRADE",
+  "symbols": 100,
+  "symbols_complete": 100,
+  "symbols_traded": 100,
+  "trading_date": "2026-12-29"
+}
