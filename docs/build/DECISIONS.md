@@ -2194,6 +2194,7 @@
   | Đồng hồ n8n: 37 lần chạy của flow từ 22/12 | Lần nào cũng bắt đầu cách giờ hẹn không quá 0,3 giây |
   | Gọi thử nhánh mới trên n8n, 17:26 ngày 29/12 | GitHub nhận lệnh; bước soát chạy xong sau 25 giây, kết luận "Dữ liệu SSI đủ", không mở issue |
   | Lần gọi theo giờ đầu tiên, 19:18:00 ngày 29/12, cho lượt chốt 18:30 | Soát xong lúc 19:18:25: đủ 18 nguồn và bốn bản chấm, không mở issue |
+  | Lần gọi 00:18:00 ngày 30/12, cho lượt chốt 23:30 | Soát xong lúc 00:18:23: đủ 18 nguồn và bốn bản chấm, không mở issue |
 - **Giới hạn:**
   - Bước soát cũng chạy trên GitHub, nên GitHub kẹt toàn bộ thì nó kẹt theo. Hôm 29/12 chỉ lượt 13:25 bị kẹt: hai lượt khác tạo lúc 13:27 và 13:49 chạy ngay.
   - **Khóa GitHub mà n8n dùng hết hạn lúc 00:00 ngày 02/06/2027** (GitHub ghi trong câu trả lời của lần gọi thử). Từ lúc đó mọi lệnh của n8n bị từ chối: không lượt nào chạy, bước soát cũng không được gọi, chỉ còn lịch của GitHub báo. Phải thay khóa trước ngày này (E14.13).
@@ -2232,7 +2233,10 @@
 - **Đã thử** trên 48 lượt mẹ thật từ 22/12, chế độ chỉ đọc:
   - Lượt SSI mà code tìm ra trùng với mã ghi trong nhật ký lượt mẹ ở 47/47 lượt có nhật ký, kể cả hai lượt vốn không có lượt SSI con. Lượt thứ 48 là lượt 13:25 bị kẹt ngày 29/12, bị hủy nên không còn nhật ký; lượt tìm ra được tạo 2 giây sau khi lượt mẹ đó bắt đầu làm việc.
   - Không lượt nào làm mở issue, đúng với việc v5.0 chưa lỗi lần nào.
-- **Còn phải xem:** lần đầu chạy thật sau lượt chốt 23:30 ngày 29/12, khoảng 00:20.
+- **Đã chạy thật** sau lượt chốt 23:30 ngày 29/12. Lượt mẹ xong lúc 00:17:39; hai giây sau, cả hai bước tự khởi động:
+  - Bước soát ([52573038161](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/52573038161)) kết luận đủ 18 nguồn và bốn bản chấm lúc 00:18:03.
+  - Báo động ([52573038110](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/52573038110)) đọc đúng lượt SSI con 52564231537 và ghi nhận v5.0 không lỗi.
+  - Không issue nào được mở.
 - **Quay lại nếu có sự cố:** revert commit của ADR này. Bước soát vẫn được n8n gọi theo giờ.
 
 ## ADR-072 — Phép so Gen 6 và SSI dùng một danh sách số chung, so thêm 52 số và ghi rõ đã so những gì (2026-12-29)
