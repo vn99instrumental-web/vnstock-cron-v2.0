@@ -24,6 +24,10 @@ def ssi_run(conclusion="success", cadence="daily", run_id=5):
     return run(conclusion, name=f"SSI {cadence} collect", path=f".github/workflows/{alert.TRIAL_WORKFLOW}", run_id=run_id)
 
 
+def parent_run(conclusion="success", cadence="daily", engine="both", run_id=8):
+    return run(conclusion, name=f"Independent {cadence} {engine}", path=f".github/workflows/{alert.PARENT_WORKFLOW}", run_id=run_id)
+
+
 def trial_note(error=None):
     """The annotation GitHub returns for the line the pipeline really prints when it leaves the trial out."""
     line = pipeline.trial_failure_annotation(["ssi-v9.9-shadow-independent"], error or RuntimeError("boom"))
@@ -32,17 +36,19 @@ def trial_note(error=None):
 
 
 class FakeGitHub:
-    def __init__(self, issues=None, label_exists=True, notes=(), scoring="success"):
+    def __init__(self, issues=None, label_exists=True, notes=(), scoring="success", started=()):
         self.issues = list(issues or [])
         self.calls = []
         self.label_exists = label_exists
-        self.notes, self.scoring = list(notes), scoring
+        self.notes, self.scoring, self.started = list(notes), scoring, list(started)
 
     def __call__(self, method, path, body=None):
         self.calls.append((method, path, body))
         if method == "GET" and "/jobs?" in path:
             return {"jobs": [{"id": 11, "steps": [{"name": "Set up job", "conclusion": "success"},
                                                   {"name": alert.SCORING_STEP, "conclusion": self.scoring}]}]}
+        if method == "GET" and f"/workflows/{alert.TRIAL_WORKFLOW}/runs?" in path:
+            return {"workflow_runs": self.started}
         if method == "GET" and "/annotations?" in path:
             return [{"annotation_level": "warning", "title": "", "message": "Node.js 20 is deprecated."}, *self.notes]
         if method == "GET":
@@ -170,6 +176,28 @@ class TrialTests(unittest.TestCase):
             self.assertEqual(alert.handle_trial(other, REPO, github)["kind"], "ignore")
         self.assertEqual(github.calls, [])
 
+    def test_the_run_n8n_asks_for_is_read_through_its_parent(self):
+        """ADR-071: the SSI run it starts cannot wake this script. Gen 6 failing afterwards changes nothing."""
+        started = [{**ssi_run(cadence=cadence, run_id=number), "created_at": f"2026-12-22T16:{minute}:12Z"}
+                   for cadence, number, minute in (("intraday", 10, "50"), ("daily", 9, "33"), ("daily", 6, "32"))]
+        for conclusion in ("success", "failure"):
+            github = FakeGitHub(notes=[trial_note()], started=started)
+            result = alert.handle_trial(parent_run(conclusion), REPO, github, "@owner")
+            self.assertEqual((result["run_id"], result["kind"], result["action"]), (9, "failure", "open"))
+            [body] = [body for method, path, body in github.calls if (method, path) == ("POST", f"/repos/{REPO}/issues")]
+            self.assertEqual(body["title"], self.TITLE)  # the same issue as for a run started by hand
+            self.assertIn("https://x/runs/9", body["body"])
+            asked = next(path for _, path, _ in github.calls if "/workflows/" in path)
+            self.assertIn("?branch=main&actor=github-actions%5Bbot%5D&created=2026-12-22T16:33:00Z..2026-12-22T17:05:00Z&", asked)
+
+    def test_a_parent_without_an_ssi_run_says_nothing_about_the_trial(self):
+        github = FakeGitHub(notes=[trial_note()], started=[{**ssi_run(cadence="intraday"), "created_at": "2026-12-22T16:33:12Z"}])
+        self.assertEqual(alert.handle_trial(parent_run(engine="gen6"), REPO, github)["kind"], "ignore")
+        self.assertEqual(github.writes(), [])
+        github = FakeGitHub()
+        self.assertEqual(alert.handle_trial({**parent_run(), "head_branch": "claude/test"}, REPO, github)["kind"], "ignore")
+        self.assertEqual(github.calls, [])
+
     def test_dry_run_reads_but_never_writes(self):
         github = FakeGitHub(notes=[trial_note()])
         self.assertEqual(alert.handle_trial(ssi_run(), REPO, github, dry_run=True)["action"], "open")
@@ -191,6 +219,23 @@ class WorkflowContractTests(unittest.TestCase):
         for name in files:
             self.assertIn(self.declared_name(ROOT / ".github" / "workflows" / name), names, name)
         self.assertEqual(len(names), len(files))
+
+    def test_whoever_waits_for_a_run_started_by_a_workflow_also_waits_for_its_parent(self):
+        """GitHub: a run started with GITHUB_TOKEN wakes no workflow when it ends (ADR-071)."""
+        folder = WORKFLOW.parent
+        parent = (folder / alert.PARENT_WORKFLOW).read_text(encoding="utf-8")
+        children = {self.declared_name(folder / name) for name in re.findall(r"gh workflow run (\w+\.yml)", parent)}
+        self.assertIn(self.declared_name(folder / alert.TRIAL_WORKFLOW), children)
+        self.assertIn("GH_TOKEN: ${{ github.token }}", parent)
+        waiting = 0
+        for path in folder.glob("*.yml"):
+            text = path.read_text(encoding="utf-8")
+            if "  workflow_run:\n" in text:
+                heard = set(re.findall(r"^      - (.+)$", text.split("  workflow_run:\n", 1)[1].split("    types:", 1)[0], re.M))
+                if heard & children:
+                    waiting += 1
+                    self.assertIn(self.declared_name(folder / alert.PARENT_WORKFLOW), heard, path.name)
+        self.assertEqual(waiting, 2)
 
     def test_least_privilege_and_no_secret_echo(self):
         text = WORKFLOW.read_text(encoding="utf-8")

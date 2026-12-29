@@ -1818,6 +1818,7 @@
   4. Workflow báo động có thêm quyền **đọc** lượt chạy và dòng lỗi (`actions: read`, `checks: read`). Quyền ghi vẫn chỉ có issue.
 - **Đã cân nhắc:** cho lượt chạy đỏ sau khi công bố xong. Không chọn, vì workflow điều phối chờ kết quả lượt SSI nên sẽ đỏ theo: hai issue báo hỏng trong khi điểm v4 vẫn đúng và đủ.
 - **Đã thử:** test giữ tiêu đề và tên bước khớp với pipeline. Chạy ở chế độ chỉ đọc trên lượt thật 51871119408 (07:30 ngày 26/12): không mở issue, đúng. Trên GitHub, một nhánh tạm in đúng dòng lỗi mà pipeline sẽ in (không tính, không ghi gì): script nhận ra lỗi và soạn đúng nội dung issue. Lượt thử đã xóa. Nhánh `claude/alert-check-1798247182` vẫn còn vì phiên làm việc không có quyền xóa nhánh; nó không ảnh hưởng gì, xóa lúc nào cũng được.
+- **Đính chính 29/12:** ở các lượt theo lịch, báo động này chưa chạy được cho tới ADR-071, vì lượt SSI do lượt mẹ khởi động không gọi được workflow nào khi nó xong. Chưa bỏ sót lần nào: 24 lượt SSI từ khi có v5.0, 0 lượt phải bỏ v5.0.
 - **Quay lại nếu có sự cố:** revert commit của ADR này; các báo động khác không đổi.
 
 ## ADR-062 — Gói dữ liệu SSI của web không mang lịch sử nữa, file Phân tích có bản nén (2026-12-26)
@@ -2078,7 +2079,7 @@
   1. **Nguồn bỏ trống mà vẫn trả lời bình thường.** FHSC bỏ 11 phiên tự doanh; chỉ dò tay ngày 25/12 mới thấy (E14.8).
   2. **Lượt chưa từng chạy.** 13:25 ngày 29/12, GitHub nhận lệnh của n8n nhưng để đó 45 phút, tới 14:10 mới bắt đầu.
 - **Quyết định:**
-  1. **Một việc riêng, chỉ đọc** (`ssi_data_check.yml`, `scripts/ssi_data_check.py`) chạy ngay sau mỗi lượt SSI. Nó không chặn việc đăng điểm, không ghi gì vào repo và không chạm tới điểm.
+  1. **Một việc riêng, chỉ đọc** (`ssi_data_check.yml`, `scripts/ssi_data_check.py`) chạy ngay sau mỗi lượt SSI. Nó không chặn việc đăng điểm, không ghi gì vào repo và không chạm tới điểm. (Đính chính tối 29/12: sau các lượt theo lịch thì chưa tự chạy được cho tới ADR-071.)
   2. **Bốn câu hỏi, đi theo đường của dữ liệu.** Ngưỡng nằm trong `config/ssi_data_check.json`:
 
      | Chỗ soát | Coi là thiếu khi |
@@ -2159,7 +2160,7 @@
 ## ADR-070 — n8n gọi bước soát đúng giờ, lượt bị bỏ quên được báo trước lượt sau (2026-12-29)
 
 - **Trạng thái:** ACCEPTED, owner duyệt 29/12 (E14.12). Chỉ thêm giờ gọi bước soát chỉ đọc của ADR-068. Giờ của các lượt chấm, điểm, nhãn, mức giá và dữ liệu không đổi.
-- **Vấn đề:** bước soát chạy khi một lượt SSI kết thúc. Lượt chưa từng chạy thì không có gì kết thúc, nên chỗ thiếu chỉ lộ ra ở lượt sau: hơn một giờ với lượt 13:25, hơn một ngày với lượt chốt tối thứ Sáu. Lịch riêng của GitHub không thay được vì trễ trung vị 243 phút (ADR-068).
+- **Vấn đề:** bước soát chạy khi một lượt SSI kết thúc (ở các lượt theo lịch thì chỉ từ ADR-071). Lượt chưa từng chạy thì không có gì kết thúc, nên chỗ thiếu chỉ lộ ra ở lượt sau: hơn một giờ với lượt 13:25, hơn một ngày với lượt chốt tối thứ Sáu. Lịch riêng của GitHub không thay được vì trễ trung vị 243 phút (ADR-068).
 - **Quyết định:**
   1. **Thêm nhánh thứ năm vào flow n8n đang chạy** (`RPjyobbCgj9dcOLM`): trigger "Data check ICT" và node "Dispatch SSI data check", gọi `ssi_data_check.yml`. Bốn nhánh cũ giữ nguyên từng tham số.
   2. **Mỗi lượt có đúng một lần gọi**, 2–3 phút sau khi số của lượt đó đến hạn:
@@ -2191,8 +2192,43 @@
   | Ngày lễ rơi vào ngày thường: lấy câu trả lời thật của nguồn hôm Chủ nhật 27/12 đặt vào một thứ Hai nghỉ, đủ 7 lần gọi | 0 lần báo. Bỏ mất một lượt trong ngày nghỉ đó thì vẫn báo |
   | Đồng hồ n8n: 37 lần chạy của flow từ 22/12 | Lần nào cũng bắt đầu cách giờ hẹn không quá 0,3 giây |
   | Gọi thử nhánh mới trên n8n, 17:26 ngày 29/12 | GitHub nhận lệnh; bước soát chạy xong sau 25 giây, kết luận "Dữ liệu SSI đủ", không mở issue |
+  | Lần gọi theo giờ đầu tiên, 19:18:00 ngày 29/12, cho lượt chốt 18:30 | Soát xong lúc 19:18:25: đủ 18 nguồn và bốn bản chấm, không mở issue |
 - **Giới hạn:**
   - Bước soát cũng chạy trên GitHub, nên GitHub kẹt toàn bộ thì nó kẹt theo. Hôm 29/12 chỉ lượt 13:25 bị kẹt: hai lượt khác tạo lúc 13:27 và 13:49 chạy ngay.
   - **Khóa GitHub mà n8n dùng hết hạn lúc 00:00 ngày 02/06/2027** (GitHub ghi trong câu trả lời của lần gọi thử). Từ lúc đó mọi lệnh của n8n bị từ chối: không lượt nào chạy, bước soát cũng không được gọi, chỉ còn lịch của GitHub báo. Phải thay khóa trước ngày này (E14.13).
   - Cũng theo câu trả lời đó, GitHub ngừng phiên bản API `2022-11-28` mà năm node đang dùng vào 10/03/2028.
 - **Quay lại nếu có sự cố:** khôi phục bản n8n `c77ed511-482c-4875-a03e-b43cfb7cbb24`, hoặc chỉ tắt node "Data check ICT". Không lượt chấm nào phụ thuộc vào nhánh này.
+
+## ADR-071 — Bước soát và báo động riêng của v5.0 nghe theo lượt mẹ, vì lượt con không gọi được bước sau (2026-12-29)
+
+- **Trạng thái:** ACCEPTED. Sửa cho hai việc owner đã duyệt chạy đúng như đã hứa: báo động riêng của v5.0 (ADR-061) và bước soát sau mỗi lượt (ADR-068). Chỉ đụng hai workflow chỉ đọc; workflow chấm điểm, giờ chạy, điểm, nhãn và dữ liệu không đổi.
+- **Vấn đề:** cả hai được viết để chạy khi một lượt SSI kết thúc. Nhưng n8n gọi lượt mẹ (`unified_raw_gen6_ssi.yml`), rồi lượt mẹ mới khởi động lượt SSI bằng `GITHUB_TOKEN`. GitHub không cho lượt khởi động theo cách đó gọi workflow nào khi nó xong (quy tắc chống chạy vòng lặp, có trong tài liệu của GitHub). Tối 29/12 thấy rõ: lượt chốt 18:30 có SSI xong lúc 19:05 mà không bước soát nào chạy theo. Đọc nhật ký của mọi lần báo động từ 23/12:
+
+  | Lượt vừa xong | Ai khởi động | Số lượt | Gọi được bước sau |
+  |---|---|---:|---:|
+  | SSI | lượt mẹ | 37 | 0 |
+  | Gen 6 | lượt mẹ | 36 | 0 |
+  | SSI | người chạy tay | 7 | 7 |
+  | Lượt mẹ, băng lệnh, bước soát | n8n hoặc người | 45 | 44 (nhật ký của lần còn lại không đọc được) |
+
+- **Hậu quả tới nay:**
+  - Bước soát chưa lần nào tự chạy sau một lượt theo lịch. Từ 17:26 ngày 29/12, n8n gọi nó theo giờ (ADR-070) nên lượt nào cũng được soát.
+  - Báo động riêng của v5.0 không thể kêu ở các lượt theo lịch từ 26/12. Chưa bỏ sót lần nào: 24 lượt SSI từ khi có v5.0, 0 lượt phải bỏ v5.0.
+  - Báo động "lượt chạy lỗi" (ADR-031) vẫn đúng: lượt con lỗi thì lượt mẹ lỗi theo, và lượt mẹ gọi được (issue #200 ngày 24/12).
+  - Không thấy sớm hơn vì khi nghiệm thu, cả hai được thử bằng lượt chạy tay, mà lượt chạy tay thì gọi được.
+- **Quyết định:**
+  1. **`ssi_data_check.yml` nghe thêm lượt mẹ.** Vẫn nghe lượt SSI, cho lúc có người chạy tay.
+  2. **`pipeline_failure_alert.py` tìm lượt SSI mà lượt mẹ đã khởi động** (do GitHub Actions khởi động, trong thời gian lượt mẹ chạy, cùng loại trong phiên, chốt hay tuần), rồi đọc nó như ADR-061. Lượt mẹ đỏ vì Gen 6 thì vẫn đọc.
+  3. **Test giữ quy tắc:** workflow nào chờ một lượt con thì phải chờ cả lượt mẹ của nó.
+- **Đã cân nhắc:**
+
+  | Phương án | Được | Mất |
+  |---|---|---|
+  | **A. Nghe lượt mẹ** (chọn) | Chỉ sửa hai workflow chỉ đọc | Lượt mẹ còn chờ Gen 6, nên muộn hơn lượt SSI khoảng 4 phút trong phiên và 13 phút lúc chốt (trung vị của 43 lượt) |
+  | B. Lượt SSI tự gọi hai bước này lúc xong | Chạy ngay khi SSI xong | Phải sửa workflow chấm điểm và cho nó thêm quyền khởi động workflow khác |
+  | C. Lượt mẹ khởi động lượt con bằng khóa riêng | Hết hẳn giới hạn của GitHub | Thêm một khóa phải giữ và gia hạn; khóa hết hạn thì mọi lượt dừng |
+- **Đã thử** trên 48 lượt mẹ thật từ 22/12, chế độ chỉ đọc:
+  - Lượt SSI mà code tìm ra trùng với mã ghi trong nhật ký lượt mẹ ở 47/47 lượt có nhật ký, kể cả hai lượt vốn không có lượt SSI con. Lượt thứ 48 là lượt 13:25 bị kẹt ngày 29/12, bị hủy nên không còn nhật ký; lượt tìm ra được tạo 2 giây sau khi lượt mẹ đó bắt đầu làm việc.
+  - Không lượt nào làm mở issue, đúng với việc v5.0 chưa lỗi lần nào.
+- **Còn phải xem:** lần đầu chạy thật sau lượt chốt 23:30 ngày 29/12, khoảng 00:20.
+- **Quay lại nếu có sự cố:** revert commit của ADR này. Bước soát vẫn được n8n gọi theo giờ.
