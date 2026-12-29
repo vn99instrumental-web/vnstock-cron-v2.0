@@ -2068,7 +2068,7 @@
   - **Các tab SSI của v4 tải thêm 44 KB ở lần mở đầu** (288 → 332 KB nén: 34 KB script, 10 KB CSS), vì hai giao diện chung một địa chỉ. Trình duyệt giữ lại cho các lần sau. Phông chữ mới không tải ở v4.
   - **Đầu trang đổi kiểu** khi chuyển qua lại giữa v5.0 và bản khác.
   - Mở trang chủ vẫn vào bảng Hôm nay chung của bốn bản. Muốn vào giao diện mới thì chọn SSI v5.0 ở ô "Theo" của bảng này, hoặc ở ô chọn bản của các tab khác.
-- **Thấy trong lúc làm, chưa đổi:** dòng "Từ ngày báo đã đạt +3%" dưới chart tính cả giá cao và thấp của chính phiên báo, tức là giá có trước lúc báo. Lượt chốt 28/12, dòng này hiện ở 24/26 mã BUY của v5.0 và 30/50 mã của v4.19 mà chưa có phiên nào sau ngày báo. Giao diện mới giữ đúng cách tính cũ; sửa hay không là việc E15.20.
+- **Thấy trong lúc làm, chưa đổi:** dòng "Từ ngày báo đã đạt +3%" dưới chart tính cả giá cao và thấp của chính phiên báo, tức là giá có trước lúc báo. Lượt chốt 28/12, dòng này hiện ở 24/26 mã BUY của v5.0 và 30/50 mã của v4.19 mà chưa có phiên nào sau ngày báo. Giao diện mới giữ đúng cách tính cũ; sửa hay không là việc E15.20. Đã sửa ở ADR-069.
 - **Quay lại nếu có sự cố:** revert PR của ADR này. Chỉ có `web/` thay đổi, pipeline và dữ liệu không dính tới. Cookie `desk-version` còn sót lại thì bản cũ không đọc.
 
 ## ADR-068 — Tự soát dữ liệu SSI sau mỗi lượt, thiếu là báo ngay (2026-12-29)
@@ -2111,3 +2111,47 @@
   - Đổi giờ trên n8n thì sửa bản chép `n8n/shared-raw-ssi-fhsc-schedule.json` cùng lúc.
   - Gen 6 không nằm trong bước soát này (owner 25/12: chỉ cần SSI đủ dữ liệu).
 - **Quay lại nếu có sự cố:** tắt workflow "SSI data check" trên GitHub hoặc revert commit của ADR này. Không lượt chấm nào phụ thuộc vào nó.
+
+## ADR-069 — Dòng "Từ ngày báo" và tên chỉ báo khối lượng của v4 nói đúng thứ chúng đo (2026-12-29)
+
+- **Trạng thái:** ACCEPTED, owner duyệt 29/12 (E15.16 và E15.20). Chỉ đổi một dòng dưới chart và vài chỗ chữ trên web. Công thức, điểm, nhãn, mức giá, dữ liệu và lịch chạy không đổi.
+- **Vấn đề 1: dòng "đã đạt +3%", "đã thủng −3%" dưới chart của tab Mua** (E15.20). Dòng này lấy giá cao nhất và thấp nhất từ `signal_date`. Nhưng mỗi lượt chấm lại mọi mã, nên `signal_date` luôn là phiên mới nhất. Dòng này vì vậy chỉ nói giá đã dao động bao nhiêu trong chính phiên đang xem, phần lớn là trước lúc báo. Lượt chốt 28/12, nó hiện ở 147/203 dòng BUY của bốn bản SSI.
+- **Quyết định 1:**
+  1. **Ngày báo là phiên đầu của chuỗi BUY đang chạy:** đếm lùi từ phiên mới nhất, dừng ở phiên không BUY. Nhãn của một phiên là nhãn ở lượt cuối của phiên đó.
+  2. **Chỉ tính giá từ phiên kế tiếp**, so với giá đóng cửa của phiên báo, cùng mốc với tab Lịch sử. Mã vừa báo thì chưa có dòng này.
+  3. **Dòng ghi rõ ngày:** "Từ ngày báo 25/12 đã đạt +3%". Rê chuột thì thấy giá cao nhất hoặc thấp nhất và giá mốc.
+  4. Hai giao diện dùng chung một phép tính, `web/lib/buy-streak.ts`.
+
+  | Phương án | Được | Mất |
+  |---|---|---|
+  | **A. Tính từ phiên đầu của chuỗi BUY** (chọn) | Trả lời đúng câu người xem cần: từ lúc báo tới nay giá đã đi tới đâu | Mã giữ BUY lâu có mốc xa, xa nhất là 13/11, phiên đầu tiên có trong sổ |
+  | B. Giữ `signal_date`, chỉ bỏ giá của phiên báo | Sửa ít nhất | Không mã nào còn dòng này, vì sau `signal_date` chưa bao giờ có phiên nào |
+  | C. Bỏ hẳn dòng này | Đơn giản nhất | Mất thông tin owner đang xem |
+- **Vấn đề 2: tên "Order flow (áp lực lệnh)" của `of_phasefix`** (E15.16; v4.17–4.19 và Gen 6). Web giải thích là "lệnh mua chủ động" hoặc "lệnh bán chủ động". Công thức chỉ lấy khối lượng tới giờ chụp, quy ra cả phiên, rồi so với bình quân 4 phiên trước; nó không biết bên nào chủ động. Lượt chốt 28/12, v4.18 cộng điểm cho 32 mã, trong đó 26 mã có số lệnh mua chủ động ít hơn số lệnh bán chủ động.
+  - **Số in bên cạnh còn trái với điểm khi đang trong phiên:** "KL theo pha" là số thô chưa quy ra cả phiên. Lúc 09:25 ngày 29/12, 46 mã được cộng điểm thì 45 mã hiện số âm, như BSR hiện −86,65% mà được +4 điểm.
+- **Quyết định 2:**
+
+  | | Trước | Sau |
+  |---|---|---|
+  | Tên | Order flow (áp lực lệnh) | Khối lượng so với 4 phiên trước |
+  | Khi cộng hoặc trừ điểm | lệnh mua chủ động / lệnh bán chủ động | quy ra cả phiên, khớp nhiều hơn hẳn / khớp ít hơn hẳn |
+  | Số in bên cạnh | KL theo pha −86.65% | KL tới giờ chụp bằng 13.3% bình quân 4 phiên trước |
+
+  Đổi ở mọi chỗ web nhắc tới chỉ báo này: nhóm Dòng tiền, bảng hướng dẫn đọc ở tab Mua, bảng IC, bảng giải nghĩa và bảng tương quan. "Áp lực mua theo số lệnh khớp" (`of_bp_pts`) là thước đo khác, tính đúng từ lệnh mua và bán chủ động, nên giữ tên.
+- **Đã kiểm** (bản build production chạy ở máy, trên số thật của lượt 14:25 ngày 29/12 và lượt chốt 28/12):
+
+  | Phép thử | Kết quả |
+  |---|---|
+  | Đọc dòng "Từ ngày báo" của mọi mã BUY trên màn hình, đối chiếu với phép tính riêng bằng Python từ sổ gốc; bốn bản SSI và ba bản Gen 6 | 713/713 dòng khớp, cả chữ lẫn số |
+  | So ngày báo với `consecutive_buy_days` của pipeline; bốn bản SSI, 381 mã | 0 mã trái nhau: 260 mã trùng đúng ngày; 121 mã giữ BUY suốt cửa sổ của pipeline (15 phiên) nên chỉ kiểm được là ngày báo không muộn hơn đầu cửa sổ |
+  | Mức gốc của `of_vol_spike_pct`: tính lại từ khối lượng từng phiên, cả hai engine, bốn lượt | Khớp bình quân 4 phiên trước ở 800/800 dòng; so với riêng phiên liền trước thì 0/800 |
+  | v4.17–4.19, Gen 6, Thư viện, trang chi tiết: che phần chữ đã duyệt rồi so từng điểm ảnh với bản cũ; 58 màn, mỗi màn 5 kiểu | 290/290 giống nhau. Ba cảnh phải chụp tới lần thứ ba mới trùng, và lần chạy trước đó là ba cảnh khác: nhiễu của trình duyệt như đã ghi ở ADR-067 |
+  | v5.0: che dòng "Từ ngày báo" rồi so với bản cũ; 13 màn, mỗi màn 5 kiểu | 65/65 giống nhau |
+
+  | Bốn bản SSI | Mã BUY | Trước: có dòng này | Sau: có dòng này | Vừa báo, chưa có dòng |
+  |---|---:|---:|---:|---:|
+  | Lượt chốt 28/12 | 203 | 147 | 155 | 29 |
+  | Lượt 14:25 ngày 29/12 | 178 | 92 | 155 | 10 |
+- **Chưa kiểm:** Safari và iPhone (ở đây chỉ có Chromium).
+- **Thấy trong lúc làm:** Gen 6 ghi 2–3 dòng cùng giờ 15:00 cho một phiên khi có nhiều lượt chốt, và file chart xếp dòng mới nhất lên trước. Bản thử đầu tiên lấy nhầm lượt cũ ở ba mã (SHB, VCB, MWG); web nay lấy dòng gặp trước khi trùng giờ. Pipeline không đổi.
+- **Quay lại nếu có sự cố:** revert PR của ADR này. Chỉ có `web/` thay đổi.

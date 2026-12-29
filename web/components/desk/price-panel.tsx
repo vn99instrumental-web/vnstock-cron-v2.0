@@ -2,6 +2,7 @@
 
 import { memo, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { BuyMarker } from "@/components/price-chart";
+import { sinceFacts } from "@/lib/buy-streak";
 import { computeSupertrend, type Candle, type Levels } from "@/lib/chart";
 import { fitLine, squeezeSessions } from "@/lib/chart-shapes";
 import {
@@ -41,6 +42,8 @@ interface PanelProps {
   candles: Candle[];
   levels: Levels;
   markers: BuyMarker[];
+  /** Phiên đầu của chuỗi BUY đang chạy. */
+  since: string | null;
   /** Đang tải mã khác: chart cũ mờ đi thay vì nháy trắng. */
   loading: boolean;
 }
@@ -50,7 +53,7 @@ export function PricePanel(props: PanelProps) {
   return <p className="chart chart-wait" aria-busy={props.loading}>{props.loading ? "Đang tải giá…" : "Chưa có dữ liệu OHLC độc lập để vẽ biểu đồ."}</p>;
 }
 
-function Panel({ symbol, candles, levels, markers, loading }: PanelProps) {
+function Panel({ symbol, candles, levels, markers, since, loading }: PanelProps) {
   const [view, setView] = useState(OPENING);
   const [layers, setLayers] = useState(SIMPLE);
   const [hover, setHover] = useState<number | null>(null);
@@ -187,7 +190,7 @@ function Panel({ symbol, candles, levels, markers, loading }: PanelProps) {
           Ngày báo BUY
         </span>
       </div>
-      <PriceFacts candles={candles} levels={levels} shapes={shapes} />
+      <PriceFacts candles={candles} levels={levels} since={since} shapes={shapes} />
     </div>
   );
 }
@@ -289,9 +292,9 @@ const Tags = memo(function Tags({ geometry: { tags, ladder } }: { geometry: Char
 });
 
 /** Giá mới nhất so với các mốc, không theo khung đang xem. */
-function PriceFacts({ candles, levels, shapes: { fit, supertrend } }: { candles: Candle[]; levels: Levels; shapes: ChartShapes }) {
+function PriceFacts({ candles, levels, since, shapes: { fit, supertrend } }: Pick<PanelProps, "candles" | "levels" | "since"> & { shapes: ChartShapes }) {
   const price = candles[candles.length - 1].close, trend = supertrend[candles.length - 1]?.dir;
-  const facts: { name: string; text: string; tone?: string; hint?: string }[] = [];
+  const facts: { name: string; text: string; tone?: string; hint?: string; wide?: boolean }[] = [];
   if (levels.high52w) facts.push({ name: "Dưới đỉnh 52 tuần", text: `${decimal((1 - price / levels.high52w) * 100, 1)}%`, hint: `Đỉnh 52 tuần ${decimal(levels.high52w)}` });
   if (levels.low52w) facts.push({ name: "Trên đáy 52 tuần", text: `${decimal((price / levels.low52w - 1) * 100, 1)}%`, hint: `Đáy 52 tuần ${decimal(levels.low52w)}` });
   if (fit) {
@@ -305,23 +308,10 @@ function PriceFacts({ candles, levels, shapes: { fit, supertrend } }: { candles:
     });
   }
   if (trend) facts.push({ name: "Supertrend", text: trend === "up" ? "tăng" : "giảm", tone: trend === "up" ? "up" : "down", hint: "Tăng: giá nằm trên đường Supertrend. Giảm: giá nằm dưới" });
-  const { up, down } = reached(candles, levels);
-  if (up) facts.push({ name: "Từ ngày báo", text: `đã đạt +${up}%`, tone: "up", hint: "Giá cao nhất từ phiên báo BUY, so với giá mua" });
-  if (down) facts.push({ name: "Từ ngày báo", text: `đã thủng −${down}%`, tone: "down", hint: "Giá thấp nhất từ phiên báo BUY, so với giá mua" });
+  facts.push(...sinceFacts(candles, since).map((fact) => ({ ...fact, wide: true })));
   return (
     <dl className="where" aria-label="Vị trí giá">
-      {facts.map(({ name, text, tone, hint }) => <div key={name + tone} title={hint}><dt>{name}</dt><dd className={tone}>{text}</dd></div>)}
+      {facts.map(({ name, text, tone, hint, wide }) => <div key={name + tone} title={hint} className={wide ? "wide" : undefined}><dt>{name}</dt><dd className={tone}>{text}</dd></div>)}
     </dl>
   );
-}
-
-/** Từ phiên báo BUY, giá đã đi quá mức 3% hay 6% nào quanh giá mua. */
-function reached(candles: Candle[], { entry, signalDate }: Levels): { up: 0 | 3 | 6; down: 0 | 3 | 6 } {
-  const since = candles.filter(({ date }) => date >= signalDate);
-  if (!entry || !since.length) return { up: 0, down: 0 };
-  const high = Math.max(...since.map((bar) => bar.high)), low = Math.min(...since.map((bar) => bar.low));
-  return {
-    up: high >= entry * 1.06 ? 6 : high >= entry * 1.03 ? 3 : 0,
-    down: low <= entry * 0.94 ? 6 : low <= entry * 0.97 ? 3 : 0,
-  };
 }

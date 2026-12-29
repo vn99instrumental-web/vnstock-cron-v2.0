@@ -154,11 +154,3 @@ export function computeSupertrend(
   }
   return out;
 }
-
-/** Nến nào chạm TP (high ≥ tp) — dùng highlight. */
-export function tpHit(candles: Candle[], levels: Levels) {
-  const hit1 = levels.tp1 != null && candles.some((c) => c.date >= levels.signalDate && c.high >= levels.tp1!);
-  const hit2 = levels.tp2 != null && candles.some((c) => c.date >= levels.signalDate && c.high >= levels.tp2!);
-  const hitStop = levels.stop != null && candles.some((c) => c.date >= levels.signalDate && c.low <= levels.stop!);
-  return { hit1, hit2, hitStop };
-}

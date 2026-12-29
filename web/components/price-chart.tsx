@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { sinceFacts } from "@/lib/buy-streak";
 import type { Candle, Levels } from "@/lib/chart";
 import { computeBB, computeEMA, computeSupertrend } from "@/lib/chart";
 
@@ -59,11 +60,14 @@ export function PriceChart({
   candles,
   levels,
   buyMarkers = [],
+  since,
   layers,
 }: {
   candles: Candle[];
   levels: Levels;
   buyMarkers?: BuyMarker[];
+  /** Phiên đầu của chuỗi BUY đang chạy. */
+  since: string | null;
   layers?: ChartLayerSelection;
 }) {
   const n = candles.length;
@@ -212,18 +216,6 @@ export function PriceChart({
   const lastBuy = buyMarkers.length ? buyMarkers[buyMarkers.length - 1].price : null;
   const base = levels.entry ?? lastBuy;
   const pctPairs = base != null ? [6, 3, -3, -6].map((p) => ({ p, v: base * (1 + p / 100) })) : [];
-
-  // Sau ngày tín hiệu: đã đạt +3/+6% (high) hay thủng -3/-6% (low)?
-  const reach = { up3: false, up6: false, dn3: false, dn6: false };
-  if (base != null) {
-    for (const c of candles) {
-      if (c.date < levels.signalDate) continue;
-      if (c.high >= base * 1.06) reach.up6 = true;
-      if (c.high >= base * 1.03) reach.up3 = true;
-      if (c.low <= base * 0.94) reach.dn6 = true;
-      if (c.low <= base * 0.97) reach.dn3 = true;
-    }
-  }
 
   const line = (vals: (number | null)[], col: string, sw = 1.2, dash?: string) => {
     const pts: string[] = [];
@@ -565,8 +557,9 @@ export function PriceChart({
         <span><span style={{ color: ACCENT }}>—</span> Entry</span>
         {show.pct ? <span><span style={{ color: PCT_COLOR[3] }}>┈</span> +3/+6% · <span style={{ color: PCT_COLOR[-3] }}>┈</span> −3/−6%</span> : null}
         <span><span style={{ color: BUYC }}>◆</span> BUY</span>
-        {reach.up3 ? <span className="text-[var(--color-buy)]">✓ đạt +3%{reach.up6 ? "/+6%" : ""}</span> : null}
-        {reach.dn3 ? <span className="text-[var(--color-sell)]">▼ thủng −3%{reach.dn6 ? "/−6%" : ""}</span> : null}
+        {sinceFacts(candles, since).map(({ name, text, tone, hint }) => (
+          <span key={tone} title={hint} className={tone === "up" ? "text-[var(--color-buy)]" : "text-[var(--color-sell)]"}>{tone === "up" ? "✓" : "▼"} {name} {text}</span>
+        ))}
       </div>
     </div>
   );

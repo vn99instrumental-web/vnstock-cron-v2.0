@@ -17,7 +17,7 @@ const FACTORS: { key: string; short: string; full: string }[] = [
   { key: "score_trade", short: "Tổng", full: "score_trade — điểm tổng (chất lượng tín hiệu chung)" },
   { key: "mean_reversion", short: "MeanRev", full: "mean_reversion — hồi quy về trung bình (quá bán/quá bán sâu)" },
   { key: "breakout", short: "Breakout", full: "breakout — bứt phá/xu hướng (dist 52w, trend, volume)" },
-  { key: "flow", short: "Flow", full: "flow — dòng tiền (khối ngoại, order-flow, tự doanh, insider)" },
+  { key: "flow", short: "Flow", full: "flow — dòng tiền (khối ngoại, tự doanh, insider, khối lượng so với 4 phiên trước, tường mua/bán)" },
   { key: "fundamental", short: "Fund", full: "fundamental — cơ bản (định giá, dòng tiền DN)" },
   { key: "growth", short: "Growth", full: "growth — tăng trưởng" },
   { key: "context", short: "Context", full: "context — bối cảnh thị trường chung" },

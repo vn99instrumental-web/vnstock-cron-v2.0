@@ -636,6 +636,7 @@ main:has([data-desk]) > [role="status"] { margin: 0; border-width: 0 0 1px; bord
   .desk .layers { flex-wrap: nowrap; overflow-x: auto; padding: 4px 16px 0; scrollbar-width: none; }
   .desk .layers .seg { flex: none; }
   .desk .where { display: grid; grid-template-columns: 1fr 1fr; padding: 6px 16px 14px; }
+  .desk .where .wide { grid-column: 1 / -1; }
   .desk .steps { font-size: 15px; }
   .desk .steps > div { padding-block: 8px; }
   .desk .steps b { font-size: 17px; }

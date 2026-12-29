@@ -53,8 +53,8 @@ const FACTOR_FIELDS = [
   "proprietary_flow_status", "proprietary_net_5d", "proprietary_net_20d",
   "insider_deal_status", "insider_90d_status", "insider_window_days", "insider_as_of",
   "insider_90d_buy_count", "insider_90d_sell_count", "insider_buy_count", "insider_sell_count",
-  // Áp lực lệnh, tường lệnh
-  "of_vol_spike_pct", "of_bp_pts",
+  // Khối lượng so với 4 phiên trước, tường lệnh
+  "of_vol_spike_pct",
   "order_book_observed_source", "order_book_bid_price", "order_book_bid_volume",
   "order_book_ask_price", "order_book_ask_volume",
   "depth_status", "depth_bid_price", "depth_bid_volume", "depth_ask_price", "depth_ask_volume",
@@ -82,7 +82,7 @@ const TODAY_FIELDS = [
   ...FACTOR_FIELDS,
   "calculation_engine", "decision", "total_score", "signal_definitions",
   // Cấu thành điểm và điểm chạy thử
-  "score_trade_core", "points_rebound", "confluence_bonus", "ff_intra_flag_pts", "of_buy_ratio", "extras_guard",
+  "score_trade_core", "points_rebound", "confluence_bonus", "ff_intra_flag_pts", "of_bp_pts", "of_buy_ratio", "extras_guard",
   "score_trade_lowvol", "decision_lowvol", "low_vol_points",
   // Chỉ báo tự tính
   "rsi_14", "atr_14", "atr_pct", "macd", "macd_signal", "macd_histogram", "stoch_k", "cmf",

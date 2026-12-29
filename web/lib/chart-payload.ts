@@ -1,11 +1,17 @@
 // Trả lời của /api/chart → nến và các ngày báo BUY. Bảng Mua dùng chung (v4, Gen 6) và tab Mua của v5 cùng đọc qua đây
 // nên hai nơi luôn vẽ cùng một chuỗi giá.
 import type { BuyMarker } from "@/components/price-chart";
+import { buySince } from "@/lib/buy-streak";
 import { buildCandles, type Candle, type PricePoint } from "@/lib/chart";
 
 type Row = Record<string, unknown>;
 
-export interface ChartData { candles: Candle[]; markers: BuyMarker[] }
+export interface ChartData {
+  candles: Candle[];
+  markers: BuyMarker[];
+  /** Phiên đầu của chuỗi BUY đang chạy; null khi phiên mới nhất không BUY. */
+  since: string | null;
+}
 
 function num(v: unknown): number | null {
   if (v == null || v === "") return null;
@@ -43,7 +49,7 @@ function chartData(payload: { signals?: Row[]; ohlc?: Row[] }): ChartData {
       adjusted: r.adjusted_to_ohlc === true, historical: r.display_source === "ssi_history_bootstrap",
     }))
     .filter((m) => Number.isFinite(m.price));
-  return { candles, markers };
+  return { candles, markers, since: buySince(signals) };
 }
 
 /** Tải chart của một mã; lỗi mạng hay chưa có dữ liệu thì báo lỗi cho nơi gọi. */
