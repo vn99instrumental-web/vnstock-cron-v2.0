@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { DeskShell } from "@/components/desk/desk-shell";
+import { deskVersion } from "@/components/desk/desk-version";
 import { QueryErrorState } from "@/components/ui";
 import { ParityBadge, QuantText, StatusBadge, UsageBadge } from "@/components/quant-text";
 import {
@@ -13,7 +15,7 @@ import { englishName, formulaSteps, isProduction, shortTitle } from "@/lib/quant
 // Render mỗi lượt xem; catalog được Data Cache giữ 5 phút, lỗi tải không bị đóng băng thành trang tĩnh.
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ version?: string | string[] }> };
 
 // Điều chỉnh giá và backtest là công cụ, không đưa ra tín hiệu nên không cần câu lưu ý về mua bán.
 const TOOL_GROUPS = new Set(["prices", "backtest"]);
@@ -127,23 +129,27 @@ function ExtraFacts({ entry }: { entry: QuantEntry }) {
   return <>{facts.map(([label, value]) => <Row key={label} label={label}>{value}</Row>)}</>;
 }
 
-export default async function QuantEntryPage({ params }: Props) {
+export default async function QuantEntryPage({ params, searchParams }: Props) {
   const { id: raw } = await params;
   const id = decodeId(raw);
   if (!isEntryId(id)) notFound();
 
-  const catalog = await loadCatalog();
-  if (!catalog) {
-    return (
-      <QueryErrorState
-        title="Không tải được thư viện chỉ báo"
-        hint="Trang đọc foundation/quant/catalog.json trên nhánh main của repo. Thử tải lại sau ít phút."
-      />
-    );
-  }
-  const entry = catalog.entries.find((candidate) => candidate.id === id);
-  if (!entry) notFound();
+  const [catalog, version] = await Promise.all([loadCatalog(), deskVersion((await searchParams).version)]);
+  const entry = catalog?.entries.find((candidate) => candidate.id === id);
+  if (catalog && !entry) notFound();
+  const page = catalog && entry ? <Entry catalog={catalog} entry={entry} version={version} /> : (
+    <QueryErrorState
+      title="Không tải được thư viện chỉ báo"
+      hint="Trang đọc foundation/quant/catalog.json trên nhánh main của repo. Thử tải lại sau ít phút."
+    />
+  );
+  // ADR-067: mở từ một bản chấm theo công thức v5 thì trang nằm trong khung của bản đó.
+  return version ? <DeskShell tab="/thu-vien" version={version}><div className="entry">{page}</div></DeskShell> : page;
+}
 
+/** `version`: bản đang xem khi trang nằm trong khung của công thức v5; các link giữ nó trên URL. */
+function Entry({ catalog, entry, version }: { catalog: QuantCatalog; entry: QuantEntry; version: string | null }) {
+  const kept = version ? { version } : undefined;
   const labels = catalog.labels;
   const title = entryTitle(entry);
   const english = englishName(entry);
@@ -171,9 +177,9 @@ export default async function QuantEntryPage({ params }: Props) {
   return (
     <div className="space-y-3 pb-2">
       <nav aria-label="Đường dẫn" className="flex flex-wrap items-center gap-1 text-[12px] text-[var(--color-muted)]">
-        <Link href="/thu-vien" className="hover:text-[var(--color-accent)]">← Thư viện chỉ báo</Link>
+        <Link href={{ pathname: "/thu-vien", query: kept }} className="hover:text-[var(--color-accent)]">← Thư viện chỉ báo</Link>
         <span aria-hidden>/</span>
-        <Link href={`/thu-vien?group=${entry.group}`} className="hover:text-[var(--color-accent)]">{entry.group_label}</Link>
+        <Link href={{ pathname: "/thu-vien", query: { ...kept, group: entry.group } }} className="hover:text-[var(--color-accent)]">{entry.group_label}</Link>
         {entry.category ? <><span aria-hidden>/</span><span>{entry.category}</span></> : null}
       </nav>
 
@@ -364,7 +370,7 @@ export default async function QuantEntryPage({ params }: Props) {
                 {siblings.map((sibling) => (
                   <Link
                     key={sibling.id}
-                    href={`/thu-vien/${sibling.id}`}
+                    href={{ pathname: `/thu-vien/${sibling.id}`, query: kept }}
                     prefetch={false}
                     title={sibling.id}
                     className="inline-flex min-h-[28px] items-center rounded-md border border-[var(--color-border)] px-2 py-0.5 text-[12px] leading-snug hover:border-[var(--color-accent)] hover:text-[var(--color-accent)]"

@@ -1,7 +1,7 @@
 import { factorGroupViews, shareText, type FactorGroupView } from "@/lib/interpret";
 import type { BuyBreakdown } from "@/lib/display-fields";
 import { contributionBars, scoreStrip, type Bar, type ScoreMark } from "./scales";
-import { localText, decimal, signed, toNumber } from "./text";
+import { decimal, groupName, localText, signed, toNumber } from "./text";
 
 /** Một nhóm yếu tố và số điểm nó góp vào điểm của mã. */
 export interface WhyGroup {
@@ -16,7 +16,7 @@ export interface WhyGroup {
 /** Các nhóm của một dòng, góp nhiều điểm nhất đứng trước. Số điểm lấy thẳng từ dòng dữ liệu, web không tính lại. */
 export function whyGroups(row: BuyBreakdown): { zero: number; groups: WhyGroup[] } {
   const views = factorGroupViews(row).map((view) => ({
-    view, name: view.label.replace(/ \([a-z ]+\)$/i, ""), points: toNumber(row[`points_${view.key}` as keyof BuyBreakdown]),
+    view, name: groupName(view.label), points: toNumber(row[`points_${view.key}` as keyof BuyBreakdown]),
   }));
   views.sort((a, b) => (b.points ?? -Infinity) - (a.points ?? -Infinity) || 0);
   const { zero, bars } = contributionBars(views.map(({ points }) => points));

@@ -203,7 +203,7 @@ main:has([data-desk]) > [role="status"] { margin: 0; border-width: 0 0 1px; bord
 .desk .zoom { display: flex; align-items: center; color: var(--ink-2); font-stretch: 82%; }
 .desk .zoom > span { min-width: 54px; text-align: center; }
 .desk .readout { margin-left: auto; color: var(--ink-2); font-stretch: 80%; white-space: nowrap; }
-.desk .readout i { margin-left: 8px; font-style: normal; color: var(--ink-3); }
+.desk .readout i { margin-left: 4px; font-style: normal; color: var(--ink-3); }
 .desk .readout b { color: var(--ink); }
 .desk .plot { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr) 156px; padding: 0 14px 0 20px; }
 .desk .plot.stale > * { opacity: .4; transition: opacity .2s; }
@@ -314,6 +314,7 @@ main:has([data-desk]) > [role="status"] { margin: 0; border-width: 0 0 1px; bord
 .desk .sheet thead th { position: sticky; top: 52px; z-index: 2; height: 30px; color: var(--ink-3); background: var(--face); font-size: 12px; }
 .desk .sheet tbody th { font-size: 14px; font-weight: 650; font-stretch: 88%; }
 .desk .sheet tbody th > :is(a, button) { display: inline-flex; align-items: center; min-height: 27px; }
+.desk .sheet tbody th > a:hover { text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 4px; }
 .desk .sheet tbody tr:hover > :is(th, td) { background: var(--hover); }
 .desk .sheet .co { max-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .desk .sheet tbody .co { color: var(--ink-2); }
@@ -467,8 +468,70 @@ main:has([data-desk]) > [role="status"] { margin: 0; border-width: 0 0 1px; bord
 .desk .measure :is(th, td):last-child { padding-right: 0; }
 .desk .measure thead th { height: 26px; border-top: 0; color: var(--ink-3); font-size: 12px; }
 .desk .measure tbody th { font-size: 15px; font-weight: 650; }
-.desk .measure tbody th > span { margin-left: 8px; font-size: 12.5px; font-weight: 400; color: var(--ink-2); }
+.desk .measure tbody th > span { margin-left: 4px; font-size: 12.5px; font-weight: 400; color: var(--ink-2); }
 .desk .measure.twins td { height: 29px; }
+.desk .measure .after { padding-left: 40px; }
+.desk .cell { display: flex; align-items: center; gap: 10px; }
+.desk .cell > b { min-width: 52px; text-align: right; }
+.desk .progress { flex: none; width: 120px; height: 6px; border-radius: 3px; background: var(--track); }
+.desk .progress.short { width: 60px; }
+.desk .progress > i { display: block; height: 6px; border-radius: 3px; background: var(--plus); }
+.desk .deviation { position: relative; flex: none; width: 96px; height: 12px; }
+.desk .deviation::before { content: ""; position: absolute; left: 50%; top: -6px; bottom: -6px; width: 1px; background: var(--rule-2); }
+.desk .deviation > i { position: absolute; top: 0; height: 12px; }
+.desk .deviation > .gain { background: var(--up); }
+.desk .deviation > .loss { background: var(--down); }
+
+/* Các mốc kết luận trên một trục; nhãn đứng sát nhau thì xuống hàng dưới, nối lên bằng một vạch */
+.desk .milestones { position: relative; height: calc(74px + var(--rows) * 40px); margin: 14px 96px 6px 0; }
+.desk .milestones::before { content: ""; position: absolute; inset: 8px 0 auto; height: 2px; background: var(--rule-2); }
+.desk .milestones > li { --drop: var(--row); position: absolute; left: var(--at); top: 0; display: grid; padding-top: calc(24px + var(--drop) * 40px); line-height: 1.3; white-space: nowrap; }
+.desk .milestones > li::before { content: ""; position: absolute; left: 1px; top: 18px; width: 1px; height: calc(var(--drop) * 44px); background: var(--rule-2); }
+.desk .milestones i { position: absolute; left: 0; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--face); box-shadow: inset 0 0 0 2.5px var(--ink-2); }
+.desk .milestones .own i { background: var(--ink); box-shadow: none; }
+.desk .milestones .now i { top: 0; width: 3px; height: 18px; border-radius: 0; background: var(--ink); box-shadow: none; }
+.desk .milestones b { font-size: 14px; }
+.desk .milestones li > span { color: var(--ink-2); }
+
+/* Sổ danh mục giấy: hai rổ của một bản đứng liền nhau */
+.desk .portfolio :is(th, td) { height: 32px; padding-right: 12px; }
+.desk .portfolio tbody tr:not(.first) > :is(th, td) { border-top-color: transparent; }
+.desk .portfolio tbody th { display: flex; align-items: center; font-size: 13.5px; }
+.desk .portfolio tbody th > span { margin-left: auto; }
+
+/* Bảng IC tô nền theo độ lớn */
+.desk .heat td { padding: 0 10px; border-top: 2px solid var(--face); border-left: 2px solid var(--face); }
+.desk .heat td > span { margin-left: 3px; color: var(--ink-2); font-size: 12px; }
+.desk .heat thead th + th { padding-left: 12px; }
+.desk .heat tbody th { font-size: 13.5px; font-weight: 400; }
+.desk .factors-ic tbody th { font-weight: 650; }
+.desk .factors-ic tbody th > button { display: flex; align-items: center; width: 100%; min-height: 40px; }
+.desk .factors-ic tbody th > button::before { content: "+"; width: 16px; color: var(--ink-3); font-size: 16px; font-weight: 400; }
+.desk .factors-ic tbody th > button[aria-expanded="true"]::before { content: "−"; }
+.desk .factors-ic tbody th > button > span { margin-left: 8px; color: var(--ink-2); font-size: 12.5px; font-weight: 400; }
+.desk .factors-ic .names { max-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ink-2); }
+.desk .factors-ic .member :is(th, td) { height: 30px; }
+.desk .factors-ic .member th { padding-left: 16px; font-size: 13px; font-weight: 400; }
+.desk .factors-ic .member .own > span { display: inline-block; min-width: 42px; margin: 0; color: var(--ink); font-size: 13px; text-align: right; }
+
+/* ── Thư viện chỉ báo ── */
+.desk .search { flex: 0 1 340px; }
+.desk .library tbody :is(th, td) { height: auto; padding-block: 8px; vertical-align: top; white-space: normal; line-height: 1.35; }
+.desk .library tbody th > a { min-height: 0; }
+.desk .library tbody th > span { display: block; margin-top: 1px; color: var(--ink-3); font-size: 12px; font-weight: 400; font-stretch: 80%; overflow-wrap: anywhere; }
+.desk .library .kind > span { display: block; }
+.desk .plain .num { text-align: right; }
+.desk .coverage { max-width: 1100px; }
+.desk .coverage th { white-space: nowrap; }
+.desk code { font-size: max(12px, .92em); }
+/* Trang một chỉ báo dùng lại nội dung của trang chung: bỏ khung thẻ và nhãn màu, chữ nhỏ nhất là 12 px. */
+.desk .entry { padding: 14px 20px 40px; }
+.desk .entry > div > .grid { column-gap: 44px; }
+.desk .entry .badge { border: 1px solid var(--rule-2); border-radius: 4px; background: none; color: var(--ink-2); font-size: 12px; }
+.desk .entry .card { padding: 14px 0 6px; border-width: 1px 0 0; border-radius: 0; box-shadow: none; }
+.desk .entry h2 { font-size: 16px; }
+.desk .entry :is([class*="text-[11px]"], [class*="text-[11.5px]"]) { font-size: 12px; }
+.desk .entry a[target="_blank"] { color: var(--ink); text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 4px; }
 
 /* ── Khung hẹp hơn 1240 px: phần kế hoạch và lý do xuống dưới chart ── */
 @container (max-width: 1240px) {
@@ -481,6 +544,14 @@ main:has([data-desk]) > [role="status"] { margin: 0; border-width: 0 0 1px; bord
   .desk .status > .push { display: none; }
   .desk .chart { min-height: 573px; }
   .desk .split.open :is(.co, .extra, .two-way) { display: none; }
+  .desk .milestones { height: calc(74px + var(--tight-rows) * 40px); }
+  .desk .milestones > li { --drop: var(--tight-row); }
+  .desk .cards :is(th, td) { padding-right: 12px; }
+  .desk .cards .progress:not(.short) { width: 72px; }
+  .desk .cards .deviation { width: 64px; }
+  .desk .heat td { line-height: 1.2; }
+  .desk .heat td > span { display: block; margin: 0; }
+  .desk .heat tbody th { white-space: normal; }
   .desk .side > .more { grid-column: 1 / -1; border-top: 1px solid var(--rule); }
   .desk .board.record { display: flex; flex-direction: column; }
   .desk .record > .mid { display: contents; }
@@ -492,6 +563,11 @@ main:has([data-desk]) > [role="status"] { margin: 0; border-width: 0 0 1px; bord
 }
 @container (max-width: 980px) {
   .desk :is(.pair, .pair.even) { grid-template-columns: minmax(0, 1fr); }
+  .desk .cards :is(th, td) { padding-right: 10px; }
+  .desk .cards .cell { gap: 7px; }
+  .desk .cards .progress:not(.short) { width: 46px; }
+  .desk .cards .progress.short { width: 36px; }
+  .desk .cards .deviation { width: 48px; }
 }
 
 /* ── Điện thoại ── */
@@ -555,6 +631,7 @@ main:has([data-desk]) > [role="status"] { margin: 0; border-width: 0 0 1px; bord
   .desk .filters > .seg > * { flex: 1 0 auto; justify-content: center; padding: 0 5px; font-stretch: 78%; }
   .desk .filters > .field { flex: 1 1 140px; }
   .desk .filters > .find { flex: 1 1 90px; }
+  .desk .filters > :is(.search, .push) { flex: 1 0 100%; }
   .desk .limit label { min-height: 44px; }
   .desk .split.open { display: flex; flex-direction: column; }
   .desk .drawer { order: -1; position: static; height: auto; overflow: visible; border-left: 0; }
@@ -580,9 +657,9 @@ main:has([data-desk]) > [role="status"] { margin: 0; border-width: 0 0 1px; bord
   .desk .log tbody th { font-size: 15px; }
   .desk .log tbody th > a { min-height: 40px; }
   /* Chạm đâu trong dòng cũng mở được tín hiệu đó. */
-  .desk :is(.log, .watched, .track) tbody tr:not(.day) { position: relative; }
-  .desk :is(.log, .watched, .track) tbody th > a { position: static; }
-  .desk :is(.log, .watched, .track) tbody th > a::after { content: ""; position: absolute; inset: 0; }
+  .desk :is(.log, .watched, .track, .library) tbody tr:not(.day) { position: relative; }
+  .desk :is(.log, .watched, .track, .library) tbody th > a { position: static; }
+  .desk :is(.log, .watched, .track, .library) tbody th > a::after { content: ""; position: absolute; inset: 0; }
   .desk .log tbody .result { grid-area: 2 / 2; padding-bottom: 8px; text-align: left; }
   .desk .log tbody .result + .result { grid-column: 3 / -1; }
   .desk .log .result::before { content: attr(data-name) " "; color: var(--ink-3); }
@@ -626,8 +703,51 @@ main:has([data-desk]) > [role="status"] { margin: 0; border-width: 0 0 1px; bord
   .desk .cards tbody th { grid-column: 1 / -1; }
   .desk .cards tbody tr > td.num { text-align: left; }
   .desk .cards td[data-name]::before { content: attr(data-name); display: block; color: var(--ink-3); font-size: 12px; font-weight: 400; }
+  .desk .measure.cards, .desk .measure.cards tbody { display: block; }
+  .desk .measure.cards thead { display: none; }
+  .desk .measure.cards tbody tr { display: grid; border-top: 1px solid var(--rule); }
+  .desk .measure.cards tbody tr > :is(th, td) { display: block; height: auto; padding: 0; border: 0; }
+  .desk .measure.cards .cell { min-height: 26px; }
+  .desk :is(.portfolio, .thirds) tbody tr { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; }
+  .desk .portfolio tbody th { grid-column: 1; }
+  .desk .portfolio tbody .wide { grid-column: 2 / -1; }
+  .desk .portfolio tbody tr:not(.first) { border-top-style: dashed; }
+  .desk .portfolio tbody th > span { display: block; margin-left: 0; }
+  .desk .measure.cards .none { display: none; }
+  .desk .cards .cell { gap: 10px; }
+  .desk .cards .progress:not(.short) { width: 96px; }
+  .desk .cards .progress.short { width: 60px; }
+  .desk .cards .deviation { width: 96px; }
+  .desk .heat td > span { display: none; }
+  .desk .factors-ic, .desk .factors-ic :is(thead, tbody) { display: block; }
+  .desk .factors-ic tr { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 62px); }
+  .desk .factors-ic tr > :is(th, td) { display: flex; align-items: center; min-width: 0; height: auto; min-height: 44px; padding-right: 0; }
+  .desk .factors-ic thead tr > th { min-height: 26px; }
+  .desk .factors-ic thead th:nth-child(n+5), .desk .factors-ic tr > .names, .desk .factors-ic tbody th > button > span { display: none; }
+  .desk .factors-ic .member > :is(th, td) { min-height: 34px; }
+  .desk .factors-ic .member > .own { grid-column: 1 / 3; border: 0; padding: 0 0 8px 16px; }
+  .desk .factors-ic .member > .read { grid-column: 3 / -1; justify-content: flex-end; border: 0; padding: 0 0 8px; color: var(--ink-2); }
+  .desk .factors-ic .member > .own::before { content: attr(data-name); color: var(--ink-3); font-size: 12px; }
+  .desk .factors-ic .member .own > span { display: block; min-width: 42px; }
+  .desk .milestones { display: grid; gap: 10px; height: auto; margin: 12px 0; }
+  .desk .milestones::before { inset: 8px auto 14px 6px; width: 2px; height: auto; }
+  .desk .milestones > li { position: relative; left: 0; padding: 0 0 0 26px; }
+  .desk .milestones > li::before { display: none; }
   .desk .track tbody tr { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 10px; align-items: start; }
   .desk .track tbody td { white-space: normal; }
+  .desk .stack, .desk .stack tbody { display: block; }
+  .desk .stack thead { display: none; }
+  .desk .stack tbody tr { display: grid; gap: 3px; padding-block: 10px; border-top: 1px solid var(--rule); }
+  .desk .stack tbody :is(th, td) { padding: 0; border: 0; }
+  .desk .stack td[data-name]::before { content: attr(data-name) ": "; color: var(--ink-3); }
+  .desk .stack .none { display: none; }
+  .desk .library tbody tr { grid-template-columns: minmax(0, 1fr) auto; grid-auto-flow: dense; gap: 4px 10px; }
+  .desk .library .kind > span { display: inline; }
+  .desk .library .kind > span::before { content: ", "; }
+  .desk .library tbody :is(th, .meaning, .places) { grid-column: 1 / -1; }
+  .desk .library tbody .places:empty { display: none; }
+  .desk .entry { padding: 10px 16px 28px; }
+  .desk .entry a { display: inline-flex; align-items: center; min-height: 44px; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

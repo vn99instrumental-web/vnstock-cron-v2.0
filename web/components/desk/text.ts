@@ -81,6 +81,17 @@ export const fullSessionText = (rows: Snapshots, date: string) => `Phiên ${full
 /** "SSI v4.19" → "v4.19", cho chỗ hẹp. */
 export const versionNumber = (label: string) => label.replace(/^SSI /, "");
 
+/** ["SSI v4.19", "SSI v4.18"] → "hai bản v4"; một bản thì là tên bản đó: "v5.0". */
+export function versionGroup(labels: readonly string[]): string {
+  const names = labels.map(versionNumber);
+  if (names.length < 2) return names.join("");
+  const [series, ...others] = new Set(names.map((name) => /^v\d+/.exec(name)?.[0] ?? name));
+  return others.length ? names.join(", ") : `${countWord(names.length)} bản ${series}`;
+}
+
+/** "Rủi ro thấp (risk)" → "Rủi ro thấp". */
+export const groupName = (label: string) => label.replace(/ \([a-z ]+\)$/i, "");
+
 /** Số trong dòng dữ liệu, có thể đến dưới dạng chữ. */
 export function toNumber(value: unknown): number | null {
   if (value == null || value === "") return null;

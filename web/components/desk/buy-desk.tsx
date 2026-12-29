@@ -66,7 +66,7 @@ export function BuyDesk({ signals, robustness, industryIC, version, marks }: {
       <div ref={strip} className="symbols phone" role="group" aria-label="Chọn mã">
         {picks.map(({ signal }) => (
           <button key={signal.symbol} type="button" aria-pressed={signal.symbol === pick.signal.symbol} onClick={() => choose(signal.symbol)}>
-            <b>{signal.symbol}</b><span>{decimal(signal.score_trade, 1)}</span>
+            <b>{signal.symbol}</b> <span>{decimal(signal.score_trade, 1)}</span>
           </button>
         ))}
       </div>

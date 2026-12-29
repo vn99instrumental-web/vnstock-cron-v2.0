@@ -197,7 +197,7 @@ function Readout({ candles, index }: { candles: Candle[]; index: number }) {
   const change = (bar.close / before - 1) * 100;
   return (
     <p className="readout">
-      {shortDate(bar.date)}<i>Mở</i> {decimal(bar.open)}<i>Cao</i> {decimal(bar.high)}<i>Thấp</i> {decimal(bar.low)}<i>Đóng</i>{" "}
+      {shortDate(bar.date)} <i>Mở</i> {decimal(bar.open)} <i>Cao</i> {decimal(bar.high)} <i>Thấp</i> {decimal(bar.low)} <i>Đóng</i>{" "}
       <b>{decimal(bar.close)}</b> <span className={signTone(change)}>{percent(change)}</span>
     </p>
   );

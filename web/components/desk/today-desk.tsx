@@ -57,7 +57,7 @@ export function TodayDesk({ rows, names, version, views }: {
       <div className="filters">
         <div className="seg" role="group" aria-label="Lọc theo khuyến nghị">
           {counts.map(({ key, name, rows: matched }) => (
-            <button key={key} type="button" aria-pressed={key === filter} onClick={() => setFilter(key)}>{name}<span className="count">{matched.length}</span></button>
+            <button key={key} type="button" aria-pressed={key === filter} onClick={() => setFilter(key)}>{name} <span className="count">{matched.length}</span></button>
           ))}
         </div>
         <VersionSelect name="Lọc và sắp xếp theo bản nào" route="/ssi/today" version={version} versions={views} />

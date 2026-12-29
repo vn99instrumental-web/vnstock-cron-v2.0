@@ -3,6 +3,7 @@ import { BuyBoard, type BuySignal, type ExpectancyRow, type RobustnessRow } from
 import { AnalysisPage } from "@/components/desk/analysis-page";
 import { BuyPage } from "@/components/desk/buy-page";
 import { HistoryPage } from "@/components/desk/history-page";
+import { IcPage } from "@/components/desk/ic-page";
 import { HistoryFilters, HistoryPager } from "@/components/history-filters";
 import { MissingDataNotice, MissingDataValue } from "@/components/missing-data";
 import { ScoringVersionSelect } from "@/components/scoring-version-select";
@@ -229,6 +230,7 @@ export async function SsiAlignedDashboard({
     ...(icIndustry.length === 0 ? ["IC theo ngành"] : []),
     ...(!icMarginal.some((row) => row.coef != null && row.indicator !== "_model_r2") ? ["Marginal IC"] : []),
   ];
+  if (formula === "v5") return <IcPage dashboard={dashboard} versions={versionOptions} formula={formula} snapshot={icSnapshot} missing={icMissing} />;
   return (
     <>
       <PageHeader title="Chất lượng (IC)" desc="SSI độc lập · outcome forward theo horizon" actions={<VersionAction tab={tab} currentVersion={currentVersion} versions={versions} dates={versionDates} />} />

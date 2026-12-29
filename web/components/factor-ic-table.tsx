@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { signalVerdict } from "@/lib/ic-read";
 import { FACTOR_GROUPS, signalName } from "@/lib/interpret";
 
 export interface OfficialICRow {
@@ -36,14 +37,6 @@ function coefCell(x: number | null): { bg: string; fg: string } {
   if (x === null || !Number.isFinite(x)) return { bg: "transparent", fg: "var(--color-muted)" };
   const a = Math.min(1, Math.abs(x) / 0.3) * 0.8;
   return { bg: x >= 0 ? `rgba(22,163,74,${a})` : `rgba(220,38,38,${a})`, fg: a > 0.45 ? "#fff" : "var(--color-ink)" };
-}
-function verdict(coef: number | null, t: number | null, uic: number | null): string {
-  if (coef === null || t === null) return "";
-  const sig = Math.abs(t) >= 2;
-  if (sig && coef > 0) return "GIỮ/tăng";
-  if (sig && coef < 0) return "GIẢM/đảo";
-  if (uic !== null && Math.abs(uic) >= 0.08 && Math.abs(coef) < 0.06) return "trùng lặp";
-  return "yếu";
 }
 
 /**
@@ -209,7 +202,7 @@ function FactorBlock({
         ? members.map((ind) => {
             const mm = margMap.get(ind);
             const v5 = mm?.get(5);
-            const vd = verdict(v5?.coef ?? null, v5?.tstat ?? null, v5?.univar_ic ?? null);
+            const vd = signalVerdict(v5?.coef ?? null, v5?.tstat ?? null, v5?.univar_ic ?? null);
             const vdCls =
               vd === "GIỮ/tăng" ? "text-[var(--color-buy)] font-semibold"
               : vd === "GIẢM/đảo" ? "text-[var(--color-sell)] font-semibold"
@@ -228,7 +221,7 @@ function FactorBlock({
                     ? `${signalName(ind)} · ${h}d\nĐóng góp biên (coef chuẩn hoá) = ${(coef != null && coef >= 0 ? "+" : "") + (coef == null ? "—" : coef.toFixed(3))}` +
                       `\nt-stat = ${r.tstat ?? "—"}${sig ? " (có ý nghĩa)" : " (không ý nghĩa)"}` +
                       `\nIC đơn biến = ${r.univar_ic ?? "—"}` +
-                      `\n→ ${verdict(coef, r.tstat, r.univar_ic)}`
+                      `\n→ ${signalVerdict(coef, r.tstat, r.univar_ic)}`
                     : "chưa có dữ liệu";
                   return (
                     <td key={h} className={`tabular px-3 py-1.5 text-center text-[12px] ${sig ? "font-semibold" : ""}`}

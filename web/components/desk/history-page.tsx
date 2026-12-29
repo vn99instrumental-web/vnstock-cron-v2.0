@@ -61,7 +61,7 @@ export function HistoryPage({ version, versions, stage, rows, query }: {
           {sessions.map((session) => (
             <tbody key={session.date}>
               <tr className="day">
-                <th scope="rowgroup" colSpan={7 + HORIZONS.length}>{fullSessionText(session.rows, session.date)}<span className="count">{decimal(session.total, 0)} tín hiệu</span></th>
+                <th scope="rowgroup" colSpan={7 + HORIZONS.length}>{fullSessionText(session.rows, session.date)} <span className="count">{decimal(session.total, 0)} tín hiệu</span></th>
               </tr>
               {session.rows.map((row) => <Row key={row.id} row={row} />)}
             </tbody>

@@ -45,7 +45,7 @@ export function WatchedSignals({ rows, companies, passed, span }: {
           <tbody key={date}>
             {dates.length > 1 ? (
               <tr className="day">
-                <th scope="rowgroup" colSpan={9}>Phiên {fullDate(date)}<span className="count">{own.length} tín hiệu, đã qua {passed(date)} trong {span} phiên</span></th>
+                <th scope="rowgroup" colSpan={9}>Phiên {fullDate(date)} <span className="count">{own.length} tín hiệu, đã qua {passed(date)} trong {span} phiên</span></th>
               </tr>
             ) : null}
             {own.map((row) => <Row key={row.pred_id} row={row} company={companies[row.symbol]} passed={passed(date)} span={span} />)}

@@ -55,7 +55,7 @@ export function HistoryFilters({ route, version, query, counts, dates }: {
       <div className="seg" role="group" aria-label="Lọc theo khuyến nghị">
         {counts.map(({ decision, count }) => (
           <button key={decision} type="button" aria-pressed={decision === shown.decision} onClick={() => open({ decision })}>
-            {decision || "Tất cả"}<span className="count">{count.toLocaleString("vi-VN")}</span>
+            {decision || "Tất cả"} <span className="count">{count.toLocaleString("vi-VN")}</span>
           </button>
         ))}
       </div>

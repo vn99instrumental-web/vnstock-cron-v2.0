@@ -89,6 +89,18 @@ export function toListItems(catalog: QuantCatalog): QuantListItem[] {
   }));
 }
 
+/** Vài con số tóm tắt thư viện: bao nhiêu hàm có thể tính, đang gọi, chạy thử, và Gen 6 thay được bao nhiêu. */
+export function libraryFigures(catalog: Pick<QuantCatalog, "totals">, items: readonly QuantListItem[]) {
+  const gen6 = items.filter((item) => item.gen6);
+  return {
+    available: (catalog.totals.implemented ?? 0) + (catalog.totals.partial ?? 0),
+    ssiCalls: items.filter((item) => item.ssi).length,
+    trialCalls: items.filter((item) => item.trial).length,
+    gen6: gen6.length,
+    gen6Matched: gen6.filter((item) => item.parity === "matched").length,
+  };
+}
+
 /** Có trường bản chính đang dùng; trường chỉ chạy thử thì không tính. */
 export function isProduction(entry: Pick<QuantEntry, "usage">): boolean {
   return Boolean(entry.usage.production_fields?.some((field) => field.stage !== "shadow"));

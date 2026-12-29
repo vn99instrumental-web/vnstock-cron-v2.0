@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { englishName, formulaSteps, searchItems, searchText, toListItems } from "../lib/quant-view.ts";
+import { englishName, formulaSteps, libraryFigures, searchItems, searchText, toListItems } from "../lib/quant-view.ts";
 
 const catalog = JSON.parse(readFileSync(new URL("../../foundation/quant/catalog.json", import.meta.url), "utf8"));
 const items = toListItems(catalog);
@@ -44,6 +44,16 @@ test("tách công thức thành từng bước không làm mất chữ nào", ()
     assert.equal(formulaSteps(entry.summary).join("; "), entry.summary.replace(/;\s+/g, "; ").trim(), entry.id);
   }
   assert.deepEqual(formulaSteps("`a; b` rồi `c`; `d`"), ["`a; b` rồi `c`", "`d`"]);
+});
+
+test("con số tóm tắt thư viện khớp từng mục trong catalog", () => {
+  const { entries, totals } = catalog, uses = (stage) => entries.filter((entry) => entry.usage.stage === stage).length;
+  const figures = libraryFigures(catalog, items);
+  assert.equal(figures.available, entries.filter((entry) => ["implemented", "partial"].includes(entry.status)).length);
+  assert.deepEqual([figures.ssiCalls, figures.trialCalls], [uses("production"), uses("shadow")]);
+  assert.deepEqual([figures.gen6, figures.gen6Matched], [entries.filter((entry) => entry.usage.gen6).length, entries.filter((entry) => entry.usage.gen6 && entry.parity.status === "matched").length]);
+  assert.ok(figures.ssiCalls > 0 && figures.gen6 > 0 && figures.available <= totals.entries);
+  assert.equal(libraryFigures({ totals: {} }, []).available, 0);
 });
 
 test("tên quốc tế không lặp lại khi tên gọi đã có sẵn", () => {
