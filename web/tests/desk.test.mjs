@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { chartGeometry, moved, visibleRange, zoomed } from "../components/desk/chart-geometry.ts";
 import { contributionBars, reachScale, scoreBar, scoreStrip, sideOf, twoWayBar } from "../components/desk/scales.ts";
 import {
-  capital, countWord, dateRange, localText, dayMonth, decimal, percent, searchable, sessionText, shortDate, signed, signTone, toNumber,
+  capital, countWord, dateRange, localText, dayMonth, decimal, percent, searchable, sessionText, signed, signTone, toNumber,
 } from "../components/desk/text.ts";
 import { buyVotes, CALL_FILTERS, isThin, sortToday } from "../components/desk/today-rows.ts";
 import { buyBreakdown } from "../lib/display-fields.ts";
@@ -45,7 +45,6 @@ test("câu của phần diễn giải đổi sang dấu phẩy, dấu trừ th�
 
 test("ngày, giờ chụp giá của phiên, tìm không dấu, số dạng chữ, màu theo dấu", () => {
   assert.equal(dayMonth("2026-12-05"), "05/12");
-  assert.equal(shortDate("2026-12-05"), "05/12/26");
   const rows = [
     { signal_date: "2026-12-25", snap_time: "14:30" }, { signal_date: "2026-12-25", snap_time: "15:00" },
     { signal_date: "2026-12-25", snap_time: "" }, { signal_date: "2026-12-24", snap_time: "23:00" },

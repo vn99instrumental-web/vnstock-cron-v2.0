@@ -40,11 +40,6 @@ export function dayMonth(date: string): string {
   return `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 }
 
-/** "2026-12-25" → "25/12/26". */
-export function shortDate(date: string): string {
-  return `${dayMonth(date)}/${date.slice(2, 4)}`;
-}
-
 /** "2026-12-25" → "25/12/2026". Chuỗi không phải ngày thì giữ nguyên. */
 export function fullDate(date: string): string {
   return date.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3/$2/$1");

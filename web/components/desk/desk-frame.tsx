@@ -54,7 +54,7 @@ export function DeskFrame({ tab, version, email, owner, children }: Frame & { ta
   return (
     <div className="desk" data-desk>
       <header className="topbar">
-        <Link className="brand" href={DEFAULT_DASHBOARD_PATH}>VNStock Signals</Link>
+        <Link className="brand" href={DEFAULT_DASHBOARD_PATH}>VNStock<span> Signals</span></Link>
         <nav className="tabs wide-only" aria-label="Các tab">
           {tabs.map((item) => <Link key={item.path} {...link(item)}>{item.name}<TabBusy /></Link>)}
         </nav>
