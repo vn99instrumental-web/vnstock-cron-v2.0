@@ -1,4 +1,9 @@
-"""Fail publication unless Gen6 and SSI consumed one raw market snapshot and one signal contract."""
+"""Measure whether Gen 6 and SSI give the same numbers on one raw market snapshot.
+
+What is compared is listed once, in ``config/gen6_ssi_parity.json`` (ADR-072);
+the web reads the same file. The Gen 6 workflow runs this after every shared
+raw release. A difference is recorded, it never blocks publication.
+"""
 from __future__ import annotations
 
 import argparse
@@ -14,82 +19,78 @@ ROOT = Path(__file__).resolve().parents[1]
 GEN6_ROOT = ROOT / "output" / "serving" / "vnstock6" / "current" / "today"
 SSI_ROOT = ROOT / "output" / "serving" / "ssi" / "current" / "today"
 REPORT = ROOT / "comparison" / "gen6-ssi-parity.json"
+LIST_PATH = ROOT / "config" / "gen6_ssi_parity.json"
 CONTRACT = "gen6-ssi-signal-v1"
 VERSION_MAP = {
     "v6.4.17": "ssi-v4.17-independent",
     "v6.4.18": "ssi-v4.18-independent",
     "v6.4.19-shadow": "ssi-v4.19-shadow-independent",
 }
-SIGNALS = {
-    "willr_mr", "bb_mr", "overext_ema", "rs_reversal", "deep_dd", "dist_52w",
-    "trend_st", "vol_ratio_h", "ff_net", "of_phasefix", "prop_5d", "insider",
-    "depth_wall", "fund_core", "cf_core", "growth_core", "mkt_context",
+
+
+def load_list(path: Path = LIST_PATH) -> dict[str, Any]:
+    """The numbers both engines must agree on, and the shared fields that are not results."""
+    value = json.loads(path.read_text(encoding="utf-8"))
+    names = [field for group in value["groups"] for part in group["sets"] for field in part["fields"]]
+    names += [field for item in value["not_compared"] for field in item["fields"]]
+    if value["schema_version"] != 1 or len(names) != len(set(names)):
+        raise ValueError("PARITY_LIST_INVALID")
+    return value
+
+
+PARITY_LIST = load_list()
+GROUP_FIELDS = {
+    group["id"]: [field for part in group["sets"] for field in part["fields"]] for group in PARITY_LIST["groups"]
 }
-DISPLAY_METRICS = {
-    "rsi_14", "atr_14", "atr_pct", "macd", "macd_signal", "macd_histogram",
-    "willr_14", "stoch_k", "cmf", "bb_position", "vol_ma_ratio", "adtv_bil",
-    "adtv_20d_bil", "obv", "ratio_roe", "ratio_roa", "ratio_gross_margin",
-    "ratio_net_margin", "ratio_current", "ratio_debt_equity",
-    "cash_flow_operating", "cash_flow_quality", "cash_flow_period",
-    "insider_buy_count", "insider_sell_count", "insider_unclassified_count", "insider_as_of",
-    "order_book_bid_price", "order_book_bid_volume", "order_book_ask_price", "order_book_ask_volume",
-    "order_book_observed_source", "depth_bid_price", "depth_bid_volume", "depth_ask_price",
-    "depth_ask_volume", "depth_bid_ask_ratio", "depth_average_trade_size",
-    "depth_bid_multiple", "depth_ask_multiple", "depth_status",
-}
-# ADR-022: evidence behind the production insider/depth_wall definitions.
-# Compared only when both engines declare those definitions.
-WINDOWED_DISPLAY_METRICS = {
-    "insider_90d_buy_count", "insider_90d_sell_count", "insider_90d_net_shares", "insider_90d_status",
-    "depth_tape_status", "depth_tape_quality", "depth_tape_wall_score", "depth_tape_average_trade_size",
-    "depth_tape_bid_price", "depth_tape_bid_volume", "depth_tape_ask_price", "depth_tape_ask_volume",
-    "depth_tape_bid_multiple", "depth_tape_ask_multiple", "depth_tape_active_trades",
-    "depth_tape_volume_coverage", "depth_tape_observed_at", "depth_tape_snapshot_sha256",
+SIGNALS = frozenset(GROUP_FIELDS["signals"])
+# Signals and scores are read through comparison_views, everything else from the published rows.
+NUMBER_SETS = [
+    (part.get("when"), part["fields"])
+    for group in PARITY_LIST["groups"] if group["id"] not in {"signals", "scores"} for part in group["sets"]
+]
+CLASSIFIED = {field for fields in GROUP_FIELDS.values() for field in fields} | {
+    field for item in PARITY_LIST["not_compared"] for field in item["fields"]
 }
 
-# ADR-025: the restored old-v4 parts. Scoring fields sit at the top level of
-# both rows; their inputs sit in SSI's indicator_evidence. Compared only when
-# both engines declare the restored definitions.
-V4_RESTORED_SCORE_FIELDS = (
-    "score_trade_core", "trade_extras_points", "ff_intra_flag_pts", "of_bp_pts",
-    "of_buy_ratio", "session_fraction", "extras_guard",
-)
-V4_RESTORED_EVIDENCE_FIELDS = (
-    "foreign_trend_20d", "foreign_accel_5v20", "foreign_momentum_rows",
-    "of_tape_buy_trades", "of_tape_sell_trades", "of_tape_unclassified_trades",
-    "of_tape_total_trades", "of_tape_usable",
-)
+
+def shares_definition(name: str, breakdown: dict[str, Any], ssi: dict[str, Any]) -> bool:
+    """Both engines declare one and the same definition ``name``."""
+    gen6_definitions, ssi_definitions = (row.get("signal_definitions") or {} for row in (breakdown, ssi))
+    return name in gen6_definitions and gen6_definitions[name] == ssi_definitions.get(name)
 
 
-# ADR-026: the P/E and P/B inputs behind fund_core, compared when both
-# engines declare the hybrid fund_core definition.
-VALUATION_EVIDENCE_FIELDS = (
-    "listed_shares", "market_cap_bil", "pe_ttm", "pb", "net_profit_ttm", "equity_parent_latest",
-)
-HYBRID_FUND_CORE = "six_ratio_mean_plus_pe_pb_bands_v4"
+class Coverage:
+    """What one measurement really compared, so the comparison cannot shrink unnoticed (ADR-072)."""
 
-# ADR-029: the YoY inputs behind growth_core, compared when both engines
-# count revenue for financial firms.
-GROWTH_EVIDENCE_FIELDS = ("growth_revenue_yoy", "growth_profit_yoy")
-ALL_SECTOR_GROWTH = "revenue_profit_yoy_mean_all_sectors_v4"
+    def __init__(self) -> None:
+        self.compared: set[str] = set()
+        self.with_values: set[str] = set()
+        self.unlisted: set[str] = set()
+        self.pairs = 0
+        self.pairs_with_values = 0
 
+    def add(self, field: str, gen6_value: Any, ssi_value: Any) -> None:
+        self.compared.add(field)
+        self.pairs += 1
+        if gen6_value is not None or ssi_value is not None:
+            self.with_values.add(field)
+            self.pairs_with_values += 1
 
-def declares_restored_v4(breakdown: dict[str, Any], ssi: dict[str, Any]) -> bool:
-    return all("trade_extras" in (row.get("signal_definitions") or {}) for row in (breakdown, ssi))
-
-
-def declares_hybrid_fund_core(breakdown: dict[str, Any], ssi: dict[str, Any]) -> bool:
-    return all(
-        (row.get("signal_definitions") or {}).get("fund_core") == HYBRID_FUND_CORE
-        for row in (breakdown, ssi)
-    )
-
-
-def declares_all_sector_growth(breakdown: dict[str, Any], ssi: dict[str, Any]) -> bool:
-    return all(
-        (row.get("signal_definitions") or {}).get("growth_core") == ALL_SECTOR_GROWTH
-        for row in (breakdown, ssi)
-    )
+    def summary(self) -> dict[str, Any]:
+        listed = [field for fields in GROUP_FIELDS.values() for field in fields]
+        return {
+            "fields": len(self.compared), "fields_with_values": len(self.with_values),
+            "pairs": self.pairs, "pairs_with_values": self.pairs_with_values,
+            "by_group": {
+                group: sum(field in self.compared for field in fields) for group, fields in GROUP_FIELDS.items()
+            },
+            # Compared, but neither engine gave a value for any symbol.
+            "empty_fields": [field for field in listed if field in self.compared and field not in self.with_values],
+            # Their condition never held, e.g. the buy plan in a run without a BUY.
+            "skipped_fields": [field for field in listed if field not in self.compared],
+            # Published by both engines, but neither compared nor excluded in the list.
+            "unlisted_fields": sorted(self.unlisted),
+        }
 
 
 def read(path: Path) -> dict[str, Any]:
@@ -215,6 +216,7 @@ def validate(
     expected_observed = str(session["market_observed_at"])
     failures: list[str] = []
     versions: dict[str, Any] = {}
+    coverage = Coverage()
     report_path = report_path or root / "comparison" / "gen6-ssi-parity.json"
 
     # ADR-043: an engine may keep a closed session's official version and not
@@ -290,6 +292,7 @@ def validate(
         decision_mismatches = 0
         display_value_mismatches = 0
         signal_mismatch_by_name: dict[str, int] = {}
+        display_mismatch_by_name: dict[str, int] = {}
         bases: set[str] = set()
         basis_counts: dict[str, dict[str, int]] = {}
         compared_symbols = sorted(set(gen6_by_symbol) & set(ssi_by_symbol))
@@ -328,6 +331,7 @@ def validate(
                 for signal in sorted(SIGNALS):
                     gen6_value = gen6_view["signals"].get(signal)
                     ssi_value = view["signals"].get(signal)
+                    coverage.add(signal, gen6_value, ssi_value)
                     if not same_value(gen6_value, ssi_value):
                         signal_value_mismatches += 1
                         counts["signal"] += 1
@@ -339,6 +343,7 @@ def validate(
                 for score_name in ("score_trade", "score_hold"):
                     gen6_value = gen6_view[score_name]
                     ssi_value = view[score_name]
+                    coverage.add(score_name, gen6_value, ssi_value)
                     if not same_value(gen6_value, ssi_value):
                         score_mismatches += 1
                         counts["score"] += 1
@@ -346,6 +351,7 @@ def validate(
                             f"SCORE_VALUE_MISMATCH:{tag}{gen6_version}:{ssi_version}:{symbol}:{score_name}:"
                             f"{gen6_value!r}:{ssi_value!r}"
                         )
+                coverage.add("decision", gen6_view["decision"], view["decision"])
                 if gen6_view["decision"] != view["decision"]:
                     decision_mismatches += 1
                     counts["decision"] += 1
@@ -353,53 +359,32 @@ def validate(
                         f"DECISION_MISMATCH:{tag}{gen6_version}:{ssi_version}:{symbol}:"
                         f"{gen6_view['decision']!r}:{view['decision']!r}"
                     )
-                display_pairs.extend([
-                    (f"{tag}confidence", gen6_view["confidence"], view["confidence"]),
-                    (f"{tag}n_aligned", gen6_view["n_aligned"], view["n_aligned"]),
-                ])
-            evidence = ssi.get("indicator_evidence") or {}
-            display_pairs.extend([
-                ("price", gen6.get("price"), ssi.get("price")),
-                ("previous_close", gen6.get("previous_close"), ssi.get("previous_close")),
-                ("ff_intra_net", gen6.get("ff_intra_net"), evidence.get("ff_intra_net")),
-                ("ff_intra_ratio", gen6.get("ff_intra_ratio"), evidence.get("ff_intra_ratio")),
-                ("ff_score", gen6.get("ff_score"), (ssi.get("signals") or {}).get("ff_net")),
-                ("fundamental_score", gen6.get("fundamental_score"), (ssi.get("signals") or {}).get("fund_core")),
-            ])
-            if gen6_decision in {"BUY", "STRONG BUY"}:
                 display_pairs.extend(
-                    (field, gen6.get(field), evidence.get(field))
-                    for field in ("entry", "stop", "tp1")
+                    (tag, field, gen6_view[field], view[field]) for field in ("confidence", "n_aligned")
                 )
-            display_pairs.extend(
-                (field, breakdown.get(field), evidence.get(field))
-                for field in sorted(DISPLAY_METRICS)
-            )
-            if views[0][0] == "production":
-                display_pairs.extend(
-                    (field, breakdown.get(field), evidence.get(field))
-                    for field in sorted(WINDOWED_DISPLAY_METRICS)
-                )
-            if declares_restored_v4(breakdown, ssi):
-                display_pairs.extend(
-                    (field, breakdown.get(field), ssi.get(field)) for field in V4_RESTORED_SCORE_FIELDS
-                )
-                display_pairs.extend(
-                    (field, breakdown.get(field), evidence.get(field)) for field in V4_RESTORED_EVIDENCE_FIELDS
-                )
-            if declares_hybrid_fund_core(breakdown, ssi):
-                display_pairs.extend(
-                    (field, breakdown.get(field), evidence.get(field)) for field in VALUATION_EVIDENCE_FIELDS
-                )
-            if declares_all_sector_growth(breakdown, ssi):
-                display_pairs.extend(
-                    (field, breakdown.get(field), evidence.get(field)) for field in GROWTH_EVIDENCE_FIELDS
-                )
-            for field, gen6_value, ssi_value in display_pairs:
-                if not same_value(gen6_value, ssi_value, tolerance=1e-6):
+            gen6_values = {**gen6, **breakdown}
+            ssi_values = {**ssi, **(ssi.get("indicator_evidence") or {})}
+            # Gen 6 shows these two signals a second time under its own names.
+            ssi_values["ff_score"] = (ssi.get("signals") or {}).get("ff_net")
+            ssi_values["fundamental_score"] = (ssi.get("signals") or {}).get("fund_core")
+            coverage.unlisted |= (gen6_values.keys() & ssi_values.keys()) - CLASSIFIED
+            for when, fields in NUMBER_SETS:
+                if (
+                    when is None
+                    or (when == "buy" and gen6_decision in {"BUY", "STRONG BUY"})
+                    or (when == "same_definitions" and views[0][0] == "production")
+                    or shares_definition(when, breakdown, ssi)
+                ):
+                    display_pairs.extend(("", field, gen6_values.get(field), ssi_values.get(field)) for field in fields)
+            for tag, field, gen6_value, ssi_value in display_pairs:
+                coverage.add(field, gen6_value, ssi_value)
+                tolerance = PARITY_LIST["tolerance_by_field"].get(field, PARITY_LIST["tolerance"])
+                if not same_value(gen6_value, ssi_value, tolerance=tolerance):
                     display_value_mismatches += 1
+                    name = f"{tag}{field}"
+                    display_mismatch_by_name[name] = display_mismatch_by_name.get(name, 0) + 1
                     failures.append(
-                        f"DISPLAY_VALUE_MISMATCH:{gen6_version}:{ssi_version}:{symbol}:{field}:"
+                        f"DISPLAY_VALUE_MISMATCH:{gen6_version}:{ssi_version}:{symbol}:{name}:"
                         f"{gen6_value!r}:{ssi_value!r}"
                     )
         versions[gen6_version] = {
@@ -422,10 +407,12 @@ def validate(
             "decision_mismatch_count": decision_mismatches,
             "display_value_mismatch_count": display_value_mismatches,
             "signal_mismatch_by_name": dict(sorted(signal_mismatch_by_name.items())),
+            "display_mismatch_by_name": dict(sorted(display_mismatch_by_name.items())),
             "ssi_comparison_basis": sorted(bases),
             "basis_mismatch_counts": dict(sorted(basis_counts.items())),
         }
 
+    ssi_profiles = read(root / "config" / "ssi_independent.json").get("scoring_versions") or []
     report = {
         "schema_version": 2, "generated_at": datetime.now(timezone.utc).isoformat(),
         "status": "PASS" if not failures else "FAIL", "raw_release_id": raw_release_id,
@@ -433,6 +420,10 @@ def validate(
         "market_observed_at": expected_observed, "signal_contract_version": CONTRACT,
         "signal_count": len(SIGNALS), "universe_size": len(expected_symbols),
         "minimum_coverage": minimum_coverage,
+        "scope": {
+            **coverage.summary(),
+            "unpaired_ssi_profiles": [name for name in ssi_profiles if name not in VERSION_MAP.values()],
+        },
         "versions": versions, "failures": failures[:100], "failure_count": len(failures),
     }
     report_path.parent.mkdir(parents=True, exist_ok=True)
@@ -449,14 +440,15 @@ def summarize(report: dict[str, Any]) -> dict[str, Any]:
         "reasons": report.get("reasons") or [],
         "market_signal_date": report.get("market_signal_date"),
         "market_snap_time": report.get("market_snap_time"),
-        "failure_count": report.get("failure_count", 0),
+        "failure_count": report.get("failure_count", 0), "scope": report.get("scope"),
         "versions": {
             version: {
                 key: detail.get(key) for key in (
                     "ssi_version", "gen6_rows", "ssi_rows", "compared_symbols",
                     "signal_value_mismatch_count", "score_mismatch_count",
                     "decision_mismatch_count", "display_value_mismatch_count",
-                    "signal_mismatch_by_name", "ssi_comparison_basis", "basis_mismatch_counts",
+                    "signal_mismatch_by_name", "display_mismatch_by_name",
+                    "ssi_comparison_basis", "basis_mismatch_counts",
                 )
             }
             for version, detail in (report.get("versions") or {}).items()

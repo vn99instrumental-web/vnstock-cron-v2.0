@@ -26,6 +26,7 @@ test("web đọc màn hình đúng nhánh và thư mục mà pipeline xuất b�
     "output/serving/ssi/history-bootstrap/current.json", "output/history/ssi-independent/predictions/2026-12-24.jsonl",
     "output/history/vnstock6/predictions/2026-12-24.jsonl", "output/vnstock6-preview/dashboard.json",
     "output/calculation-status/pair.json", "comparison/gen6-retirement-gate.json", "config/vnstock6.json",
+    "config/gen6_ssi_parity.json",
   ]) assert.equal(branchOf(path), "main", path);
 });
 

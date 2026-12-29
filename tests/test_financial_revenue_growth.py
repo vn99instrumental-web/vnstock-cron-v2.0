@@ -14,10 +14,12 @@ import pandas as pd
 from scripts import ssi_independent_pipeline as ssi
 from scripts.ssi_normalization import canonical_fundamental_features
 from scripts.ssi_raw_features import normalize_fhsc_statement
-from scripts.validate_gen6_ssi_parity import ALL_SECTOR_GROWTH, declares_all_sector_growth
+from scripts.validate_gen6_ssi_parity import NUMBER_SETS, shares_definition
 from scripts.vnstock6_raw_adapter import _normalize_statement
 from scripts.vnstock6_signal_definitions import SIGNAL_DEFINITIONS as GEN6_DEFINITIONS
 from scripts.vnstock6_v4_scoring import _decision as gen6_decision, growth_value, statement_revenue_growth
+
+ALL_SECTOR_GROWTH = "revenue_profit_yoy_mean_all_sectors_v4"
 
 SIGNAL_DATE = "2026-12-22"
 QUARTERS = ((2026, 3), (2026, 2), (2026, 1), (2025, 4), (2025, 3))
@@ -92,8 +94,10 @@ class DefinitionAndParityTests(unittest.TestCase):
     def test_parity_compares_growth_inputs_only_when_both_declare_it(self):
         both = {"signal_definitions": {"growth_core": ALL_SECTOR_GROWTH}}
         old = {"signal_definitions": {"fund_core": "six_ratio_mean_plus_pe_pb_bands_v4"}}
-        self.assertTrue(declares_all_sector_growth(both, both))
-        self.assertFalse(declares_all_sector_growth(both, old))
+        self.assertTrue(shares_definition("growth_core", both, both))
+        self.assertFalse(shares_definition("growth_core", both, old))
+        growth_inputs = {field for when, fields in NUMBER_SETS if when == "growth_core" for field in fields}
+        self.assertLessEqual({"growth_revenue_yoy", "growth_profit_yoy"}, growth_inputs)
 
 
 class DecisionCutTests(unittest.TestCase):
