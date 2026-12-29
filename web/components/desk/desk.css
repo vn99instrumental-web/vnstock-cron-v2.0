@@ -128,6 +128,7 @@ main:has([data-desk]) > [role="status"] { margin: 0; border-width: 0 0 1px; bord
 .desk .tabbar .busy { inset: 0 0 auto; }
 @keyframes desk-busy { from { opacity: 0; } to { opacity: 1; } }
 .desk .tools { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.desk .tools > .textlink { white-space: nowrap; }
 .desk .account { position: fixed; inset: 52px 12px auto auto; min-width: 200px; padding: 14px 16px; border-radius: 8px; color: var(--ink); background: var(--face); box-shadow: 0 0 0 1px var(--rule-2), 0 14px 34px -10px rgba(8, 20, 26, .38); }
 .desk .account:popover-open { display: grid; justify-items: start; gap: 10px; }
 .desk .status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 44px; padding: 6px 20px; background: var(--page); }
@@ -718,6 +719,7 @@ main:has([data-desk]) > [role="status"] { margin: 0; border-width: 0 0 1px; bord
   .desk .measure.cards tbody tr > :is(th, td) { display: block; height: auto; padding: 0; border: 0; }
   .desk .measure.cards .cell { min-height: 26px; }
   .desk :is(.portfolio, .thirds) tbody tr { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 10px; }
+  .desk .thirds tbody tr { grid-template-columns: 132px repeat(2, minmax(0, 1fr)); }
   .desk .portfolio tbody th { grid-column: 1; }
   .desk .portfolio tbody .wide { grid-column: 2 / -1; }
   .desk .portfolio tbody tr:not(.first) { border-top-style: dashed; }
