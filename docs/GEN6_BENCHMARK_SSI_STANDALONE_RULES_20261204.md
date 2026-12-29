@@ -1,6 +1,6 @@
 # Canonical rules - Gen 6 benchmark, SSI standalone
 
-Updated: 2026-12-22 (ADR-022 same definitions and retirement gate). Earlier: 2026-12-21 (ADR-018), 2026-12-05. The only repository in scope is vn99instrumental-web/vnstock-cron-v2.0.
+Updated: 2026-12-29 (ADR-072 list of compared numbers; sections 3, 5 and 7 brought up to the live state). Earlier: 2026-12-26 (ADR-065), 2026-12-22 (ADR-022 same definitions and retirement gate), 2026-12-21 (ADR-018), 2026-12-05. The only repository in scope is vn99instrumental-web/vnstock-cron-v2.0.
 
 This document is the highest-priority project contract for the Gen 6 and SSI architecture. When an older document or generated artifact conflicts with it, this document wins.
 
@@ -15,7 +15,7 @@ This document is the highest-priority project contract for the Gen 6 and SSI arc
 7. Missing SSI data remains explicit and yellow-highlighted until independently supplied. It never causes Gen 6 data to be removed.
 8. SSI calculation retries reuse the stored SSI `raw_release_id`. **(ADR-018)** A Gen 6 retry on the same `raw_release_id` is a true calculation-only replay. A native Gen 6 rerun collects again and is labelled as a new observation.
 9. A production parity claim requires live data, schema, format, units, signals, scores, and decisions to match without reducing Gen 6 coverage. **(ADR-022)** Gen 6 calculates insider (90-day window, confirmed-empty neutral) and depth_wall (same-session trade tape) with its own code (`vnstock6_signal_definitions.py`, no SSI import) and declares them in `signal_definitions`. When both engines declare the same definitions, parity compares production with production **and** each engine's legacy view (`legacy_signals`, `score_trade_legacy`, `score_hold_legacy`, `decision_legacy`, `confidence_legacy`, `n_supergroups_aligned_legacy`) with the other's. A row that declares different definitions is compared with SSI's legacy view, as under ADR-017/018.
-10. **(ADR-022)** Gen 6 retirement gate: 10 consecutive trading sessions in which every same-release parity measurement has 0 mismatches (signals, scores, decisions, display) on the production basis and the end-of-day run was measured. Every measurement is one append-only line in `output/history/vnstock6/parity/gen6-ssi-parity.jsonl`; `comparison/gen6-retirement-gate.json` reports the count. The gate only reports: switching the dashboard default to SSI and stopping Gen 6 remain owner decisions. **(ADR-072)** What a measurement compares is declared once, in `config/gen6_ssi_parity.json`: every number both engines publish, 165 per symbol, with the shared fields that are not results listed beside their reason. The Python measurement and the web read that file; do not copy the list. Each ledger line carries its `scope` (numbers compared, empty, skipped by a condition, not yet listed). A new number published by both engines goes into the list in the same change.
+10. **(ADR-022)** Gen 6 retirement gate: 10 consecutive trading sessions in which every same-release parity measurement has 0 mismatches (signals, scores, decisions, display) on the production basis and the end-of-day run was measured. Every measurement is one append-only line in `output/history/vnstock6/parity/gen6-ssi-parity.jsonl`; `comparison/gen6-retirement-gate.json` reports the count. The gate only reports. The owner made SSI the dashboard default on 2026-12-23 (ADR-037) and decided on 2026-12-26 to keep Gen 6 (ADR-065), so the count now tells whether the engines still agree and no longer leads to stopping one. **(ADR-072)** What a measurement compares is declared once, in `config/gen6_ssi_parity.json`: every number both engines publish, 165 per symbol, with the shared fields that are not results listed beside their reason. The Python measurement and the web read that file; do not copy the list. Each ledger line carries its `scope` (numbers compared, empty, skipped by a condition, not yet listed). A new number published by both engines goes into the list in the same change.
 
 ## 2. Historical migration is one-time only
 
@@ -56,7 +56,7 @@ scripts/migrate_ssi_bctc_history_bootstrap.py creates the annual BCTC seed once.
 
 Copy once means exactly once. Updating cash flow does not reread Gen 6. Future updates come from FHSC and are persisted in the SSI raw namespace.
 
-## 3. Target runtime flow and current gap
+## 3. Runtime flow
 
     n8n intraday / daily / weekly (one schedule owner)
       -> unified_raw_gen6_ssi.yml
@@ -75,10 +75,10 @@ Operational rules:
 - Gen 6 and SSI have separate provider credentials, raw/cache provenance, calculators, and serving namespaces. One may be disabled or fail without suppressing the other.
 - SSI direct collection uses SSI first and approved Finhay/FHSC fallback or slow endpoints, then persists an immutable SSI-owned release.
 - Parity is an observational quality check after independent publication, never an SSI collection, calculation, or publication prerequisite.
-- An SSI calculation retry receives the valid SSI-owned release ID. A Gen 6 native rerun must keep its own provenance and cannot claim to reuse SSI raw.
+- An SSI calculation retry receives the valid SSI-owned release ID, and a Gen 6 retry the same ID. A native Gen 6 rerun keeps its own provenance and cannot claim to reuse SSI raw.
 - `vnstock6_native_candidate.yml` remains manual-only so a code/docs merge does not recollect.
 
-On `main`, `unified_raw_gen6_ssi.yml` dispatches native Gen 6 and direct SSI as separate jobs without a pre-publication parity gate. PR #102 merged at `1a79746b`; source-boundary CI and Web quality gate passed on its head `02be4388`. Do not claim the target is production-verified until live runs prove it.
+This flow has run in production since 2026-12-21. The step-by-step description, storage paths and retry commands are in [vnstock6-flow.md](vnstock6-flow.md).
 
 ## 4. SSI BCTC collection contract
 
@@ -114,15 +114,15 @@ SSI owns alias, sign, unit, period normalization, interpolation when needed, tec
 
 ## 5. n8n contract
 
-The repository export is n8n/shared-raw-ssi-fhsc-schedule.json. It dispatches the unified workflow; whether that workflow uses shared raw or independent jobs depends on the deployed GitHub commit. Its live graph still requires inspection.
+n8n workflow `RPjyobbCgj9dcOLM` is the only scheduler. Its repository export is `n8n/shared-raw-ssi-fhsc-schedule.json`; schedule, history and apply checklist are in [n8n/README.md](../n8n/README.md).
 
-- It contains three schedule triggers.
-- Every trigger dispatches .github/workflows/unified_raw_gen6_ssi.yml with engine=both. On `main`, that workflow dispatches the two independent engine paths without making SSI depend on Gen 6.
-- Inspect the existing live workflow in place; revise its graph only if it differs from the repository export, preserving the existing GitHub credential.
+- It contains five schedule triggers: intraday, daily, weekly, trade tape and data check.
+- The three cadence triggers dispatch .github/workflows/unified_raw_gen6_ssi.yml with engine=both, which starts the two engines as separate runs without making SSI depend on Gen 6.
+- Change the live workflow in place, only with the owner's approval, preserving the existing GitHub credential, and update the export in the same change.
 - Never activate a duplicate scheduler.
 - n8n/parallel-gen6-ssi-schedule.json is legacy and must remain inactive.
 
-Live workflow RPjyobbCgj9dcOLM is currently active with three triggers, but availableInMCP=false. Until its definition can be inspected and revised through MCP or an authenticated UI session, the independent-source target cannot be certified live.
+Read live on 2026-12-29 at 23:17 ICT: active, five of five triggers activated, published version `57c1b691-01be-4162-8772-96216a5b4ad6`, clocks and request bodies equal to the export.
 
 ## 6. Historical evidence recorded on 2026-12-04
 
@@ -148,22 +148,22 @@ The candidate reused the same stored raw release and made no provider call.
 - Python compilation and standalone validator passed.
 - Security review found no supported secret, authentication, authorization, or external API exposure issue.
 
-These numbers describe the earlier local candidate before PR #100 merged. PR #100, PR #101 and PR #102 later merged; PR #101 recorded a comparable production observation with raw `20261204T042630Z-3df5fdba` and live API PASS before its expanded display fix. None of that proves the clarified independent-source target; its live acceptance gates remain pending.
+These numbers describe the earlier local candidate before PR #100 merged. PR #100, PR #101 and PR #102 later merged; PR #101 recorded a comparable production observation with raw `20261204T042630Z-3df5fdba` and live API PASS before its expanded display fix. The live evidence for the present flow is in section 7.
 
 ## 7. Acceptance gates
 
-SSI may be called standalone and production-parity only when all are true:
+SSI may be called standalone and production-parity only while all are true. The gates apply to every later change; the last column is what was seen on 2026-12-29.
 
-- python -m scripts.validate_ssi_standalone passes.
-- A production Gen 6 run records `vnstock` collection and `vnstock`/`vnstock_quant` calculation provenance and does not consume the SSI/Finhay raw release.
-- A production SSI run records direct SSI/Finhay or SSI-owned past bootstrap provenance and independently calculated indicator/formula values.
-- Disabling or failing Gen 6 leaves SSI collection, calculation, publication, revalidation, and dashboard access successful; parity/drift reporting remains non-blocking.
-- Scheduled/runtime SSI code does not invoke migration or read a Gen 6 namespace.
-- SSI can collect, calculate, publish, and render while Gen 6 is disabled or failed.
-- Gen 6 benchmark coverage is unchanged or better.
-- BCTC provenance and point-in-time selection are valid.
-- All three scoring profiles use the same dashboard schema, formatting, units, and adapters.
-- The post-publication exact signal, score, decision, and display report passes for the same market observation.
-- Production /api/dashboard-parity passes.
-- Both live dashboard routes are visually and semantically equal where the benchmark has data.
-- The live n8n workflow is inspected in place and dispatches both independent engine paths from one schedule without requiring a Gen 6 success for SSI.
+| Gate | Evidence on 2026-12-29 |
+|---|---|
+| `python -m scripts.validate_ssi_standalone` passes: no `vnstock` import, no Gen 6 namespace, no migration tool in runtime files | Passed on 50 runtime files, release `20261229T113100Z-4d5c05a7` |
+| A production SSI run records direct SSI/Finhay or SSI-owned past bootstrap provenance and independently calculated values | Raw manifest: `calculated_fields` empty, `gen6_dependency` false, `vnstock_dependency` false |
+| **(ADR-018)** A production Gen 6 run records its input layer and raw release, and calculates with its own `vnstock_quant`/profile code. It reads the shared SSI raw release of the cycle, or collects natively when there is none | `output/vnstock6/native-status.json`: `shared_provider_raw`, the same release |
+| Disabling or failing Gen 6 leaves SSI collection, calculation, publication and dashboard access successful | [Run 48726899193](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/48726899193) with the Gen 6 workflow disabled (2026-12-11); six parent runs from 17 to 29/12 in which Gen 6 failed and SSI published; CI job `ssi_without_gen6` on every change |
+| Parity and drift reporting never blocks a publication | The measurement runs in the Gen 6 workflow only, with `continue-on-error` |
+| Gen 6 benchmark coverage is unchanged or better | 100/100 symbols with all 17 signals at the 18:30 run (2026-12-04: insider 74, liquidity wall 83) |
+| Statement provenance and point-in-time selection are valid | 21 statement and valuation numbers, reporting periods included, are part of every comparison |
+| The post-publication comparison passes for the same market observation | [Run 52561622306](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/52561622306), 23:27 ICT, on release `20261229T113100Z-4d5c05a7`: PASS, 165 numbers per symbol, 100 symbols × 3 versions, 55,508 comparisons, 0 mismatches; 6 clean sessions in a row since 22/12 |
+| Production `/api/dashboard-parity` passes | Checked at 23:28 ICT: PASS, 165 numbers, 100 symbols, three versions, 0 mismatches; no runtime error in 24 hours |
+| v4.17, v4.18 and v4.19 use one dashboard schema, formatting and units in both engines, and both routes show the same thing where the benchmark has data. v5.0 has no Gen 6 counterpart and a look of its own (ADR-067) | The API compares the rows both dashboards load. Screens were last compared signed in on 2026-12-23 (E9.36) |
+| The live n8n workflow is inspected in place and starts both engines from one schedule, without requiring a Gen 6 success for SSI | Read on 2026-12-29 at 23:17 ICT, equal to the export (section 5) |

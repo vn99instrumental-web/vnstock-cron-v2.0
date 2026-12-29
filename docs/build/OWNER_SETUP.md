@@ -1,12 +1,34 @@
 # OWNER_SETUP — Hướng dẫn cấu hình cho owner (người không chuyên)
 
+> **Phần cài đặt đã xong (cập nhật 29/12/2026).** Web chạy tại https://trading-snapshot-dl.vercel.app và n8n tự gọi các lượt chạy. Anh chỉ cần làm hai việc có hạn ở bảng ngay dưới. Các nhóm A, B, C giữ lại cho trường hợp phải cài lại từ đầu.
+
+## ⏰ Hai việc có hạn
+
+| Hạn (giờ Việt Nam) | Việc | Nếu quá hạn |
+|---|---|---|
+| **10:43 ngày 21/03/2027** | Gia hạn gói vnstock Silver (E9.39) | Gen 6 dừng, không còn bản để đối chiếu. SSI vẫn chạy bình thường |
+| **00:00 ngày 02/06/2027** | Thay khóa GitHub mà n8n dùng (E14.13) | Mọi lượt chạy dừng, cả SSI lẫn Gen 6. Hai flow Zalo cũng dùng khóa này |
+
+### Cách thay khóa GitHub trong n8n
+
+1. Tạo token mới theo bước 0.2 bên dưới, với ba điểm khác: đặt tên `n8n`, chọn hạn dài nhất được phép, và ở **Repository permissions** bật cả hai quyền:
+   - **Actions** → **Read and write**: để n8n gọi các lượt chạy.
+   - **Contents** → **Read and write**: vì flow Zalo nhóm dùng chung khóa và có đẩy ảnh lên repo. (Chưa kiểm được flow này đẩy ảnh bằng khóa chung hay bằng token riêng ghi trong node, nên bật cho chắc.)
+2. Mở n8n → **Credentials** → **GitHub account** → dán token mới vào ô **Access Token** → **Save**. Không tạo credential mới, vì ba flow đang trỏ tới đúng credential này.
+3. ✅ **Kiểm tra:** sau mốc chạy kế tiếp (ví dụ 18:30), mở repo → tab **Actions** → thấy lượt mới tên **Independent daily both**. Sau mốc 09:45 của ngày giao dịch, nhóm Zalo nhận được ảnh như mọi ngày.
+4. Xóa token cũ trên GitHub sau khi bước 3 đạt.
+
+---
+
+## Cài lại từ đầu
+
 > Làm theo thứ tự. Mỗi bước có: **làm gì · click ở đâu · cách kiểm tra đúng chưa**.
 > Toàn bộ ~30–45 phút. Không cần biết code.
 
 **Có 3 nhóm việc:**
-- **Nhóm A — Cho data chảy lên bảng** (bắt buộc, làm trước).
+- **Nhóm A — Cho data chảy lên bảng** (không cần nữa: số đã nằm trên GitHub, web đọc thẳng ở đó).
 - **Nhóm B — Đưa web lên mạng** (Vercel) + tạo tài khoản đăng nhập.
-- **Nhóm C — Bật nút Promote** (chỉnh cấu hình chấm điểm từ web).
+- **Nhóm C — Bật nút Promote** (lưu đề xuất cấu hình chấm điểm từ web).
 
 ⚠️ **2 "chìa khóa bí mật"** anh sẽ lấy: **Supabase secret key** và **GitHub token**.
 Chúng có quyền rất cao — **không gửi cho ai, không dán vào chat, không chụp màn hình chia sẻ**.
@@ -45,7 +67,14 @@ Chỉ dán vào đúng ô "Secret" của GitHub/Vercel như hướng dẫn.
 
 ---
 
-## 🟢 Nhóm A — Cho data chảy lên bảng (bắt buộc)
+## ⚪ Nhóm A — Cho data chảy lên bảng (không cần nữa)
+
+> Bỏ qua cả nhóm này. Các bước dưới đây đưa số lên Supabase; đường đó dừng từ 10/11/2026 và web không đọc ở đó nữa. Giữ lại để tra cứu.
+>
+> Nếu dựng lại repo ở nơi khác, các lượt chạy cần sáu secret trong **Settings → Secrets and variables → Actions** của repo mới:
+> - `SSI_API_KEY`, `SSI_API_SECRET`, `FINHAY_API_KEY`: để lấy số từ SSI và Finhay.
+> - `VNSTOCK_API_KEY`, `VNSTOCK_DEVICE_ID`: chỉ Gen 6 cần.
+> - `DASHBOARD_REVALIDATE_SECRET`: cùng giá trị với `REVALIDATE_SECRET` trên Vercel (bước B.2). Thiếu thì số vẫn lên, nhưng lượt chạy báo lỗi ở bước cuối.
 
 ### A.1. Dán Supabase key vào GitHub (để robot tự đồng bộ data)
 1. Vào **https://github.com/vn99instrumental-web/vnstock-cron-v2.0**.
@@ -98,6 +127,7 @@ Trong màn hình import (hoặc sau này ở **Project → Settings → Environm
 | `GITHUB_TOKEN` | (token GitHub — bước 0.2) | **CÓ** |
 | `GITHUB_REPO` | `vn99instrumental-web/vnstock-cron-v2.0` | Không |
 | `CONFIG_PATH` | `config/scoring/active.json` | Không |
+| `REVALIDATE_SECRET` | (chuỗi ngẫu nhiên dài tự đặt; dán cùng giá trị vào secret `DASHBOARD_REVALIDATE_SECRET` của GitHub Actions) | **CÓ** |
 
 > Nếu chưa làm bước 0.2 (chưa cần Promote), có thể tạm bỏ `GITHUB_TOKEN` và `SUPABASE_SERVICE_ROLE_KEY` — web vẫn xem được tín hiệu, chỉ chưa Promote được.
 
@@ -105,7 +135,7 @@ Trong màn hình import (hoặc sau này ở **Project → Settings → Environm
 1. Bấm **Deploy**. Chờ ~1–2 phút.
 2. Xong, Vercel cho 1 link dạng `https://...vercel.app`.
 
-✅ **Kiểm tra:** mở link → thấy trang **Hôm nay**. Nếu data đã lên (Nhóm A) sẽ thấy bảng tín hiệu; nếu chưa, thấy "Chưa có dữ liệu" (bình thường).
+✅ **Kiểm tra:** mở link → vào thẳng trang **SSI · Hôm nay** với bảng tín hiệu. Khi đã bật bắt buộc đăng nhập (như production hiện nay) thì thấy trang **Đăng nhập** trước.
 
 ### B.4. Tạo tài khoản đăng nhập owner (để vào /config)
 1. Vào **Supabase → Authentication → Users → Add user → Create new user**.
@@ -120,7 +150,9 @@ Trong màn hình import (hoặc sau này ở **Project → Settings → Environm
 
 ---
 
-## 🟣 Nhóm C — Bật nút Promote (chỉnh cấu hình chấm điểm)
+## 🟣 Nhóm C — Bật nút Promote (lưu đề xuất cấu hình)
+
+> Promote chỉ **lưu đề xuất**. Điểm đang chạy không đổi: SSI chấm theo `config/ssi_independent.json`, Gen 6 theo hồ sơ trong code. Muốn đổi điểm thật phải qua PR, ADR và chạy thử.
 
 Chỉ cần đảm bảo **đã có** `GITHUB_TOKEN` + `SUPABASE_SERVICE_ROLE_KEY` trong Vercel (bước B.2)
 và **đã tạo tài khoản owner** (B.4). Không cần thao tác thêm.
@@ -150,11 +182,9 @@ Sau đó vào repo GitHub → file `config/scoring/active.json` sẽ có nội d
 
 - [ ] 0.1 Lấy Supabase secret key
 - [ ] 0.2 Tạo GitHub token (nếu dùng Promote)
-- [ ] A.1 Dán secret vào GitHub Actions (`SUPABASE_SERVICE_ROLE_KEY`)
-- [ ] A.2 Merge nhánh → `main`
-- [ ] A.3 Chờ / bấm chạy workflow → data lên bảng
+- Nhóm A: bỏ qua, không cần nữa
 - [ ] B.1 Import repo vào Vercel, **Root = `web`**
-- [ ] B.2 Điền 8 biến môi trường
+- [ ] B.2 Điền 9 biến môi trường
 - [ ] B.3 Deploy
 - [ ] B.4 Tạo user owner trong Supabase Auth
 - [ ] C  Test Promote
@@ -165,17 +195,17 @@ Sau đó vào repo GitHub → file `config/scoring/active.json` sẽ có nội d
 - **Web build lỗi trên Vercel** → 90% do quên đặt **Root Directory = `web`** (bước B.1).
 - **Vào /config bị đá về trang đăng nhập** → chưa tạo user owner (B.4), hoặc email đăng nhập khác `NEXT_PUBLIC_OWNER_EMAIL`.
 - **Promote báo "Server chưa cấu hình…"** → thiếu `GITHUB_TOKEN` hoặc `SUPABASE_SERVICE_ROLE_KEY` trong Vercel (B.2) → thêm rồi **Redeploy**.
-- **Bảng vẫn 0 rows sau khi merge** → chưa tới giờ pipeline chạy; bấm chạy tay ở tab **Actions** (A.3), hoặc kiểm secret `SUPABASE_SERVICE_ROLE_KEY` gõ có đúng tên không.
+- **Trang không có số mới** → mở repo, tab **Actions**, xem lượt gần nhất. Lượt lỗi hoặc thiếu số thì repo tự mở issue nói rõ thiếu gì. Không thấy lượt nào đúng giờ thì kiểm n8n và khóa GitHub của n8n.
 
-## Thứ tự flow daily hiện tại (n8n trigger)
+## Lịch chạy hiện tại
 
-Chỉ cần trigger workflow **Sync Daily Data to Supabase** (`sync_data_daily.yml`) sau khi dữ liệu ngày đã chốt. Workflow chạy tuần tự:
+n8n là nơi duy nhất đặt lịch, anh không phải bấm gì:
 
-1. cập nhật OHLC 45 ngày;
-2. sync ledger gần đây vào Supabase;
-3. export IC tổng;
-4. export IC theo ngành;
-5. refresh dashboard snapshots (`refresh_dashboard_snapshots.py`);
-6. invalidate cache Vercel.
+| Khi nào (giờ Việt Nam) | Việc |
+|---|---|
+| Thứ 2–6: 09:25, 10:25, 11:25, 13:25, 14:25 | Chấm trong phiên |
+| Thứ 2–6: 18:30 và 23:30 | Chốt ngày; lượt 23:30 là số cuối |
+| Chủ nhật 07:15 | Lượt tuần |
+| 2–3 phút sau khi số của mỗi lượt đến hạn | Tự soát dữ liệu, thiếu thì mở issue |
 
-Không cần đặt `schedule:` trong YAML vì n8n là bộ điều phối. `sync_supabase.yml` chỉ dùng cho backfill/full resync, không cần chạy hằng ngày cùng `sync_data_daily.yml`.
+Mỗi lượt: SSI thu số, tính và đăng trước; Gen 6 tính trên cùng bộ số đó để đối chiếu. Số lên web trong khoảng 15 giây sau khi đăng. Chi tiết: [docs/vnstock6-flow.md](../vnstock6-flow.md), lịch và cách đổi lịch: [n8n/README.md](../../n8n/README.md).

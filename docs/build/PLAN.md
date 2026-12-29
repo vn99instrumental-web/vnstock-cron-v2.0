@@ -5,6 +5,12 @@
 
 **Version:** 1.0 · **Ngày:** 2026-09-12 · **HEAD gốc:** `38de5bb`
 
+> **Lộ trình của đợt dựng web đầu tiên, đã xong (ghi chú 29/12/2026).** Các phase dưới đây giữ làm biên bản. Hai phần đã được thay:
+> - Phase 1: web không còn đọc bản sao trên Supabase, mà đọc thẳng số trên GitHub (ADR-052).
+> - Phase 4, phần E5: không làm bộ chấm điểm đọc `active.json` nữa. Điểm do `config/ssi_independent.json` (SSI) và code Gen 6 quyết định; đổi điểm đi qua PR, ADR và chạy thử.
+>
+> Việc đang mở và thứ tự làm nằm ở `TASKS.md` (E9 trở đi) và mục "Next recommended work" trong [PROJECT_STATE.md](../../PROJECT_STATE.md). Mục 3 (cadence skill) và mục 4 (nguyên tắc) vẫn áp dụng.
+
 ---
 
 ## 1. Bản đồ phụ thuộc (dependency graph)
