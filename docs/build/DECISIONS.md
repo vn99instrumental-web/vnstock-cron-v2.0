@@ -2012,3 +2012,55 @@
   - Trong phiên chưa có nến VN-Index của ngày, nên sức mạnh so với VN-Index dùng mức đóng cửa gần nhất. Mọi mã dùng chung một mức nên thứ hạng không đổi.
   - Web chưa có bảng cho phần theo dõi này; số nằm trong `ic.json` trên nhánh `serving-ssi`.
 - **Quay lại nếu có sự cố:** revert commit của ADR này. Điểm không phụ thuộc vào phần này.
+
+## ADR-067 — Giao diện riêng cho công thức v5: "Bàn giao dịch" (2026-12-29)
+
+- **Trạng thái:** ACCEPTED, owner chọn 26/12: hướng A, chỉ áp dụng cho v5.0, v4 giữ nguyên. Công thức, điểm, nhãn, mức giá, dữ liệu và lịch chạy không đổi.
+- **Vấn đề:** ở v5.0, tab Mua cao gần hai màn hình (1.647 px trên màn 900 px), nên chart, kế hoạch mua và 12 nhóm điểm không bao giờ hiện cùng lúc. 90% chữ chỉ cỡ 10–11 px, 17% chữ nhạt dưới mức đọc rõ. Trên điện thoại, chữ trong chart co còn dưới 4 px. Màu xanh và đỏ vừa chỉ giá, vừa chỉ điểm, vừa chỉ nhóm.
+- **Quyết định:**
+  1. **Bản nào chấm theo công thức v5 thì mở trong giao diện mới**: 5 tab SSI, trang chi tiết tín hiệu, và Thư viện khi mở từ bản đó. v4.17–4.19, Gen 6 và Cấu hình giữ nguyên. Web nhận ra công thức từ các nhóm điểm trong dòng dữ liệu (`formulaOf`), không từ tên bản, nên bản mới cùng công thức tự có giao diện này.
+  2. **Giữ nguyên nội dung.** Chart nến và các lớp vẽ, nút chọn số phiên, mốc BUY, giá mua, cắt lỗ, hai mức chốt, lời giải thích: cùng số, cùng cách tính. Chỉ đổi cách bày: danh sách mã, chart, kế hoạch mua và 12 nhóm điểm nằm trên một màn hình; trên điện thoại xếp thành một cột.
+  3. **Mỗi màu một nghĩa.** Xanh lá và đỏ: giá, tiền, mua, bán. Xanh dương: giá mua. Điểm, đóng góp và IC: màu mực. Vàng: bản chạy thử và cảnh báo. Tím: ngày báo BUY.
+  4. **Hai giao diện chung một đường dữ liệu.** `ssi-aligned-dashboard.tsx` và `today-page-view.tsx` vẫn là nơi đọc số, chỉ rẽ nhánh lúc vẽ. Phép tính dùng chung nằm ở `web/lib` (`chart-payload`, `signal-results`, `ic-read`, `quant-view`, `history-query`), mỗi phép tính một nơi.
+  5. **Khung nằm trong trang, không nằm trong layout.** `desk.css` ẩn đầu trang dùng chung khi trang có `data-desk`, nên trang v4 và Gen 6 không phải đổi gì. Mọi quy tắc trong `desk.css` bắt đầu bằng `.desk`.
+  6. **Bản đang xem đi theo địa chỉ** (`?version=`) qua mọi tab. Cookie `desk-version` chỉ nhớ tên bản v5 xem gần nhất, để khung chờ vẽ đúng đầu trang; không dùng để chọn bản.
+  7. **Phông Encode Sans đặt trong repo** (58 KB, giấy phép OFL), chỉ tải khi mở giao diện mới.
+- **Đã cân nhắc:**
+
+  | Phương án | Được | Mất |
+  |---|---|---|
+  | **A. Bàn giao dịch, chỉ cho v5.0** (chọn) | Danh sách, chart lớn, kế hoạch mua và 12 nhóm điểm trên một màn; đủ nút chọn số phiên và lớp vẽ | Cần màn rộng; hai giao diện phải nuôi song song |
+  | B. Tường chart | So 20 mã cùng lúc | Chart nhỏ, không bật tắt lớp, phải bấm mới thấy giá mua |
+  | C. Phiếu lệnh | Rõ nhất cho một mã | Khó so các mã với nhau, không có nút chọn số phiên và lớp vẽ |
+  | A cho mọi bản | Một giao diện, dễ bảo trì | Đổi cả màn hình owner đang dùng hằng ngày với v4 |
+- **Đã đo** (v5.0, số chốt ngày 28/12, cùng một cách đo ở bản cũ và bản mới):
+
+  | | Trước | Sau |
+  |---|---:|---:|
+  | Tab Mua, chiều cao trang trên máy tính | 1.647 px | 1.199 px |
+  | Tab Mua, chiều cao chart: máy tính / điện thoại | 261 / 240 px | 380 / 380 px |
+  | Tab Mua, chữ nhỏ hơn 12 px | 90% | 0 |
+  | Tab Mua, chữ nhạt dưới mức đọc rõ (tương phản dưới 4,5) | 17% | 0 |
+  | Tab Mua, số ô có viền | 158 | 3 |
+  | Tab Hôm nay, 26 mã BUY: máy tính / điện thoại | 3.433 / 4.272 px | 1.154 / 2.844 px |
+  | Tab Chất lượng (IC): máy tính / điện thoại | 3.429 / 4.949 px | 1.871 / 4.788 px |
+
+  Tab Phân tích dài hơn trước (1.102 → 2.101 px) vì có thêm danh sách các mã đang chờ kết quả, kèm giá mua, cắt lỗ và hai mức chốt. Danh sách tự gập lại khi v5.0 có kết quả đầu tiên, khoảng 05/01/2027.
+- **Đã thử** (bản build production chạy ở máy, trên số thật ngày 25/12 và 28/12):
+
+  | Kiểm tra | Kết quả |
+  |---|---|
+  | v4.17, v4.18, v4.19, Gen 6, Thư viện, trang chi tiết: chụp bản cũ và bản mới rồi so từng điểm ảnh. 58 màn và thao tác, mỗi cái 5 kiểu: máy tính và điện thoại, nền sáng và nền tối, thêm khung 1.100 px | 290/290 giống nhau, ở cả hai ngày |
+  | Bấm thử từng tab của giao diện mới, đối chiếu con số với file của pipeline | Mua 260, Hôm nay 1.332, Lịch sử 121, Phân tích 284, IC 55, Thư viện 36 phép thử: 0 sai |
+  | Số giả lập: v5.0 đã có kết quả; mới có vài phiên | IC 74 phép thử, 0 sai; Phân tích hiện đúng từng giai đoạn |
+  | Chữ đè, chữ cụt, tràn ngang ở 320, 360, 390, 768, 1.024, 1.280 và 1.440 px | 0 |
+  | Đã đăng nhập, người xem và chủ tài khoản | 104 phép thử, 0 sai |
+  | 237 địa chỉ cố tình viết sai | Trả lời giống hệt bản cũ, không chuỗi nào lọt vào trang |
+  | `npm test` | 106, thêm 43 |
+- **Đánh đổi:**
+  - **Nuôi hai giao diện.** Đổi một con số hay một câu dùng chung thì phải xem ở cả hai.
+  - **Các tab SSI của v4 tải thêm 44 KB ở lần mở đầu** (288 → 332 KB nén: 34 KB script, 10 KB CSS), vì hai giao diện chung một địa chỉ. Trình duyệt giữ lại cho các lần sau. Phông chữ mới không tải ở v4.
+  - **Đầu trang đổi kiểu** khi chuyển qua lại giữa v5.0 và bản khác.
+  - Mở trang chủ vẫn vào bảng Hôm nay chung của bốn bản. Muốn vào giao diện mới thì chọn SSI v5.0 ở ô "Theo" của bảng này, hoặc ở ô chọn bản của các tab khác.
+- **Thấy trong lúc làm, chưa đổi:** dòng "Từ ngày báo đã đạt +3%" dưới chart tính cả giá cao và thấp của chính phiên báo, tức là giá có trước lúc báo. Lượt chốt 28/12, dòng này hiện ở 24/26 mã BUY của v5.0 và 30/50 mã của v4.19 mà chưa có phiên nào sau ngày báo. Giao diện mới giữ đúng cách tính cũ; sửa hay không là việc E15.20.
+- **Quay lại nếu có sự cố:** revert PR của ADR này. Chỉ có `web/` thay đổi, pipeline và dữ liệu không dính tới. Cookie `desk-version` còn sót lại thì bản cũ không đọc.

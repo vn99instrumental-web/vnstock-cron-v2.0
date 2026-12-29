@@ -1,6 +1,6 @@
 # v5.0 chạy thử: công thức, bằng chứng và điều kiện lên bản chính
 
-Cập nhật: 2026-12-26 · Quyết định: ADR-058, ADR-059, ADR-060, ADR-063, ADR-064, ADR-066 · Code: `scripts/ssi_v5_scoring.py` · Trọng số và kế hoạch mua: `config/ssi_independent.json`
+Cập nhật: 2026-12-29 · Quyết định: ADR-058, ADR-059, ADR-060, ADR-063, ADR-064, ADR-066, ADR-067 · Code: `scripts/ssi_v5_scoring.py` · Trọng số và kế hoạch mua: `config/ssi_independent.json`
 
 ## Tóm tắt
 
@@ -430,7 +430,7 @@ Tính trước phí, khoảng một phần ba phần lời đến từ việc ng
 - Mỗi lượt, pipeline chấm v5.0 trên cùng dữ liệu với ba bản kia và ghi vào sổ dự báo với tên `ssi-v5.0-shadow-independent`.
 - Web có thêm một cột, một bản trong ô chọn và nhãn "chạy thử". Danh sách, thứ tự và số đếm của tab Hôm nay mặc định vẫn chỉ theo các bản đang dùng.
 - Muốn xem riêng mã v5.0 chọn: tab **Hôm nay**, ô "Theo … bản đang dùng", chọn "Theo SSI v5.0". Hoặc tab **Mua**, chọn bản SSI v5.0.
-- Khi chọn v5.0, mọi tab chỉ hiện 27 chỉ báo và 12 nhóm của nó, kèm phần của từng nhóm trong điểm và số điểm nhóm đó góp vào. Hai đèn nằm cạnh nhãn ở tab Hôm nay, tab Mua và trang chi tiết; tab Mua sắp xếp được theo số đứng sau hai đèn. Kế hoạch mua hiện ở phần mở rộng của tab Hôm nay, ở tab Mua (cả trên biểu đồ) và trang chi tiết.
+- Khi chọn v5.0, web mở giao diện riêng "Bàn giao dịch" (ADR-067), chỉ hiện 27 chỉ báo và 12 nhóm của nó, kèm phần của từng nhóm trong điểm và số điểm nhóm đó góp vào. Tab Mua đặt danh sách mã, biểu đồ, kế hoạch mua và 12 nhóm trên một màn. Hai đèn nằm cạnh nhãn ở tab Hôm nay, tab Mua và trang chi tiết; tab Mua sắp xếp được theo số đứng sau hai đèn. Kế hoạch mua hiện ở phần mở rộng của tab Hôm nay, ở tab Mua (cả trên biểu đồ) và trang chi tiết. Chọn bản khác thì quay về giao diện cũ.
 - Biểu đồ vẽ đỉnh và đáy 52 tuần, đường thẳng 20 phiên và vùng nén giá. Đường Supertrend bật sẵn ở chế độ Nâng cao. Không vẽ EMA hay Bollinger vì v5.0 không chấm chúng.
 - Chỉ dòng chấm theo công thức hiện tại (`ssi-v5-signal-defs-4`) mới được tính vào số forward. Dòng cũ hơn giữ nguyên trong sổ, mở ra vẫn hiện đúng 5, 7 hoặc 10 nhóm của lúc đó.
 - Mười số đầu vào lấy từ thư viện (đứng giá, giá sàn, tỷ lệ phiên tăng, Hurst, choppiness, squeeze, R², NIM, số ngày thu tiền, chu kỳ tiền mặt) khai báo `stage: shadow` trong `config/ssi_features.json` và chỉ v5.0 được chấm bằng chúng.
