@@ -9,6 +9,17 @@
              },
     "name":  "Unified SSI FHSC data cadence",
     "connections":  {
+                        "Data check ICT":  {
+                                               "main":  [
+                                                            [
+                                                                {
+                                                                    "node":  "Dispatch SSI data check",
+                                                                    "type":  "main",
+                                                                    "index":  0
+                                                                }
+                                                            ]
+                                                        ]
+                                           },
                         "Trade tape ICT weekdays":  {
                                                         "main":  [
                                                                      [
@@ -313,6 +324,95 @@
                           "authentication": "predefinedCredentialType"
                       },
                       "typeVersion": 4.2
+                  },
+                  {
+                      "id": "cadence-data-check",
+                      "name": "Data check ICT",
+                      "type": "n8n-nodes-base.scheduleTrigger",
+                      "position": [
+                          0,
+                          880
+                      ],
+                      "parameters": {
+                          "rule": {
+                              "interval": [
+                                  {
+                                      "expression": "52 9 * * 1-5",
+                                      "field": "cronExpression"
+                                  },
+                                  {
+                                      "expression": "52 10 * * 1-5",
+                                      "field": "cronExpression"
+                                  },
+                                  {
+                                      "expression": "52 11 * * 1-5",
+                                      "field": "cronExpression"
+                                  },
+                                  {
+                                      "expression": "52 13 * * 1-5",
+                                      "field": "cronExpression"
+                                  },
+                                  {
+                                      "expression": "52 14 * * 1-5",
+                                      "field": "cronExpression"
+                                  },
+                                  {
+                                      "expression": "18 19 * * 1-5",
+                                      "field": "cronExpression"
+                                  },
+                                  {
+                                      "expression": "18 0 * * 2-6",
+                                      "field": "cronExpression"
+                                  },
+                                  {
+                                      "expression": "7 8 * * 0",
+                                      "field": "cronExpression"
+                                  }
+                              ]
+                          }
+                      },
+                      "typeVersion": 1.2
+                  },
+                  {
+                      "id": "dispatch-data-check",
+                      "name": "Dispatch SSI data check",
+                      "type": "n8n-nodes-base.httpRequest",
+                      "position": [
+                          360,
+                          880
+                      ],
+                      "parameters": {
+                          "url": "https://api.github.com/repos/vn99instrumental-web/vnstock-cron-v2.0/actions/workflows/ssi_data_check.yml/dispatches",
+                          "options": {},
+                          "contentType": "raw",
+                          "method": "POST",
+                          "headerParameters": {
+                              "parameters": [
+                                  {
+                                      "value": "application/vnd.github+json",
+                                      "name": "Accept"
+                                  },
+                                  {
+                                      "value": "2022-11-28",
+                                      "name": "X-GitHub-Api-Version"
+                                  },
+                                  {
+                                      "value": "n8n-unified-data-dispatcher",
+                                      "name": "User-Agent"
+                                  }
+                              ]
+                          },
+                          "sendBody": true,
+                          "sendHeaders": true,
+                          "body": "{\"ref\":\"main\",\"inputs\":{}}",
+                          "nodeCredentialType": "githubApi",
+                          "rawContentType": "application/json",
+                          "authentication": "predefinedCredentialType"
+                      },
+                      "typeVersion": 4.2,
+                      "retryOnFail": true,
+                      "maxTries": 3,
+                      "waitBetweenTries": 5000
                   }
               ],
     "settings":  {

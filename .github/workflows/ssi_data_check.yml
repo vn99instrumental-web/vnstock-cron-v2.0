@@ -4,9 +4,9 @@ name: SSI data check
 # symbols and sessions per source, the ledger rows and the screens. What is missing goes into
 # one GitHub issue that calls the owner. It writes nothing to the repository, holds no run
 # back and changes no score.
-# A run that never started completes nowhere, so workflow_run cannot see it. The schedule is
-# the last net for that: GitHub starts it about four hours late in this repository. A punctual
-# check needs a punctual clock, which can start this workflow through workflow_dispatch.
+# A run that never started completes nowhere, so workflow_run cannot see it: n8n starts a check
+# two or three minutes after each run is due (ADR-070). The schedule below is the last net, for
+# when n8n itself or its key is down: GitHub starts it about four hours late in this repository.
 on:
   workflow_run:
     workflows:

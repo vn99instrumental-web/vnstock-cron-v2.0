@@ -86,7 +86,7 @@ class N8nScheduleContractTests(unittest.TestCase):
     def test_trade_tape_trigger_dispatches_shadow_collector_only(self):
         value = json.loads(N8N_EXPORT.read_text(encoding="utf-8"))
         nodes = {node["name"]: node for node in value["nodes"]}
-        self.assertEqual(len(value["nodes"]), 8)
+        self.assertEqual(len(value["nodes"]), 10)
         self.assertEqual(
             value["connections"]["Trade tape ICT weekdays"]["main"][0][0]["node"],
             "Dispatch SSI trade tape",
@@ -108,6 +108,24 @@ class N8nScheduleContractTests(unittest.TestCase):
         tape = (ROOT / ".github" / "workflows" / "ssi_trade_tape.yml").read_text(encoding="utf-8")
         self.assertNotIn("\n  schedule:", tape)
         self.assertIn("group: ssi-trade-tape", tape)
+
+    def test_data_check_trigger_starts_the_read_only_check_and_nothing_else(self):
+        """ADR-070. Its times are tied to the runs in test_ssi_data_check.py."""
+        value = json.loads(N8N_EXPORT.read_text(encoding="utf-8"))
+        nodes = {node["name"]: node for node in value["nodes"]}
+        self.assertEqual(value["connections"]["Data check ICT"]["main"],
+                         [[{"node": "Dispatch SSI data check", "type": "main", "index": 0}]])
+        node = nodes["Dispatch SSI data check"]
+        params = node["parameters"]
+        self.assertEqual(params["method"], "POST")
+        self.assertTrue(params["url"].endswith("/ssi_data_check.yml/dispatches"))
+        self.assertEqual(json.loads(params["body"]), {"ref": "main", "inputs": {}})
+        self.assertEqual(params["headerParameters"], nodes["Dispatch unified daily"]["parameters"]["headerParameters"])
+        self.assertEqual(params["authentication"], "predefinedCredentialType")
+        self.assertEqual(params["nodeCredentialType"], "githubApi")
+        self.assertNotIn("token", json.dumps(params).lower())
+        # Asking twice is harmless: the check reads, and calls the owner once per gap.
+        self.assertEqual((node["retryOnFail"], node["maxTries"]), (True, 3))
 
     def test_orchestrator_runs_gen6_on_ssi_observation_without_gating_ssi(self):
         text = DISPATCHER.read_text(encoding="utf-8")
