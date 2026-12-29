@@ -2050,8 +2050,8 @@
 
   | Kiểm tra | Kết quả |
   |---|---|
-  | v4.17, v4.18, v4.19, Gen 6, Thư viện, trang chi tiết: chụp bản cũ và bản mới rồi so từng điểm ảnh. 58 màn và thao tác, mỗi cái 5 kiểu: máy tính và điện thoại, nền sáng và nền tối, thêm khung 1.100 px | 290/290 giống nhau, ở số chốt 25/12 và 28/12 |
-  | Bấm thử từng tab của giao diện mới, đối chiếu con số với file của pipeline | Chốt 28/12: Mua 260, Hôm nay 1.332, Lịch sử 121, Phân tích 284, IC 55, Thư viện 36. Lượt 09:25 ngày 29/12: 2.058. Tất cả 0 sai |
+  | v4.17, v4.18, v4.19, Gen 6, Thư viện, trang chi tiết: chụp bản cũ và bản mới rồi so từng điểm ảnh. 58 màn và thao tác, mỗi cái 5 kiểu: máy tính và điện thoại, nền sáng và nền tối, thêm khung 1.100 px | 290/290 giống nhau ở cả ba bộ số: chốt 25/12, chốt 28/12, lượt 09:25 ngày 29/12. Ba lần chụp lệch lúc đầu là do trình duyệt: chụp lại mỗi cảnh 10 lần thì chính bản cũ cũng ra đúng hai kiểu ảnh đó |
+  | Bấm thử từng tab của giao diện mới, đối chiếu con số với file của pipeline | Chốt 28/12: Mua 260, Hôm nay 1.332, Lịch sử 121, Phân tích 284, IC 55, Thư viện 36. Lượt 09:25 và 11:25 ngày 29/12: mỗi lượt 2.058. Tất cả 0 sai |
   | Số giả lập: v5.0 đã có kết quả; mới có vài phiên | IC 74 phép thử, 0 sai; Phân tích hiện đúng từng giai đoạn |
   | Ô "Tạm tính" khi bản đang xem chưa đo, đo chưa đủ phiên và đo đủ phiên | 90 phép thử, 0 sai |
   | Chữ đè, chữ cụt ở 320, 360, 390, 768, 1.024, 1.280 và 1.440 px | 0 |
