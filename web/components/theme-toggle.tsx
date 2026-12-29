@@ -22,18 +22,25 @@ function subscribe(onChange: () => void) {
   };
 }
 
-export function ThemeToggle() {
+/** Lựa chọn sáng/tối đang dùng, tên của nó, và hàm chuyển sang lựa chọn kế tiếp. */
+export function useTheme() {
   // Máy chủ không biết lựa chọn đã lưu trong trình duyệt, nên bản dựng đầu luôn là "Theo máy".
   const theme = useSyncExternalStore<Theme>(subscribe, readTheme, () => "system");
-  useEffect(() => {
-    if (theme === "system") document.documentElement.removeAttribute("data-theme");
-    else document.documentElement.dataset.theme = theme;
-  }, [theme]);
   function cycle() {
     const next = NEXT[theme];
     if (next === "system") localStorage.removeItem(STORAGE_KEY);
     else localStorage.setItem(STORAGE_KEY, next);
     window.dispatchEvent(new Event(CHANGE_EVENT));
   }
-  return <button type="button" onClick={cycle} aria-label={`Đổi giao diện, hiện tại ${LABEL[theme]}`} className="grid h-8 w-8 place-items-center rounded-md border border-[var(--color-border)] text-sm text-[var(--color-muted)]" title={`Giao diện: ${LABEL[theme]}`}>{theme === "dark" ? "☾" : theme === "light" ? "☀" : "◐"}</button>;
+  return { theme, label: LABEL[theme], cycle };
+}
+
+/** Nút ở đầu trang dùng chung; cũng là nơi duy nhất gắn lựa chọn vào trang (`data-theme`), kể cả khi nút bị ẩn. */
+export function ThemeToggle() {
+  const { theme, label, cycle } = useTheme();
+  useEffect(() => {
+    if (theme === "system") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.dataset.theme = theme;
+  }, [theme]);
+  return <button type="button" onClick={cycle} aria-label={`Đổi giao diện, hiện tại ${label}`} className="grid h-8 w-8 place-items-center rounded-md border border-[var(--color-border)] text-sm text-[var(--color-muted)]" title={`Giao diện: ${label}`}>{theme === "dark" ? "☾" : theme === "light" ? "☀" : "◐"}</button>;
 }

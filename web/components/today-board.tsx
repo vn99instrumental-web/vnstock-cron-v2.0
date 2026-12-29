@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { Fragment, useMemo, useState } from "react";
 import { BuyPlan, WaitingOrder } from "@/components/buy-plan";
 import { FactorMemberEvidence } from "@/components/factor-member-evidence";
@@ -271,15 +272,20 @@ function cellTone(decision: string | null | undefined): string {
   return "border-[var(--color-border)] bg-[var(--color-bg)]";
 }
 
-const NO_TRIALS: readonly string[] = [];
+const NONE: readonly string[] = [];
 /** Danh sách tính trên mọi bản đang dùng (mặc định), hoặc trên đúng một bản được chọn. */
 const IN_USE = "in-use";
 
-export function TodayBoard({ signals, versions, versionDates, priceStats, trialVersions = NO_TRIALS }: {
+export function TodayBoard({ signals, versions, versionDates, priceStats, trialVersions = NONE, deskVersions = NONE, initialVersion }: {
   signals: TodaySignal[]; versions: readonly string[]; versionDates: Record<string, string>; priceStats: Record<string, TodayPriceStat>;
   /** Bản chạy thử do pipeline khai báo. */
   trialVersions?: readonly string[];
+  /** Bản có giao diện riêng (ADR-067): chọn "Theo" bản đó thì mở giao diện ấy. */
+  deskVersions?: readonly string[];
+  /** Bản lọc sẵn khi mở trang; bỏ trống là mọi bản đang dùng. */
+  initialVersion?: string;
 }) {
+  const router = useRouter();
   const [sortKey, setSortKey] = useState<SortKey>("score");
   const [signalMode, setSignalMode] = useState<SignalMode>("both");
   const [hideThin, setHideThin] = useState(false);
@@ -292,7 +298,11 @@ export function TodayBoard({ signals, versions, versionDates, priceStats, trialV
   // ADR-058: bản chạy thử có cột riêng, nhưng mặc định không quyết định mã nào hiện, mã nào đứng trước hay mã nào
   // được đếm là đồng thuận. Muốn xem mã bản đó chọn thì chọn "Theo bản": lọc và sắp xếp chỉ còn tính trên bản ấy.
   const inUse = useMemo(() => versions.filter((version) => !trialVersions.includes(version)), [versions, trialVersions]);
-  const [viewBy, setViewBy] = useState<string>(IN_USE);
+  const [viewBy, setViewBy] = useState<string>(initialVersion ?? IN_USE);
+  const chooseView = (next: string) => {
+    if (deskVersions.includes(next)) router.push(`/ssi/today?version=${encodeURIComponent(next)}`);
+    else setViewBy(next);
+  };
   const single = versions.includes(viewBy) ? viewBy : null;
   const ranked = useMemo(() => (single ? [single] : inUse), [single, inUse]);
   // Cột của bản đang xem đứng ngay cạnh mã, các bản khác vẫn ở lại để so.
@@ -529,7 +539,7 @@ export function TodayBoard({ signals, versions, versionDates, priceStats, trialV
             aria-label="Lọc và sắp xếp theo bản nào"
             title="Mặc định tính trên các bản đang dùng. Chọn một bản để chỉ xem mã bản đó chọn, xếp theo điểm của nó."
             value={single ?? IN_USE}
-            onChange={(event) => setViewBy(event.target.value)}
+            onChange={(event) => chooseView(event.target.value)}
             className="touch-target min-h-[32px] max-w-full rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-2 py-1 text-xs"
           >
             <option value={IN_USE}>Theo {inUse.length} bản đang dùng</option>

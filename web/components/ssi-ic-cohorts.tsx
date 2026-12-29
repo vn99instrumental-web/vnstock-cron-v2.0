@@ -1,53 +1,13 @@
 import { MissingDataValue } from "@/components/missing-data";
+import { COHORT_FACTOR_LABELS, cohortGroups, cohortLabel, DIMENSION_LABELS } from "@/lib/ic-read";
 import type { SsiIcCohortReport, SsiIcCohortRow } from "@/lib/ssi-independent";
 
 // The numbers come from the Python pipeline (scripts/ic_cohorts.py); this
-// component only lays them out. Cohort values that the pipeline adds later
-// (a new definition version, a new regime method) show under their raw name.
-const DIMENSION_LABELS: Record<string, string> = {
-  all: "Tất cả",
-  signal_definition_version: "Định nghĩa tín hiệu",
-  regime_method: "Cách tính regime",
-  depth_tape_quality: "Băng giao dịch",
-};
-
-const FACTOR_LABELS: Record<string, string> = {
-  score_trade: "Điểm trade",
-  insider: "Insider",
-  depth_wall: "Tường thanh khoản",
-};
-
-const COHORT_LABELS: Record<string, Record<string, string>> = {
-  all: { all: "Mọi dự báo" },
-  signal_definition_version: { undeclared: "Chưa khai báo (định nghĩa cũ)" },
-  regime_method: {
-    undeclared: "Chưa khai báo (định nghĩa cũ)",
-    live_index_op2: "VNINDEX trong phiên so với đóng cửa hôm trước",
-    prior_close_only: "Chỉ dùng giá đóng cửa hôm trước",
-  },
-  depth_tape_quality: {
-    undeclared: "Không chấm từ băng",
-    complete: "Băng đủ phiên",
-    partial: "Băng thiếu một phần (đã đếm phần thiếu)",
-  },
-};
-
-// Which indicator each cohort answers for: the composite score for every
-// cohort, plus the signal whose definition the cohort is about.
-const FACTORS_BY_DIMENSION: Record<string, string[]> = {
-  all: ["score_trade"],
-  signal_definition_version: ["score_trade", "insider", "depth_wall"],
-  regime_method: ["score_trade"],
-  depth_tape_quality: ["depth_wall"],
-};
+// component only lays them out. Labels live in lib/ic-read.ts.
 
 function shortDate(value: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   return match ? `${match[3]}/${match[2]}` : value;
-}
-
-function cohortLabel(dimension: string, cohort: string): string {
-  return COHORT_LABELS[dimension]?.[cohort] ?? cohort;
 }
 
 function IcCell({ row, minDays }: { row: SsiIcCohortRow | undefined; minDays: number }) {
@@ -81,12 +41,7 @@ export function SsiIcCohorts({ report }: { report: SsiIcCohortReport | undefined
     );
   }
   const index = new Map(report.rows.map((row) => [`${row.dimension}|${row.cohort}|${row.factor}|${row.horizon}`, row]));
-  const groups = report.dimensions.flatMap((dimension) => {
-    const cohorts = [...new Set(report.rows.filter((row) => row.dimension === dimension).map((row) => row.cohort))];
-    return cohorts.flatMap((cohort) => (FACTORS_BY_DIMENSION[dimension] ?? ["score_trade"])
-      .filter((factor) => report.factors.includes(factor))
-      .map((factor) => ({ dimension, cohort, factor })));
-  });
+  const groups = cohortGroups(report);
   return (
     <section className="card mt-4 p-3 sm:p-4">
       <h2 className="text-sm font-semibold">IC theo nhóm định nghĩa</h2>
@@ -116,7 +71,7 @@ export function SsiIcCohorts({ report }: { report: SsiIcCohortReport | undefined
                     <span className="block text-[10px] uppercase tracking-wide text-[var(--color-muted)]">{DIMENSION_LABELS[dimension] ?? dimension}</span>
                     <span className="font-medium" title={cohort}>{cohortLabel(dimension, cohort)}</span>
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2">{FACTOR_LABELS[factor] ?? factor}</td>
+                  <td className="whitespace-nowrap px-3 py-2">{COHORT_FACTOR_LABELS[factor] ?? factor}</td>
                   <td
                     className="tabular whitespace-nowrap px-3 py-2 text-[var(--color-muted)]"
                     title={first ? `${first.first_signal_date} → ${first.last_signal_date}` : undefined}

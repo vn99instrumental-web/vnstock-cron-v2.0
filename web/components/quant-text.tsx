@@ -27,7 +27,7 @@ const PARITY_STYLES: Record<QuantParityStatus, string> = {
   not_applicable: "border-dashed border-[var(--color-border)] text-[var(--color-muted)]",
 };
 
-const PARITY_ICONS: Record<QuantParityStatus, string> = {
+export const PARITY_ICONS: Record<QuantParityStatus, string> = {
   matched: "✓",
   known_diff: "≈",
   indirect: "↳",
@@ -38,7 +38,7 @@ const PARITY_ICONS: Record<QuantParityStatus, string> = {
 
 export function ParityBadge({ status, label }: { status: QuantParityStatus; label: string }) {
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[11px] font-semibold leading-none ${PARITY_STYLES[status] ?? PARITY_STYLES.not_captured}`}>
+    <span className={`badge inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border px-1.5 py-0.5 text-[11px] font-semibold leading-none ${PARITY_STYLES[status] ?? PARITY_STYLES.not_captured}`}>
       <span aria-hidden>{PARITY_ICONS[status] ?? "○"}</span>
       {label}
     </span>
@@ -52,7 +52,7 @@ export function StatusBadge({ status, label }: { status: QuantStatus; label: str
       ? "bg-[var(--color-accent)]/15 text-[var(--color-accent)]"
       : "border border-dashed border-[var(--color-border)] text-[var(--color-muted)]";
   return (
-    <span className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-semibold leading-none ${tone}`}>
+    <span className={`badge inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-semibold leading-none ${tone}`}>
       {label}
     </span>
   );
@@ -62,7 +62,7 @@ export function UsageBadge({ kind }: { kind: "gen6" | "ssi" | "production" | "tr
   if (kind === "trial") {
     // ADR-058: khai báo stage shadow trong config/ssi_features.json.
     return (
-      <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-dashed border-emerald-600/60 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-emerald-700 dark:text-emerald-300">
+      <span className="badge inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-dashed border-emerald-600/60 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-emerald-700 dark:text-emerald-300">
         SSI chạy thử
       </span>
     );
@@ -70,17 +70,17 @@ export function UsageBadge({ kind }: { kind: "gen6" | "ssi" | "production" | "tr
   if (kind === "ssi") {
     // ADR-040: production SSI gọi hàm này qua config/ssi_features.json.
     return (
-      <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-emerald-700 dark:text-emerald-300">
+      <span className="badge inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-emerald-700 dark:text-emerald-300">
         SSI đang gọi
       </span>
     );
   }
   return kind === "gen6" ? (
-    <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-violet-500/30 bg-violet-500/10 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-violet-700 dark:text-violet-300">
+    <span className="badge inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-violet-500/30 bg-violet-500/10 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-violet-700 dark:text-violet-300">
       Gen 6 đang gọi
     </span>
   ) : (
-    <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-[var(--color-border)] px-1.5 py-0.5 text-[11px] font-semibold leading-none text-[var(--color-ink)]">
+    <span className="badge inline-flex shrink-0 items-center whitespace-nowrap rounded-md border border-[var(--color-border)] px-1.5 py-0.5 text-[11px] font-semibold leading-none text-[var(--color-ink)]">
       SSI tự tính
     </span>
   );

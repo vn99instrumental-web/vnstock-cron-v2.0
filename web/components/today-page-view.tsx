@@ -1,4 +1,5 @@
 import { DataStatusPanel, type DataStatusItem, type DataStatusTone } from "@/components/data-status-panel";
+import { TodayPage } from "@/components/desk/today-page";
 import { MissingDataNotice } from "@/components/missing-data";
 import { PageHeader, EmptyState, QueryErrorState } from "@/components/ui";
 import { TodayBoard, type TodayPriceStat, type TodaySignal } from "@/components/today-board";
@@ -8,6 +9,7 @@ import { getLatestVersionRuns } from "@/lib/dashboard-data";
 import { createCachedPublicClient } from "@/lib/supabase/cached-public";
 import { todaySignal } from "@/lib/display-fields";
 import { dateTimeVN, hmVN } from "@/lib/format";
+import { formulaOf } from "@/lib/interpret";
 import { TODAY_COMPARE_VERSIONS } from "@/lib/today-compare";
 import { REVIEW_VERSIONS, type ReviewVersion } from "@/lib/scoring-versions";
 import { isSsiProfileName } from "@/lib/ssi-profiles";
@@ -39,7 +41,11 @@ function todayDescription(source: DashboardDataSource): string {
   return "Đối chiếu tín hiệu theo scoring version.";
 }
 
-export async function TodayPageView({ forcedSource }: { forcedSource?: DashboardDataSource }) {
+export async function TodayPageView({ forcedSource, version }: {
+  forcedSource?: DashboardDataSource;
+  /** Bản người xem chọn trên URL. Bản chấm theo công thức v5 có giao diện riêng, bản khác thì bảng lọc sẵn theo nó. */
+  version?: string;
+}) {
   const requestedSource = forcedSource ?? await getDashboardDataSource();
   const metadata = await getLatestVersionRuns("today-compare-metadata", requestedSource);
   if (metadata.error) {
@@ -159,6 +165,7 @@ export async function TodayPageView({ forcedSource }: { forcedSource?: Dashboard
     ...activeVersions.map((version) => {
       const run = metadata.byVersion[version];
       return {
+        version,
         label: `Run ${version === "v4.19-shadow" ? "v4.19" : version}`,
         value: run ? dateTimeVN(run.started_at) : "—",
         detail: run?.run_id ?? "chưa có run",
@@ -192,6 +199,18 @@ export async function TodayPageView({ forcedSource }: { forcedSource?: Dashboard
     ? await Promise.all([ssiServing.intradayStability(), ssiServing.profiles().then((profiles) => profiles.trials)])
     : [null, []];
 
+  // ADR-067: bản chấm theo công thức v5 có giao diện riêng (`components/desk`), trên đúng số liệu vừa đọc ở trên.
+  const deskVersions = metadata.source === "ssi"
+    ? activeVersions.filter((item) => signals.some((signal) => signal.scoring_version === item && formulaOf(signal.breakdown ?? {}) === "v5"))
+    : [];
+  const chosen = activeVersions.find((item) => item === version);
+  if (chosen && deskVersions.includes(chosen)) {
+    return (
+      <TodayPage version={chosen} versions={activeVersions} trials={trialVersions} signals={signals} prices={priceStats} sources={statusItems}
+        missing={missingData} stability={intradayStability} updatedAt={metadata.byVersion[chosen]?.started_at ?? ""} />
+    );
+  }
+
   return (
     <>
       <PageHeader title="Hôm nay" desc={`${symbolCount} mã hợp nhất · ${latestTimes.join(" · ")} (giờ VN)`} />
@@ -199,7 +218,7 @@ export async function TodayPageView({ forcedSource }: { forcedSource?: Dashboard
       <MissingDataNotice items={missingData} />
       <SsiIntradayNotice stability={intradayStability} versions={activeVersions} />
       <SsiTrialNotice versions={trialVersions} />
-      {signals.length ? <TodayBoard signals={signals.map(todaySignal)} versions={activeVersions} versionDates={versionDates} priceStats={priceStats} trialVersions={trialVersions} /> : <EmptyState title="Chưa có dữ liệu cho nguồn đã chọn" hint="Cần ít nhất một run scoring hợp lệ cho nguồn đã chọn." />}
+      {signals.length ? <TodayBoard key={chosen} signals={signals.map(todaySignal)} versions={activeVersions} versionDates={versionDates} priceStats={priceStats} trialVersions={trialVersions} deskVersions={deskVersions} initialVersion={chosen} /> : <EmptyState title="Chưa có dữ liệu cho nguồn đã chọn" hint="Cần ít nhất một run scoring hợp lệ cho nguồn đã chọn." />}
     </>
   );
 }

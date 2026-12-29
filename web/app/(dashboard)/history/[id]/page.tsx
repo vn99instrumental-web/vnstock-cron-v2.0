@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BuyPlan } from "@/components/buy-plan";
-import { RowLights } from "@/components/row-lights";
+import { RecordPage } from "@/components/desk/record-page";
 import { PageHeader, Card, DecisionBadge } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
 import { fmtNum, fmtPct, signClass, snapHM } from "@/lib/format";
-import { DIR_COLOR, SIGNAL_META, factorGroupViews, formulaOf, groupsOf, shareText } from "@/lib/interpret";
+import { SIGNAL_META, formulaOf, groupsOf } from "@/lib/interpret";
 import { fetchGitHubLedgerText, GitHubFileNotFoundError, LEGACY_ARCHIVE_REF, parseJsonLines } from "@/lib/data-source/github-serving";
 import { getDashboardDataSource } from "@/lib/data-source/source";
 import { getVnstock6DashboardManifest } from "@/lib/data-source/vnstock6-serving";
@@ -38,41 +37,6 @@ function KV({ obj, keys }: { obj: Record<string, unknown>; keys: string[] }) {
         <div key={k} className="flex min-w-0 justify-between gap-2 border-b border-[var(--color-border)] py-1">
           <span className="min-w-0 text-xs text-[var(--color-muted)] [overflow-wrap:anywhere]">{k}</span>
           <span className="tabular min-w-0 text-right font-medium [overflow-wrap:anywhere]">{displayValue(obj[k])}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-/** Công thức v5: từng nhóm góp bao nhiêu điểm (số của pipeline), và số thô đứng sau điểm của từng chỉ báo. */
-function GroupScores({ row }: { row: Record<string, unknown> }) {
-  const contributions = (row.factor_contributions ?? {}) as Record<string, unknown>;
-  const signed = (value: unknown) => `${Number(value) > 0 ? "+" : ""}${fmtNum(value)}`;
-  return (
-    <div className="grid gap-3 lg:grid-cols-2">
-      {factorGroupViews(row).map((group) => (
-        <div key={group.key} className="min-w-0 rounded-md border border-[var(--color-border)] p-3">
-          <div className="flex items-baseline justify-between gap-2 text-sm">
-            <span className="min-w-0 font-semibold">
-              {group.label}
-              {group.share ? <span className="tabular ml-1.5 whitespace-nowrap text-xs font-normal text-[var(--color-muted)]">{shareText(group.share)} điểm</span> : null}
-            </span>
-            <span className="tabular shrink-0 font-semibold" style={{ color: DIR_COLOR[group.dir] }} title="Phần nhóm này góp vào điểm trade">
-              {contributions[group.key] == null ? (group.excluded ? "không tính vào điểm" : "không có điểm") : `góp ${signed(contributions[group.key])}`}
-            </span>
-          </div>
-          {group.note ? <p className="mt-1 text-xs text-[var(--color-muted)]">{group.note}</p> : null}
-          {group.members.map((member) => (
-            <div key={member.key} className="mt-1 flex min-w-0 justify-between gap-2 border-t border-[var(--color-border)] pt-1 text-xs">
-              <span className="min-w-0 text-[var(--color-muted)] [overflow-wrap:anywhere]">
-                {member.name}{member.raw ? <>: <span className="tabular font-medium text-[var(--color-ink)]">{member.raw}</span></> : null}
-              </span>
-              <span className="tabular shrink-0 font-medium" style={{ color: DIR_COLOR[member.dir] }}>{signed(member.score)}<span className="font-normal text-[var(--color-muted)]">/±{member.span}</span></span>
-            </div>
-          ))}
-          {group.missing.map((member) => (
-            <p key={member.key} className="mt-1 border-t border-[var(--color-border)] pt-1 text-xs text-[var(--color-muted)]">{member.name}: loại khỏi điểm, {member.reason}</p>
-          ))}
         </div>
       ))}
     </div>
@@ -206,6 +170,8 @@ export default async function SignalDetailPage({
       const manifest = await getVnstock6DashboardManifest();
       if (!manifest.symbols.includes(String(found.row.symbol).toUpperCase())) notFound();
     }
+    // ADR-067: tín hiệu chấm theo công thức v5 có giao diện riêng.
+    if (found?.engine === "ssi" && formulaOf(found.row) === "v5") return <RecordPage row={found.row} />;
     if (found) {
       historyRoute = found.engine === "ssi" ? "/ssi/history" : "/history";
       engineOutcome = found.outcome;
@@ -287,7 +253,7 @@ export default async function SignalDetailPage({
       <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Card>
           <div className="text-xs text-[var(--color-muted)]">Quyết định</div>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5"><DecisionBadge decision={sig.decision} /><RowLights row={b} /></div>
+          <div className="mt-1 flex flex-wrap items-center gap-1.5"><DecisionBadge decision={sig.decision} /></div>
         </Card>
         <Card>
           <div className="text-xs text-[var(--color-muted)]">Score trade</div>
@@ -323,50 +289,41 @@ export default async function SignalDetailPage({
 
       {/* Trade levels */}
       <Section title="Mức giao dịch">
-        <BuyPlan row={b} className="mb-3" />
         <KV obj={b} keys={["price", "entry", "stop", "tp1", "tp2", "adtv_bil", "size_band", "exchange"]} />
       </Section>
 
-      {formulaOf(b) === "v5" ? (
-        <Section title={`Điểm theo ${norms.length} nhóm và chỉ báo`}>
-          <GroupScores row={b} />
-        </Section>
-      ) : (
-        <>
-          {/* Gates */}
-          <Section title="Gate theo regime (hệ số nhân)">
-            <KV obj={gates} keys={Object.keys(gates)} />
-          </Section>
+      {/* Gates */}
+      <Section title="Gate theo regime (hệ số nhân)">
+        <KV obj={gates} keys={Object.keys(gates)} />
+      </Section>
 
-          {/* Factor scores */}
-          <Section title="Điểm factor (s_*)">
-            <KV obj={b} keys={FACTOR_SCORES} />
-          </Section>
+      {/* Factor scores */}
+      <Section title="Điểm factor (s_*)">
+        <KV obj={b} keys={FACTOR_SCORES} />
+      </Section>
 
-          {/* Supergroup norms */}
-          <Section title={`Điểm chuẩn hoá ${norms.length} nhóm (trade)`}>
-            <KV obj={b} keys={norms} />
-          </Section>
+      {/* Supergroup norms */}
+      <Section title={`Điểm chuẩn hoá ${norms.length} nhóm (trade)`}>
+        <KV obj={b} keys={norms} />
+      </Section>
 
-          {/* Ranks */}
-          <Section title="Xếp hạng (rank)">
-            <KV obj={b} keys={RANKS} />
-          </Section>
+      {/* Ranks */}
+      <Section title="Xếp hạng (rank)">
+        <KV obj={b} keys={RANKS} />
+      </Section>
 
-          {/* Shadow */}
-          <Section title="Shadow (đối chứng)">
-            <KV
-              obj={b}
-              keys={[
-                "score_trade_nomr", "decision_nomr", "_nomr_delta",
-                "score_trade_altfund", "decision_altfund", "_altfund_delta",
-                "score_trade_rank", "decision_rank", "_rank_delta",
-                "score_trade_gate1", "decision_gate1", "_gate1_delta",
-              ]}
-            />
-          </Section>
-        </>
-      )}
+      {/* Shadow */}
+      <Section title="Shadow (đối chứng)">
+        <KV
+          obj={b}
+          keys={[
+            "score_trade_nomr", "decision_nomr", "_nomr_delta",
+            "score_trade_altfund", "decision_altfund", "_altfund_delta",
+            "score_trade_rank", "decision_rank", "_rank_delta",
+            "score_trade_gate1", "decision_gate1", "_gate1_delta",
+          ]}
+        />
+      </Section>
     </>
   );
 }

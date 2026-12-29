@@ -47,6 +47,17 @@ export function ssiProfileLabel(version: string): string {
   return `SSI ${[match[1], ...qualifiers].join(" ")} · bộ tính độc lập`;
 }
 
+/** Nhãn gọn cho ô chọn bản: `SSI v4.19`. Hai bản trùng số thì cả hai giữ nhãn đầy đủ để không lẫn. */
+export function ssiShortLabels(versions: readonly string[]): Record<string, string> {
+  const short = versions.map((version) => {
+    const match = isSsiProfileName(version) ? SSI_PROFILE_NAME.exec(version) : null;
+    return match ? `SSI ${match[1]}` : version;
+  });
+  return Object.fromEntries(versions.map((version, index) => [
+    version, short.indexOf(short[index]) === short.lastIndexOf(short[index]) ? short[index] : ssiProfileLabel(version),
+  ]));
+}
+
 export interface SsiGen6Pairing {
   /** [bản Gen 6, profile SSI], theo thứ tự profile SSI pipeline khai báo. */
   pairs: Array<[string, SsiScoringVersion]>;

@@ -11,6 +11,7 @@ import {
   pairSsiWithGen6,
   parseSsiProfileSet,
   ssiProfileLabel,
+  ssiShortLabels,
 } from "../lib/ssi-profiles.ts";
 import { readScreen } from "./screens.mjs";
 
@@ -116,4 +117,15 @@ test("cặp Gen 6 ↔ SSI trên màn hình mới nhất khớp danh sách Gen 6"
   const { pairs } = pairSsiWithGen6(profiles.versions, references, gen6.scoring_versions ?? []);
   // Gen 6 chỉ để đối chiếu (sẽ bỏ sau cổng 10/10): chỉ đòi ít nhất một cặp khi Gen 6 còn khai báo profile.
   if ((gen6.scoring_versions ?? []).length) assert.ok(pairs.length >= 1);
+});
+
+test("nhãn gọn cho ô chọn bản, giữ nhãn đầy đủ khi hai bản trùng số", () => {
+  assert.deepEqual(ssiShortLabels(["ssi-v5.0-shadow-independent", "ssi-v4.19-shadow-independent"]), {
+    "ssi-v5.0-shadow-independent": "SSI v5.0",
+    "ssi-v4.19-shadow-independent": "SSI v4.19",
+  });
+  const twins = ssiShortLabels(["ssi-v4.19-shadow-independent", "ssi-v4.19-independent", "ssi-v4.18-independent"]);
+  assert.equal(new Set(Object.values(twins)).size, 3);
+  assert.equal(twins["ssi-v4.18-independent"], "SSI v4.18");
+  assert.deepEqual(ssiShortLabels(["v4.17"]), { "v4.17": "v4.17" });
 });

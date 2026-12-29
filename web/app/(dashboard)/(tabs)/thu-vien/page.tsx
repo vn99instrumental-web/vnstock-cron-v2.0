@@ -1,20 +1,23 @@
 import type { Metadata } from "next";
+import { deskVersion } from "@/components/desk/desk-version";
+import { LibraryPage } from "@/components/desk/library-page";
 import { InsightStrip, PageHeader, QueryErrorState } from "@/components/ui";
 import { QuantLibraryBrowser } from "@/components/quant-library-browser";
 import { getQuantCatalog, type QuantCatalog } from "@/lib/quant-catalog";
-import { toListItems } from "@/lib/quant-view";
+import { libraryFigures, toListItems } from "@/lib/quant-view";
 
 export const metadata: Metadata = { title: "Thư viện chỉ báo · VNStock Signals" };
 // Render mỗi lượt xem: catalog đọc ở commit mới nhất của repo (ADR-052), không đóng băng lúc build.
 export const dynamic = "force-dynamic";
 
-export default async function QuantLibraryPage() {
-  let catalog: QuantCatalog | null = null;
-  try {
-    catalog = await getQuantCatalog();
-  } catch {
-    catalog = null;
-  }
+export default async function QuantLibraryPage({ searchParams }: { searchParams: Promise<{ version?: string | string[] }> }) {
+  const { version: requested } = await searchParams;
+  const [catalog, version] = await Promise.all([
+    getQuantCatalog().catch((): QuantCatalog | null => null),
+    // ADR-067: mở từ một bản chấm theo công thức v5 thì trang nằm trong khung của bản đó.
+    deskVersion(requested),
+  ]);
+  if (version) return <LibraryPage version={version} catalog={catalog} />;
 
   if (!catalog) {
     return (
@@ -30,11 +33,7 @@ export default async function QuantLibraryPage() {
 
   const items = toListItems(catalog);
   const totals = catalog.totals;
-  const gen6 = items.filter((item) => item.gen6);
-  const gen6Matched = gen6.filter((item) => item.parity === "matched").length;
-  const available = (totals.implemented ?? 0) + (totals.partial ?? 0);
-  const ssiCalls = items.filter((item) => item.ssi).length;
-  const trialCalls = items.filter((item) => item.trial).length;
+  const { available, ssiCalls, trialCalls, gen6, gen6Matched } = libraryFigures(catalog, items);
 
   return (
     <div className="space-y-2">
@@ -49,7 +48,7 @@ export default async function QuantLibraryPage() {
           { label: "Lệch có giải thích", value: `${totals.parity_known_diff ?? 0}`, tone: "warning", detail: "lý do ghi ở từng mục" },
           { label: "Kiểm gián tiếp", value: `${totals.parity_indirect ?? 0}`, detail: "hàm phụ trợ" },
           { label: "Chưa làm", value: `${totals.planned ?? 0}`, detail: `${totals.not_needed ?? 0} hàm không cần` },
-          { label: "Gen 6 đang phụ thuộc", value: `${gen6Matched}/${gen6.length}`, tone: gen6Matched === gen6.length ? "positive" : "warning", detail: "SSI đã khớp, thay được" },
+          { label: "Gen 6 đang phụ thuộc", value: `${gen6Matched}/${gen6}`, tone: gen6Matched === gen6 ? "positive" : "warning", detail: "SSI đã khớp, thay được" },
         ]}
       />
       <QuantLibraryBrowser

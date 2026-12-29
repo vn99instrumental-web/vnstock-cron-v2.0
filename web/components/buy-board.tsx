@@ -1,17 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { BuyPlan, WaitingOrder } from "@/components/buy-plan";
 import { FactorMemberEvidence } from "@/components/factor-member-evidence";
-import { buildCandles, type Candle, type Levels, type PricePoint } from "@/lib/chart";
-import { PriceChart, IntradayStrip, CHART_PRESETS, type ChartLayerSelection, type BuyMarker } from "@/components/price-chart";
-import { RowLights, RowLightsNote } from "@/components/row-lights";
+import type { Candle, Levels } from "@/lib/chart";
+import { loadChart } from "@/lib/chart-payload";
+import { PriceChart, IntradayStrip, CHART_PRESET, type ChartLayerSelection, type BuyMarker } from "@/components/price-chart";
 import { DecisionBadge, InsightStrip } from "@/components/ui";
 import type { BuyBreakdown } from "@/lib/display-fields";
 import { fmtNum, fmtPct, signClass } from "@/lib/format";
-import {
-  factorGroupViews, formulaOf, marketFallNote, shareText, signalGuide, CONFIDENCE_LABEL, DIR_COLOR, DIR_LABEL, type FactorGroupView, type Formula,
-} from "@/lib/interpret";
+import { factorGroupViews, CONFIDENCE_LABEL, DIR_COLOR, DIR_LABEL } from "@/lib/interpret";
 
 export interface BuySignal {
   id: number;
@@ -47,10 +44,8 @@ export interface RobustnessRow {
   consecutive_buy_days?: number | string | null;
 }
 
-type SortKey = "score" | "chg_desc" | "chg_asc" | "adtv_desc" | "persist_desc"
-  | "ff_desc" | "ff_asc" | "session_desc" | "prop_desc" | "insider_desc" | "fall_desc" | "quality_desc" | "pe_asc" | "vol_asc"
-  | "quiet_asc" | "profit_desc";
-const COMMON_SORTS: { key: SortKey; label: string }[] = [
+type SortKey = "score" | "chg_desc" | "chg_asc" | "ff_desc" | "ff_asc" | "adtv_desc" | "persist_desc";
+const SORT_OPTIONS: { key: SortKey; label: string }[] = [
   { key: "score", label: "Score ↓" },
   { key: "persist_desc", label: "Bền tín hiệu ↓" },
   { key: "adtv_desc", label: "Thanh khoản ↓" },
@@ -59,34 +54,6 @@ const COMMON_SORTS: { key: SortKey; label: string }[] = [
   { key: "ff_desc", label: "Khối ngoại MUA ↓" },
   { key: "ff_asc", label: "Khối ngoại BÁN ↑" },
 ];
-/** Ngoài các cách sắp xếp chung, mỗi công thức chỉ cho sắp theo số nó dùng để chấm. */
-const SORT_OPTIONS: Record<Formula, { key: SortKey; label: string }[]> = {
-  v4: COMMON_SORTS,
-  v5: [
-    ...COMMON_SORTS,
-    { key: "session_desc", label: "Nhịp trong phiên thuận ↓" },
-    { key: "prop_desc", label: "Tự doanh MUA ↓" },
-    { key: "insider_desc", label: "Nội bộ MUA ↓" },
-    { key: "fall_desc", label: "Rơi sâu hơn trung bình ↓" },
-    { key: "quality_desc", label: "Chất lượng doanh nghiệp ↓" },
-    { key: "pe_asc", label: "P/E thấp ↑" },
-    { key: "vol_asc", label: "Biến động riêng thấp ↑" },
-    { key: "quiet_asc", label: "Khối lượng co lại ↑" },
-    { key: "profit_desc", label: "Lợi nhuận tăng ↓" },
-  ],
-};
-
-/** P/E chỉ xếp hạng được khi công ty có lãi. */
-function positivePe(b: BuyBreakdown): number | null {
-  const pe = num(b.pe_ttm);
-  return pe != null && pe > 0 ? pe : null;
-}
-
-/** Số lần nội bộ mua trừ số lần bán trong khung ngày pipeline đếm. */
-function insiderNet(b: BuyBreakdown): number | null {
-  const bought = num(b.insider_90d_buy_count), sold = num(b.insider_90d_sell_count);
-  return bought == null || sold == null ? null : bought - sold;
-}
 
 /** Giá trị giao dịch của phiên/snapshot hiện tại (tỷ VND). */
 function adtvOf(s: BuySignal): number | null {
@@ -231,7 +198,7 @@ function GuideSketch({ kind, indicator }: { kind: "ema" | "momentum" | "reversio
     </div>
   );
 }
-/** Bảng giải nghĩa của công thức v4; công thức v5 dùng `signalGuide`. */
+/** Bảng giải nghĩa của công thức v4. */
 const FACTOR_GUIDE = [
   ["Mean reversion", "Williams %R", "Vị trí giá đóng cửa trong biên cao–thấp 14 phiên.", "< −80 và quay lên: quá bán đang hồi.", "> −20 hoặc tiếp tục giảm dưới −80.", "momentum"],
   ["Mean reversion", "Bollinger %B", "Vị trí giá trong dải Bollinger: 0=dải dưới, 1=dải trên.", "%B < 0 rồi quay vào dải.", "%B > 1 quá nóng hoặc < 0 tiếp tục mở rộng.", "reversion"],
@@ -297,36 +264,7 @@ function V4Guide({ groupCount }: { groupCount: number }) {
   );
 }
 
-/** Cách đọc tín hiệu của công thức v5: đúng các chỉ báo được chấm, theo thứ tự nhóm. */
-function V5Guide({ groups, row }: { groups: FactorGroupView[]; row: BuyBreakdown }) {
-  return (
-    <div className="border-t border-[var(--color-border)] px-3 py-3">
-      <p className="mb-2 text-xs text-[var(--color-muted)]">
-        Điểm chỉ tính từ các chỉ báo dưới đây. EMA, RSI và MACD không vào điểm của bản này.
-      </p>
-      <RowLightsNote rows={[row]} className="mb-2" />
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] text-xs">
-          <thead className="bg-black/[0.03] text-left text-[var(--color-muted)] dark:bg-white/[0.03]"><tr><th className="px-3 py-2">Nhóm</th><th className="px-3 py-2">Chỉ báo</th><th className="px-3 py-2">Được cộng khi</th><th className="px-3 py-2">Bị trừ khi</th></tr></thead>
-          <tbody className="divide-y divide-[var(--color-border)]">
-            {groups.flatMap((group) => signalGuide(group.key).filter(({ key }) => [...group.members, ...group.missing].some((shown) => shown.key === key)).map((signal) => (
-              <tr key={signal.key}>
-                <td className="px-3 py-2 font-medium">
-                  {group.label}
-                  {group.share === undefined ? null : <span className="tabular block text-[10px] font-normal text-[var(--color-muted)]">{shareText(group.share)} điểm ở lượt này</span>}
-                </td>
-                <td className="px-3 py-2 font-semibold">{signal.name}</td>
-                <td className="px-3 py-2 text-[var(--color-buy)]">{signal.buy}</td>
-                <td className="px-3 py-2 text-[var(--color-sell)]">{signal.sell}</td>
-              </tr>
-            )))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
+/** Bảng Mua của v4 và Gen 6; công thức v5 có tab Mua riêng (`components/desk/buy-desk.tsx`, ADR-067). */
 export function BuyBoard({
   signals,
   robustness = [],
@@ -360,30 +298,20 @@ export function BuyBoard({
   const loading = sel != null
     && (loadedFor?.sel !== sel || loadedFor.version !== currentVersion || loadedFor.source !== dataSource);
   const [q, setQ] = useState("");
-  // Lớp biểu đồ, cách sắp xếp và chú giải đi theo công thức chấm các mã này (v4 hay v5).
-  const formula = formulaOf((sel ?? signals[0])?.breakdown ?? {});
-  const chartPreset = CHART_PRESETS[formula];
   // Shared chart display state: controls sit beside Quality; layers apply to PriceChart.
   const [chartMode, setChartMode] = useState<"simple" | "advanced" | "custom">("simple");
-  const [chartLayers, setChartLayers] = useState<ChartLayerSelection>(chartPreset.simple);
+  const [chartLayers, setChartLayers] = useState<ChartLayerSelection>(CHART_PRESET.simple);
   const [showIndicatorOptions, setShowIndicatorOptions] = useState(false);
-  const allChartLayersSelected = chartPreset.options.every(({ k }) => chartLayers[k]);
+  const allChartLayersSelected = CHART_PRESET.options.every(({ k }) => chartLayers[k]);
   const chooseChartMode = (next: "simple" | "advanced") => {
     setChartMode(next);
-    setChartLayers(chartPreset[next]);
+    setChartLayers(CHART_PRESET[next]);
   };
   const selectAllChartLayers = (checked: boolean) => {
     setChartMode("custom");
-    setChartLayers(Object.fromEntries(chartPreset.options.map(({ k }) => [k, checked])));
+    setChartLayers(Object.fromEntries(CHART_PRESET.options.map(({ k }) => [k, checked])));
   };
-  const [chosenSort, setSortKey] = useState<SortKey>("score");
-  const sortKey = SORT_OPTIONS[formula].some(({ key }) => key === chosenSort) ? chosenSort : "score";
-  // Đổi sang bản dùng công thức khác thì về bộ lớp mặc định của công thức đó.
-  const [layersFor, setLayersFor] = useState(formula);
-  if (layersFor !== formula) {
-    setLayersFor(formula);
-    chooseChartMode("simple");
-  }
+  const [sortKey, setSortKey] = useState<SortKey>("score");
   const [showList, setShowList] = useState(true);
   const [hideThin, setHideThin] = useState(false); // D — ẩn mã thanh khoản < 10 tỷ
   const [byIndustry, setByIndustry] = useState(true); // nhóm danh sách theo ngành
@@ -411,65 +339,19 @@ export function BuyBoard({
   useEffect(() => {
     if (!sel) return;
     let alive = true;
-    (async () => {
-      try {
-        const sourceParam = dataSource === "ssi" ? "&source=ssi" : "";
-        const response = await fetch(`/api/chart?version=${encodeURIComponent(currentVersion)}&symbol=${encodeURIComponent(sel.symbol)}${sourceParam}`);
-        if (!response.ok) throw new Error("Chart data unavailable");
-        const payload = await response.json() as { signals?: Record<string, unknown>[]; ohlc?: Record<string, unknown>[] };
-        if (!alive) return;
-        const rows = payload.signals ?? [];
-        const points: PricePoint[] = rows
-          .map((r) => ({ signal_date: String(r.signal_date), snap_time: String(r.snap_time), price: num(r.price) ?? NaN }))
-          .filter((p) => Number.isFinite(p.price));
-        const snapCandles = buildCandles(points);
-        const snapMap = new Map(snapCandles.map((c) => [c.date, c.snaps]));
-
-        const ohlc = payload.ohlc ?? [];
-        let finalCandles: Candle[];
-        if (ohlc.length) {
-          // Nến thật từ v4_ohlc; đính kèm snaps cùng ngày (cho strip intraday).
-          finalCandles = ohlc
-            .map((r) => {
-              const o = num(r.open), h = num(r.high), l = num(r.low), c = num(r.close);
-              if (o == null || h == null || l == null || c == null) return null;
-              const date = String(r.date);
-              return { date, open: o, high: h, low: l, close: c, snaps: snapMap.get(date) ?? [] } as Candle;
-            })
-            .filter((x): x is Candle => x !== null);
-          // Ngày SAU nến OHLC mới nhất (hôm nay chưa đóng cửa / chưa sync) → thêm nến
-          // dựng từ giá intraday để vẫn thấy giá hôm nay. Hôm sau OHLC thật sẽ thay.
-          const maxOhlc = finalCandles.length ? finalCandles[finalCandles.length - 1].date : "";
-          const extra = snapCandles.filter((c) => c.date > maxOhlc);
-          if (extra.length) {
-            finalCandles = [...finalCandles, ...extra].sort((a, b) => a.date.localeCompare(b.date));
-          }
-        } else {
-          finalCandles = snapCandles; // fallback: nến từ snap
-        }
-        setCandles(finalCandles);
-        setMarkers(
-          rows
-            .filter((r) => r.decision === "BUY" || r.decision === "STRONG BUY")
-            .map((r) => ({ date: String(r.signal_date), price: num(r.price) ?? NaN, strong: r.decision === "STRONG BUY", adjusted: r.adjusted_to_ohlc === true, historical: r.display_source === "ssi_history_bootstrap" }))
-            .filter((m) => Number.isFinite(m.price)),
-        );
-      } catch {
-        if (alive) { setCandles([]); setMarkers([]); }
-      } finally {
-        if (alive) setLoadedFor({ sel, version: currentVersion, source: dataSource });
-      }
-    })();
+    loadChart(sel.symbol, currentVersion, dataSource).catch(() => ({ candles: [], markers: [] })).then((chart) => {
+      if (!alive) return;
+      setCandles(chart.candles);
+      setMarkers(chart.markers);
+      setLoadedFor({ sel, version: currentVersion, source: dataSource });
+    });
     return () => { alive = false; };
   }, [sel, currentVersion, dataSource]);
 
   const levels: Levels | null = useMemo(() => {
     if (!sel) return null;
     const b = sel.breakdown ?? {};
-    return {
-      entry: num(b.entry), stop: num(b.stop), tp1: num(b.tp1), tp2: num(b.tp2), signalDate: sel.signal_date,
-      high52w: num(b.high_52w), low52w: num(b.low_52w),
-    };
+    return { entry: num(b.entry), stop: num(b.stop), tp1: num(b.tp1), tp2: num(b.tp2), signalDate: sel.signal_date };
   }, [sel]);
 
   const ffNum = (s: BuySignal): number | null => {
@@ -502,15 +384,6 @@ export function BuyBoard({
         case "chg_asc": return cmpNull(a.changePct ?? null, b.changePct ?? null, 1);
         case "ff_desc": return cmpNull(ffNum(a), ffNum(b), -1);
         case "ff_asc": return cmpNull(ffNum(a), ffNum(b), 1);
-        case "session_desc": return cmpNull(num(a.breakdown?.trade_session_norm), num(b.breakdown?.trade_session_norm), -1);
-        case "prop_desc": return cmpNull(num(a.breakdown?.proprietary_net_5d), num(b.breakdown?.proprietary_net_5d), -1);
-        case "insider_desc": return cmpNull(insiderNet(a.breakdown ?? {}), insiderNet(b.breakdown ?? {}), -1);
-        case "fall_desc": return cmpNull(num(a.breakdown?.trade_rebound_norm), num(b.breakdown?.trade_rebound_norm), -1);
-        case "quality_desc": return cmpNull(num(a.breakdown?.quality_peer_rank), num(b.breakdown?.quality_peer_rank), -1);
-        case "pe_asc": return cmpNull(positivePe(a.breakdown ?? {}), positivePe(b.breakdown ?? {}), 1);
-        case "vol_asc": return cmpNull(num(a.breakdown?.idio_vol_60), num(b.breakdown?.idio_vol_60), 1);
-        case "quiet_asc": return cmpNull(num(a.breakdown?.volume_ratio_20_120), num(b.breakdown?.volume_ratio_20_120), 1);
-        case "profit_desc": return cmpNull(num(a.breakdown?.growth_profit_yoy), num(b.breakdown?.growth_profit_yoy), -1);
         case "adtv_desc": return cmpNull(adtvOf(a), adtvOf(b), -1);
         case "persist_desc": return cmpNull(persistScore(a), persistScore(b), -1);
         default: return cmpNull(a.score_trade ?? null, b.score_trade ?? null, -1);
@@ -549,14 +422,12 @@ export function BuyBoard({
   const entryCandle = candles.find((c) => c.date === sel?.signal_date);
   const b = sel?.breakdown ?? {};
   const groups = useMemo(() => factorGroupViews(sel?.breakdown ?? {}), [sel]);
-  const fallNote = marketFallNote(b);
 
   // 1 dòng mã trong danh sách (dùng chung cho chế độ phẳng & nhóm ngành).
   const symbolRow = (s: BuySignal) => {
     const active = sel?.id === s.id;
     const chg = s.changePct;
     const ff = ffNum(s);
-    const pe = num(s.breakdown?.pe_ttm), pb = num(s.breakdown?.pb);
     return (
       <li key={s.id}>
         <button
@@ -580,20 +451,12 @@ export function BuyBoard({
           <span className="flex items-center gap-2 text-[11px] tabular">
             <span>{fmtNum((s.breakdown ?? {}).price)}</span>
             <span className={signClass(chg)}>{chg == null ? "—" : fmtPct(chg)}</span>
-            {formula === "v5" ? (
-              <span className="ml-auto text-[var(--color-muted)]" title="Giá so với lợi nhuận bốn quý và so với vốn chủ">
-                P/E {fmtNum(pe)} · P/B {fmtNum(pb)}
-              </span>
-            ) : (
-              <span className="ml-auto" title="Khối ngoại ròng phiên (mua−bán)" style={{ color: ff == null ? "var(--color-muted)" : ff >= 0 ? "var(--color-buy)" : "var(--color-sell)" }}>
-                KN {fmtBil(ff)}
-              </span>
-            )}
+            <span className="ml-auto" title="Khối ngoại ròng phiên (mua−bán)" style={{ color: ff == null ? "var(--color-muted)" : ff >= 0 ? "var(--color-buy)" : "var(--color-sell)" }}>
+              KN {fmtBil(ff)}
+            </span>
           </span>
           <span className="flex flex-wrap items-center gap-1.5">
             <LiqBadge adtv={adtvOf(s)} adtv20={adtv20Of(s)} />
-            <WaitingOrder row={s.breakdown ?? {}} />
-            <RowLights row={s.breakdown ?? {}} />
             <PersistChip r={robMap.get(s.symbol)} />
           </span>
         </button>
@@ -680,7 +543,7 @@ export function BuyBoard({
             className="touch-target min-h-[30px] rounded-md border border-[var(--color-border)] bg-[var(--color-bg)] px-1.5 py-1 text-[12px]"
             title="Sắp xếp"
           >
-            {SORT_OPTIONS[formula].map((o) => (
+            {SORT_OPTIONS.map((o) => (
               <option key={o.key} value={o.key}>{o.label}</option>
             ))}
           </select>
@@ -776,7 +639,6 @@ export function BuyBoard({
               </h2>
               <DecisionBadge decision={sel.decision} />
               <ConfChip conf={b.confidence} withLabel />
-              <RowLights row={b} />
 
               {/* Keep controls in a single right-aligned row after the Quality badge. */}
               <div className="ml-auto flex max-w-full min-w-0 items-center justify-end gap-1.5 overflow-x-auto whitespace-nowrap text-[10px]">
@@ -804,7 +666,7 @@ export function BuyBoard({
             </div>
             {showIndicatorOptions ? (
               <div id="buy-chart-indicators" className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-[var(--color-border)] bg-black/[0.02] px-3 py-2 text-[11px] dark:bg-white/[0.02]">
-                {chartPreset.options.map((option) => (
+                {CHART_PRESET.options.map((option) => (
                   <label key={option.k} className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap">
                     <input type="checkbox" checked={!!chartLayers[option.k]}
                       onChange={(event) => {
@@ -817,12 +679,11 @@ export function BuyBoard({
               </div>
             ) : null}
 
-            <BuyPlan row={b} className="mb-2" />
             {candles.length ? (
               // Giữ chart cũ MỜ ĐI khi đang tải mã mới (mượt hơn, không nháy trắng).
               <div className="relative">
                 <div className={loading ? "pointer-events-none opacity-40 transition-opacity duration-200" : "transition-opacity duration-200"}>
-                  <PriceChart candles={candles} levels={levels} buyMarkers={markers} layers={chartLayers} formula={formula} />
+                  <PriceChart candles={candles} levels={levels} buyMarkers={markers} layers={chartLayers} />
                   <div className="mt-1.5">
                     <IntradayStrip candle={entryCandle} />
                   </div>
@@ -847,18 +708,14 @@ export function BuyBoard({
             {/* CÁC NHÓM YẾU TỐ — từ breakdown, hiện NGAY (không chờ tải giá) */}
             <div className="mt-2 border-t border-[var(--color-border)] pt-1.5">
                   <h3 className="mb-1.5 text-xs font-semibold">{groups.length} nhóm yếu tố — chỉ báo, điểm & lý do
-                    <span className="ml-1 font-normal text-[10px] text-[var(--color-muted)]">· giá trị thô ({formula === "v5" ? "P/E, ADX, biên 52 tuần…" : "thanh khoản, khối ngoại…"}) cập nhật theo snapshot ra tín hiệu</span>
+                    <span className="ml-1 font-normal text-[10px] text-[var(--color-muted)]">· giá trị thô ({"thanh khoản, khối ngoại…"}) cập nhật theo snapshot ra tín hiệu</span>
                   </h3>
-                  {fallNote ? <p className="mb-1.5 text-[11px] text-[var(--color-muted)]">{fallNote}</p> : null}
                   <div className="grid gap-1.5 lg:grid-cols-2">
                     {groups.map((g) => (
                       <div key={g.key} className="rounded-md border border-[var(--color-border)] p-1.5">
                         {/* header nhóm: tên + tổng điểm + thanh nghiêng + nhãn MUA/BÁN */}
                         <div className="flex items-center gap-2">
-                          <span className="text-[11px] font-semibold">
-                            {g.label}
-                            {g.share ? <span className="tabular ml-1.5 whitespace-nowrap text-[10px] font-normal text-[var(--color-muted)]" title="Phần của nhóm trong điểm lượt này">{shareText(g.share)} điểm</span> : null}
-                          </span>
+                          <span className="text-[11px] font-semibold">{g.label}</span>
                           <span className="tabular shrink-0 text-[10px] font-semibold" style={{ color: DIR_COLOR[g.dir] }} title="Tổng điểm các chỉ báo trong nhóm / tổng span tối đa">
                             {g.rawTotal > 0 ? "+" : ""}{g.rawTotal.toFixed(2)}<span className="font-normal text-[var(--color-muted)]">/±{g.spanTotal}</span>
                           </span>
@@ -914,10 +771,10 @@ export function BuyBoard({
 
       <details className="card mt-3 overflow-hidden">
         <summary className="cursor-pointer select-none px-3 py-2 text-sm font-semibold text-[var(--color-ink)]">
-          Cách đọc tín hiệu Buy: {formula === "v4" ? "giá, EMA và " : ""}{groups.length} nhóm yếu tố
+          Cách đọc tín hiệu Buy: {"giá, EMA và "}{groups.length} nhóm yếu tố
           <span className="ml-2 text-[10px] font-normal text-[var(--color-muted)]">(mở để xem hướng dẫn)</span>
         </summary>
-        {formula === "v5" ? <V5Guide groups={groups} row={b} /> : <V4Guide groupCount={groups.length} />}
+        <V4Guide groupCount={groups.length} />
       </details>
     </div>
   );

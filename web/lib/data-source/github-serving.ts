@@ -183,6 +183,8 @@ export interface GitHubAnalysisSnapshot {
   corr: Array<Record<string, unknown>>;
   pairs: Array<Record<string, unknown>>;
   split: Array<Record<string, unknown>>;
+  /** Cách pipeline đo kết quả: đủ bao nhiêu phiên, hai mốc chốt lời và cắt lỗ chuẩn (ADR-033). */
+  definition?: Record<string, unknown>;
 }
 
 export interface GitHubHistorySnapshot {

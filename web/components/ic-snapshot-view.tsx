@@ -48,7 +48,7 @@ function groupBrk(rows: BrkRow[]): BrkGroup[] {
 const HORIZONS = [3, 5, 10];
 const FACTOR_ORDER = ["score_trade", ...FACTOR_GROUPS.map((group) => group.key)];
 /** `only`: thuật ngữ của riêng một công thức; bỏ trống là dùng cho mọi bản. */
-const TECHNICAL_TERMS: { term: string; meaning: string; formula: string; reading: string; only?: Formula }[] = [
+export const TECHNICAL_TERMS: { term: string; meaning: string; formula: string; reading: string; only?: Formula }[] = [
   { term: "Spearman (ρ)", meaning: "Đo mức độ hai biến tăng hoặc giảm cùng thứ tự, không yêu cầu quan hệ tuyến tính.", formula: "ρ = 1 − 6Σd² / [n(n²−1)] (khi không có hạng trùng)", reading: "+1: cùng chiều hoàn toàn; 0: không có quan hệ hạng; −1: ngược chiều hoàn toàn." },
   { term: "IC (Information Coefficient)", meaning: "Spearman giữa điểm tín hiệu hôm nay và lợi nhuận tương lai; đo khả năng xếp hạng cổ phiếu.", formula: "IC = Spearman(score, future return)", reading: "|IC| < 0,02: yếu; 0,02–0,05: có tín hiệu; 0,05–0,10: tốt; > 0,10: mạnh. IC âm là dự báo ngược." },
   { only: "v4", term: "Williams %R", meaning: "Cho biết giá đóng cửa đang nằm gần đỉnh hay đáy của biên giá N phiên.", formula: "%R = −100 × (HighN − Close) / (HighN − LowN)", reading: "Từ −100 đến 0. Dưới −80: quá bán; trên −20: quá mua. Không nên dùng riêng lẻ làm lệnh mua/bán." },
