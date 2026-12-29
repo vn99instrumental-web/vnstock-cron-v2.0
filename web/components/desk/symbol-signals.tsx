@@ -43,7 +43,8 @@ export function SymbolSignals({ rows, companies, symbol, onSymbol, targets, targ
   const found = find(typed);
   const type = (text: string) => {
     setTyped(text);
-    const [first] = find(text);
+    // Xoá ô tìm thì giữ nguyên mã đang xem.
+    const [first] = text.trim() ? find(text) : [];
     if (first) onSymbol(first);
   };
   const shown = symbols.includes(symbol) ? symbol : symbols[0];

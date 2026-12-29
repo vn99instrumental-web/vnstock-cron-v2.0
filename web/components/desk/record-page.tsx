@@ -6,6 +6,7 @@ import { ssiShortLabels } from "@/lib/ssi-profiles";
 import { DeskShell } from "./desk-shell";
 import { RecordDesk } from "./record-desk";
 import { sideOf } from "./scales";
+import { TabBusy } from "./shell-controls";
 import { marketText, qualityText } from "./signal-cells";
 import { StatusBar } from "./status-bar";
 import { decimal, fullSessionText, toNumber } from "./text";
@@ -37,7 +38,7 @@ export async function RecordPage({ row }: { row: Readonly<Record<string, unknown
   return (
     <DeskShell tab="/history" version={version}>
       <StatusBar title={`${symbol}, ${label}, ${session}`} facts={session}
-        lead={<><Link className="textlink" href={`/ssi/history?version=${encodeURIComponent(version)}`}>Lịch sử {label}</Link><TrialTag stage={trial ? "shadow" : undefined} /></>} />
+        lead={<><Link className="textlink" href={`/ssi/history?version=${encodeURIComponent(version)}`}>Lịch sử {label}<TabBusy /></Link><TrialTag stage={trial ? "shadow" : undefined} /></>} />
       <RecordDesk symbol={symbol} company={getCompanyName(symbol)} decision={decision} score={toNumber(row.score_trade)}
         changePct={price != null && before ? (price / before - 1) * 100 : null} facts={facts}
         results={[3, 5, 10].map((days) => ({ days, change: toNumber(row[`ret_${days}d`]) }))} marks={marks} row={detailBreakdown(row)} />

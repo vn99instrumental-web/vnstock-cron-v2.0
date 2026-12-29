@@ -106,8 +106,15 @@ main:has([data-desk]) > [role="status"] { margin: 0; border-width: 0 0 1px; bord
 .desk .iconbtn:is(:hover, [aria-expanded="true"]) { background: var(--page); color: var(--ink); }
 .desk .iconbtn.on { position: relative; color: var(--ink); }
 .desk .iconbtn.on::after { content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--face); }
-.desk .textlink { display: inline-flex; align-items: center; min-height: 28px; color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 4px; }
+.desk .textlink { position: relative; display: inline-flex; align-items: center; min-height: 28px; color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--rule-2); text-underline-offset: 4px; }
 .desk .textlink:hover { color: var(--ink); }
+
+/* ── Khung chờ ── */
+.desk .bones { display: grid; gap: 18px; padding: 22px 20px; }
+.desk .bones i { height: 14px; border-radius: 4px; background: var(--page); animation: desk-busy .8s ease-in-out infinite alternate both; }
+.desk .bones i:nth-child(3n + 1) { width: 38%; }
+.desk .bones i:nth-child(3n + 2) { width: 92%; }
+.desk .bones i:nth-child(3n) { width: 71%; }
 
 /* ── Đầu trang ── */
 .desk .topbar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 0 26px; min-height: 52px; padding: 0 20px; border-bottom: 1px solid var(--rule); background: var(--face); }
@@ -340,7 +347,8 @@ main:has([data-desk]) > [role="status"] { margin: 0; border-width: 0 0 1px; bord
 .desk .filters[aria-busy="true"] + * { opacity: .5; transition: opacity .2s .15s; }
 .desk .log :is(th, td) { height: 28px; }
 .desk .log .market { padding-left: 30px; }
-.desk .log tbody th > a { position: relative; display: flex; }
+.desk tbody th > a { position: relative; }
+.desk .log tbody th > a { display: flex; }
 .desk .log .day > th { height: 38px; font-size: 14px; }
 .desk .log .day:hover > th { background: none; }
 .desk .pager { display: flex; justify-content: flex-end; align-items: center; gap: 6px 18px; padding: 10px 20px; color: var(--ink-2); }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { PARITY_ICONS, QuantText } from "@/components/quant-text";
 import { USE_LABELS, useQuantFilters, type UseFilter } from "@/components/use-quant-filters";
 import type { QuantGroupCoverage, QuantListItem } from "@/lib/quant-catalog";
+import { TabBusy } from "./shell-controls";
 import { decimal } from "./text";
 
 /** Tìm và lọc chỉ báo. Bấm một dòng để xem công thức, cách đọc và nơi dùng. */
@@ -57,7 +58,7 @@ export function LibraryDesk({ items, groups, parityLabels, statusLabels, version
               return (
                 <tr key={item.id}>
                   <th scope="row">
-                    <Link href={`/thu-vien/${item.id}${suffix}`} prefetch={false}>{item.title}</Link>
+                    <Link href={`/thu-vien/${item.id}${suffix}`} prefetch={false}>{item.title}<TabBusy /></Link>
                     <span>{item.titleEn ? `${item.titleEn}, ` : ""}<code>{item.id}</code></span>
                   </th>
                   <td className="meaning"><QuantText text={item.text} /></td>
