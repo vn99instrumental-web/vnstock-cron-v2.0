@@ -15,6 +15,8 @@ on:
       - SSI standalone end-to-end production
       - Gen 6 vnstock end-to-end production
       - SSI trade tape
+      # ADR-068: a data check that crashes tells nobody that data is missing.
+      - SSI data check
       - Deploy Pages (Zalo V4.17 only)
     types: [completed]
 
