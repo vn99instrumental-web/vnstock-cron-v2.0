@@ -209,7 +209,7 @@ const FACTOR_GUIDE = [
   ["Breakout", "Supertrend / ADX", "Hướng trend theo ATR và độ mạnh xu hướng.", "Giá trên Supertrend; ADX ≥25 và tăng.", "Giá dưới Supertrend; ADX cao trong downtrend.", "trend"],
   ["Breakout", "Volume ratio", "Khối lượng hiện tại so với trung bình.", ">1.5× khi vượt kháng cự.", "Tăng giá với volume <1× hoặc bán đột biến.", "breakout"],
   ["Flow", "Foreign flow", "Mua bán ròng khối ngoại theo giá trị/tỷ trọng.", "Mua ròng bền và tỷ trọng tăng.", "Bán ròng lớn, kéo dài.", "flow"],
-  ["Flow", "Order-flow pressure", "Chênh lệch mua chủ động và bán chủ động.", "Dương và tăng qua nhiều snapshot.", "Âm sâu hoặc đảo từ dương sang âm.", "flow"],
+  ["Flow", "Volume vs prior 4 sessions", "Khối lượng của phiên, quy ra cả ngày theo giờ chụp, so với bình quân 4 phiên trước. Không cho biết bên mua hay bên bán mạnh hơn.", "Cao hơn bình quân trên 20%; trên 50% được cộng gấp đôi.", "Thấp hơn bình quân trên 20%. Giá giảm mà khối lượng cao vẫn được cộng điểm, nên xem kèm chiều giá.", "flow"],
   ["Flow", "Proprietary 5D", "Mua bán ròng tự doanh trong 5 phiên.", "Mua ròng tích lũy.", "Bán ròng liên tục.", "flow"],
   ["Flow", "Insider activity", "Giao dịch nội bộ gần đây.", "Mua thực, quy mô đáng kể.", "Bán lớn hoặc dồn dập.", "flow"],
   ["Flow", "Depth wall", "Tương quan độ sâu lệnh mua/bán.", "Tường mua dày và duy trì.", "Tường bán dày hoặc tường mua bị rút.", "flow"],
@@ -236,7 +236,7 @@ function V4Guide({ groupCount }: { groupCount: number }) {
             <tr><td className="px-3 py-2 font-medium">Động lượng (momentum)</td><td className="px-3 py-2">RSI/MACD tăng từ vùng thấp, động lượng dương nhưng chưa quá nóng.</td><td className="px-3 py-2">Phân kỳ giảm, RSI quá cao rồi quay đầu, MACD cắt xuống.</td><td className="px-3 py-2 text-[var(--color-muted)]">Tăng vừa phải = tích cực; tăng quá nóng = không nên đuổi giá.</td><td className="px-3 py-2"><GuideSketch kind="momentum" /></td></tr>
             <tr><td className="px-3 py-2 font-medium">Mean reversion</td><td className="px-3 py-2">Giá bật lên từ vùng lệch thấp, quay về gần đường trung bình với lực bán giảm.</td><td className="px-3 py-2">Giá tiếp tục rơi dưới dải thấp hoặc chưa có dấu hiệu cân bằng.</td><td className="px-3 py-2 text-[var(--color-muted)]">Tín hiệu tốt nhất khi có điểm bật + nhóm trend/flow xác nhận.</td><td className="px-3 py-2"><GuideSketch kind="reversion" /></td></tr>
             <tr><td className="px-3 py-2 font-medium">Breakout / biến động</td><td className="px-3 py-2">Vượt kháng cự với thanh khoản tăng, biên độ xác nhận và giữ được vùng breakout.</td><td className="px-3 py-2">Breakout giả, nến rút chân, biến động tăng nhưng không có thanh khoản.</td><td className="px-3 py-2 text-[var(--color-muted)]">Vượt + giữ + volume xác nhận = mạnh; chỉ vượt trong một snapshot = yếu.</td><td className="px-3 py-2"><GuideSketch kind="breakout" /></td></tr>
-            <tr><td className="px-3 py-2 font-medium">Dòng tiền (flow)</td><td className="px-3 py-2">Khối lượng/OBV/khối ngoại cùng cải thiện, dòng tiền mua chủ động chiếm ưu thế.</td><td className="px-3 py-2">Giá tăng nhưng dòng tiền giảm, bán chủ động hoặc khối ngoại rút.</td><td className="px-3 py-2 text-[var(--color-muted)]">Flow xác nhận giá thì đáng tin hơn; giá tăng không có flow là cảnh báo.</td><td className="px-3 py-2"><GuideSketch kind="flow" /></td></tr>
+            <tr><td className="px-3 py-2 font-medium">Dòng tiền (flow)</td><td className="px-3 py-2">Khối lượng/OBV/khối ngoại cùng cải thiện.</td><td className="px-3 py-2">Giá tăng nhưng dòng tiền giảm hoặc khối ngoại rút.</td><td className="px-3 py-2 text-[var(--color-muted)]">Flow xác nhận giá thì đáng tin hơn; giá tăng không có flow là cảnh báo.</td><td className="px-3 py-2"><GuideSketch kind="flow" /></td></tr>
             <tr><td className="px-3 py-2 font-medium">Cơ bản / bối cảnh</td><td className="px-3 py-2">Tăng trưởng lợi nhuận, định giá và ngành hỗ trợ; thị trường ở regime thuận lợi.</td><td className="px-3 py-2">Kết quả suy yếu, định giá cao, ngành/market regime bất lợi.</td><td className="px-3 py-2 text-[var(--color-muted)]">Dùng để lọc độ bền của tín hiệu, không dùng thay thế điểm vào.</td><td className="px-3 py-2"><GuideSketch kind="fundamental" /></td></tr>
           </tbody>
         </table>
@@ -293,6 +293,7 @@ export function BuyBoard({
   const [sel, setSel] = useState<BuySignal | null>(signals[0] ?? null);
   const [candles, setCandles] = useState<Candle[]>([]);
   const [markers, setMarkers] = useState<BuyMarker[]>([]);
+  const [since, setSince] = useState<string | null>(null);
   // Lượt tải biểu đồ đã xong gần nhất; khác với mã đang chọn nghĩa là đang tải.
   const [loadedFor, setLoadedFor] = useState<{ sel: BuySignal; version: string; source: string } | null>(null);
   const loading = sel != null
@@ -324,6 +325,7 @@ export function BuyBoard({
     setSel(signals[0] ?? null);
     setCandles([]);
     setMarkers([]);
+    setSince(null);
   }
 
   // Danh sách ngành có trong tín hiệu (cho dropdown filter), kèm số mã.
@@ -339,10 +341,11 @@ export function BuyBoard({
   useEffect(() => {
     if (!sel) return;
     let alive = true;
-    loadChart(sel.symbol, currentVersion, dataSource).catch(() => ({ candles: [], markers: [] })).then((chart) => {
+    loadChart(sel.symbol, currentVersion, dataSource).catch(() => ({ candles: [], markers: [], since: null })).then((chart) => {
       if (!alive) return;
       setCandles(chart.candles);
       setMarkers(chart.markers);
+      setSince(chart.since);
       setLoadedFor({ sel, version: currentVersion, source: dataSource });
     });
     return () => { alive = false; };
@@ -683,7 +686,7 @@ export function BuyBoard({
               // Giữ chart cũ MỜ ĐI khi đang tải mã mới (mượt hơn, không nháy trắng).
               <div className="relative">
                 <div className={loading ? "pointer-events-none opacity-40 transition-opacity duration-200" : "transition-opacity duration-200"}>
-                  <PriceChart candles={candles} levels={levels} buyMarkers={markers} layers={chartLayers} />
+                  <PriceChart candles={candles} levels={levels} buyMarkers={markers} since={since} layers={chartLayers} />
                   <div className="mt-1.5">
                     <IntradayStrip candle={entryCandle} />
                   </div>

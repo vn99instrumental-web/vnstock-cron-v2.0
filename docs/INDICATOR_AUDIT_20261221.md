@@ -574,7 +574,7 @@ Mục này áp dụng cho cả hai engine: Gen 6 dùng cùng 17 tín hiệu, cù
 |---|---|---|---|
 | Hồi quy giá | `willr_mr` (6), `bb_mr` (5), `overext_ema` (3), `rs_reversal` (4), `deep_dd` (4) | Williams %R 14; vị trí trong dải Bollinger; % giá so với EMA200; lợi suất 20 phiên so với VNINDEX; vị trí trong biên 52 tuần | 100/100 |
 | Sức bật | `dist_52w` (4), `trend_st` (4); `vol_ratio_h` (3, chỉ điểm HOLD, từ ADR-025) | vị trí trong biên 52 tuần; ADX + Supertrend; khối lượng phiên so với TB20 | 100/100 |
-| Dòng tiền | `ff_net` (6), `of_phasefix` (4), `prop_5d` (3), `insider` (2), `depth_wall` (3, chỉ điểm TRADE) | khối ngoại 5/20 phiên, cộng xu hướng và gia tốc 20 phiên (ADR-025); khối lượng trong phiên so với cùng giờ; tự doanh 5/20 phiên; giao dịch nội bộ 90 ngày; tường lệnh tính từ băng giao dịch SSI | 100/100; riêng `depth_wall` 98/100 |
+| Dòng tiền | `ff_net` (6), `of_phasefix` (4), `prop_5d` (3), `insider` (2), `depth_wall` (3, chỉ điểm TRADE) | khối ngoại 5/20 phiên, cộng xu hướng và gia tốc 20 phiên (ADR-025); khối lượng quy ra cả phiên so với bình quân 4 phiên trước; tự doanh 5/20 phiên; giao dịch nội bộ 90 ngày; tường lệnh tính từ băng giao dịch SSI | 100/100; riêng `depth_wall` 98/100 |
 | Cơ bản | `fund_core` (8), `cf_core` (3) | ROE, ROA, biên lợi nhuận gộp, biên lợi nhuận ròng, hệ số thanh toán hiện hành, D/E; dòng tiền kinh doanh và CFO/LNST | 100/100 |
 | Tăng trưởng | `growth_core` (5) | tăng trưởng doanh thu và LNST so cùng kỳ | 100/100 |
 | Thị trường | `mkt_context` (2) | VNINDEX hôm nay so với đóng cửa hôm qua | 100/100. Trọng số TRADE = 0 ở cả 3 profile; chỉ vào HOLD 5% và vào cổng theo trạng thái thị trường |

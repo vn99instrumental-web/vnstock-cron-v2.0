@@ -42,7 +42,8 @@ export const SIGNAL_META: {
   { key: "s_dist_52w", name: "Khoảng cách đỉnh 52T", buy: "gần đỉnh → xu hướng mạnh", sell: "còn xa đỉnh" },
   { key: "s_vol_ratio_h", name: "Khối lượng đột biến", buy: "volume tăng ủng hộ đà", sell: "volume yếu" },
   { key: "s_ff_net", name: "Khối ngoại (dòng tiền)", buy: "nước ngoài mua ròng", sell: "nước ngoài bán ròng" },
-  { key: "s_of_phasefix", name: "Order flow (áp lực lệnh)", buy: "lệnh mua chủ động", sell: "lệnh bán chủ động" },
+  // Chỉ so khối lượng, không biết bên nào chủ động. Trong phiên, điểm tính sau khi quy khối lượng ra cả ngày theo giờ chụp.
+  { key: "s_of_phasefix", name: "Khối lượng so với 4 phiên trước", buy: "quy ra cả phiên, khớp nhiều hơn hẳn", sell: "quy ra cả phiên, khớp ít hơn hẳn" },
   { key: "s_prop_5d", name: "Tự doanh 5 phiên", buy: "tự doanh mua", sell: "tự doanh bán" },
   { key: "s_insider", name: "Giao dịch nội bộ", buy: "nội bộ mua", sell: "nội bộ bán" },
   { key: "s_fund_core", name: "Cơ bản (định giá/lợi nhuận)", buy: "nền tảng tốt", sell: "nền tảng yếu" },
@@ -137,6 +138,7 @@ export const VAR_NAME: Record<string, string> = {
   ff_intra_ratio: "Tỷ lệ khối ngoại/GT",
   ff_intra_pts: "Điểm khối ngoại",
   ff_intra_flag_pts: "Cờ khối ngoại",
+  of_vol_spike_pct: "KL tới giờ chụp / bình quân 4 phiên trước (%)",
   of_bp_pts: "Điểm order flow (bp)",
   adtv_bil: "GTGD phiên (tỷ)",
   confluence_bonus: "Thưởng đồng thuận",
@@ -254,7 +256,7 @@ const V4_GROUPS: FactorGroupMeta[] = [
     desc: "Sức mạnh xu hướng, khoảng cách đỉnh 52 tuần, volume xác nhận đà." },
   { key: "flow", label: "Dòng tiền (flow)", normKey: "trade_flow_norm",
     members: ["s_ff_net", "s_of_phasefix", "s_prop_5d", "s_insider", "s_depth_wall"],
-    desc: "Khối ngoại, tự doanh, order flow, tường mua/bán — tiền thực đang vào/ra." },
+    desc: "Khối ngoại, tự doanh và nội bộ mua hay bán, khối lượng so với 4 phiên trước, tường mua/bán." },
   { key: "fundamental", label: "Cơ bản (fundamental)", normKey: "trade_fundamental_norm",
     members: ["s_fund_core", "s_cf_core"],
     desc: "Định giá, lợi nhuận, dòng tiền hoạt động doanh nghiệp." },
@@ -551,7 +553,7 @@ function memberDetails(key: string, b: FactorBreakdown, score: number): Pick<Gro
 /**
  * Giá trị THÔ cập nhật đến snapshot ra tín hiệu, gắn kèm 1 số chỉ báo con.
  * Ledger chủ yếu lưu ĐIỂM; chỉ vài field thô có sẵn (thanh khoản, khối ngoại,
- * order flow). Trả null nếu không có field thô cho chỉ báo đó.
+ * khối lượng). Trả null nếu không có field thô cho chỉ báo đó.
  */
 function rawAnnot(key: string, b: FactorBreakdown): string | undefined {
   const g = (k: keyof FactorBreakdown) => num(b[k]);
@@ -814,11 +816,9 @@ function rawAnnot(key: string, b: FactorBreakdown): string | undefined {
       return own != null && average != null ? `so với đỉnh 60 phiên: mã ${signedPct(own)}, trung bình các mã ${signedPct(average)}` : undefined;
     }
     case "s_of_phasefix": {
+      // Số thô chưa quy ra cả phiên nên phải nói rõ "tới giờ chụp": đầu phiên nó còn rất thấp mà điểm vẫn có thể dương.
       const spike = g("of_vol_spike_pct");
-      if (spike != null)
-        return `KL theo pha ${spike >= 0 ? "+" : ""}${spike.toFixed(2)}%`;
-      const bp = g("of_bp_pts");
-      return bp != null && bp !== 0 ? `Áp lực lệnh ${bp > 0 ? "+" : ""}${bp}` : undefined;
+      return spike != null ? `KL tới giờ chụp bằng ${(100 + spike).toFixed(1)}% bình quân 4 phiên trước` : undefined;
     }
     default:
       return undefined;

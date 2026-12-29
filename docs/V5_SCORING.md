@@ -328,7 +328,7 @@ Các chỉ báo **chưa được kỳ kiểm chứng xác nhận**: P/B, LNST so
 |---|---:|---|
 | Williams %R, Bollinger | −0,011 / −0,015 | Không dự báo sau 5 phiên; hai chỉ báo trùng nhau 0,67. Nhóm Rơi sâu dùng hai thước đo 60 phiên thay cho chúng |
 | Bối cảnh thị trường | — | Mọi mã cùng một số nên không xếp hạng được. Nhãn regime cũng không báo trước VN-Index: 5 phiên sau nhãn UPTREND +0,71%, DOWNTREND +0,39%, SIDEWAYS −0,17% |
-| Áp lực lệnh (`of_phasefix`) | −0,003 | So khối lượng hôm nay với mức thường, không phân biệt mua hay bán: lượt chốt 25/12/2026 có 29 mã được v4.17 cộng điểm, trong đó 13 mã giảm giá và 19 mã có số lệnh mua chủ động ít hơn số lệnh bán chủ động. Chỉ báo trước được 1 phiên (+0,021, t 3,5), từ 3 phiên thì mất |
+| Khối lượng so với 4 phiên trước (`of_phasefix`, trước 29/12/2026 web gọi là "áp lực lệnh") | −0,003 | So khối lượng hôm nay, quy ra cả phiên, với bình quân 4 phiên trước; không phân biệt mua hay bán: lượt chốt 25/12/2026 có 29 mã được v4.17 cộng điểm, trong đó 13 mã giảm giá và 19 mã có số lệnh mua chủ động ít hơn số lệnh bán chủ động. Chỉ báo trước được 1 phiên (+0,021, t 3,5), từ 3 phiên thì mất |
 | Khối ngoại ròng | −0,002 | Đo ở lượt chốt: không khác 0 ở mọi mốc từ 1 đến 20 phiên (t từ −1,6 đến +0,3); thử thêm 20 cách tính khác cũng vậy. Trong phiên thì có tác dụng, nên từ ADR-059 vào lại trong nhóm Dòng tiền trong phiên |
 | Khối lượng đột biến, dòng tiền doanh nghiệp | +0,004 / −0,003 | Không khác 0. Từ ADR-064, v5.0 chấm khối lượng theo chiều ngược lại (Khối lượng co lại) |
 | Độ giãn EMA200, sức mạnh tương đối đảo chiều | +0,003 / −0,005 | Không khác 0 |
