@@ -4,12 +4,16 @@ name: SSI data check
 # symbols and sessions per source, the ledger rows and the screens. What is missing goes into
 # one GitHub issue that calls the owner. It writes nothing to the repository, holds no run
 # back and changes no score.
+# The run n8n asks for starts the SSI run with GITHUB_TOKEN, and GitHub lets a run started that
+# way wake no workflow when it ends. So this listens to the parent as well (ADR-071); the SSI
+# run itself is heard only when a person starts it.
 # A run that never started completes nowhere, so workflow_run cannot see it: n8n starts a check
 # two or three minutes after each run is due (ADR-070). The schedule below is the last net, for
 # when n8n itself or its key is down: GitHub starts it about four hours late in this repository.
 on:
   workflow_run:
     workflows:
+      - Dispatch independent Gen 6 and SSI
       - SSI standalone end-to-end production
     types: [completed]
   schedule:

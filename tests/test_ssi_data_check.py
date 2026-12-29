@@ -572,7 +572,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("\n  workflow_dispatch:\n\npermissions:", self.TEXT)  # n8n sends no inputs
 
     def test_it_follows_every_ssi_run_and_may_only_write_issues(self):
-        self.assertIn(f"    workflows:\n      - {self.name_of(check.SSI_RUN)}\n    types: [completed]\n", self.TEXT)
+        self.assertIn(f"    workflows:\n      - {self.name_of(check.DISPATCHER)}\n      - {self.name_of(check.SSI_RUN)}\n    types: [completed]\n", self.TEXT)
         self.assertIn("permissions:\n  contents: read\n  actions: read\n  issues: write\n\n", self.TEXT)
         self.assertEqual(self.TEXT.count("permissions:"), 1)
         self.assertNotRegex(self.TEXT, r"git (commit|push)")

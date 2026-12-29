@@ -17,6 +17,10 @@ owner (watch notifications plus an @mention):
   that kind that scores without that failure;
 * anything else (cancelled, skipped, other branches): do nothing.
 
+The SSI and Gen 6 runs that n8n asks for are started by a parent run with ``GITHUB_TOKEN``,
+and GitHub lets such runs wake no workflow when they end (ADR-071). Their failures fail the
+parent, which does wake this script; the trial of the SSI run is read through the parent too.
+
 It uses only the run's ``GITHUB_TOKEN`` (``issues: write``, and read access to
 runs and their annotations) and prints no token or provider data.
 ``--dry-run`` reads the open issues and prints the action it would take
@@ -46,6 +50,7 @@ TRIAL_WORKFLOW = "ssi_e2e_production.yml"
 TRIAL_ANNOTATION = "Bản chạy thử bị bỏ khỏi lượt này"
 TRIAL_TITLE_PREFIX = "[Bản chạy thử lỗi] "
 SCORING_STEP = "Calculate and validate SSI independently"
+PARENT_WORKFLOW = "unified_raw_gen6_ssi.yml"
 
 Request = Callable[[str, str, dict[str, Any] | None], Any]
 
@@ -70,6 +75,11 @@ def http_request(token: str, api_root: str = API_ROOT) -> Request:
 CADENCES = ("intraday", "daily", "weekly")
 
 
+def cadence_of(run: dict[str, Any]) -> str | None:
+    tokens = str(run.get("name") or "").lower().split()
+    return next((token for token in tokens if token in CADENCES), None)
+
+
 def workflow_key(run: dict[str, Any]) -> str:
     """Stable key: the workflow file plus its cadence when the run-name has one.
 
@@ -80,8 +90,7 @@ def workflow_key(run: dict[str, Any]) -> str:
     """
     path = str(run.get("path") or "").strip()
     key = path.rsplit("/", 1)[-1] if path else str(run.get("name") or "").strip()
-    tokens = str(run.get("name") or "").lower().split()
-    cadence = next((token for token in tokens if token in CADENCES), None)
+    cadence = cadence_of(run)
     return f"{key} ({cadence})" if key and cadence else key
 
 
@@ -217,6 +226,14 @@ def handle(run: dict[str, Any], repo: str, request: Request, mention: str = "", 
     return result
 
 
+def ssi_run_of(parent: dict[str, Any], repo: str, request: Request) -> dict[str, Any] | None:
+    """The SSI run this parent started, ``None`` when it started only Gen 6."""
+    runs = request("GET", f"/repos/{repo}/actions/workflows/{TRIAL_WORKFLOW}/runs?branch={WATCHED_BRANCH}"
+                   f"&actor=github-actions%5Bbot%5D&created={parent['run_started_at']}..{parent['updated_at']}&per_page=100", None)["workflow_runs"]
+    # Parents of one cadence run one at a time, so the newest run of that cadence is this parent's.
+    return max((run for run in runs if cadence_of(run) == cadence_of(parent)), key=lambda run: run["created_at"], default=None)
+
+
 def trial_outcome(run: dict[str, Any], repo: str, request: Request) -> tuple[str, str]:
     """``failure`` with its reason, ``recovery`` or ``ignore`` for the trial profile of one run.
 
@@ -236,6 +253,8 @@ def trial_outcome(run: dict[str, Any], repo: str, request: Request) -> tuple[str
 
 
 def handle_trial(run: dict[str, Any], repo: str, request: Request, mention: str = "", dry_run: bool = False) -> dict[str, Any]:
+    if run.get("head_branch") == WATCHED_BRANCH and str(run.get("path") or "").endswith(f"/{PARENT_WORKFLOW}"):
+        run = ssi_run_of(run, repo, request) or run
     kind, reason = trial_outcome(run, repo, request)
     result: dict[str, Any] = {"about": "trial", "kind": kind, "run_id": run.get("id"), "action": "none", "issue": None}
     if kind != "ignore":
