@@ -708,7 +708,7 @@ export function BuyBoard({
             {/* CÁC NHÓM YẾU TỐ — từ breakdown, hiện NGAY (không chờ tải giá) */}
             <div className="mt-2 border-t border-[var(--color-border)] pt-1.5">
                   <h3 className="mb-1.5 text-xs font-semibold">{groups.length} nhóm yếu tố — chỉ báo, điểm & lý do
-                    <span className="ml-1 font-normal text-[10px] text-[var(--color-muted)]">· giá trị thô (thanh khoản, khối ngoại…) cập nhật theo snapshot ra tín hiệu</span>
+                    <span className="ml-1 font-normal text-[10px] text-[var(--color-muted)]">· giá trị thô ({"thanh khoản, khối ngoại…"}) cập nhật theo snapshot ra tín hiệu</span>
                   </h3>
                   <div className="grid gap-1.5 lg:grid-cols-2">
                     {groups.map((g) => (
@@ -771,7 +771,7 @@ export function BuyBoard({
 
       <details className="card mt-3 overflow-hidden">
         <summary className="cursor-pointer select-none px-3 py-2 text-sm font-semibold text-[var(--color-ink)]">
-          Cách đọc tín hiệu Buy: giá, EMA và {groups.length} nhóm yếu tố
+          Cách đọc tín hiệu Buy: {"giá, EMA và "}{groups.length} nhóm yếu tố
           <span className="ml-2 text-[10px] font-normal text-[var(--color-muted)]">(mở để xem hướng dẫn)</span>
         </summary>
         <V4Guide groupCount={groups.length} />

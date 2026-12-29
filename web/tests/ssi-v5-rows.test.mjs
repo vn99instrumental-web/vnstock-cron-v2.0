@@ -368,4 +368,8 @@ test("mọi nhóm, chỉ báo và số thô của v5 đều có tên tiếng Vi�
   for (const field of Object.keys(evidence)) {
     if (!notes.includes(field)) assert.notEqual(varName(field), field);
   }
+  // Tab Phân tích liệt kê số thô đứng sau từng chỉ báo, theo đúng danh sách của pipeline (`analysis_inputs`).
+  const raw = [...scorer.matchAll(/^ {4}Signal\("\w+", "\w+", [\d.]+, "(\w+)"/gm)].map(([, field]) => field);
+  assert.equal(raw.length, GROUPS_BY_FORMULA.v5.flatMap((group) => group.members).length);
+  for (const field of raw) assert.notEqual(varName(field), field);
 });

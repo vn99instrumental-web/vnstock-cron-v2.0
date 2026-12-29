@@ -258,7 +258,7 @@ function Cohorts({ report }: { report: SsiIcCohortReport | undefined }) {
               mỗi ngày chỉ lấy lượt cuối. Cần ít nhất {report.min_days} ngày đã có kết quả mới hiện số.
             </p>
             <div className="scroll-x">
-              <table className="plain stack">
+              <table className="plain fold">
                 <thead><tr><th scope="col">Tách theo</th><th scope="col">Cách tính</th><th scope="col">Điểm được đo</th><th scope="col">Phiên tín hiệu</th>{report.horizons.map((horizon) => <th key={horizon} scope="col">{horizon} phiên</th>)}</tr></thead>
                 <tbody>
                   {cohortGroups(report).map(({ dimension, cohort, factor }) => {
@@ -301,7 +301,7 @@ function Guide({ formula }: { formula: Formula }) {
         <div>
           <table className="plain"><tbody>{READING.map(([name, text]) => <tr key={name}><th scope="row">{name}</th><td>{text}</td></tr>)}</tbody></table>
           <div className="scroll-x">
-            <table className="plain stack">
+            <table className="plain fold">
               <thead><tr><th scope="col">Nhóm</th><th scope="col">Ý nghĩa</th><th scope="col">Chỉ báo</th></tr></thead>
               <tbody>
                 <tr><th scope="row">Điểm tổng</th><td>Gộp mọi nhóm thành một điểm, dùng để ra khuyến nghị.</td><td className="none">—</td></tr>
@@ -315,7 +315,7 @@ function Guide({ formula }: { formula: Formula }) {
         <summary>Thuật ngữ và công thức</summary>
         <div>
           <div className="scroll-x">
-            <table className="plain stack">
+            <table className="plain fold">
               <thead><tr><th scope="col">Thuật ngữ</th><th scope="col">Nghĩa</th><th scope="col">Công thức</th><th scope="col">Cách đọc</th></tr></thead>
               <tbody>{TECHNICAL_TERMS.filter((item) => !item.only || item.only === formula).map((item) => <tr key={item.term}><th scope="row">{item.term}</th><td>{item.meaning}</td><td data-name="Công thức">{item.formula}</td><td data-name="Cách đọc">{item.reading}</td></tr>)}</tbody>
             </table>

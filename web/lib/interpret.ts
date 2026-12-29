@@ -191,6 +191,8 @@ export const VAR_NAME: Record<string, string> = {
   average_return_60d: "Lợi nhuận 60 phiên trung bình các mã (%)",
   drawdown_60d_pct: "So với đỉnh 60 phiên (%)",
   average_drawdown_60d_pct: "So với đỉnh 60 phiên, trung bình các mã (%)",
+  return_60d_gap: "Mức giảm 60 phiên so với trung bình (số thô)",
+  drawdown_60d_gap: "Khoảng cách tới đỉnh 60 phiên so với trung bình (số thô)",
   vnindex_high_60d: "Đỉnh 60 phiên của VN-Index",
   vnindex_drawdown_60d_pct: "VN-Index so với đỉnh 60 phiên (%)",
   market_cap_bil: "Vốn hóa (tỷ)",
