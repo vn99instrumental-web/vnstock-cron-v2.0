@@ -496,6 +496,74 @@ Merge PR #156 lúc 09:57 ICT; Vercel `dpl_3Rwptvr7meFhonQuKswpSHnLPpnv` READY. D
 - Cổng bỏ Gen 6 vẫn 0/10: phiên 22/12 có 4 lần đo nhưng ở trạng thái `no_daily`, chỉ được tính sau lượt daily 23:30.
 - Không có lỗi cần sửa. Mã thiếu `depth_wall` đều do băng giao dịch thưa (dưới 30 lệnh), đúng quy tắc ADR-017/020.
 
+### 11.10 Lịch kiểm 29/12: IC theo nhóm, bậc v4 cũ, cổng bỏ Gen 6, sổ lệnh daily
+
+Dữ liệu: `main` `a0d507a3a`, màn hình `serving-ssi` `d45e153` (IC dựng lúc 28/12 17:05 UTC, release `20261228T163126Z-eca6950c`). Chỉ đọc và báo cáo; không đổi điểm, trọng số hay định nghĩa.
+
+**(1) IC theo nhóm định nghĩa tín hiệu (E9.9).**
+
+- Sổ cái chỉ còn ba nhóm: `ssi-signal-defs-3` (21/12), `ssi-signal-defs-6` (22/12 trở đi) và "chưa khai báo" (đến 18/12). Không có dòng nào mang `ssi-signal-defs-4` hay `-5`:
+  - defs-4 (PR #168, 17:02) và defs-5 (PR #169, 17:40) chỉ chạy vài giờ chiều tối 22/12;
+  - lượt ghi 19:20 ICT của sổ 22/12 mang defs-5, lượt 22:05 ICT đã ghi đè bằng defs-6 (PR #172, 21:15). Sổ giữ lượt cuối của ngày nên phiên 22/12 thuộc defs-6.
+- IC D+3 (như nhau ở v4.17, v4.18 và v4.19 Shadow, vì cùng dữ liệu đầu vào):
+
+  | Nhóm | Phiên tín hiệu | Ngày có kết quả D+3 | n | IC D+3 |
+  |---|---|---|---|---|
+  | `ssi-signal-defs-3` | 21/12 | 1 | 100 | chưa đủ (cần 3) |
+  | `ssi-signal-defs-6` | 22–28/12, 5 phiên | 2 | 200 (tường thanh khoản 199) | chưa đủ |
+  | `ssi-v5-signal-defs-4` (v5.0 chạy thử) | 25–28/12, 2 phiên | 0 | 0 | chưa đủ |
+
+- Định nghĩa cũ ("chưa khai báo"), IC D+3: insider −0,029 ở v4.18 (20 ngày, n = 1.400) và −0,064 ở v4.17, v4.19 (14 ngày, n = 1.023); tường thanh khoản −0,006 ở v4.18 (10 ngày, n = 819) và −0,023 ở v4.17, v4.19 (6 ngày, n = 491).
+- Chưa so được định nghĩa mới với định nghĩa cũ. Số gần nhất là nhóm regime "VNINDEX trong phiên" (21–23/12, 3 ngày, n = 300, gộp defs-3 và defs-6): insider +0,054, tường thanh khoản −0,105. Ba ngày quá ít để kết luận.
+- defs-6 có IC D+3 sau lượt daily 29/12, khi phiên 24/12 đủ 3 phiên sau đó; có D+5 sau lượt daily 31/12.
+- Trang `/ssi/ic` trên production (đăng nhập QA tạm, bản deploy `274934fba`): mã 200, 0 lỗi trang. Số khớp file IC: tất cả 0,001 (19 ngày), insider cũ −0,064, regime VNINDEX trong phiên 0,032 (3 ngày). Dòng defs-3 vẫn ghi "Chưa đủ 1/3 ngày", dòng defs-6 ghi "Chưa đủ 2/3 ngày", đúng ngưỡng tối thiểu 3 ngày; đây không phải lỗi hiển thị.
+
+**(1b) Bậc v4 cũ so với bậc hiện tại (ADR-027, `python scripts/diag_v4_band_ic.py`).**
+
+- Phần sổ cái v4.18 cũ ra 0 dòng, vì dữ liệu v2/v4 đã rời bản hiện tại (ADR-053). Sổ đó cố định từ 17/09 đến 10/11, nên số đo ngày 22/12 trong ADR-027 vẫn đúng.
+- Sổ SSI `ssi-v4.18-independent`: 3.000 mã-ngày, 30 phiên, 13/11–28/12. Lợi suất 5 phiên sau:
+
+  | | 22/12 (ADR-027) | 29/12 | Sai số chuẩn 29/12 |
+  |---|---|---|---|
+  | Nhóm Hồi quy giá, bậc hiện tại | +0,049 (13 ngày) | −0,025 (18 ngày) | 0,049 |
+  | `score_trade` v4.18 | +0,059 (20 ngày) | +0,011 (25 ngày) | 0,040 |
+
+- IC giảm do bốn ngày tín hiệu mới có kết quả D+5 (16, 17, 18 và 21/12):
+  - Nhóm Hồi quy giá: −0,26 / −0,25 / −0,15 / −0,33 (bậc cũ cũng âm như vậy: −0,16 / −0,22 / −0,16 / −0,36);
+  - `score_trade`: −0,19 / −0,16 / −0,16 / −0,24;
+  - các ngày đến 15/12, tính lại trên dữ liệu hiện tại, vẫn dương: nhóm Hồi quy giá +0,038 (14 ngày), `score_trade` +0,049 (21 ngày).
+
+  Bậc cũ và bậc hiện tại cùng giảm, nên đây là đặc điểm của giai đoạn chứ không phải của cách chia bậc.
+- Bậc cũ có thắng tín hiệu nào không (D+5, cũ / hiện tại):
+  - Ngang: `willr_mr` +0,008 / +0,004, `bb_mr` +0,002 / −0,000, `overext_ema` −0,094 / −0,086, nhóm Hồi quy giá −0,030 / −0,025, `growth_core` +0,003 / +0,003.
+  - Bậc hiện tại hơn: `deep_dd` −0,064 / −0,017, `dist_52w` +0,091 / +0,098. `dist_52w` là tín hiệu duy nhất khác 0 rõ ràng (sai số chuẩn 0,024).
+  - Bậc cũ nhỉnh hơn: `rs_reversal` +0,040 / −0,026 (cùng chiều ở 3, 5 và 10 phiên; sai số chuẩn 0,030 / 0,047), điểm đồng thuận +0,065 / +0,046 (sai số chuẩn 0,024 / 0,021).
+  - Hai chênh này dưới 1,5 sai số chuẩn, và trên sổ cái cũ thì ngược chiều (ADR-027). Vẫn chưa có tín hiệu nào mà bậc cũ thắng rõ.
+
+**(2) Cổng bỏ Gen 6** (`comparison/gen6-retirement-gate.json`, dựng 28/12 17:19 UTC):
+
+- `consecutive_clean_sessions` = 5/10, chuỗi bắt đầu 22/12, còn 5 phiên, chưa đạt. `last_breaking_session` = 21/12 (lệch tín hiệu 3, điểm 4, hiển thị 609).
+- Từng phiên:
+
+  | Phiên | Trạng thái | Lần đo (daily + intraday) |
+  |---|---|---|
+  | 22/12 | sạch | 7 (3 + 4) |
+  | 23/12 | sạch | 7 (2 + 5) |
+  | 24/12 | sạch | 8 (3 + 5) |
+  | 25/12 | sạch | 7 (2 + 5) |
+  | 28/12 | sạch | 7 (2 + 5) |
+
+- Sổ `gen6-ssi-parity.jsonl` có 36 lần đo từ 22/12, cả 36 đều `PASS`, 0 lỗi, 0 lệch ở tín hiệu, điểm, quyết định và hiển thị. Cộng 2 lần đo của 21/12 thì khớp `measurement_count` 38.
+- Không có phiên lệch nên không cần sửa.
+- Nếu năm phiên tới đều sạch (29, 30, 31/12, rồi 04 và 05/01, với giả định sàn nghỉ 01/01, chưa kiểm lịch nghỉ trong repo), cổng đạt sớm nhất sau lượt daily 05/01/2027. Owner quyết bước tiếp theo.
+
+**(3) Sổ lệnh của lượt daily (ADR-023).** Chạy lại bộ đọc dùng chung `read_endpoint_with_fallback` trên 13 release daily từ 22/12:
+
+- 13/13 release, mỗi release 100/100 mã dùng sổ có `resolution_policy` = `same_session_open_book`;
+- nguồn luôn là release 14:25 cùng phiên: `20261222T072720Z`, `20261223T072706Z` (gồm cả lượt chạy lại 07:30 ngày 24/12), `20261224T072707Z`, `20261225T072554Z`, `20261228T072556Z`;
+- giờ sổ 14:30–14:39, 0 sổ sau 14:45 hay khác ngày phiên;
+- release weekly 27/12 không thuộc phạm vi ADR-023.
+
 ## 12. Kiểm kê chỉ báo (lượt 22/12 14:25, release `20261222T072720Z-2535f89b`)
 
 Mục này áp dụng cho cả hai engine: Gen 6 dùng cùng 17 tín hiệu, cùng công thức, và lượt này lệch 0 so với SSI.
