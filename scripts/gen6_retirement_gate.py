@@ -13,6 +13,10 @@ skipped: it neither counts toward the streak nor breaks it. A report marked
 ``NOT_COMPARABLE`` (one engine kept a closed session's official version and did
 not publish the release) is not a measurement and is not appended.
 
+ADR-072: a line also carries the scope of its measurement (how many numbers
+were compared, which stayed empty). Lines written before that have none; they
+are kept as they are and their sessions show no count.
+
 The gate only reports. It never switches the dashboard or stops Gen 6; those
 stay owner decisions. Reports carry counts only, no provider rows.
 """
@@ -78,6 +82,7 @@ def ledger_entry(
         compact[version] = {
             "compared_symbols": detail.get("compared_symbols"), "bases": version_bases,
             "mismatches": counts, "signal_mismatch_by_name": detail.get("signal_mismatch_by_name") or {},
+            "display_mismatch_by_name": detail.get("display_mismatch_by_name") or {},
         }
     return {
         **entry,
@@ -86,6 +91,7 @@ def ledger_entry(
         "market_snap_time": report.get("market_snap_time"),
         "report_generated_at": report.get("generated_at"),
         "bases": sorted(bases), "mismatches": totals, "versions": compact,
+        "scope": report.get("scope"),
     }
 
 
@@ -124,6 +130,22 @@ def session_status(entries: list[dict[str, Any]]) -> str:
     return "clean"
 
 
+def compared_fields(entries: list[dict[str, Any]]) -> int | None:
+    """Numbers per symbol every measurement of a session compared; None when one does not say (before ADR-072)."""
+    counts = [(item.get("scope") or {}).get("fields") for item in entries]
+    return min(counts) if counts and all(counts) else None
+
+
+def latest_scope(entries: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """What the newest measurement compared, and which measurement that was."""
+    for item in reversed(entries):
+        if item.get("scope"):
+            return {key: item.get(key) for key in (
+                "market_signal_date", "market_snap_time", "cadence", "parity_status", "failure_count",
+            )} | item["scope"]
+    return None
+
+
 def gate_summary(entries: list[dict[str, Any]], *, required: int = REQUIRED_CLEAN_SESSIONS) -> dict[str, Any]:
     by_date: dict[str, list[dict[str, Any]]] = {}
     unattributed = 0
@@ -139,6 +161,7 @@ def gate_summary(entries: list[dict[str, Any]], *, required: int = REQUIRED_CLEA
         sessions.append({
             "market_signal_date": day, "status": session_status(items), "measurements": len(items),
             "cadences": sorted({str(item.get("cadence")) for item in items}),
+            "compared_fields": compared_fields(items),
             "mismatches": {
                 name: sum(int((item.get("mismatches") or {}).get(name) or 0) for item in items)
                 for name in MISMATCH_KEYS
@@ -178,7 +201,7 @@ def gate_summary(entries: list[dict[str, Any]], *, required: int = REQUIRED_CLEA
         "streak_started": streak_start, "session_in_progress": in_progress,
         "skipped_sessions_without_daily": sorted(skipped),
         "last_breaking_session": last_break, "unattributed_measurements": unattributed,
-        "measurement_count": len(entries), "sessions": sessions[-30:],
+        "measurement_count": len(entries), "scope": latest_scope(entries), "sessions": sessions[-30:],
         "decision_owner": "owner", "automatic_action": None,
     }
 

@@ -1,0 +1,170 @@
+{
+  "schema_version": 1,
+  "adr": "ADR-072",
+  "about": "Danh sách duy nhất các số được so giữa Gen 6 và SSI. Bước đo sau mỗi lượt Gen 6 (scripts/validate_gen6_ssi_parity.py), API /api/dashboard-parity và trang /vnstock6 cùng đọc file này; không chép danh sách sang nơi khác.",
+  "when": {
+    "buy": "chỉ so ở mã Gen 6 chấm BUY hoặc STRONG BUY, vì chỉ mã đó có kế hoạch mua",
+    "same_definitions": "chỉ so khi hai bộ tính khai báo cùng một bộ định nghĩa tín hiệu",
+    "<tên một định nghĩa>": "chỉ so khi hai bộ tính khai báo cùng định nghĩa đó trong signal_definitions"
+  },
+  "tolerance": 0.000001,
+  "tolerance_by_field": {"adx": 0.01},
+  "tolerance_reason": {
+    "adx": "Hai bộ tính khởi động phép làm mượt ADX khác nhau, phần chênh tắt dần theo số phiên. Mã mới lên sàn còn khoảng 250 phiên thì chênh tối đa 0,00002; web hiển thị ADX hai chữ số lẻ nên chỉ chênh trên 0,01 mới là lệch."
+  },
+  "groups": [
+    {
+      "id": "signals",
+      "label": "Tín hiệu chấm điểm",
+      "includes": "Quá mua/quá bán theo Williams %R và Bollinger, độ lệch khỏi EMA, sức mạnh so với VN-Index, mức giảm sâu, khoảng cách tới đỉnh 52 tuần, xu hướng, khối lượng, khối ngoại, tự doanh, giao dịch nội bộ, sổ lệnh, cơ bản, dòng tiền kinh doanh, tăng trưởng, thị trường chung",
+      "sets": [
+        {"fields": [
+          "willr_mr", "bb_mr", "overext_ema", "rs_reversal", "deep_dd", "dist_52w", "trend_st", "vol_ratio_h", "ff_net",
+          "of_phasefix", "prop_5d", "insider", "depth_wall", "fund_core", "cf_core", "growth_core", "mkt_context"
+        ]}
+      ]
+    },
+    {
+      "id": "scores",
+      "label": "Điểm và nhãn",
+      "includes": "Điểm giao dịch, điểm nắm giữ, nhãn mua/bán, độ tin cậy, số nhóm cùng hướng",
+      "sets": [
+        {"fields": ["score_trade", "score_hold", "decision", "confidence", "n_aligned"]}
+      ]
+    },
+    {
+      "id": "score_parts",
+      "label": "Phần tạo nên điểm",
+      "includes": "Trọng số được dùng, điểm gốc, điểm cộng khi các nhóm cùng hướng, điểm cộng dòng tiền trong phiên, điểm khối ngoại, điểm cơ bản",
+      "sets": [
+        {"fields": ["ff_score", "fundamental_score"]},
+        {"when": "same_definitions", "fields": ["total_score", "available_weight", "configured_weight", "confluence_bonus"]},
+        {"when": "trade_extras", "fields": [
+          "score_trade_core", "trade_extras_points", "ff_intra_flag_pts", "of_bp_pts", "of_buy_ratio", "session_fraction", "extras_guard"
+        ]}
+      ]
+    },
+    {
+      "id": "price_plan",
+      "label": "Giá và kế hoạch mua",
+      "includes": "Giá, giá đóng cửa phiên trước; ở mã MUA có thêm giá vào, giá cắt lỗ và hai mức chốt lời",
+      "sets": [
+        {"fields": ["price", "previous_close"]},
+        {"when": "buy", "fields": ["entry", "stop", "tp1", "tp2"]}
+      ]
+    },
+    {
+      "id": "technical",
+      "label": "Chỉ báo kỹ thuật",
+      "includes": "RSI, MACD, EMA 20/50/200, dải Bollinger, ADX, Supertrend, ATR, OBV, CMF, Stochastic, Williams %R, đỉnh/đáy 52 tuần, lợi suất 20 phiên, khối lượng và giá trị giao dịch",
+      "sets": [
+        {"fields": [
+          "rsi_14", "macd", "macd_signal", "macd_histogram", "willr_14", "stoch_k", "cmf", "obv", "atr_14", "atr_pct",
+          "ema20", "ema50", "ema200", "price_vs_ema200_pct", "bb_lower", "bb_mid", "bb_upper", "bb_position",
+          "adx", "supertrend", "high_52w", "low_52w", "position_52w", "return_20d", "relative_return_20d",
+          "vol_ma_ratio", "adtv_bil", "adtv_20d_bil", "session_volume", "session_turnover_bil"
+        ]}
+      ]
+    },
+    {
+      "id": "flow",
+      "label": "Khối ngoại và tự doanh",
+      "includes": "Mua ròng trong phiên, cộng dồn 5 và 20 phiên, xu hướng và gia tốc của khối ngoại",
+      "sets": [
+        {"fields": [
+          "ff_intra_net", "ff_intra_ratio", "foreign_net_5d", "foreign_net_20d", "foreign_as_of",
+          "proprietary_net_5d", "proprietary_net_20d", "proprietary_usable_rows", "proprietary_as_of"
+        ]},
+        {"when": "trade_extras", "fields": ["foreign_trend_20d", "foreign_accel_5v20", "foreign_momentum_rows"]}
+      ]
+    },
+    {
+      "id": "insider",
+      "label": "Giao dịch nội bộ",
+      "includes": "Số giao dịch mua, bán của người nội bộ và khối lượng ròng trong 90 ngày",
+      "sets": [
+        {"fields": ["insider_buy_count", "insider_sell_count", "insider_unclassified_count", "insider_as_of"]},
+        {"when": "same_definitions", "fields": [
+          "insider_90d_buy_count", "insider_90d_sell_count", "insider_90d_net_shares", "insider_90d_status"
+        ]}
+      ]
+    },
+    {
+      "id": "order_book",
+      "label": "Sổ lệnh và khớp lệnh",
+      "includes": "Giá và khối lượng tường mua/bán, bội số so với lệnh trung bình, số lệnh khớp chủ động, độ phủ khối lượng khớp",
+      "sets": [
+        {"fields": [
+          "order_book_bid_price", "order_book_bid_volume", "order_book_ask_price", "order_book_ask_volume", "order_book_observed_source",
+          "depth_status", "depth_bid_price", "depth_bid_volume", "depth_ask_price", "depth_ask_volume", "depth_bid_ask_ratio",
+          "depth_average_trade_size", "depth_bid_multiple", "depth_ask_multiple", "of_vol_spike_pct"
+        ]},
+        {"when": "same_definitions", "fields": [
+          "depth_tape_status", "depth_tape_quality", "depth_tape_wall_score", "depth_tape_average_trade_size",
+          "depth_tape_bid_price", "depth_tape_bid_volume", "depth_tape_bid_multiple",
+          "depth_tape_ask_price", "depth_tape_ask_volume", "depth_tape_ask_multiple",
+          "depth_tape_active_trades", "depth_tape_min_active_trades", "depth_tape_volume_coverage", "depth_tape_min_coverage",
+          "depth_tape_missed_volume", "depth_tape_pre_join_volume", "depth_tape_first_tick_at", "depth_tape_observed_at",
+          "depth_tape_snapshot_kind", "depth_tape_snapshot_label", "depth_tape_snapshot_sha256"
+        ]},
+        {"when": "trade_extras", "fields": [
+          "of_tape_buy_trades", "of_tape_sell_trades", "of_tape_unclassified_trades", "of_tape_total_trades", "of_tape_usable"
+        ]}
+      ]
+    },
+    {
+      "id": "fundamental",
+      "label": "Báo cáo tài chính và định giá",
+      "includes": "ROE, ROA, biên lợi nhuận, khả năng thanh toán, nợ trên vốn, dòng tiền kinh doanh, P/E, P/B, vốn hóa, tăng trưởng doanh thu và lợi nhuận",
+      "sets": [
+        {"fields": [
+          "ratio_roe", "ratio_roa", "ratio_gross_margin", "ratio_net_margin", "ratio_current", "ratio_debt_equity",
+          "cash_flow_operating", "cash_flow_quality", "cash_flow_period", "cash_flow_source"
+        ]},
+        {"when": "fund_core", "fields": [
+          "listed_shares", "market_cap_bil", "pe_ttm", "pb", "net_profit_ttm", "equity_parent_latest"
+        ]},
+        {"when": "growth_core", "fields": [
+          "growth_revenue_yoy", "growth_profit_yoy", "growth_effective_yoy", "growth_input_count", "growth_period"
+        ]}
+      ]
+    },
+    {
+      "id": "market",
+      "label": "Thị trường chung",
+      "includes": "VN-Index và ba đường EMA, thay đổi hôm nay và hôm qua, lợi suất 20 phiên, trạng thái thị trường",
+      "sets": [
+        {"fields": [
+          "vnindex_close", "vnindex_prev_close", "vnindex_live_close", "vnindex_ema20", "vnindex_ema50", "vnindex_ema200",
+          "vnindex_return_20d", "vnindex_return_20d_live", "vnindex_chg_pct_today", "vnindex_chg_pct_yesterday",
+          "market_regime", "regime"
+        ]}
+      ]
+    }
+  ],
+  "not_compared": [
+    {
+      "reason": "Điều kiện để được so, bước đo kiểm riêng trước: cùng mã, cùng phiên, cùng giờ chốt số, cùng lượt tải, cùng định nghĩa",
+      "fields": [
+        "symbol", "signal_date", "snap_time", "market_observed_at", "raw_release_id", "raw_input_release_ids",
+        "signal_contract_version", "signal_definitions"
+      ]
+    },
+    {
+      "reason": "Ghi chú về lượt chạy và nguồn số, không phải kết quả tính",
+      "fields": [
+        "calculation_engine", "calculation_version", "collected_at", "collection_cadence", "data_origin", "input_layer",
+        "insider_source_release_id", "insider_window_days", "legacy_contract", "market_source", "missing_data_policy",
+        "order_flow_source", "pipeline_generation", "pred_id", "regime_method", "scoring_version",
+        "signal_definition_version", "snapshot_at"
+      ]
+    },
+    {
+      "reason": "Đã so trong lần so theo định nghĩa cũ (ADR-022)",
+      "fields": [
+        "legacy_signals", "score_trade_legacy", "score_hold_legacy", "decision_legacy", "confidence_legacy",
+        "n_supergroups_aligned", "n_supergroups_aligned_legacy"
+      ]
+    }
+  ]
+}

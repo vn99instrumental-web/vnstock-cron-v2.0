@@ -40,6 +40,15 @@ class LedgerEntryTests(unittest.TestCase):
         self.assertEqual(item["bases"], ["legacy_definitions", "production"])
         self.assertNotIn("failures", item)
 
+    def test_keeps_the_scope_and_the_names_of_wrong_numbers(self):
+        measured = report("2026-12-30")
+        measured["scope"] = {"fields": 165}
+        measured["versions"]["v6.4.18"]["display_mismatch_by_name"] = {"ema20": 3}
+        item = gate.ledger_entry(measured, raw_release_id=RELEASE, cadence="daily")
+        self.assertEqual(item["scope"], {"fields": 165})
+        self.assertEqual(item["versions"]["v6.4.18"]["display_mismatch_by_name"], {"ema20": 3})
+        self.assertIsNone(entry("2026-12-22")["scope"])
+
     def test_missing_or_stale_report_is_not_a_measurement(self):
         missing = gate.ledger_entry(None, raw_release_id=RELEASE, cadence="daily")
         stale = gate.ledger_entry(report("2026-12-21", release="20261221T163159Z-29439aa2"),
@@ -55,6 +64,33 @@ class LedgerEntryTests(unittest.TestCase):
             self.assertFalse(gate.append_entry(dict(first), path))
             self.assertTrue(gate.append_entry(entry("2026-12-22", cadence="intraday"), path))
             self.assertEqual(len(gate.read_ledger(path)), 2)
+
+
+def scoped(day: str, fields: int, cadence: str = "daily") -> dict:
+    return {**entry(day, cadence), "scope": {"fields": fields, "empty_fields": []}}
+
+
+class ScopeTests(unittest.TestCase):
+    """ADR-072: the gate says how many numbers each session compared; old lines did not record it."""
+
+    def test_a_session_counts_what_every_measurement_compared(self):
+        summary = gate.gate_summary([
+            entry("2026-12-28"), entry("2026-12-29", "intraday"), scoped("2026-12-29", 165),
+            scoped("2026-12-30", 161, "intraday"), scoped("2026-12-30", 165),
+        ])
+        self.assertEqual(
+            {item["market_signal_date"]: item["compared_fields"] for item in summary["sessions"]},
+            {"2026-12-28": None, "2026-12-29": None, "2026-12-30": 161},
+        )
+        self.assertEqual(summary["consecutive_clean_sessions"], 3)
+
+    def test_the_gate_shows_the_scope_of_the_newest_measurement(self):
+        summary = gate.gate_summary([scoped("2026-12-29", 165), scoped("2026-12-30", 161, "intraday")])
+        self.assertEqual(summary["scope"], {
+            "market_signal_date": "2026-12-30", "market_snap_time": "15:00", "cadence": "intraday",
+            "parity_status": "PASS", "failure_count": 0, "fields": 161, "empty_fields": [],
+        })
+        self.assertIsNone(gate.gate_summary([entry("2026-12-28")])["scope"])
 
 
 class GateTests(unittest.TestCase):

@@ -2232,3 +2232,47 @@
   - Không lượt nào làm mở issue, đúng với việc v5.0 chưa lỗi lần nào.
 - **Còn phải xem:** lần đầu chạy thật sau lượt chốt 23:30 ngày 29/12, khoảng 00:20.
 - **Quay lại nếu có sự cố:** revert commit của ADR này. Bước soát vẫn được n8n gọi theo giờ.
+
+## ADR-072 — Phép so Gen 6 và SSI dùng một danh sách số chung, so thêm 52 số và ghi rõ đã so những gì (2026-12-29)
+
+- **Trạng thái:** ACCEPTED (owner duyệt 29/12). Chỉ đổi bước đo và phần web hiển thị phép so. Công thức, điểm, nhãn, mức giá, dữ liệu và giờ chạy không đổi. Phép so vẫn chỉ báo cáo, không chặn việc đăng điểm (ADR-022), và SSI vẫn không phụ thuộc Gen 6.
+- **Câu hỏi của owner:** kết quả so SSI với Gen 6 dựa vào toàn bộ chỉ báo hay chỉ các chỉ báo đưa vào điểm?
+- **Kiểm trên code và số thật của lượt 18:30 ngày 29/12:**
+  - Mỗi mã được so 113 mục: 17 tín hiệu, điểm, nhãn và các số khác. Còn 52 số mà hai bên cùng đưa ra nhưng chưa so, gồm EMA, Bollinger, ADX, Supertrend, đỉnh/đáy 52 tuần, khối ngoại và tự doanh 5–20 phiên, VN-Index.
+  - 52 số đó có thể sai mà không ai biết. Cố ý sửa sai trên bản sao: 7/7 số đang so bị báo, 13/13 số chưa so lọt với "0 lệch".
+  - Web có danh sách chép tay riêng và đã tụt lại: thiếu 23 số mà bước đo so từ 22/12 (P/E, P/B, vốn hóa, tăng trưởng, điểm cộng dòng tiền).
+  - Không nơi nào ghi một lần đo so bao nhiêu mục, nên danh sách hẹp đi cũng không thấy được.
+- **Quyết định:**
+  1. **Một danh sách duy nhất: `config/gen6_ssi_parity.json`.** Bước đo Python, `/api/dashboard-parity` và trang `/vnstock6` cùng đọc file này. Mỗi số nằm trong một nhóm có tên tiếng Việt, kèm điều kiện được so nếu có.
+  2. **So mọi số mà hai bên cùng đưa ra:** 165 mục mỗi mã. 33 mục hai bên cùng có mà không phải kết quả tính (mã, ngày, tên bản, ghi chú nguồn…) nằm trong phần `not_compared` kèm lý do.
+  3. **Mỗi lần đo ghi phạm vi vào sổ:** số mục, số phép so, mục nào trống, mục nào bị bỏ qua vì điều kiện, tên từng mục lệch, và số mới mà hai bên cùng đưa ra nhưng chưa có trong danh sách. Số mới đó hiện thành dòng cảnh báo trên web, không tính là lệch.
+  4. **Trang `/vnstock6` nói rõ đã so những gì** theo từng nhóm. Bảng phiên có thêm cột "Số mục so".
+- **Ngưỡng riêng cho ADX: 0,01** (các số khác 0,000001). Hai bên bắt đầu phép làm mượt ADX theo hai cách: Gen 6 lấy giá trị đầu tiên, SSI lấy trung bình 14 giá trị đầu. Phần chênh tắt dần theo số phiên, đo trên giá thật của 100 mã:
+
+  | Số phiên có giá | 60 | 125 | 150 | 250 | 300 |
+  |---|---:|---:|---:|---:|---:|
+  | Chênh ADX lớn nhất | 5,45 | 0,060 | 0,010 | 0,000018 | 0,0000006 |
+
+  Web hiện ADX hai chữ số lẻ, nên chênh dưới 0,01 là làm tròn. Mã mới lên sàn dưới khoảng 150 phiên vẫn bị báo lệch, vì khi đó người xem thấy hai con số khác nhau thật.
+- **Đã cân nhắc:**
+
+  | Phương án | Được | Mất |
+  |---|---|---|
+  | A. Giữ nguyên | Không tốn công | "0 lệch" không bao gồm 52 số |
+  | **B. So mọi số hai bên cùng đưa ra, một danh sách chung** (chọn) | Bắt được cả sai số nhỏ; web và bước đo không thể lệch danh sách | Phải sửa cả bước đo lẫn web |
+  | C. So cả 434 mục của thư viện `ssi_quant` | Phủ rộng nhất | Gen 6 không tính phần lớn các mục này; công thức đã được so riêng với `vnstock_quant` (ADR-035) |
+- **Đã thử:**
+
+  | Phép thử | Kết quả |
+  |---|---|
+  | Bước đo mới trên số thật 18:30 ngày 29/12 | 165 mục, 55.508 phép so (trước 40.056), 0 lệch, 0 số chưa xếp loại |
+  | Cố ý sửa sai lần lượt từng mục | 157/157 mục có số bị báo, đúng tên. 8 mục còn lại trống ở cả hai bên nên không có gì để sửa |
+  | Đo lại 30 lượt "sạch" cũ còn đủ số gốc (12 lượt kia không giữ đủ) | 30/30 vẫn sạch, 1.627.483 phép so, 0 lệch. Chuỗi 6/10 phiên không bị ảnh hưởng |
+  | API trên web với số thật, rồi với 9 số bị sửa | Số thật: đạt, 165 mục. Bị sửa: báo lệch đúng tên; ADX chênh 0,004 được bỏ qua, chênh 0,02 bị báo. Riêng `total_score` của SSI không bị web báo vì web hiện điểm giao dịch ở chỗ đó; bước đo Python đọc số gốc nên vẫn bắt được |
+  | Trang `/vnstock6` ở 1280 và 390 px, sáng và tối, bốn tình huống: có phạm vi, chưa có, có cảnh báo, thiếu file danh sách | 0 tràn ngang, 0 lỗi trình duyệt; thiếu file thì trang nói rõ là chưa đọc được |
+- **Giới hạn:**
+  - v5.0 không được so vì Gen 6 không có bản này; trang nói rõ điều đó.
+  - 8 mục sổ lệnh kiểu cũ (`depth_bid_price`…) trống ở cả hai bên trong mọi lượt đã đo lại.
+  - "0 lệch" nghĩa là hai bên ra cùng con số từ cùng dữ liệu, không nói bên nào dự báo tốt hơn.
+  - Các dòng sổ ghi trước hôm nay giữ nguyên, nên các phiên đó hiện "—" ở cột "Số mục so".
+- **Quay lại nếu có sự cố:** revert commit của ADR này. Các dòng sổ đã ghi vẫn đọc được vì phần thêm vào chỉ là trường mới.

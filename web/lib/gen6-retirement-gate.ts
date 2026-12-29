@@ -1,8 +1,10 @@
 import { fetchGitHubLedgerText } from "@/lib/data-source/github-serving";
+import { parseParityList, parseParityScope, type ParityList, type ParityScope } from "@/lib/parity-list";
 
 // ADR-022: the Gen 6 workflow writes this summary after every measured run.
 // The web only displays it; the rule and the session count come from the file.
 const GATE_PATH = "comparison/gen6-retirement-gate.json";
+const LIST_PATH = "config/gen6_ssi_parity.json";
 
 export type GateSessionStatus = "clean" | "mismatch" | "no_daily";
 
@@ -12,6 +14,8 @@ export interface GateSession {
   measurements: number;
   cadences: string[];
   mismatches: { signal: number; score: number; decision: number; display: number };
+  /** Số mục mỗi mã được so ở mọi lần đo của phiên; null ở phiên đo trước khi sổ ghi số này (ADR-072). */
+  compared_fields: number | null;
 }
 
 export interface Gen6RetirementGate {
@@ -24,6 +28,7 @@ export interface Gen6RetirementGate {
   streak_started: string | null;
   session_in_progress: string | null;
   measurement_count: number;
+  scope: ParityScope | null;
   sessions: GateSession[];
   decision_owner: string | null;
 }
@@ -54,6 +59,7 @@ function session(value: unknown): GateSession | null {
       decision: count(mismatches.decision),
       display: count(mismatches.display),
     },
+    compared_fields: count(value.compared_fields) || null,
   };
 }
 
@@ -73,6 +79,7 @@ export function parseGen6RetirementGate(value: unknown): Gen6RetirementGate {
     streak_started: text(value.streak_started),
     session_in_progress: text(value.session_in_progress),
     measurement_count: count(value.measurement_count),
+    scope: parseParityScope(value.scope),
     sessions: value.sessions.map(session).filter((item): item is GateSession => item !== null),
     decision_owner: text(value.decision_owner),
   };
@@ -80,4 +87,9 @@ export function parseGen6RetirementGate(value: unknown): Gen6RetirementGate {
 
 export async function getGen6RetirementGate(): Promise<Gen6RetirementGate> {
   return parseGen6RetirementGate(JSON.parse(await fetchGitHubLedgerText(GATE_PATH)) as unknown);
+}
+
+/** Danh sách số được so giữa hai bộ tính, đọc từ config của pipeline (ADR-072). */
+export async function getParityList(): Promise<ParityList> {
+  return parseParityList(JSON.parse(await fetchGitHubLedgerText(LIST_PATH)) as unknown);
 }

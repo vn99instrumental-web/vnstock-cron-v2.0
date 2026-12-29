@@ -1,7 +1,8 @@
 import { InsightStrip, PageHeader, QueryErrorState } from "@/components/ui";
 import { getVnstock6Comparison, type Vnstock6Comparison } from "@/lib/vnstock6-comparison";
 import { getVnstock6DashboardManifest } from "@/lib/data-source/vnstock6-serving";
-import { getGen6RetirementGate, type Gen6RetirementGate, type GateSession } from "@/lib/gen6-retirement-gate";
+import { getGen6RetirementGate, getParityList, type Gen6RetirementGate, type GateSession } from "@/lib/gen6-retirement-gate";
+import { ParityScopePanel } from "@/components/parity-scope";
 import { getSsiV418OfflineEvidence } from "@/lib/ssi-v418-offline";
 import { SsiOfflineComparison } from "@/components/ssi-offline-comparison";
 import { getSsiV418Shadow } from "@/lib/ssi-v418-shadow";
@@ -49,8 +50,9 @@ function SessionRow({ row, inProgress }: { row: GateSession; inProgress: boolean
       <td className={`px-3 py-2 font-semibold ${status.className}`}>{status.label}</td>
       <td className="hidden px-3 py-2 text-right tabular sm:table-cell">{integer(row.measurements)}</td>
       <td className="hidden px-3 py-2 text-[var(--color-muted)] sm:table-cell">{row.cadences.join(", ") || "—"}</td>
+      <td className="hidden px-3 py-2 text-right tabular sm:table-cell">{row.compared_fields == null ? "—" : integer(row.compared_fields)}</td>
       <td className="px-3 py-2 text-right tabular">
-        {total === 0 ? "0" : `tín hiệu ${row.mismatches.signal} · điểm ${row.mismatches.score} · quyết định ${row.mismatches.decision} · hiển thị ${row.mismatches.display}`}
+        {total === 0 ? "0" : `tín hiệu ${row.mismatches.signal} · điểm ${row.mismatches.score} · quyết định ${row.mismatches.decision} · số khác ${row.mismatches.display}`}
       </td>
     </tr>
   );
@@ -86,6 +88,7 @@ function RetirementGatePanel({ gate }: { gate: Gen6RetirementGate }) {
               <th className="px-3 py-2 text-left">Kết quả</th>
               <th className="hidden px-3 py-2 text-right sm:table-cell">Lần đo</th>
               <th className="hidden px-3 py-2 text-left sm:table-cell">Lượt</th>
+              <th className="hidden whitespace-nowrap px-3 py-2 text-right sm:table-cell">Số mục so</th>
               <th className="px-3 py-2 text-right">Số lệch</th>
             </tr>
           </thead>
@@ -98,7 +101,10 @@ function RetirementGatePanel({ gate }: { gate: Gen6RetirementGate }) {
       </div>
       <p className="mt-3 text-xs leading-relaxed text-[var(--color-muted)]">
         Một phiên được tính khi mọi lần đo trong phiên, gồm cả lượt cuối ngày, có 0 lệch trên định nghĩa production. Cổng chỉ báo cáo; việc bỏ Gen 6 do owner quyết.
-        Cập nhật {timestamp(gate.generated_at)}.
+        {sessions.some((row) => row.compared_fields == null) ? (
+          <span className="hidden sm:inline"> Cột Số mục so ghi “—” ở phiên có lần đo trước khi sổ ghi số này.</span>
+        ) : null}
+        {" "}Cập nhật {timestamp(gate.generated_at)}.
       </p>
     </section>
   );
@@ -125,9 +131,10 @@ function ArchivedProbe({ data }: { data: Vnstock6Comparison }) {
 }
 
 export default async function Vnstock6Page() {
-  const [dashboard, gate, probe] = await Promise.all([
+  const [dashboard, gate, list, probe] = await Promise.all([
     settle(getVnstock6DashboardManifest()),
     settle(getGen6RetirementGate()),
+    settle(getParityList()),
     settle(getVnstock6Comparison()),
   ]);
   const ssiShadow = getSsiV418Shadow();
@@ -181,6 +188,10 @@ export default async function Vnstock6Page() {
 
       {gate.value ? <RetirementGatePanel gate={gate.value} /> : (
         <div className="card border border-amber-500/40 p-3 text-xs">Chưa đọc được tổng kết cổng bỏ Gen 6 (`comparison/gen6-retirement-gate.json`); không hiển thị số thay thế.</div>
+      )}
+
+      {list.value ? <ParityScopePanel list={list.value} scope={gate.value?.scope ?? null} /> : (
+        <div className="card border border-amber-500/40 p-3 text-xs">Chưa đọc được danh sách số được so giữa Gen 6 và SSI (`config/gen6_ssi_parity.json`).</div>
       )}
 
       <details className="card group overflow-hidden">
