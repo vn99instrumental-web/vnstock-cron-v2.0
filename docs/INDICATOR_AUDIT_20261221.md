@@ -515,7 +515,7 @@ Dữ liệu: `main` `a0d507a3a`, màn hình `serving-ssi` `d45e153` (IC dựng l
 
 - Định nghĩa cũ ("chưa khai báo"), IC D+3: insider −0,029 ở v4.18 (20 ngày, n = 1.400) và −0,064 ở v4.17, v4.19 (14 ngày, n = 1.023); tường thanh khoản −0,006 ở v4.18 (10 ngày, n = 819) và −0,023 ở v4.17, v4.19 (6 ngày, n = 491).
 - Chưa so được định nghĩa mới với định nghĩa cũ. Số gần nhất là nhóm regime "VNINDEX trong phiên" (21–23/12, 3 ngày, n = 300, gộp defs-3 và defs-6): insider +0,054, tường thanh khoản −0,105. Ba ngày quá ít để kết luận.
-- defs-6 có IC D+3 sau lượt daily 29/12, khi phiên 24/12 đủ 3 phiên sau đó; có D+5 sau lượt daily 31/12.
+- defs-6 có IC D+3 từ lượt chốt 29/12 (18:30; số chính thức là lượt 23:30, ADR-065), khi phiên 24/12 đủ 3 phiên sau đó; có D+5 từ lượt chốt 31/12.
 - Trang `/ssi/ic` trên production (đăng nhập QA tạm, bản deploy `274934fba`): mã 200, 0 lỗi trang. Số khớp file IC: tất cả 0,001 (19 ngày), insider cũ −0,064, regime VNINDEX trong phiên 0,032 (3 ngày). Dòng defs-3 vẫn ghi "Chưa đủ 1/3 ngày", dòng defs-6 ghi "Chưa đủ 2/3 ngày", đúng ngưỡng tối thiểu 3 ngày; đây không phải lỗi hiển thị.
 
 **(1b) Bậc v4 cũ so với bậc hiện tại (ADR-027, `python scripts/diag_v4_band_ic.py`).**
@@ -555,7 +555,7 @@ Dữ liệu: `main` `a0d507a3a`, màn hình `serving-ssi` `d45e153` (IC dựng l
 
 - Sổ `gen6-ssi-parity.jsonl` có 36 lần đo từ 22/12, cả 36 đều `PASS`, 0 lỗi, 0 lệch ở tín hiệu, điểm, quyết định và hiển thị. Cộng 2 lần đo của 21/12 thì khớp `measurement_count` 38.
 - Không có phiên lệch nên không cần sửa.
-- Nếu năm phiên tới đều sạch (29, 30, 31/12, rồi 04 và 05/01, với giả định sàn nghỉ 01/01, chưa kiểm lịch nghỉ trong repo), cổng đạt sớm nhất sau lượt daily 05/01/2027. Owner quyết bước tiếp theo.
+- Nếu năm phiên tới đều sạch (29, 30, 31/12, rồi 04 và 05/01, với giả định sàn nghỉ 01/01, chưa kiểm lịch nghỉ trong repo), cổng đạt sớm nhất sau lượt chốt 05/01/2027. Theo ADR-065, cổng chỉ để biết hai bên còn khớp; đạt cổng không tự tắt Gen 6, và n8n giữ `engine=both`.
 
 **(3) Sổ lệnh của lượt daily (ADR-023).** Chạy lại bộ đọc dùng chung `read_endpoint_with_fallback` trên 13 release daily từ 22/12:
 
