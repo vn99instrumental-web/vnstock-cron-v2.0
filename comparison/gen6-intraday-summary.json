@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "candidate_status": "PASS_DEGRADED",
-  "generated_at": "2026-12-29T03:44:55.656853+00:00",
+  "generated_at": "2026-12-29T04:42:32.824183+00:00",
   "run": {
-    "id": "52443047990",
-    "url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/52443047990"
+    "id": "52450441943",
+    "url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/52450441943"
   },
   "sources": {
     "reference": "SSI",
@@ -45,7 +45,7 @@
   },
   "data_quality": {
     "schema_version": 1,
-    "generated_at": "2026-12-29T03:44:55.656417+00:00",
+    "generated_at": "2026-12-29T04:42:32.823631+00:00",
     "status": "WARN",
     "rows": 300,
     "total_serving_rows": 300,
@@ -65,10 +65,10 @@
       "position_52w": 300,
       "s_depth_wall": 288,
       "depth_average_trade_size": 0,
-      "order_book_bid_price": 297,
-      "order_book_bid_volume": 297,
-      "order_book_ask_price": 300,
-      "order_book_ask_volume": 300,
+      "order_book_bid_price": 300,
+      "order_book_bid_volume": 300,
+      "order_book_ask_price": 297,
+      "order_book_ask_volume": 297,
       "growth_input_count": 300
     },
     "metadata_coverage": {
@@ -90,10 +90,10 @@
       "ff_intra_ratio": 300,
       "s_depth_wall": 288,
       "depth_average_trade_size": 0,
-      "order_book_bid_price": 297,
-      "order_book_bid_volume": 297,
-      "order_book_ask_price": 300,
-      "order_book_ask_volume": 300
+      "order_book_bid_price": 300,
+      "order_book_bid_volume": 300,
+      "order_book_ask_price": 297,
+      "order_book_ask_volume": 297
     },
     "optional_indicator_coverage": {
       "s_depth_wall": 288,
