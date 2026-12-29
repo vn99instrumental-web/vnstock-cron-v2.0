@@ -2276,3 +2276,30 @@
   - "0 lệch" nghĩa là hai bên ra cùng con số từ cùng dữ liệu, không nói bên nào dự báo tốt hơn.
   - Các dòng sổ ghi trước hôm nay giữ nguyên, nên các phiên đó hiện "—" ở cột "Số mục so".
 - **Quay lại nếu có sự cố:** revert commit của ADR này. Các dòng sổ đã ghi vẫn đọc được vì phần thêm vào chỉ là trường mới.
+
+## ADR-073 — Gộp giá của các bản thu SSI cũ vào một file, để sau này gỡ được chúng khỏi `main` (2026-12-29)
+
+- **Trạng thái:** ĐỀ XUẤT. Owner duyệt làm công cụ và phép so trên nhánh riêng. Chưa gỡ dữ liệu nào, chưa lượt chạy nào dùng cách đọc mới. Điểm, nhãn, mức giá, dữ liệu và giờ chạy không đổi.
+- **Vấn đề:** bản hiện tại của `main` khoảng 1,7 GB và thêm khoảng 460 MB mỗi tuần (tuần 21–25/12: số gốc SSI 312 MB, sổ Gen 6 142 MB). Máy chạy của GitHub có 14 GB ổ đĩa, tức còn khoảng 6 tháng. Lịch sử Git đã nén là 995 MiB.
+- **Vì sao chưa gỡ ngay được:** `load_ssi_market_history_through` đọc giá ngày ở mọi bản thu. Bản thu lịch sử `20261211T005208Z-fb966dda` có 748 phiên mỗi mã; bản thu thường chỉ có khoảng 63. Khi bản đó rời `main`, chỉ báo dài phiên mất dữ liệu.
+- **Quyết định:** `scripts/ssi_market_history.py`, chỉ chạy tay:
+  1. `build` gộp các bản thu trước mốc giữ lại thành một file bất biến có mã kiểm tra. Quy tắc như cách đọc hiện tại: bản thu mới hơn thắng ở cùng mã, cùng ngày.
+  2. Cách đọc mới lấy file đó cộng các bản thu sau nó. Không đủ dữ liệu thì dừng và báo lỗi, không trả về lịch sử bị thiếu.
+  3. `compare` tính và chấm một bản thu theo hai cách: từ kho đầy đủ, và từ bản sao đã gỡ bản thu cũ. Mọi số phải bằng nhau tuyệt đối.
+  4. Không cho giữ dưới 15 phiên, vì v5.0 cần sổ lệnh của các phiên đó (ADR-064).
+- **Đã thử trên số thật** (100 mã, 4 bản chấm, 400 điểm mỗi lượt):
+
+  | Phép thử | Kết quả |
+  |---|---|
+  | Giữ 15 phiên, gỡ 30 bản thu: ba lượt tuần 27/12, 14:25 và 18:30 ngày 29/12 | 0 giá trị lệch |
+  | Giữ 11 phiên, gỡ 59 bản thu, trong đó có bản 748 phiên: lượt 18:30 ngày 29/12 | 0 giá trị lệch; file gộp 1,4 MB |
+  | Như dòng trên nhưng không dùng file gộp | **15.322 giá trị lệch**, nên phép so bắt được lỗi |
+  | Chỉ so lịch sử giá, 16 bản thu khác nhau | 16/16 giống từng chữ số; không có file thì chỉ 8/16 giống |
+
+- **Giới hạn:**
+  - Ở mốc 15 phiên hôm nay, lượt mới nhất vẫn đúng dù không có file gộp, vì bản 748 phiên còn trong phần giữ lại. Mốc 11 chỉ dùng để thử.
+  - Chưa thử Gen 6 trên kho đã gỡ. Gen 6 cũng đọc bản thu của SSI, nên phải thử trước khi gỡ.
+  - Báo cáo tài chính, tự doanh và nội bộ thiếu ở bản mới vẫn được tìm lùi ở bản cũ. Các lượt đã thử không lệch, nhưng một mã thiếu lâu hơn phần giữ lại sẽ mất số; phép so phải chạy lại ngay trước mỗi lần gỡ.
+  - Chấm lại (`rescore_ssi_historical_release`) một phiên đã gỡ thì phải lấy lại bản thu từ lịch sử Git. CI đang chấm lại bản `20261202T080625Z-a48473f9`; phải đổi bản đó trước khi gỡ.
+- **Bước sau, cần owner duyệt riêng:** đổi cách đọc trong production, gỡ bản thu cũ, nén sổ Gen 6 của ngày đã chốt.
+- **Quay lại nếu có sự cố:** xóa script và test; không nơi nào khác dùng tới.
