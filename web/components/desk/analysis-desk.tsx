@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import type { FactorCorr, FactorCorrSplit } from "@/components/analysis-board";
 import type { FactorPair } from "@/components/corr-heatmap";
 import type { WatchedSignal } from "@/lib/display-fields";
@@ -37,6 +37,8 @@ export interface AnalysisDeskProps {
   missing: string[];
   /** Bản có nhiều kết quả nhất, để xem trong lúc bản này chưa có gì. */
   reference: (VersionOption & { count: number }) | null;
+  /** ADR-074: khối "Kế hoạch mua chạy trên lượt BUY thật", dựng sẵn ở server; chưa có số thì để trống. */
+  plan?: ReactNode;
 }
 
 /** Tab Phân tích của công thức v5: tín hiệu mua đi tới đâu, và chỉ báo nào đi kèm kết quả tốt. */
@@ -83,16 +85,17 @@ export function AnalysisDesk(props: AnalysisDeskProps) {
           <SymbolSignals rows={rows} companies={companies} symbol={symbol} onSymbol={setSymbol} targets={targets} target={target} onTarget={setTarget}
             span={span} planSessions={props.planSessions} />
         ) : returns.n || mature ? <Results {...props} target={target} onTarget={setTarget} returns={returns} />
-          : <Waiting rows={rows} companies={companies} passed={passed} span={span} reference={props.reference} />}
+          : <Waiting rows={rows} companies={companies} passed={passed} span={span} reference={props.reference} plan={props.plan} />}
     </>
   );
 }
 
 /** Chưa tín hiệu nào có kết quả: đã qua bao nhiêu phiên, đang theo dõi những mã nào. */
-function Waiting({ rows, companies, passed, span, reference }: Pick<AnalysisDeskProps, "rows" | "companies" | "passed" | "span" | "reference">) {
+function Waiting({ rows, companies, passed, span, reference, plan }: Pick<AnalysisDeskProps, "rows" | "companies" | "passed" | "span" | "reference" | "plan">) {
   const dates = [...new Set(rows.map((row) => row.signal_date))].sort(), [first] = dates, done = passed[first] ?? 0;
   return (
     <div className="report">
+      {plan}
       <section>
         <h2 className="lead">{decimal(rows.length, 0)} tín hiệu mua {dates.length > 1 ? "" : "đầu tiên "}đang chờ đủ phiên</h2>
         <p className="soft">
@@ -111,14 +114,14 @@ function Waiting({ rows, companies, passed, span, reference }: Pick<AnalysisDesk
         <WatchedSignals rows={rows} companies={companies} passed={(date) => passed[date] ?? 0} span={span} />
       </section>
       <div className="callout">
-        <p>Sẽ hiện khi có kết quả: tỷ lệ chạm mục tiêu, điểm cao có lời hơn không, chỉ báo nào dẫn tới chạm TP hay SL.</p>
+        <p>Sẽ hiện khi có kết quả 5 phiên: tỷ lệ chạm mục tiêu, điểm cao có lời hơn không, chỉ báo nào dẫn tới chạm TP hay SL.</p>
         {reference ? <Link className="textlink" href={`${ROUTE}?version=${encodeURIComponent(reference.version)}`}>Xem {reference.label}, bản đã có {decimal(reference.count, 0)} kết quả 5 phiên</Link> : null}
       </div>
     </div>
   );
 }
 
-function Results({ rows, corr, pairs, split, companies, passed, span, targets, target, onTarget, returns }: AnalysisDeskProps & {
+function Results({ rows, corr, pairs, split, companies, passed, span, targets, target, onTarget, returns, plan }: AnalysisDeskProps & {
   target: OutcomeTarget;
   onTarget: (next: OutcomeTarget) => void;
   returns: ReturnType<typeof fiveDayReturns>;
@@ -128,6 +131,7 @@ function Results({ rows, corr, pairs, split, companies, passed, span, targets, t
   return (
     <>
       <div className="report">
+        {plan}
         <div className="pair even">
           <section>
             <h2>Một tín hiệu mua thường đi tới đâu</h2>

@@ -10,6 +10,8 @@ import {
   dailySignals, fiveDayReturns, matrixFactors, nearDuplicates, rankedFactors, scoreBuckets, signalCoverage, splitBuckets,
   strongestLink, tallyOutcomes, type CorrMetric, type OutcomeTarget, type SplitDimension,
 } from "@/lib/signal-results";
+import { PlanOutcomesCard, PlanTradeTable } from "@/components/plan-outcomes";
+import type { PlanOutcomes } from "@/lib/plan-outcomes";
 
 export type { FactorPair };
 
@@ -123,7 +125,7 @@ function TabButton({ active, onClick, label }: { active: boolean; onClick: () =>
 }
 
 export function AnalysisBoard({
-  results, corr, pairs = [], split = [], planSessions,
+  results, corr, pairs = [], split = [], planSessions, planOutcomes = null,
 }: {
   results: SignalResult[];
   corr: FactorCorr[];
@@ -131,6 +133,8 @@ export function AnalysisBoard({
   split?: FactorCorrSplit[];
   /** Kế hoạch mua của bản đang xem giữ tối đa bao nhiêu phiên; bỏ trống khi bản không có kế hoạch riêng. */
   planSessions?: number;
+  /** ADR-074: kế hoạch mua chạy trên lượt BUY thật, do pipeline tính; chỉ SSI có. */
+  planOutcomes?: PlanOutcomes | null;
 }) {
   const [tab, setTab] = useState<"overall" | "symbol">("overall");
   const [target, setTarget] = useState<OutcomeTarget>("std3_outcome");
@@ -206,6 +210,10 @@ export function AnalysisBoard({
   const symRows = useMemo(
     () => dailyResults.filter((r) => r.symbol === activeSym).sort((a, b) => a.signal_date.localeCompare(b.signal_date)),
     [dailyResults, activeSym],
+  );
+  const symPlanTrades = useMemo(
+    () => planOutcomes?.trades.filter((trade) => trade.symbol === activeSym) ?? [],
+    [planOutcomes, activeSym],
   );
 
   return (
@@ -285,6 +293,7 @@ export function AnalysisBoard({
 
       {tab === "overall" ? (
         <div className="flex flex-col gap-4">
+          {planOutcomes ? <PlanOutcomesCard data={planOutcomes} /> : null}
           {/* Tỷ lệ chạm TP/SL — tổng + theo quyết định */}
           <div className="card p-3">
             <h3 className="mb-2 text-sm font-semibold">Tỷ lệ chạm mục tiêu (đi theo nến thật, cửa sổ ~10 phiên)</h3>
@@ -490,10 +499,20 @@ export function AnalysisBoard({
               </tbody>
             </table>
           </div>
+          {planOutcomes ? (
+            <div className="card p-3">
+              <h3 className="mb-1 text-sm font-semibold">Kế hoạch mua của {activeSym} trên lượt thật</h3>
+              {symPlanTrades.length ? (
+                <PlanTradeTable trades={symPlanTrades} policies={planOutcomes.policies} />
+              ) : (
+                <p className="text-[11px] text-[var(--color-muted)]">Chưa có lượt BUY nào của {activeSym} trong {planOutcomes.trades.length.toLocaleString("vi-VN")} lượt mới nhất được công bố.</p>
+              )}
+            </div>
+          ) : null}
           <p className="text-[10px] italic text-[var(--color-muted)]">
             “Kết quả” = giá chạm mục tiêu chốt hay mức cắt trước, tính theo nến thật trong ~10 phiên sau tín hiệu.
             “TP/SL model” = TP/SL riêng model đặt lúc đó (chỉ có từ T9/2026). MFE/MAE = mức lãi/lỗ tối đa trong cửa sổ.
-            {planSessions ? ` Kế hoạch mua của bản này giữ tới ${planSessions} phiên, dài hơn cửa sổ trên, nên “chưa chạm” ở cột TP/SL model chưa phải kết quả cuối.` : null}
+            {planSessions ? ` Kế hoạch mua của bản này giữ tới ${planSessions} phiên, dài hơn cửa sổ trên, nên “chưa chạm” ở cột TP/SL model chưa phải kết quả cuối; bảng kế hoạch mua phía trên đi đủ ${planSessions} phiên.` : null}
           </p>
         </div>
       )}

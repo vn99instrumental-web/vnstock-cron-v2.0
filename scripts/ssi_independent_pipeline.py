@@ -15,9 +15,10 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from scripts.forward_ic_snapshot import MIN_DAYS as IC_MIN_DAYS, build_snapshot as forward_ic_snapshot, shadow_comparison
-from scripts.paper_portfolio import build_report as paper_portfolio_report
+from scripts.paper_portfolio import build_report as paper_portfolio_report, load_config as paper_portfolio_config, round_trip_pct
 from scripts.ssi_version_review import build_review as version_review_report
 from scripts.signal_outcome_analysis import BarCache, build_analysis as outcome_analysis
+from scripts.trade_plan_outcomes import build_plan_outcomes
 from scripts.ic_cohorts import cohort_ic
 from scripts import ssi_feature_engine as feature_engine
 from scripts import ssi_intraday_stability as intraday_stability
@@ -184,7 +185,10 @@ def expected_fraction(snap_time: Any) -> float | None:
 
 
 def phase_points(spike: float | None, fraction: float | None) -> float:
-    """``of_phasefix``: today's volume projected to a full session, against yesterday."""
+    """``of_phasefix``: today's volume projected to a full session, against the average of the 4 sessions before.
+
+    Not directional: heavy selling scores like heavy buying (E15.16).
+    """
     if spike is None or fraction is None or fraction <= 0:
         return 0.0
     adjusted = ((1 + spike / 100) / fraction - 1) * 100
@@ -1125,6 +1129,12 @@ def _build_profiles(
     # signals, on the same SSI release bars as the forward returns above.
     ssi_bars = BarCache(ssi_ohlc)
     analyses: dict[str, dict[str, Any]] = {}
+    # ADR-074 (E15.11): each profile's buy plan walked on the same bars, with the
+    # resting order, T+2, half exits and the session limit; v4 profiles are also
+    # measured with the levels of the profile that has a ``trade_plan``.
+    reference_profile = next((name for name, profile in config["profiles"].items() if profile.get("trade_plan")), None)
+    reference_plan = config["profiles"][reference_profile]["trade_plan"] if reference_profile else None
+    plan_cost_pct = round_trip_pct(paper_portfolio_config())
 
     for version in versions:
         version_rows = [row for row in scored if row.get("scoring_version") == version]
@@ -1167,6 +1177,11 @@ def _build_profiles(
         analyses[version] = outcome_analysis(
             version_rows, ssi_bars, version=version, generated_at=generated, source="ssi",
             inputs=analysis_inputs(config["profiles"][version]),
+        )
+        analyses[version]["plan_outcomes"] = build_plan_outcomes(
+            version_rows, ssi_bars, ssi_ohlc.keys(), version=version,
+            plan=config["profiles"][version].get("trade_plan"), reference=reference_plan,
+            reference_profile=reference_profile, cost_pct=plan_cost_pct, generated_at=generated,
         )
         version_payloads[version] = {
             "version": version,

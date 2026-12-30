@@ -448,6 +448,7 @@ export const ssiServing = {
           pairs: value.pairs.filter(isRecord),
           split: value.split.filter(isRecord),
           definition: isRecord(value.definition) ? value.definition : undefined,
+          plan_outcomes: value.plan_outcomes,
         };
       }
     } catch {

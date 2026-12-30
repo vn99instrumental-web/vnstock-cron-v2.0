@@ -185,6 +185,8 @@ export interface GitHubAnalysisSnapshot {
   split: Array<Record<string, unknown>>;
   /** Cách pipeline đo kết quả: đủ bao nhiêu phiên, hai mốc chốt lời và cắt lỗ chuẩn (ADR-033). */
   definition?: Record<string, unknown>;
+  /** ADR-074: chỉ file Phân tích của SSI có; web đọc qua `parsePlanOutcomes`. */
+  plan_outcomes?: unknown;
 }
 
 export interface GitHubHistorySnapshot {
