@@ -191,6 +191,7 @@
 - **Gen 6:** giữ định nghĩa cũ làm benchmark. Từ release SSI đầu tiên chạy code này, lệch insider/depth_wall giữa SSI và Gen 6 là **có chủ đích**. Để so công bằng, đặt `score_trade_legacy`/`decision_legacy` của SSI cạnh `score_trade`/`decision` của Gen 6.
 - **Tác động đo được** (release `20261221T072708Z-4aa48cfd`, 14:25, 100 mã; định nghĩa mới so với cũ): v4.18 đổi quyết định 5 mã (ANV NEUTRAL→SELL; BWE, HCM BUY→NEUTRAL; MSN, VCI STRONG BUY→BUY). v4.17 đổi 8 mã, v4.19 đổi 5 mã. Insider: 25 mã vẫn thiếu cho tới lượt daily đọc đủ trang. depth_wall: release này thu bằng code cũ nên chưa có tape. Tape 21/12 vào muộn (11:53), nên lượt đầu có depth_wall production là intraday 22/12 09:25.
 - **Rủi ro:** Chưa có bằng chứng forward IC cho hai định nghĩa mới. Forward bucket của v4.17/v4.18/v4.19 trộn định nghĩa cũ (trước 21/12 tối) với định nghĩa mới, nên khi đọc IC phải tách theo `signal_definition_version`. Nếu IC xấu đi, revert bằng git và dùng `score_trade_legacy` để so.
+- **Cập nhật 30/12/2026 (ADR-073):** cách đếm ở điểm 1 tính một giao dịch hai lần, lúc đăng ký và lúc có kết quả. Từ `ssi-signal-defs-7`, mỗi giao dịch đếm một lần, theo kết quả. Cửa sổ 90 ngày và cách hiểu dữ liệu rỗng giữ nguyên.
 
 
 ## ADR-018 — Gen 6 và SSI chấm trên cùng một observation: SSI thu, Gen 6 tính riêng trên raw của SSI (2026-12-21)
@@ -2283,3 +2284,62 @@
   - Các dòng sổ ghi trước hôm nay giữ nguyên, nên các phiên đó hiện "—" ở cột "Số mục so".
 - **Kết quả trên production** (29/12, PR #247, `e9fa2b20f`, Vercel READY 21:32 ICT): owner cho chạy ngay một lượt Gen 6 trên số gốc của lượt 18:30, lượt [52561622306](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/52561622306), 23:16–23:28. Dòng sổ đầu tiên có ghi phạm vi: PASS, 165 mục, 55.508 phép so (51.722 phép có số, phần còn lại trống ở cả hai bên), 0 lệch, 0 số chưa xếp loại. API trên production tự tính lại, cùng kết quả. Sổ điểm Gen 6 của ngày giữ nguyên 1.800 dòng, chỉ đổi giờ kiểm báo cáo tài chính.
 - **Quay lại nếu có sự cố:** revert commit của ADR này. Các dòng sổ đã ghi vẫn đọc được vì phần thêm vào chỉ là trường mới.
+
+## ADR-073 — Mỗi giao dịch nội bộ đếm một lần, theo kết quả; sửa cùng lúc ở SSI và Gen 6 (2026-12-30)
+
+- **Trạng thái:** ACCEPTED. Owner chọn ngày 30/12: sửa ngay ở cả hai bản. Quyết định này bỏ qua quy tắc chạy thử 30 phiên của CLAUDE.md §2.4, như ADR-017. Trọng số, ngưỡng khuyến nghị, nguồn số và giờ chạy không đổi.
+- **Vấn đề:** chỉ báo "số lần mua trừ số lần bán trong 90 ngày" đang đếm bản tin, không đếm giao dịch. FHSC công bố một giao dịch hai lần, lúc đăng ký và lúc có kết quả, thành hai dòng riêng.
+  - Ngày 29/12: đếm 313 lần trong khi thật ra có 225 giao dịch. 88 lần thừa nằm ở 27 mã: 84 bản đăng ký đã có kết quả, 3 kết quả ghi không mua bán cổ phiếu nào, 1 kết quả đăng lại.
+  - Ví dụ, đếm cũ → đúng: TAL mua 30 → 15; VCB mua 3 → 2; HPG mua 2, bán 3 → mua 1, bán 1; BVH bán 2 → 0, vì người đăng ký bán tới 18/11 đã không bán cổ phiếu nào.
+  - Phép đối chiếu Gen 6 với SSI không thấy lỗi này vì hai bên đếm giống nhau.
+- **Kiểm trên số gốc** (1.366 bản tin của 73 mã trong 12 tháng):
+  - 885 bản tin có ghi kỳ đăng ký. Gộp theo mã, người và kỳ thì được 547 giao dịch, không giao dịch nào có hai bản đăng ký, nên cách ghép này không nhập nhầm hai giao dịch làm một.
+  - 6 giao dịch có kết quả khác bản đăng ký về chiều hoặc số cổ phiếu. Ví dụ ở SSB, hai bản ghi đăng ký mua mà kết quả là bán.
+  - 34 kết quả không ghi số cổ phiếu. Số nắm giữ trước và sau bằng nhau ở cả 31 bản có đủ hai số, tức là đăng ký rồi không giao dịch. Ngược lại, khi kết quả có ghi số cổ phiếu thì số nắm giữ đổi đúng bằng số đó ở 862/866 bản.
+  - 7 kết quả bị đăng lại: 6 bản cùng ngày, chiều và số cổ phiếu (NLG, SBT, SSB, TCH), trong đó bản của SBT ngày 07/10 thiếu kỳ đăng ký; 1 bản của BWE chỉ khác ngày, số nắm giữ trước và sau y như nhau.
+- **Quyết định:**
+  1. **Một giao dịch đếm một lần.** Các bản tin của cùng một người trong cùng kỳ đăng ký là một giao dịch. Kết quả không ghi kỳ thì nhận ra bằng ngày, chiều và số cổ phiếu. Bản tin không có tên người thì không ghép.
+  2. **Có kết quả thì theo kết quả** về chiều, ngày và số cổ phiếu. Chưa có kết quả thì bản đăng ký vẫn được đếm như trước.
+  3. **Đăng ký rồi không giao dịch thì không đếm.**
+  4. **Chỉ dùng bản tin có ngày không sau ngày tín hiệu,** để chấm lại ngày cũ không nhìn thấy kết quả về sau.
+  5. **SSI và Gen 6 mỗi bên một đoạn code riêng** nhưng khai cùng tên định nghĩa, nên phép đối chiếu vẫn so bản chạy thật với bản chạy thật và chuỗi phiên sạch không bị ngắt. Bản đối chứng cũ, đếm toàn bộ lịch sử (`legacy_signals`), giữ nguyên.
+  6. **Nhãn:** SSI `ssi-signal-defs-7`, tính toán 2.12.0, `ssi-raw-features-3.13.0`; v5.0 `ssi-v5-signal-defs-5`, tính toán 5.0.4; Gen 6 `gen6-signal-defs-6`, tính toán 1.5.0.
+  7. **Web:** "Không có giao dịch nội bộ trong 90 ngày (gần nhất …)" thành "Không có lần mua, bán nội bộ nào trong 90 ngày (công bố gần nhất …)". Câu cũ sẽ tự mâu thuẫn ở BVH: có công bố ngày 18/11 nhưng không có lần mua bán nào.
+- **v5.0 đếm lại từ đầu,** như ADR-059, 060 và 064: dòng của ba phiên 25, 28 và 29/12 rời khỏi số forward, phiên đầu tiên được tính là 30/12. Mỗi mốc dời ba phiên: 30 phiên có kết quả 5 phiên khoảng 24/02/2027, cũng là mốc của bốn chỉ báo theo dõi; 100 phiên khoảng đầu tháng 6/2027. Hai ngày 05/02 và 14/05 ghi trước đây còn thiếu 5 phiên chờ kết quả đầu tiên và ngày nghỉ. v4.17–4.19 không đếm lại; IC của chúng có thêm nhóm riêng theo `signal_definition_version`.
+- **Đã cân nhắc:**
+
+  | Phương án | Được | Mất |
+  |---|---|---|
+  | **A. Sửa ngay ở cả hai bản** (chọn) | Điểm đúng với tên chỉ báo; hai bản vẫn khớp nhau | Bỏ qua quy tắc 30 phiên; v5.0 mất 3 phiên |
+  | B. Ghi song song 30 phiên rồi quyết | Đúng quy tắc | Điểm sai tới khoảng giữa tháng 2/2027; sửa lúc đó thì v5.0 mất hơn 30 phiên |
+  | C. Để nguyên | Không tốn công | Mã nào có kết quả công bố thì bị đếm đôi |
+  | Chỉ ghép khi chiều và số cổ phiếu cũng giống nhau | Khóa ghép chặt hơn | Bỏ sót 6 giao dịch có kết quả khác bản đăng ký, các kết quả đăng lại, và vẫn đếm giao dịch không xảy ra |
+- **Đã thử:**
+
+  | Phép thử | Kết quả |
+  |---|---|
+  | Đếm bảy phiên 21–29/12 bằng ba đoạn code viết riêng: SSI, Gen 6 và một bản đếm độc lập | Giống nhau ở 700/700 ô (mã × phiên) |
+  | Chấm lại sáu phiên 22–29/12 bằng code cũ | Trùng sổ 2.100/2.100 dòng, nên cách chấm lại là đúng |
+  | Chấm lại sáu phiên đó bằng code mới | v4.17, v4.18, v4.19: mỗi bản 44/600 dòng đổi điểm, nhiều nhất 6,62 / 1,78 / 3,03 điểm. v5.0 (ba phiên có trong sổ): 32/300 dòng, nhiều nhất 3,20 điểm. Điểm chỉ đổi ở mã có số đếm đổi |
+  | Chấm lại Gen 6 bằng code Gen 6, 1.800 dòng | Từ tín hiệu đã công bố ra đúng điểm đã công bố 1.800/1.800; với cách đếm mới thì điểm, điểm giữ, khuyến nghị và độ tin cậy trùng SSI 1.800/1.800 |
+
+- **Khuyến nghị sẽ khác nếu các phiên đó đếm đúng:**
+  - v4.17: OCB 23/12 (NEUTRAL → BUY).
+  - v4.18: HDB 23/12 (NEUTRAL → BUY).
+  - v4.19: HDB 23/12 (NEUTRAL → BUY); HPG 22, 24 và 28/12 (BUY → STRONG BUY).
+  - v5.0: MSB 25/12 (NEUTRAL → BUY); SJS 28/12 (SELL → NEUTRAL).
+  - Đây là phép tính thử. Sổ dự báo giữ nguyên các dòng đã ghi.
+- **Đếm đúng có dự báo tốt hơn không?** Đo trên quá khứ, từ 30/03 đến 29/12/2026, 100 mã, xếp hạng theo điểm của v5.0 cho chỉ báo này:
+
+  | IC sau | Số phiên | Đếm cũ | Đếm đúng | Chênh (t) |
+  |---|---:|---:|---:|---:|
+  | 5 phiên | 185 | +0,001 | +0,010 | +0,010 (2,2) |
+  | 10 phiên | 180 | −0,002 | +0,010 | +0,013 (2,0) |
+  | 20 phiên | 170 | −0,004 | +0,011 | +0,014 (1,9) |
+
+  Đếm đúng xếp hạng tốt hơn một chút. Đứng một mình thì chỉ báo vẫn không dự báo được (t từ 0,4 đến 0,7), đúng như ADR-064 đã ghi. Số forward mới quyết định.
+- **Giới hạn:**
+  - Ngày của kết quả là ngày giao dịch, còn bản tin có thể tới trễ vài ngày. Phép đo trên quá khứ vì thế lạc quan như nhau ở cả hai cách đếm.
+  - Bản đăng ký đã hết kỳ mà không bao giờ có kết quả vẫn được đếm: 7 bản trong 12 tháng.
+  - Kết quả ghi kỳ khác với bản đăng ký thì thành hai giao dịch.
+- **Quay lại nếu có sự cố:** revert commit của ADR này. Khi đó v5.0 lại phải đếm từ đầu.

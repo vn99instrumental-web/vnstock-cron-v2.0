@@ -1,6 +1,6 @@
 # v5.0 chạy thử: công thức, bằng chứng và điều kiện lên bản chính
 
-Cập nhật: 2026-12-29 · Quyết định: ADR-058, ADR-059, ADR-060, ADR-063, ADR-064, ADR-066, ADR-067 · Code: `scripts/ssi_v5_scoring.py` · Trọng số và kế hoạch mua: `config/ssi_independent.json`
+Cập nhật: 2026-12-30 · Quyết định: ADR-058, ADR-059, ADR-060, ADR-063, ADR-064, ADR-066, ADR-067, ADR-073 · Code: `scripts/ssi_v5_scoring.py` · Trọng số và kế hoạch mua: `config/ssi_independent.json`
 
 ## Tóm tắt
 
@@ -47,7 +47,7 @@ IC (Information Coefficient) là mức khớp giữa thứ hạng điểm hôm n
 | **Thanh khoản (9%)** | **Vòng quay cổ phiếu 20 phiên trước, so với mã đứng giữa** | ±3 | 1 lần | ≤ 0,25 lần | ≥ 4 lần |
 | | **Khối lượng 20 phiên chia 120 phiên trước** | ±3 | 0,9 lần | ≤ 0,56 lần | ≥ 1,44 lần |
 | Tự doanh (4%) | Tự doanh mua bán ròng, 5 phiên | ±3 | trong ±0,5 tỷ | > 5 tỷ, 20 phiên cũng mua ròng và mua nhiều hơn 5 phiên trước đó | ≤ −5 tỷ |
-| **Giao dịch nội bộ (3%)** | **Số lần mua trừ số lần bán, 90 ngày** | ±2 | bằng nhau hoặc không có | mua nhiều hơn từ 2 lần | bán nhiều hơn từ 2 lần |
+| **Giao dịch nội bộ (3%)** | **Số lần mua trừ số lần bán, 90 ngày; mỗi giao dịch một lần** | ±2 | bằng nhau hoặc không có | mua nhiều hơn từ 2 lần | bán nhiều hơn từ 2 lần |
 | Dòng tiền trong phiên (10%) | Khối ngoại mua ròng chia giá trị khớp của phiên | ±3 | 0% | ≥ +15% | ≤ −15% |
 | | Phần mua chủ động trong khối lượng khớp chủ động | ±2 | 50% | ≥ 70% | ≤ 30% |
 | | Bid/Ask: phần chờ mua ở ba mức giá tốt nhất, **so với mức thường của mã** | ±1 | bằng mức thường | cao hơn 30 điểm % | thấp hơn 30 điểm % |
@@ -100,7 +100,7 @@ Khi mua theo rổ 20 mã điểm cao nhất thì nên áp hai luật: chỉ lấ
 
 Trên cả hai năm, phần chênh với rổ không lọc đều không khác 0 (t từ −1,3 đến +0,7). Từ 04/2026, trần ngành làm lời sau 20 phiên kém 0,31% (t −1,8), chưa chắc khác 0.
 
-**Giao dịch nội bộ** đếm số lần mua trừ số lần bán trong 90 ngày, không tính số cổ phiếu. Người giao dịch là lãnh đạo doanh nghiệp và những người khác phải công bố; khoảng một nửa số công bố không ghi chức vụ. Giao dịch mới đăng ký cũng được đếm: 118 trong 342 giao dịch của 90 ngày tới 25/12/2026 là loại này.
+**Giao dịch nội bộ** đếm số lần mua trừ số lần bán trong 90 ngày, không tính số cổ phiếu. Người giao dịch là lãnh đạo doanh nghiệp và những người khác phải công bố; khoảng một nửa số công bố không ghi chức vụ. Từ ADR-073, mỗi giao dịch chỉ đếm một lần: nguồn công bố lúc đăng ký rồi công bố lại lúc có kết quả, và kết quả thay cho bản đăng ký. Đăng ký rồi không giao dịch thì không đếm. Giao dịch mới đăng ký, chưa có kết quả, vẫn được đếm: 20 trong 225 giao dịch của 90 ngày tới 29/12/2026 là loại này.
 
 **Bid/Ask và tường thanh khoản so với mức thường của chính mã.** Có mã lúc nào cũng dày một bên: phần chờ mua thường thấy đi từ 48% (10% mã thấp nhất) tới 69% (10% mã cao nhất). Nếu so với 50% thì những mã đó luôn được cộng hoặc luôn bị trừ. Vì vậy từ ADR-064, hai chỉ báo này so với trung vị 10 phiên trước của mã, cần ít nhất 4 phiên. Tường thanh khoản là mức giá có nhiều cổ phiếu chờ nhất ở mỗi bên. Cả số hiện tại và mức thường đều cộng thêm 1% khối lượng bình quân ngày, để một lệnh nhỏ trên sổ gần trống không bị coi là tường.
 
@@ -158,6 +158,7 @@ Hai cột IC đo riêng từng chỉ báo, trong ngoặc là kỳ kiểm chứng
 
 - **Thanh khoản đóng góp nhiều nhất.** Gỡ cả nhóm thì IC giảm 0,006 sau 5 phiên (t −1,4), 0,011 sau 10 phiên (t −2,0) và 0,019 sau 20 phiên (t −2,6).
 - **Giao dịch nội bộ có mặt để đủ chủ đề.** Đứng một mình nó không dự báo được. Đưa vào ở mức 3% thì xếp hạng của 207 phiên có số khá hơn chút ít: +0,002 sau 5 và 10 phiên (t 1,5), +0,003 sau 20 phiên (t 2,7).
+- **Số của Giao dịch nội bộ ở bảng trên đo theo cách đếm trước ADR-073,** khi một giao dịch bị đếm cả lúc đăng ký lẫn lúc có kết quả. Đo lại riêng chỉ báo này trên 185 phiên từ 30/03/2026: IC 5 phiên từ +0,001 lên +0,010, IC 20 phiên từ −0,004 lên +0,011 (t của phần chênh là 2,2 và 1,9). Đứng một mình nó vẫn không dự báo được (t 0,7 và 0,4). Chưa đo lại IC của cả v5.0.
 - **Số phiên giá sàn và Tỷ lệ phiên tăng** đúng chiều khi đo riêng, nhưng thông tin của chúng đã nằm phần lớn trong Biến động riêng và Tỷ lệ phiên đứng giá. Mỗi chỉ báo chỉ nhận 1 điểm.
 - **Chỗ cho nhóm mới** lấy từ mọi nhóm cũ, nhiều nhất là Định giá (16% còn 12%) và Tăng trưởng lợi nhuận (9% còn 6%), hai nhóm chưa được kỳ kiểm chứng xác nhận.
 
@@ -432,7 +433,7 @@ Tính trước phí, khoảng một phần ba phần lời đến từ việc ng
 - Muốn xem riêng mã v5.0 chọn: tab **Hôm nay**, ô "Theo … bản đang dùng", chọn "Theo SSI v5.0". Hoặc tab **Mua**, chọn bản SSI v5.0.
 - Khi chọn v5.0, web mở giao diện riêng "Bàn giao dịch" (ADR-067), chỉ hiện 27 chỉ báo và 12 nhóm của nó, kèm phần của từng nhóm trong điểm và số điểm nhóm đó góp vào. Tab Mua đặt danh sách mã, biểu đồ, kế hoạch mua và 12 nhóm trên một màn. Hai đèn nằm cạnh nhãn ở tab Hôm nay, tab Mua và trang chi tiết; tab Mua sắp xếp được theo số đứng sau hai đèn. Kế hoạch mua hiện ở phần mở rộng của tab Hôm nay, ở tab Mua (cả trên biểu đồ) và trang chi tiết. Chọn bản khác thì quay về giao diện cũ.
 - Biểu đồ vẽ đỉnh và đáy 52 tuần, đường thẳng 20 phiên và vùng nén giá. Đường Supertrend bật sẵn ở chế độ Nâng cao. Không vẽ EMA hay Bollinger vì v5.0 không chấm chúng.
-- Chỉ dòng chấm theo công thức hiện tại (`ssi-v5-signal-defs-4`) mới được tính vào số forward. Dòng cũ hơn giữ nguyên trong sổ, mở ra vẫn hiện đúng 5, 7 hoặc 10 nhóm của lúc đó.
+- Chỉ dòng chấm theo công thức hiện tại (`ssi-v5-signal-defs-5`, từ 30/12/2026) mới được tính vào số forward. Dòng cũ hơn giữ nguyên trong sổ, mở ra vẫn hiện đúng 5, 7 hoặc 10 nhóm của lúc đó.
 - Mười số đầu vào lấy từ thư viện (đứng giá, giá sàn, tỷ lệ phiên tăng, Hurst, choppiness, squeeze, R², NIM, số ngày thu tiền, chu kỳ tiền mặt) khai báo `stage: shadow` trong `config/ssi_features.json` và chỉ v5.0 được chấm bằng chúng.
 - Bid/Ask và tường thanh khoản cần sổ lệnh thô của 10 phiên trước, nên phải giữ ít nhất 15 phiên sổ lệnh thô (`docs/DATA_RETENTION.md`). Mã có chưa đủ 4 phiên thì hai chỉ báo này bỏ trống.
 - v5.0 lỗi thì lượt chạy vẫn công bố ba bản kia, và GitHub mở một issue nhắc chủ dự án kèm lý do (ADR-061).
@@ -443,10 +444,10 @@ Chủ dự án quyết định; hệ thống không tự đổi. Số đọc ở
 
 | Mốc | Dùng để | Điều kiện |
 |---|---|---|
-| **30 phiên** có kết quả 5 phiên (ước tính 05/02/2027) | Dừng sớm | Dừng hoặc xem lại nếu IC 5 phiên âm **và** nhóm 20% điểm cao nhất lỗ sau phí |
-| **100 phiên** (ước tính 14/05/2027) | Lên bản chính | Đủ cả ba: IC 5 phiên ≥ +0,02; IC cao hơn v4.19 trên cùng phiên; nhóm 20% điểm cao nhất lời sau phí |
+| **30 phiên** có kết quả 5 phiên (khoảng 24/02/2027) | Dừng sớm | Dừng hoặc xem lại nếu IC 5 phiên âm **và** nhóm 20% điểm cao nhất lỗ sau phí |
+| **100 phiên** (khoảng đầu tháng 6/2027) | Lên bản chính | Đủ cả ba: IC 5 phiên ≥ +0,02; IC cao hơn v4.19 trên cùng phiên; nhóm 20% điểm cao nhất lời sau phí |
 
-Hai ngày trên là ước tính của hệ thống và chưa trừ nghỉ Tết, nên thực tế sẽ muộn hơn.
+Hai ngày trên tính từ khi v5.0 đếm lại ngày 30/12 (ADR-073), gồm 5 phiên chờ kết quả đầu tiên và ngày nghỉ, với giả định sàn nghỉ Tết 04–10/02 (HOSE chưa công bố lịch). Ngày ước tính hiện trên web sớm hơn vì chưa tính các ngày này.
 
 **Vì sao không lên bản chính ngay ở mốc 30 phiên.** Lấy 501 phiên đã đo, trượt từng cửa sổ và xem công thức nào qua được cả ba điều kiện:
 

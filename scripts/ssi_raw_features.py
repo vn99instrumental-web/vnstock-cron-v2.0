@@ -5,6 +5,7 @@ import argparse
 import json
 import math
 import re
+import unicodedata
 from datetime import date, datetime
 from pathlib import Path
 from statistics import median
@@ -38,7 +39,9 @@ from scripts.ssi_normalization import (
 # v5 scorer. No earlier field changes.
 # 3.12.0 (ADR-066): four indicators under watch in ``shadow_features``; no profile scores
 # them. No earlier field changes.
-FORMULA_VERSION = "ssi-raw-features-3.12.0"
+# 3.13.0 (ADR-073): the 90-day insider counts take every deal once, by its result, and
+# leave out a deal that was registered but never traded.
+FORMULA_VERSION = "ssi-raw-features-3.13.0"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -1317,15 +1320,57 @@ def _insider_event_date(row: dict[str, Any]) -> str:
     return str((registration or {}).get("start_date") or "")[:10] if isinstance(registration, dict) else ""
 
 
+def _insider_deals(
+    rows: list[dict[str, Any]], last_day: int,
+) -> list[tuple[int, dict[str, Any] | None, dict[str, Any]]]:
+    """(day, result, notice) of every deal known on ``last_day``, each deal once (ADR-073).
+
+    FHSC publishes a deal when it is registered and again when its result is reported, and
+    repeats some results. A person has one deal per registration period, so name and period
+    tell which notices belong together. The result stands for the deal: it says what was done.
+    A result without a period is recognised by its day, side and shares. A notice without a
+    name cannot be matched and stays a deal of its own. ``result`` is None for a registration
+    that has no result yet.
+    """
+    notices = []
+    for row in rows:
+        try:
+            day = date.fromisoformat(_insider_event_date(row)).toordinal()
+        except ValueError:
+            continue
+        execution = _value(row, "execution")
+        result = execution if isinstance(execution, dict) and execution.get("date") else None
+        if day <= last_day:
+            notices.append((day, result, row))
+    # Results before registrations, the newest first: the first notice of a deal is kept.
+    notices.sort(key=lambda notice: (notice[1] is not None, notice[0]), reverse=True)
+    deals, seen = [], set()
+    for day, result, row in notices:
+        marks: set[tuple[Any, ...]] = set()
+        if name := " ".join(unicodedata.normalize("NFC", str(_value(row, "filer_name") or "")).casefold().split()):
+            registration = _value(row, "registration")
+            if isinstance(registration, dict) and registration.get("start_date"):
+                marks.add((name, *(str(registration.get(key) or "")[:10] for key in ("start_date", "end_date"))))
+            if result is not None:
+                marks.add((name, day, str(_value(row, "side")), finite(result.get("shares"))))
+        if not marks & seen:
+            deals.append((day, result, row))
+        seen |= marks
+    return deals
+
+
 def insider_window_features(
     envelope: dict[str, Any] | None, signal_date: str, *, window_days: int = INSIDER_WINDOW_DAYS,
     release_id: str | None = None,
 ) -> dict[str, Any]:
-    """Insider counts over a fixed window, with a confirmed-empty answer (ADR-017).
+    """Insider deals over a fixed window, with a confirmed-empty answer (ADR-017).
+
+    Each deal counts once, by its result when there is one (ADR-073). A deal whose period
+    ended without a share traded is neither a buy nor a sell.
 
     ``verified_empty``: FHSC paging confirmed no disclosure in its window, a
     known neutral (0), not missing data. ``no_deals_in_window``: disclosures
-    exist but none dated inside the window, also neutral. Only an error or an
+    exist but no deal inside the window, also neutral. Only an error or an
     unknown answer stays missing.
     """
     envelope = envelope or {}
@@ -1346,20 +1391,14 @@ def insider_window_features(
     except ValueError:
         result["insider_90d_status"] = "missing"
         return result
-    start = (end.toordinal() - window_days)
+    start = end.toordinal() - window_days
     buy = sell = 0
     net_shares = 0.0
-    for row in rows:
-        event = _insider_event_date(row)
-        try:
-            ordinal = date.fromisoformat(event).toordinal()
-        except ValueError:
-            continue
-        if not start <= ordinal <= end.toordinal():
+    for day, deal, row in _insider_deals(rows, end.toordinal()):
+        shares = finite(deal.get("shares")) if deal is not None else None
+        if day < start or (deal is not None and not shares):
             continue
         kind = str(_value(row, "transaction_type", "deal_type", "type", "side") or "").lower()
-        execution = _value(row, "execution")
-        shares = finite(execution.get("shares")) if isinstance(execution, dict) else None
         if any(word in kind for word in ("mua", "buy", "purchase", "acqui")):
             buy += 1
             net_shares += shares or 0

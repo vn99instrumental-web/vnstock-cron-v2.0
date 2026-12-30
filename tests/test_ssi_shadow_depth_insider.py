@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import tempfile
+import unicodedata
 import unittest
 from datetime import date, datetime
 from pathlib import Path
@@ -234,6 +235,16 @@ class InsiderWindowTests(unittest.TestCase):
         return {"side": side, "execution": {"date": executed, "shares": shares if executed else None},
                 "registration": {"start_date": registered}}
 
+    def notice(self, side, name="Nguyễn Văn Á", period=(None, None), executed=None, shares=19_000):
+        """One FHSC notice: a registration without ``executed``, a result with it."""
+        return {"filer_name": name, "side": side,
+                "execution": {"date": executed, "shares": shares if executed else None},
+                "registration": {"start_date": period[0], "end_date": period[1], "shares": 19_000}}
+
+    def counts(self, *rows, day=DAY):
+        result = insider_window_features({"status": "success", "rows": list(rows)}, day)
+        return result["insider_90d_buy_count"], result["insider_90d_sell_count"], result["insider_90d_net_shares"]
+
     def test_verified_empty_is_neutral_not_missing(self):
         envelope = {"status": "empty", "rows": [], "provider_pagination": {"verified_empty": True}}
         result = insider_window_features(envelope, DAY, release_id="r1")
@@ -257,6 +268,67 @@ class InsiderWindowTests(unittest.TestCase):
         self.assertEqual(stale["insider_90d_status"], "no_deals_in_window")
         self.assertEqual(_production_insider(stale), 0.0)
         self.assertEqual(set(result), set(INSIDER_WINDOW_FIELDS))
+
+    def test_a_deal_counts_once_by_its_result(self):
+        # ADR-073. VCB on 29/12/2026: a registration had been counted, then its result was as well.
+        period = ("2026-12-01", "2026-12-18")
+        registered = self.notice("TRADE_BUY", period=period)
+        done = self.notice("TRADE_BUY", period=period, executed="2026-12-17")
+        self.assertEqual(self.counts(registered), (1, 0, 0.0))
+        self.assertEqual(self.counts(done, registered), (1, 0, 19_000.0))
+        self.assertEqual(self.counts(registered, done), (1, 0, 19_000.0))  # the order of the notices is no matter
+        partly = self.notice("TRADE_BUY", period=period, executed="2026-12-18", shares=5_000)
+        self.assertEqual(self.counts(partly, registered), (1, 0, 5_000.0))
+        # The result says what was done, also where the registration names another side.
+        self.assertEqual(self.counts(self.notice("TRADE_SELL", period=period, executed="2026-12-17"), registered),
+                         (0, 1, -19_000.0))
+        self.assertEqual(self.counts(self.notice("TRANSFER_IN", period=period, executed="2026-12-17"), registered),
+                         (0, 0, 0.0))
+
+    def test_other_people_and_other_periods_are_other_deals(self):
+        period, later = ("2026-11-02", "2026-11-30"), ("2026-12-02", "2026-12-18")
+        rows = [self.notice("TRADE_SELL", period=period, executed="2026-11-20"), self.notice("TRADE_SELL", period=period),
+                self.notice("TRADE_SELL", period=later), self.notice("TRADE_SELL", "Trần Thị B", period=period)]
+        self.assertEqual(self.counts(*rows), (0, 3, -19_000.0))
+        # The same name in other letters, spaces or accents encoding is the same person.
+        same = self.notice("TRADE_SELL", unicodedata.normalize("NFD", " NGUYỄN  Văn Á "), period=period)
+        self.assertEqual(self.counts(rows[0], same), (0, 1, -19_000.0))
+        # Without a name two notices cannot be told to be one deal.
+        self.assertEqual(self.counts(self.notice("TRADE_BUY", None, period), self.notice("TRADE_BUY", None, period, "2026-11-20")),
+                         (2, 0, 19_000.0))
+
+    def test_a_result_published_again_counts_once(self):
+        # SBT, 07/10/2026: one sale, a result with its period and another without.
+        period = ("2026-09-08", "2026-10-07")
+        full = self.notice("TRADE_SELL", period=period, executed="2026-10-07", shares=55_743_990)
+        bare = self.notice("TRADE_SELL", executed="2026-10-07", shares=55_743_990)
+        for rows in ((full, bare), (bare, full), (bare, full, self.notice("TRADE_SELL", period=period))):
+            self.assertEqual(self.counts(*rows), (0, 1, -55_743_990.0))
+        # One period with results of two days, as BWE has on 18 and 19/09/2026: the newest is kept.
+        first = self.notice("TRADE_BUY", period=period, executed="2026-09-29", shares=30_000)
+        second = self.notice("TRADE_BUY", period=period, executed="2026-09-30", shares=31_000)
+        self.assertEqual(self.counts(first, second), (1, 0, 31_000.0))
+        # Another day or another number of shares, and no period: another deal.
+        self.assertEqual(self.counts(bare, self.notice("TRADE_SELL", executed="2026-10-08", shares=55_743_990))[1], 2)
+        self.assertEqual(self.counts(bare, self.notice("TRADE_SELL", executed="2026-10-07", shares=1))[1], 2)
+
+    def test_a_registration_that_was_never_traded_is_no_deal(self):
+        # BVH, 18/11/2026: registered to sell, and the period ended with no share sold.
+        period = ("2026-10-20", "2026-11-18")
+        registered = self.notice("TRADE_SELL", period=period)
+        for shares in (None, 0):
+            nothing = self.notice("TRADE_SELL", period=period, executed="2026-11-18", shares=shares)
+            result = insider_window_features({"status": "success", "rows": [nothing, registered]}, DAY)
+            self.assertEqual((result["insider_90d_buy_count"], result["insider_90d_sell_count"]), (0, 0))
+            self.assertEqual(result["insider_90d_status"], "no_deals_in_window")
+            self.assertEqual(_production_insider(result), 0.0)
+
+    def test_a_result_of_a_later_day_is_not_known_yet(self):
+        period = ("2026-12-10", "2026-12-31")
+        rows = [self.notice("TRADE_BUY", period=period, executed="2026-12-28"), self.notice("TRADE_BUY", period=period)]
+        self.assertEqual(self.counts(*rows, day="2026-12-21"), (1, 0, 0.0))
+        self.assertEqual(self.counts(*rows, day="2026-12-28"), (1, 0, 19_000.0))
+        self.assertEqual(self.counts(*rows, day="2026-12-09"), (0, 0, 0.0))
 
 
 class ProductionDefinitionTests(unittest.TestCase):
@@ -292,7 +364,7 @@ class ProductionDefinitionTests(unittest.TestCase):
         self.assertEqual(scored["_legacy_delta"], round(scored["score_trade_legacy"] - scored["score_trade"], 2))
         self.assertIn("score_trade_legacy_insider", scored)
         self.assertIn("score_trade_legacy_depth", scored)
-        self.assertEqual(scored["signal_definition_version"], "ssi-signal-defs-6")
+        self.assertEqual(scored["signal_definition_version"], "ssi-signal-defs-7")
         self.assertFalse(scored["legacy_contract"]["production_effect"])
         self.assertTrue(set(TAPE_DEPTH_FIELDS) | set(INSIDER_WINDOW_FIELDS) <= set(INDICATOR_EVIDENCE_FIELDS))
 

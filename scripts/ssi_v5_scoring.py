@@ -63,9 +63,9 @@ from statistics import median
 from typing import Any, Callable, Iterable, NamedTuple
 
 SCORER = "v5"
-CALCULATION_VERSION = "5.0.3"
+CALCULATION_VERSION = "5.0.4"
 SIGNAL_CONTRACT_VERSION = "ssi-v5-signal-v1"
-SIGNAL_DEFINITION_VERSION = "ssi-v5-signal-defs-4"
+SIGNAL_DEFINITION_VERSION = "ssi-v5-signal-defs-5"
 # A group counts as aligned with the score from this strength, as in v4.
 ALIGNED_MIN = .3
 # Share of a group's spans that must have data, where one input alone would mislead: the
@@ -220,9 +220,10 @@ SIGNALS: tuple[Signal, ...] = (
     # Proprietary desks: what the brokers bought or sold for themselves.
     Signal("prop_5d", "proprietary", 3, "proprietary_net_5d", False, _proprietary_steps,
            "proprietary_net_5d_steps_of_v4_at_most_3_sessions_old", whole_row=True),
-    # Insiders: deals to buy less deals to sell in 90 days; two of one side are enough.
+    # Insiders: deals to buy less deals to sell in 90 days; two of one side are enough. A deal
+    # counts once, by its result (ADR-073).
     Signal("insider_net", "insider", 2, "insider_90d_net_count", False, _line(0.0, 2.0),
-           "insider_buys_minus_sells_90_days_scale_2_deals"),
+           "insider_buys_minus_sells_90_days_each_deal_once_by_result_scale_2_deals"),
     # The session so far: who is buying now.
     Signal("foreign_session", "session", 3, "ff_intra_ratio", False, _line(0.0, .15),
            "foreign_net_over_session_turnover_scale_0_15"),

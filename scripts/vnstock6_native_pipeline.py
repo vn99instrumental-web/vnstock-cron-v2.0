@@ -1132,7 +1132,7 @@ def score_v4_profiles(
             "technical_engine": quant.get("engine"),
             "technical_version": quant.get("version"),
             "technical_fallback_indicators": list(quant.get("fallback_indicators") or []),
-            "calculation_engine": "vnstock_quant+gen6_v4_profiles", "calculation_version": "1.4.0",
+            "calculation_engine": "vnstock_quant+gen6_v4_profiles", "calculation_version": "1.5.0",
             "signal_contract_version": SIGNAL_CONTRACT_VERSION,
             "signal_definition_version": definitions["definition_version"],
             "signal_definitions": dict(definitions["definitions"]),

@@ -674,7 +674,9 @@ function rawAnnot(key: string, b: FactorBreakdown): string | undefined {
           return key === "s_insider" ? `${days} ngày: B${bought}/S${sold}` : `${bought} lần mua, ${sold} lần bán trong ${days} ngày`;
         }
         case "no_deals_in_window":
-          return `Không có giao dịch nội bộ trong ${days} ngày${lastDeal ? ` (gần nhất ${lastDeal})` : ""}`;
+          // Công bố gần nhất có thể nằm trong khung ngày mà không phải mua hay bán: đăng ký rồi
+          // không giao dịch, chuyển nhượng, cho tặng (ADR-073).
+          return `Không có lần mua, bán nội bộ nào trong ${days} ngày${lastDeal ? ` (công bố gần nhất ${lastDeal})` : ""}`;
         case "verified_empty":
           return "Nguồn xác nhận không có công bố giao dịch nội bộ";
         case "missing":

@@ -3,9 +3,10 @@
 Gen 6 calculates these two signals itself, from the same provider-raw release
 SSI reads, under the definitions the owner set for production (ADR-017/020):
 
-* ``insider``: FHSC disclosures dated inside a 90-day window; a provider
-  answer that is confirmed empty, or has no deal inside the window, is a known
-  neutral (0); only an error or an unknown answer stays missing.
+* ``insider``: FHSC deals dated inside a 90-day window, each deal once and by
+  its result (ADR-073); a provider answer that is confirmed empty, or has no
+  deal inside the window, is a known neutral (0); only an error or an unknown
+  answer stays missing.
 * ``depth_wall``: the top-3 order-book wall measured in average trades, where
   the average trade size comes from the same-session SSI trade tape. A tape
   that missed part of the session is still used when every missing share is
@@ -20,6 +21,7 @@ definitions stay available as the ``legacy`` view.
 from __future__ import annotations
 
 import math
+import unicodedata
 from datetime import date
 from typing import Any
 
@@ -40,11 +42,11 @@ V4_RESTORED_DEFINITIONS = {
     # ADR-029: revenue YoY counts for financial firms too (old v4 growth).
     "growth_core": "revenue_profit_yoy_mean_all_sectors_v4",
 }
-SIGNAL_DEFINITION_VERSION = "gen6-signal-defs-5"
+SIGNAL_DEFINITION_VERSION = "gen6-signal-defs-6"
 # Definition names are a cross-engine contract: equal names mean both engines
 # claim the same definition, and the parity check then compares production.
 SIGNAL_DEFINITIONS = {
-    "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+    "insider": "fhsc_deals_90d_window_each_once_by_result_confirmed_empty_neutral",
     "depth_wall": "ssi_v3_trade_tape_same_session_accounted_min50pct",
     **V4_RESTORED_DEFINITIONS,
 }
@@ -135,11 +137,63 @@ def insider_event_date(row: dict[str, Any]) -> str:
     return ""
 
 
+def _block(row: dict[str, Any], name: str) -> dict[str, Any]:
+    value = _field(row, name)
+    return value if isinstance(value, dict) else {}
+
+
+def _day(row: dict[str, Any]) -> int | None:
+    try:
+        return date.fromisoformat(insider_event_date(row)).toordinal()
+    except ValueError:
+        return None
+
+
+def _person(row: dict[str, Any]) -> str:
+    return unicodedata.normalize("NFC", " ".join(str(_field(row, "filer_name") or "").split())).casefold()
+
+
+def _period(row: dict[str, Any]) -> tuple[str, ...] | None:
+    """First and last day of the registration period, None when not given."""
+    registration = _block(row, "registration")
+    if not registration.get("start_date"):
+        return None
+    return tuple(str(registration.get(name) or "")[:10] for name in ("start_date", "end_date"))
+
+
+def _outcome(row: dict[str, Any]) -> tuple[Any, ...] | None:
+    """Day, side and shares of a result notice, None for a registration."""
+    execution = _block(row, "execution")
+    return (_day(row), _field(row, "side"), _finite(execution.get("shares"))) if execution.get("date") else None
+
+
+def _same_deal(left: dict[str, Any], right: dict[str, Any]) -> bool:
+    """One person has one deal per registration period; a result published
+    again without its period still has the same day, side and shares."""
+    return bool(_person(left)) and _person(left) == _person(right) and (
+        (_period(left) is not None and _period(left) == _period(right))
+        or (_outcome(left) is not None and _outcome(left) == _outcome(right))
+    )
+
+
+def insider_deals(rows: list[dict[str, Any]], signal_date: str) -> list[dict[str, Any]]:
+    """One notice per deal known on ``signal_date`` (ADR-073).
+
+    The provider announces a deal twice, first its registration and then its
+    result. The result is the one to keep: it tells what was done."""
+    end = date.fromisoformat(str(signal_date)[:10]).toordinal()
+    known = [row for row in rows if (day := _day(row)) is not None and day <= end]
+    known.sort(key=lambda row: (_outcome(row) is None, -(_day(row) or 0)))  # results first, newest on top
+    return [row for index, row in enumerate(known) if not any(_same_deal(row, other) for other in known[:index])]
+
+
 def insider_window(
     envelope: dict[str, Any] | None, signal_date: str, *,
     release_id: str | None = None, window_days: int = INSIDER_WINDOW_DAYS,
 ) -> dict[str, Any]:
-    """Windowed insider counts plus the signal they produce (``score``)."""
+    """Windowed insider counts plus the signal they produce (``score``).
+
+    A deal whose result reports no share traded is neither a buy nor a sell."""
     envelope = envelope or {}
     result: dict[str, Any] = dict.fromkeys(INSIDER_WINDOW_FIELDS)
     result["insider_window_days"] = window_days
@@ -165,16 +219,12 @@ def insider_window(
     start = end - window_days
     buy = sell = 0
     net_shares = 0.0
-    for row in rows:
-        try:
-            day = date.fromisoformat(insider_event_date(row)).toordinal()
-        except ValueError:
-            continue
-        if not start <= day <= end:
+    for row in insider_deals(rows, signal_date):
+        outcome = _outcome(row)
+        shares = outcome[2] if outcome is not None else None
+        if (_day(row) or 0) < start or (outcome is not None and not shares):
             continue
         side = insider_side(row)
-        execution = _field(row, "execution")
-        shares = _finite(execution.get("shares")) if isinstance(execution, dict) else None
         if side == "buy":
             buy += 1
             net_shares += shares or 0
