@@ -301,7 +301,9 @@ test("số thô của chỉ báo mới đọc đúng ở các trường hợp đ
   assert.equal(raw("supertrend_side", { supertrend_gap_pct: -7.4 }), "giá thấp hơn đường Supertrend 7.40%");
   assert.equal(raw("share_turnover", { share_turnover_20: 0.0331, share_turnover_vs_median: 0.19 }),
     "mỗi phiên 0.033% số cổ phiếu niêm yết sang tay, bằng 0.19 lần mã đứng giữa");
-  assert.match(raw("insider_net", { insider_90d_status: "no_deals_in_window", insider_90d_buy_count: 0, insider_90d_sell_count: 0 }), /^Không có giao dịch nội bộ trong 90 ngày/);
+  // BVH, 29/12/2026: đăng ký bán tới 18/11 nhưng không bán cổ phiếu nào (ADR-073).
+  assert.equal(raw("insider_net", { insider_90d_status: "no_deals_in_window", insider_90d_buy_count: 0, insider_90d_sell_count: 0, insider_as_of: "2026-11-18" }),
+    "Không có lần mua, bán nội bộ nào trong 90 ngày (công bố gần nhất 2026-11-18)");
 });
 
 test("thứ hạng chất lượng nói đúng tỷ số đã dùng của từng ngành", () => {

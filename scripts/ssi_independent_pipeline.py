@@ -37,7 +37,7 @@ SSI_HISTORY = ROOT / "output" / "history" / "ssi-independent" / "predictions"
 VOLUME_CURVE_SHADOW_PATH = ROOT / "config" / "ssi_volume_curve_shadow.json"
 SSI_INTRADAY_HISTORY = ROOT / "output" / "history" / "ssi-independent" / "intraday"
 
-CALCULATION_VERSION = "2.11.0"
+CALCULATION_VERSION = "2.12.0"
 SIGNAL_CONTRACT_VERSION = "gen6-ssi-signal-v1"
 
 SIGNAL_SPANS = {
@@ -90,9 +90,11 @@ INDICATOR_EVIDENCE_FIELDS = (
 # trade-tape buy-pressure flag (+-4) behind the old extras guard.
 # ADR-026 (owner choice 2026-12-22, hybrid): fund_core adds the old v4 P/E
 # and P/B bands (steps/v2f_step_scoring.py) to the mean of its six ratios.
-SIGNAL_DEFINITION_VERSION = "ssi-signal-defs-6"
+# ADR-073 (owner decision 2026-12-30, no shadow): ``insider`` counts every deal once, by
+# its result; before, a deal counted when it was registered and again when it was done.
+SIGNAL_DEFINITION_VERSION = "ssi-signal-defs-7"
 SIGNAL_DEFINITIONS = {
-    "insider": "fhsc_disclosures_90d_window_confirmed_empty_neutral",
+    "insider": "fhsc_deals_90d_window_each_once_by_result_confirmed_empty_neutral",
     "depth_wall": "ssi_v3_trade_tape_same_session_accounted_min50pct",
     "ff_net": "foreign_5d20d_stance_plus_trend_accel_20d_v4",
     "vol_ratio_h": "vol_ma_ratio_five_bands_hold_breakout_v4",

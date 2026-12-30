@@ -1,6 +1,7 @@
 """Gen 6 production insider/depth_wall definitions (ADR-022)."""
 from __future__ import annotations
 
+import random
 import unittest
 
 from scripts.vnstock6_signal_definitions import (
@@ -20,6 +21,45 @@ def deal(day: str | None, side: str, shares: int = 1000, start: str | None = Non
         "side": side, "execution": {"date": day, "shares": shares if day else None},
         "registration": {"start_date": start, "end_date": None, "shares": None},
     }
+
+
+def notice(side: str, start: str | None, end: str | None, day: str | None = None, shares: int | None = 1000,
+           name: str | None = "Nguyễn Văn Á") -> dict:
+    """One FHSC notice: a registration without ``day``, a result with it."""
+    return {
+        "filer_name": name, "side": side, "execution": {"date": day, "shares": shares if day else None},
+        "registration": {"start_date": start, "end_date": end, "shares": 1000},
+    }
+
+
+# ADR-073, (notices, buys, sells, net shares) on DAY: what the provider really sends.
+PERIOD, OTHER_PERIOD = ("2026-11-04", "2026-12-03"), ("2026-12-04", "2026-12-31")
+DEAL_CASES = {
+    "registered, no result yet": ([notice("TRADE_BUY", *PERIOD)], 1, 0, 0),
+    "registered and done": ([notice("TRADE_BUY", *PERIOD, "2026-11-20"), notice("TRADE_BUY", *PERIOD)], 1, 0, 1000),
+    "done in part": ([notice("TRADE_SELL", *PERIOD), notice("TRADE_SELL", *PERIOD, "2026-12-03", 400)], 0, 1, -400),
+    "never traded": ([notice("TRADE_SELL", *PERIOD, "2026-12-03", None), notice("TRADE_SELL", *PERIOD)], 0, 0, 0),
+    "the result names the other side": (
+        [notice("TRADE_SELL", *PERIOD, "2026-11-20"), notice("TRADE_BUY", *PERIOD)], 0, 1, -1000),
+    "done as a transfer": ([notice("TRANSFER_IN", *PERIOD, "2026-11-20"), notice("TRADE_BUY", *PERIOD)], 0, 0, 0),
+    "a result published twice, once without its period": (
+        [notice("TRADE_SELL", *PERIOD, "2026-12-03"), notice("TRADE_SELL", None, None, "2026-12-03"),
+         notice("TRADE_SELL", *PERIOD)], 0, 1, -1000),
+    "a result published twice, on two days": (
+        [notice("TRADE_BUY", *PERIOD, "2026-11-19", 1000), notice("TRADE_BUY", *PERIOD, "2026-11-20", 1100)], 1, 0, 1100),
+    "two periods": ([notice("TRADE_BUY", *PERIOD, "2026-11-20"), notice("TRADE_BUY", *OTHER_PERIOD)], 2, 0, 1000),
+    "two people": (
+        [notice("TRADE_BUY", *PERIOD, "2026-11-20"), notice("TRADE_BUY", *PERIOD, name="Trần Thị B")], 2, 0, 1000),
+    "the same name, typed another way": (
+        [notice("TRADE_BUY", *PERIOD, "2026-11-20"), notice("TRADE_BUY", *PERIOD, name=" NGUYỄN  Văn Á ")], 1, 0, 1000),
+    "no name, nothing to match": (
+        [notice("TRADE_BUY", *PERIOD, "2026-11-20", name=None), notice("TRADE_BUY", *PERIOD, name=None)], 2, 0, 1000),
+    "a period given with the time of day": (
+        [notice("TRADE_BUY", *PERIOD, "2026-11-20"), notice("TRADE_BUY", *(f"{day}T00:00:00" for day in PERIOD))], 1, 0, 1000),
+    "values of another type": ([notice("TRADE_BUY", {"day": 4}, ["2026-12-03"], "2026-11-20", name=["An"])] * 2, 1, 0, 1000),
+    "the result comes after the signal date": (
+        [notice("TRADE_BUY", *OTHER_PERIOD, "2026-12-28"), notice("TRADE_BUY", *OTHER_PERIOD)], 1, 0, 0),
+}
 
 
 def tape_row(**overrides) -> dict:
@@ -74,6 +114,15 @@ class InsiderWindowTests(unittest.TestCase):
     def test_old_deals_only_score_neutral(self):
         result = insider_window({"status": "success", "rows": [deal("2026-06-12", "TRADE_BUY")]}, DAY)
         self.assertEqual((result["insider_90d_status"], result["score"]), ("no_deals_in_window", 0.0))
+
+    def test_each_deal_counts_once_by_its_result(self):
+        for name, (rows, buys, sells, net) in DEAL_CASES.items():
+            for order in (rows, rows[::-1]):
+                with self.subTest(name, rows=order):
+                    result = insider_window({"status": "success", "rows": order}, DAY)
+                    self.assertEqual((result["insider_90d_buy_count"], result["insider_90d_sell_count"],
+                                      result["insider_90d_net_shares"]), (buys, sells, net))
+                    self.assertEqual(result["insider_90d_status"], "window_scored" if buys + sells else "no_deals_in_window")
 
     def test_net_count_bands(self):
         for buys, sells, score in ((3, 0, 2.0), (1, 0, 1.0), (1, 1, 0.0), (0, 2, -1.0), (0, 3, -2.0)):
@@ -165,6 +214,19 @@ class ProductionDefinitionTests(unittest.TestCase):
 class CrossEngineTests(unittest.TestCase):
     """The two engines are independent code; identical inputs must agree."""
 
+    @staticmethod
+    def random_notices(seed: int) -> list[dict]:
+        pick = random.Random(seed)
+        return [
+            notice(
+                pick.choice(("TRADE_BUY", "TRADE_SELL", "TRANSFER_OUT")),
+                *pick.choice((PERIOD, OTHER_PERIOD, ("2026-09-01", "2026-09-30"), (None, None))),
+                pick.choice((None, "2026-09-22", "2026-09-23", "2026-11-20", "2026-12-03", "2026-12-28")),
+                pick.choice((None, 0, 500, 1000)), pick.choice(("An", " an", "Bình", None)),
+            )
+            for _ in range(pick.randint(1, 12))
+        ]
+
     def test_matches_ssi_on_the_same_inputs(self):
         from scripts.ssi_independent_pipeline import _production_depth, _production_insider
         from scripts.ssi_raw_features import insider_window_features, tape_depth_features
@@ -175,6 +237,10 @@ class CrossEngineTests(unittest.TestCase):
             {"status": "success", "rows": [deal("2026-06-12", "TRADE_BUY")]},
             {"status": "success", "rows": [deal("2026-12-01", "TRADE_BUY")] * 3 + [deal("2026-11-01", "TRADE_SELL")]},
             {"status": "success", "rows": [deal(None, "TRADE_SELL", start="2026-12-20"), deal("2026-12-21", "GIFT_OUT")]},
+            *({"status": "success", "rows": rows} for rows, *_ in DEAL_CASES.values()),
+            # Everything at once, and notices drawn at random from few people, days and periods.
+            {"status": "success", "rows": [row for rows, *_ in DEAL_CASES.values() for row in rows]},
+            *({"status": "success", "rows": self.random_notices(seed)} for seed in range(300)),
         ]
         for envelope in insider_cases:
             with self.subTest(insider=envelope):

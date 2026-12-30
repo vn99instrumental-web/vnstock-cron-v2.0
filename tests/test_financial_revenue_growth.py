@@ -89,7 +89,7 @@ class DefinitionAndParityTests(unittest.TestCase):
     def test_both_engines_declare_all_sector_growth(self):
         self.assertEqual(ssi.SIGNAL_DEFINITIONS["growth_core"], ALL_SECTOR_GROWTH)
         self.assertEqual(GEN6_DEFINITIONS["growth_core"], ALL_SECTOR_GROWTH)
-        self.assertEqual(ssi.SIGNAL_DEFINITION_VERSION, "ssi-signal-defs-6")
+        self.assertEqual(ssi.SIGNAL_DEFINITION_VERSION, "ssi-signal-defs-7")
 
     def test_parity_compares_growth_inputs_only_when_both_declare_it(self):
         both = {"signal_definitions": {"growth_core": ALL_SECTOR_GROWTH}}
