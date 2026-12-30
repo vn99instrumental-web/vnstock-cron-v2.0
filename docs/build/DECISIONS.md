@@ -2305,7 +2305,7 @@
   5. **SSI và Gen 6 mỗi bên một đoạn code riêng** nhưng khai cùng tên định nghĩa, nên phép đối chiếu vẫn so bản chạy thật với bản chạy thật và chuỗi phiên sạch không bị ngắt. Bản đối chứng cũ, đếm toàn bộ lịch sử (`legacy_signals`), giữ nguyên.
   6. **Nhãn:** SSI `ssi-signal-defs-7`, tính toán 2.12.0, `ssi-raw-features-3.13.0`; v5.0 `ssi-v5-signal-defs-5`, tính toán 5.0.4; Gen 6 `gen6-signal-defs-6`, tính toán 1.5.0.
   7. **Web:** "Không có giao dịch nội bộ trong 90 ngày (gần nhất …)" thành "Không có lần mua, bán nội bộ nào trong 90 ngày (công bố gần nhất …)". Câu cũ sẽ tự mâu thuẫn ở BVH: có công bố ngày 18/11 nhưng không có lần mua bán nào.
-- **v5.0 đếm lại từ đầu,** như ADR-059, 060 và 064: dòng của ba phiên 25, 28 và 29/12 rời khỏi số forward, phiên đầu tiên được tính là 30/12. Mỗi mốc dời ba phiên: 30 phiên từ 05/02 sang 10/02/2027, 100 phiên từ 14/05 sang 19/05/2027, bốn chỉ báo theo dõi từ 19/02 sang 24/02/2027. v4.17–4.19 không đếm lại; IC của chúng có thêm nhóm riêng theo `signal_definition_version`.
+- **v5.0 đếm lại từ đầu,** như ADR-059, 060 và 064: dòng của ba phiên 25, 28 và 29/12 rời khỏi số forward, phiên đầu tiên được tính là 30/12. Mỗi mốc dời ba phiên: 30 phiên có kết quả 5 phiên khoảng 24/02/2027, cũng là mốc của bốn chỉ báo theo dõi; 100 phiên khoảng đầu tháng 6/2027. Hai ngày 05/02 và 14/05 ghi trước đây còn thiếu 5 phiên chờ kết quả đầu tiên và ngày nghỉ. v4.17–4.19 không đếm lại; IC của chúng có thêm nhóm riêng theo `signal_definition_version`.
 - **Đã cân nhắc:**
 
   | Phương án | Được | Mất |

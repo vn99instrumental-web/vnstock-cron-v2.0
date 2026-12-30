@@ -444,10 +444,10 @@ Chủ dự án quyết định; hệ thống không tự đổi. Số đọc ở
 
 | Mốc | Dùng để | Điều kiện |
 |---|---|---|
-| **30 phiên** có kết quả 5 phiên (ước tính 10/02/2027) | Dừng sớm | Dừng hoặc xem lại nếu IC 5 phiên âm **và** nhóm 20% điểm cao nhất lỗ sau phí |
-| **100 phiên** (ước tính 19/05/2027) | Lên bản chính | Đủ cả ba: IC 5 phiên ≥ +0,02; IC cao hơn v4.19 trên cùng phiên; nhóm 20% điểm cao nhất lời sau phí |
+| **30 phiên** có kết quả 5 phiên (khoảng 24/02/2027) | Dừng sớm | Dừng hoặc xem lại nếu IC 5 phiên âm **và** nhóm 20% điểm cao nhất lỗ sau phí |
+| **100 phiên** (khoảng đầu tháng 6/2027) | Lên bản chính | Đủ cả ba: IC 5 phiên ≥ +0,02; IC cao hơn v4.19 trên cùng phiên; nhóm 20% điểm cao nhất lời sau phí |
 
-Hai ngày trên là ước tính của hệ thống, tính từ khi v5.0 đếm lại ngày 30/12 (ADR-073), và chưa trừ nghỉ Tết, nên thực tế sẽ muộn hơn.
+Hai ngày trên tính từ khi v5.0 đếm lại ngày 30/12 (ADR-073), gồm 5 phiên chờ kết quả đầu tiên và ngày nghỉ, với giả định sàn nghỉ Tết 04–10/02 (HOSE chưa công bố lịch). Ngày ước tính hiện trên web sớm hơn vì chưa tính các ngày này.
 
 **Vì sao không lên bản chính ngay ở mốc 30 phiên.** Lấy 501 phiên đã đo, trượt từng cửa sổ và xem công thức nào qua được cả ba điều kiện:
 
