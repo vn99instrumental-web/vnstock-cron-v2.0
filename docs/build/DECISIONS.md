@@ -2343,3 +2343,73 @@
   - Bản đăng ký đã hết kỳ mà không bao giờ có kết quả vẫn được đếm: 7 bản trong 12 tháng.
   - Kết quả ghi kỳ khác với bản đăng ký thì thành hai giao dịch.
 - **Quay lại nếu có sự cố:** revert commit của ADR này. Khi đó v5.0 lại phải đếm từ đầu.
+
+## ADR-074 — Đo kế hoạch mua trên lượt BUY thật, đọc được ngay khi chưa đủ phiên (2026-12-30)
+
+- **Trạng thái:** ACCEPTED, owner yêu cầu 29/12 ("hoàn thiện tab phân tích không cần đợi đủ phiên"). Đóng E15.11. Điểm, nhãn và mức giá của mọi bản không đổi.
+- **Vấn đề:** tab Phân tích chỉ đếm lời lỗ trong 16 ngày lịch, không kiểm lệnh chờ có khớp, không bán theo T+2 và không trừ phí. Kế hoạch của v5.0 kéo dài 20 phiên, nên "chưa chạm" ở tab đó chưa nói được kế hoạch có lời hay không.
+- **Quyết định:**
+  1. **Mỗi lượt SSI đi lại mọi lượt BUY và STRONG BUY ở lượt chốt** của từng bản, trên cùng nến SSI, bằng `scripts/trade_plan_outcomes.py`. Kết quả nằm trong file Phân tích của bản đó, khối `plan_outcomes`, trên nhánh `serving-ssi`.
+  2. **Luật đi lệnh, giống nhau cho mọi cách mua bán:**
+
+     | Bước | Luật |
+     |---|---|
+     | Mua | Lệnh chờ (v5.0, vừa lên BUY ở lượt chốt): phiên sau giá thấp nhất chạm mức chờ thì khớp, ở giá mở cửa nếu mở thấp hơn, không thì ở mức chờ; không chạm thì mua giá đóng cửa phiên đó. Mọi trường hợp khác: mua giá đóng cửa phiên tín hiệu |
+     | Bán sớm nhất | Phiên thứ 2 sau phiên mua (T+2) |
+     | Cắt lỗ, chốt lời | Mức tính lại từ giá mua. Mở cửa vượt mức thì bán ở giá mở cửa. Một phiên chạm cả cắt lỗ và chốt lời thì tính cắt lỗ |
+     | Chốt nửa | Chạm mức chốt 1 thì bán nửa; từ phiên sau, cắt lỗ của nửa còn lại dời về giá mua |
+     | Hết hạn | Hết số phiên tối đa của kế hoạch thì bán phần còn lại giá đóng cửa |
+     | Phí | 0,4% một vòng mua bán, đọc từ `config/paper_portfolio.json` |
+     | So thị trường | Trừ mức tăng trung bình của cả rổ mã (mỗi mã như nhau), từ giá đóng cửa phiên tín hiệu tới ngày bán từng phần |
+
+  3. **Các cách mua bán đem so.** Mức ATR đọc từ `config/ssi_independent.json` và từ code, web không ghi cứng.
+
+     | Bản | Cách so |
+     |---|---|
+     | v5.0 | Kế hoạch của bản (chờ giá, 3 / 5 / 8 ATR); mua ngay với 3 / 5 / 8 ATR; mua ngay với mức cũ 1,5 / 2 / 3 ATR; mua ngay rồi giữ 20 phiên |
+     | v4.17–v4.19 | Kế hoạch của bản (mua ngay, 1,5 / 2 / 3 ATR, không làm tròn bước giá); mua ngay với mức của v5.0; mua ngay rồi giữ 20 phiên |
+
+  4. **Đọc được ngay, không đợi đủ phiên.** Lượt chưa bán xong tính theo giá đóng cửa gần nhất. Bảng có hai nhóm cột: "Lượt đã đóng" và "Tính cả lượt đang giữ". Dưới 100 lượt đã đóng thì web ghi rõ "Mẫu còn nhỏ, số dưới đây là tạm tính".
+  5. **Python tính mọi con số**, kể cả tỷ lệ bị cắt lỗ và t-stat theo ngày tín hiệu. Web chỉ lọc trường, đặt câu và hiển thị (`web/lib/plan-outcomes.ts`). File chỉ giữ 400 lượt mới nhất; bảng tổng tính trên mọi lượt.
+  6. **Hai giao diện, cùng một nguồn số:** v4.17–v4.19 hiện ở đầu "Góc tổng thể" và trong "Từng mã" (`web/components/plan-outcomes.tsx`). v5.0 hiện ở đầu tab Phân tích của Bàn giao dịch, kể cả lúc còn chờ kết quả 5 phiên (`web/components/desk/plan-outcomes.tsx`, dựng ở server).
+  7. **Lỗi ở phần đo không chặn lượt chấm.** Khối để trống, web ẩn bảng, log có một dòng cảnh báo `Kế hoạch mua chưa đo được ở lượt này`.
+- **Số đầu tiên** (dựng lại bằng code này trên bản thu chốt `20261229T163055Z-8bab12b4`, nến tới 29/12; "hơn thị trường" là lời sau phí trừ mức tăng của rổ trong cùng khoảng giữ, trong ngoặc là t-stat theo ngày tín hiệu):
+
+  | Bản | Cách mua bán | Lượt | Đã đóng | Bị cắt lỗ (trong lượt đã đóng) | Lời TB, tính cả lượt đang giữ | Hơn thị trường |
+  |---|---|---:|---:|---:|---:|---:|
+  | v4.19 | 1,5 / 2 / 3 ATR (kế hoạch của bản) | 1.026 | 783 | 90% | −2,96% | −0,89% (−9,2) |
+  | v4.19 | 3 / 5 / 8 ATR | 1.026 | 526 | 92% | −4,79% | −1,00% (−8,3) |
+  | v4.19 | Giữ 20 phiên | 1.026 | 115 | — | −5,69% | −1,11% (−9,0) |
+  | v4.18 | 1,5 / 2 / 3 ATR | 1.319 | 1.017 | 81% | −2,43% | −0,58% (−3,8) |
+  | v4.17 | 1,5 / 2 / 3 ATR | 678 | 485 | 86% | −2,46% | −0,63% (−3,7) |
+  | v5.0 | Kế hoạch của bản (3 / 5 / 8 ATR) | 71 | 1 | — | −0,16% | −0,64% (3 ngày) |
+  | v5.0 | 1,5 / 2 / 3 ATR | 71 | 9 | — | −0,44% | −0,92% (3 ngày) |
+  | v5.0 | Giữ 20 phiên | 71 | 0 | — | −0,07% | −0,56% (3 ngày) |
+
+  - **Đọc thế nào:**
+    - Rổ 100 mã giảm trung bình 2,07% trong cùng các khoảng giữ của kế hoạch v4.19. Phần lớn mức lỗ là do thị trường tháng 12.
+    - Ba bản v4 vẫn kém rổ sau phí, ở cả ba cách bán.
+    - Cách bán sát (1,5 / 2 / 3 ATR) kém rổ ít nhất, nhưng ba cách chỉ cách nhau khoảng 0,2 điểm %.
+  - **Lượt đã đóng nghiêng về lượt bị cắt lỗ sớm**, nên đọc cột "tính cả lượt đang giữ".
+  - **t-stat tính theo ngày tín hiệu cao hơn thực tế**, vì các khoảng giữ của ngày liền nhau chồng lên nhau.
+  - **v5.0 chưa có lệnh chờ nào:** 71/71 lượt là "thị trường giảm sâu, mua ngay".
+- **Đã kiểm:**
+
+  | Phép thử | Kết quả |
+  |---|---|
+  | 22 test Python | Qua: T+2, mở cửa vượt mức, chốt nửa, dời cắt lỗ, cùng phiên chạm hai mức, hết hạn, lệnh chờ khớp và không khớp, làm tròn bước giá, so thị trường từng nửa, lọc lượt, lỗi không chặn lượt chấm |
+  | So tay với nến, 4 lượt thật | Khớp tới 4 chữ số: BCM cắt lỗ 27/11, BWE chốt cả hai mức, GVR chốt nửa rồi hòa vốn, BCM giữ 20 phiên |
+  | Cả pipeline SSI, code main có và không có thay đổi này, cùng bản thu | 400/400 dòng sổ giống hệt ở mọi trường. File Phân tích chỉ thêm khối `plan_outcomes`, khoảng 28 KB nén mỗi bản v4 và 5 KB cho v5.0 |
+  | Web chạy ở máy trên số vừa dựng; v4.19 và v5.0; 1280 và 390 px; sáng và tối | Số trên màn hình khớp file Python; không tràn ngang; không lỗi console; bảng từng lượt cuộn trong khung riêng |
+- **Đã cân nhắc:**
+
+  | Phương án | Được | Mất |
+  |---|---|---|
+  | **A. Đo mỗi lượt, hiện số tạm kèm nhãn mẫu nhỏ** (chọn) | Owner thấy ngay; số tự đầy dần; đổi kế hoạch thì đo lại mà không cần sửa code | Số đầu dễ bị đọc quá tay, nên web ghi rõ mẫu nhỏ và tách hai nhóm cột |
+  | B. Chỉ hiện khi đủ 100 lượt đã đóng | Không ai đọc nhầm số tạm | v5.0 phải đợi vài tuần; owner yêu cầu không đợi |
+  | C. Tính trên web bằng TypeScript | Không đổi pipeline | Trái luật một nguồn số; web không có sẵn nến SSI |
+- **Đánh đổi:**
+  - Lượt trong phiên chưa có nến của ngày. Vì vậy lượt đang giữ tính theo giá đóng cửa phiên trước, và lượt của phiên chưa đóng cửa ghi "chưa tính".
+  - 295 lượt cũ của v4.18 không có ATR nên không đo được.
+  - Đây là kết quả theo dõi trên tín hiệu đã phát, không phải backtest. Nhưng mới khoảng 23 phiên, và đều nằm trong một đợt giảm.
+- **Quay lại nếu có sự cố:** revert commit của ADR này. Điểm, nhãn và mức giá không phụ thuộc vào phần này.

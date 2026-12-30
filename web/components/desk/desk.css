@@ -492,6 +492,14 @@ main:has([data-desk]) > [role="status"] { margin: 0; border-width: 0 0 1px; bord
 .desk .measure tbody th > span { margin-left: 4px; font-size: 12.5px; font-weight: 400; color: var(--ink-2); }
 .desk .measure.twins td { height: 29px; }
 .desk .measure .after { padding-left: 40px; }
+/* Kế hoạch mua chạy trên lượt BUY thật (ADR-074) */
+.desk .plan-small { max-width: 110ch; margin: 6px 0 10px; padding: 10px 14px; border-radius: 8px; background: var(--hover); color: var(--ink-2); }
+.desk .plan-table thead .plan-span { text-align: center; color: var(--ink-2); font-weight: 650; }
+.desk .plan-table td { height: 50px; }
+.desk .plan-t { display: block; font-size: 12px; line-height: 1.25; }
+.desk .plan-notes { display: grid; gap: 4px; }
+.desk .plan-trades :is(th, td) { height: 34px; }
+.desk .plan-trades tbody th { font-size: 14px; }
 .desk .cell { display: flex; align-items: center; gap: 10px; }
 .desk .cell > b { min-width: 52px; text-align: right; }
 .desk .progress { flex: none; width: 120px; height: 6px; border-radius: 3px; background: var(--track); }

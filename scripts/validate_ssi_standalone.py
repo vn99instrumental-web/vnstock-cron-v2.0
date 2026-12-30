@@ -24,6 +24,8 @@ RUNTIME_FILES = (
     ROOT / "scripts" / "ic_cohorts.py",
     ROOT / "scripts" / "forward_ic_snapshot.py",
     ROOT / "scripts" / "signal_outcome_analysis.py",
+    # ADR-074: the buy plan walked on the same bars.
+    ROOT / "scripts" / "trade_plan_outcomes.py",
     ROOT / "scripts" / "paper_portfolio.py",
     ROOT / "config" / "paper_portfolio.json",
     ROOT / "scripts" / "eval_forward_ic.py",

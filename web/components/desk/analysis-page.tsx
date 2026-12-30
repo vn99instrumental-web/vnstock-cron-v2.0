@@ -3,10 +3,12 @@ import type { FactorPair } from "@/components/corr-heatmap";
 import { getCompanyName } from "@/lib/company-names";
 import type { GitHubAnalysisSnapshot } from "@/lib/data-source/github-serving";
 import { watchedSignal } from "@/lib/display-fields";
+import { parsePlanOutcomes } from "@/lib/plan-outcomes";
 import { dailySignals } from "@/lib/signal-results";
 import { getSsiIndependentDashboard, type SsiIndependentDashboard } from "@/lib/ssi-independent";
 import { AnalysisDesk } from "./analysis-desk";
 import { DeskShell } from "./desk-shell";
+import { PlanOutcomesReport } from "./plan-outcomes";
 import { sideOf } from "./scales";
 import { outcomeOptions, sessionsPassed, trackingSpan } from "./signal-definition";
 import type { VersionOption } from "./status-bar";
@@ -25,6 +27,8 @@ export async function AnalysisPage({ dashboard, versions, data, missing, planSes
   const span = trackingSpan(data.definition);
   const waiting = [...new Set(rows.filter((row) => row.std_outcome == null).map((row) => row.signal_date))];
   const measured = rows.some((row) => row.std_outcome != null || row.ret_5d != null);
+  // ADR-074: kế hoạch mua chạy trên lượt BUY thật; dựng ở server rồi đưa vào bàn như một khối có sẵn.
+  const planOutcomes = parsePlanOutcomes(data.plan_outcomes, version);
   return (
     <DeskShell tab="/phan-tich" version={version}>
       <AnalysisDesk key={version} version={version} versions={versions} stage={dashboard.stage} rows={rows}
@@ -32,6 +36,7 @@ export async function AnalysisPage({ dashboard, versions, data, missing, planSes
         companies={Object.fromEntries(rows.flatMap(({ symbol }) => { const name = getCompanyName(symbol); return name ? [[symbol, name]] : []; }))}
         passed={sessionsPassed(waiting, dashboard.history, dashboard.latest, span)}
         span={span} targets={outcomeOptions(data.definition)} planSessions={planSessions} missing={missing}
+        plan={planOutcomes ? <PlanOutcomesReport data={planOutcomes} /> : null}
         reference={measured ? null : await mostMeasured(versions.filter((option) => option.version !== version))} />
     </DeskShell>
   );

@@ -20,6 +20,7 @@ import { EmptyState, InsightStrip, PageHeader } from "@/components/ui";
 import { getCompanyName } from "@/lib/company-names";
 import { formulaOfGroups } from "@/lib/interpret";
 import { analysisResult, buyBreakdown } from "@/lib/display-fields";
+import { parsePlanOutcomes } from "@/lib/plan-outcomes";
 import { ssiServing } from "@/lib/data-source/ssi-serving";
 import { historyPage, parseHistoryQuery, type HistorySearchParams } from "@/lib/history-query";
 import { getSsiIndependentDashboard } from "@/lib/ssi-independent";
@@ -181,6 +182,7 @@ export async function SsiAlignedDashboard({
           pairs={data.pairs as unknown as FactorPair[]}
           split={data.split as unknown as FactorCorrSplit[]}
           planSessions={planSessions}
+          planOutcomes={parsePlanOutcomes(data.plan_outcomes, currentVersion)}
         />
       </>
     );
