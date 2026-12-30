@@ -18,7 +18,7 @@ from scripts.forward_ic_snapshot import MIN_DAYS as IC_MIN_DAYS, build_snapshot 
 from scripts.paper_portfolio import build_report as paper_portfolio_report, load_config as paper_portfolio_config, round_trip_pct
 from scripts.ssi_version_review import build_review as version_review_report
 from scripts.signal_outcome_analysis import BarCache, build_analysis as outcome_analysis
-from scripts.trade_plan_outcomes import build_plan_outcomes
+from scripts.trade_plan_outcomes import safe_plan_outcomes
 from scripts.ic_cohorts import cohort_ic
 from scripts import ssi_feature_engine as feature_engine
 from scripts import ssi_intraday_stability as intraday_stability
@@ -1178,7 +1178,7 @@ def _build_profiles(
             version_rows, ssi_bars, version=version, generated_at=generated, source="ssi",
             inputs=analysis_inputs(config["profiles"][version]),
         )
-        analyses[version]["plan_outcomes"] = build_plan_outcomes(
+        analyses[version]["plan_outcomes"] = safe_plan_outcomes(
             version_rows, ssi_bars, ssi_ohlc.keys(), version=version,
             plan=config["profiles"][version].get("trade_plan"), reference=reference_plan,
             reference_profile=reference_profile, cost_pct=plan_cost_pct, generated_at=generated,

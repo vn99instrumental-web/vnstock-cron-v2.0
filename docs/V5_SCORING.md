@@ -284,7 +284,7 @@ Các khoảng cách nằm ở khối `trade_plan` của profile trong `config/ss
 
 **Vì sao giá mua của v5.0 lúc này vẫn trùng v4.19.** Mức rơi dùng cho ngày 25/12 là 11,4%, nên cả 20 mã BUY trở lên đều rơi vào dòng "từ 8%". Giá mua sẽ khác khi thị trường hồi lên trên mức đó và có mã vừa lên BUY ở lượt chốt; còn cắt lỗ và chốt lời thì đã khác ngay. Ví dụ BID ngày 25/12, giá 23,00, cả hai bản đều chấm BUY: v4.19 cắt lỗ 22,09, chốt 24,21 và 24,81; v5.0 cắt lỗ 21,20, chốt 26,00 và 27,85.
 
-Giới hạn cần biết: tab Phân tích đếm lời lỗ trong 16 ngày lịch (khoảng 10 phiên) và không kiểm lệnh chờ có khớp hay không. Kế hoạch của v5.0 kéo dài tới 20 phiên, nên "chưa chạm" ở tab đó chưa phải kết quả cuối.
+Theo dõi trên lượt thật (ADR-074): mỗi lượt SSI đi lại mọi lượt BUY theo đúng kế hoạch này. Bộ đo kiểm lệnh chờ có khớp không, bán từ T+2, trừ 0,4% phí, rồi so với mua ngay ở mức cũ 1,5 / 2 / 3 ATR và với giữ 20 phiên. Kết quả nằm ở đầu tab Phân tích, bảng "Kế hoạch mua chạy trên lượt BUY thật". Lượt chưa bán xong tính theo giá đóng cửa gần nhất; dưới 100 lượt đã đóng thì bảng ghi là số tạm. Phần "chạm chốt lời hay cắt lỗ" bên dưới bảng đó vẫn chỉ đếm khoảng 10 phiên.
 
 ## Vì sao chọn và bỏ từng chỉ báo
 

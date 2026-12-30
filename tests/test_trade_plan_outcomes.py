@@ -213,5 +213,21 @@ class OpenAndSummaryTests(unittest.TestCase):
         self.assertAlmostEqual(t_value, round(2.0 / (1.0 / 3 ** 0.5), 2))
 
 
+class SafeWrapperTests(unittest.TestCase):
+    def test_a_failure_leaves_the_block_empty_and_warns(self):
+        import contextlib, io
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            block = plans.safe_plan_outcomes(None, None, [], version="ssi-test", plan=None, reference=None,
+                                             cost_pct=COST, generated_at="t")
+        self.assertIsNone(block)
+        self.assertIn("::warning title=Kế hoạch mua chưa đo được ở lượt này::ssi-test", out.getvalue())
+
+    def test_the_pipeline_calls_the_safe_wrapper(self):
+        source = (Path(__file__).resolve().parents[1] / "scripts" / "ssi_independent_pipeline.py").read_text(encoding="utf-8")
+        self.assertIn('analyses[version]["plan_outcomes"] = safe_plan_outcomes(', source)
+        self.assertNotIn("build_plan_outcomes(", source)
+
+
 if __name__ == "__main__":
     unittest.main()

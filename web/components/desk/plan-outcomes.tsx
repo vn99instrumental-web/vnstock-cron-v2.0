@@ -106,8 +106,8 @@ export function PlanOutcomesReport({ data }: { data: PlanOutcomes }) {
           <thead>
             <tr>
               <th scope="col" rowSpan={2}>Cách mua và bán</th>
-              <th scope="colgroup" colSpan={5} className="group">Lượt đã đóng</th>
-              <th scope="colgroup" colSpan={3} className="group after">Tính cả lượt đang giữ</th>
+              <th scope="colgroup" colSpan={5} className="plan-span">Lượt đã đóng</th>
+              <th scope="colgroup" colSpan={3} className="plan-span after">Tính cả lượt đang giữ</th>
             </tr>
             <tr>
               <th scope="col" className="num">Lượt</th>

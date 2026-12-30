@@ -339,3 +339,17 @@ def build_plan_outcomes(
         "policies": [{**policy, "summary": summarize(by_policy[policy["key"]])} for policy in measured],
         "trades": trades[:MAX_TRADES],
     }
+
+
+def safe_plan_outcomes(*args: Any, **kwargs: Any) -> dict[str, Any] | None:
+    """``build_plan_outcomes`` for the pipeline: a failure here leaves the block empty instead of stopping the run.
+
+    Scores, labels and prices never depend on this block, so the run goes on and the log gets one warning line.
+    """
+    try:
+        return build_plan_outcomes(*args, **kwargs)
+    except Exception as error:  # noqa: BLE001 - whatever breaks here, the scoring run must still publish
+        version = kwargs.get("version", "?")
+        print(f"::warning title=Kế hoạch mua chưa đo được ở lượt này::{version}: {type(error).__name__}: {error}. "
+              "Điểm, nhãn và mức giá không bị ảnh hưởng.")
+        return None
