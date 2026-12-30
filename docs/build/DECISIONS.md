@@ -2343,6 +2343,11 @@
   - Bản đăng ký đã hết kỳ mà không bao giờ có kết quả vẫn được đếm: 7 bản trong 12 tháng.
   - Kết quả ghi kỳ khác với bản đăng ký thì thành hai giao dịch.
 - **Quay lại nếu có sự cố:** revert commit của ADR này. Khi đó v5.0 lại phải đếm từ đầu.
+- **Cập nhật 30/12, lượt chạy thật đầu tiên** (09:25, bản thu `20261230T022552Z-59cb184d`, lượt mẹ [52662603407](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/52662603407)): đạt.
+  - Đủ 99 mã đã khớp lệnh × 4 bản chấm ở SSI và × 3 bản ở Gen 6, nhãn mới đúng ở cả hai bên. SJS chưa có lệnh nào nên không có dòng.
+  - Số lần mua, bán nội bộ trong sổ bằng bản đếm độc lập ở mọi mã, cả hai bên.
+  - Phép đối chiếu: PASS, 165 mục, 0 lệch.
+  - Dòng v5.0 của 25, 28 và 29/12 đã rời số forward. Điểm, khuyến nghị và nhãn trong sổ cũ không đổi.
 
 ## ADR-074 — Đo kế hoạch mua trên lượt BUY thật, đọc được ngay khi chưa đủ phiên (2026-12-30)
 
@@ -2413,3 +2418,46 @@
   - 295 lượt cũ của v4.18 không có ATR nên không đo được.
   - Đây là kết quả theo dõi trên tín hiệu đã phát, không phải backtest. Nhưng mới khoảng 23 phiên, và đều nằm trong một đợt giảm.
 - **Quay lại nếu có sự cố:** revert commit của ADR này. Điểm, nhãn và mức giá không phụ thuộc vào phần này.
+
+## ADR-075 — Trợ lý AI phân tích cổ phiếu đọc số SSI; Gen 6 chạy tiếp để đối chiếu (2026-12-30)
+
+- **Trạng thái:** ACCEPTED. Owner quyết ngày 30/12: đổi sang SSI, Gen 6 vẫn chạy song song để xem đối chiếu trên dashboard. Chỉ đổi tài liệu hướng dẫn. Code, điểm, lịch chạy, dashboard và hai flow Zalo (đã đọc SSI từ 22/12) không đổi.
+- **Vấn đề:** từ 17/11, `AGENTS.md`, `README.md` và `docs/STOCK_ANALYSIS_GEN6_SOURCE.md` bảo trợ lý AI lấy số kỹ thuật từ Gen 6 v6.4.18. Từ 23/12 dashboard mở SSI v4.19 trước tiên (ADR-037). Cùng một mã, trợ lý và dashboard vì thế hay nói hai khuyến nghị khác nhau:
+
+  | Lượt chốt | Khác khuyến nghị | Khác phía (mua / giữ / bán) | Mua đối bán |
+  |---|---:|---:|---|
+  | 22/12 | 64/100 mã | 45 | 7 |
+  | 23/12 | 75 | 59 | 11 |
+  | 24/12 | 62 | 41 | 6 |
+  | 25/12 | 53 | 40 | 7 |
+  | 28/12 | 71 | 46 | 5 |
+  | 29/12 | 60 | 47 | 8: CTS, DIG, KOS, NLG, PDR, STB, VCG, VIX |
+  | Cộng | 385/600 (64%) | 278 (46%) | 44 (7%) |
+
+  Nguyên nhân là hai **bản chấm** khác nhau, không phải hai engine lệch nhau: cùng bản v4.18 thì SSI và Gen 6 ra khuyến nghị giống nhau ở 600/600 dòng.
+- **Quyết định:**
+  1. SSI là nguồn duy nhất cho điểm, khuyến nghị, chỉ báo và mức giá trong bài phân tích cổ phiếu. Quy trình ở `docs/STOCK_ANALYSIS_SOURCE.md`.
+  2. Bản chấm chính đọc từ `primary_version` trong `metadata.json` ở mỗi lần, không ghi cứng. Đổi bản chính trên SSI thì trợ lý tự theo.
+  3. Gen 6 chạy song song như cũ: n8n gọi cả hai, mỗi lượt đều so 165 mục (ADR-072), kết quả ở trang `/vnstock6`. Trợ lý chỉ đọc Gen 6 khi được hỏi hai bên có khớp không. Vì vậy gia hạn vnstock Silver trước 21/03/2027 (E9.39) vẫn là việc phải làm.
+  4. Không đọc được SSI thì nói thẳng là không đọc được. Không lấy Gen 6 hay file V4 cũ thay vào.
+  5. `docs/STOCK_ANALYSIS_GEN6_SOURCE.md` còn lại một trang chỉ đường, vì có thể còn trợ lý lưu đường dẫn đó. `CLAUDE.md` có thêm một dòng, vì Claude Code chỉ đọc file này.
+- **Đã cân nhắc:**
+
+  | Phương án | Được | Mất |
+  |---|---|---|
+  | **A. Trợ lý đọc bản chính của SSI** (chọn) | Trợ lý và dashboard nói cùng một khuyến nghị; không phụ thuộc gói vnstock | File lớn hơn, xem giới hạn thứ nhất |
+  | B. Giữ Gen 6 v6.4.18 | Không phải sửa gì | Khác dashboard ở 64% số dòng; hết gói Silver là hết số |
+  | C. Đọc cả hai rồi tự chọn | Nhiều thông tin hơn | Hai khuyến nghị cho một mã, trợ lý phải tự phán đoán |
+
+- **Đã kiểm trên lượt 09:25 ngày 30/12,** làm theo tài liệu mới như một trợ lý chỉ có link tải thẳng:
+  - 99/99 dòng của bản chính bằng sổ cái về điểm, khuyến nghị và giá. Điểm bằng tổng điểm các nhóm cộng điểm thưởng ở cả 99 dòng.
+  - Ra đúng kết quả cho mã STRONG BUY (HPG, BCM), NEUTRAL (VCB), SELL (DIG, VCK), mã chưa khớp lệnh (SJS) và mã ngoài danh sách (AAA).
+  - Mọi tên trường trong tài liệu đều có trong file thật; lệnh mẫu chạy được; không link nào hỏng.
+  - Giao đoạn chữ ở mục 9 cho một trợ lý AI chỉ có công cụ đọc web: đọc đúng cả ba mã ACB, HPG, VRE. Nhưng phải đọc 8 lần, mất 89 giây, vì mỗi lần công cụ chỉ trả về khoảng 40.000 trên 1,59 triệu ký tự.
+  - Gen 6 vẫn chạy và khớp SSI ở chính lượt đó (165 mục, 0 lệch); dashboard trả PASS.
+- **Giới hạn đã biết:**
+  - **GitHub contents API trả nội dung rỗng cho file quá 1.048.576 byte.** `today/` của bản chính SSI là 1.592.218 byte nên bị rỗng; của Gen 6 v6.4.18 là 1.010.280 byte nên vẫn đọc được. Link tải thẳng và bản checkout đọc được cả hai. Mới đo trên chính API này; phần kết nối GitHub có sẵn trong ChatGPT hay Claude thì chưa thử.
+  - Trợ lý đọc web vội vàng có thể dừng ở đoạn đầu rồi nói "không có mã này". Tài liệu và đoạn chữ để dán đã dặn đọc tiếp. Cách sửa tận gốc cho cả hai giới hạn là đăng thêm một file nhỏ cho mỗi mã (E9.44, chờ owner vì đổi pipeline).
+  - Hướng dẫn đã lưu sẵn trong ChatGPT, Claude… nằm ngoài repo. Owner tự thay bằng đoạn ở mục 9 của tài liệu mới.
+  - Điểm của bản chính chưa chứng minh được là dự báo được giá (IC 5 phiên −0,006 trên 18 phiên). Tài liệu buộc bài phân tích nói rõ điều này.
+- **Quay lại nếu có sự cố:** revert commit của ADR này.

@@ -42,11 +42,13 @@ Dashboard production: <https://trading-snapshot-dl.vercel.app>. Cần đăng nh�
 - **Mỗi lượt đều so hai bên:** 165 con số mỗi mã, theo danh sách ở `config/gen6_ssi_parity.json` (ADR-072). Kết quả ở trang Đối chiếu (`/vnstock6`). Phép so chỉ báo cáo, không chặn việc đăng điểm.
 - Gen 6 được giữ chạy song song theo quyết định của chủ dự án (ADR-065). Gói vnstock Silver mà Gen 6 cần hết hạn ngày 21/03/2027; SSI không bị ảnh hưởng.
 
-## Nguồn kỹ thuật mặc định cho phân tích cổ phiếu (từ 17/11/2026)
+## Nguồn kỹ thuật cho bài phân tích cổ phiếu: SSI (từ 30/12/2026)
 
-Khi phân tích một mã cổ phiếu, đọc **Gen6** tại `output/serving/vnstock6/current/` trên nhánh [`serving-gen6`](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/tree/serving-gen6/output/serving/vnstock6/current) (từ ADR-056 màn hình không còn nằm trên `main`); xác nhận version hiện hành trong `output/vnstock6/native-status.json` (nhánh `main`) và `output/serving/vnstock6/current/metadata.json` (nhánh `serving-gen6`). Kiểm ngày 29/12/2026: profile chính `v6.4.18`; `v6.4.19-shadow` chỉ để đối chiếu. **Không dùng tín hiệu/score V4 cũ làm dữ liệu kỹ thuật hiện tại.** Quy trình và các đường dẫn: [docs/STOCK_ANALYSIS_GEN6_SOURCE.md](docs/STOCK_ANALYSIS_GEN6_SOURCE.md).
+Khi phân tích một mã cổ phiếu, trợ lý AI đọc số của **SSI** tại `output/serving/ssi/current/` trên nhánh [`serving-ssi`](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/tree/serving-ssi/output/serving/ssi/current) (ADR-075). Tên bản chấm chính lấy từ `primary_version` trong [`metadata.json`](https://raw.githubusercontent.com/vn99instrumental-web/vnstock-cron-v2.0/serving-ssi/output/serving/ssi/current/metadata.json) ở mỗi lần đọc, nên trợ lý và dashboard nói cùng một khuyến nghị.
 
-Chính sách trên áp dụng cho **bài phân tích cổ phiếu/agent nghiên cứu**, không tự sửa công thức hoặc chuyển đổi deployment của pipeline.
+Gen 6 vẫn chạy song song để đối chiếu trên dashboard. **Không lấy điểm Gen 6 hay file V4 cũ trong `output/` làm số kỹ thuật cho bài phân tích.** Các bước, tên trường, đơn vị và đoạn chữ để dán vào hướng dẫn của trợ lý: [docs/STOCK_ANALYSIS_SOURCE.md](docs/STOCK_ANALYSIS_SOURCE.md).
+
+Quy ước này dành cho bài phân tích, không đổi cách chấm điểm hay lịch chạy.
 
 Hệ thống V4 cũ (`v4.19-shadow`, `v4.18`, `v4.17`, `v4.9`, `v4.8`, `v4.1`, `v2.3`) ghi sổ lần cuối ngày 10/11/2026, chỉ còn để tra cứu. Sổ nằm trong lịch sử Git ([docs/DATA_RETENTION.md](docs/DATA_RETENTION.md)); cách tính trọng số của `v4.19-shadow` ở [docs/V419_SHADOW_WEIGHTING.md](docs/V419_SHADOW_WEIGHTING.md).
 
