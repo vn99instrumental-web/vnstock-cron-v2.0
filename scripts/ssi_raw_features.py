@@ -9,7 +9,7 @@ import unicodedata
 from datetime import date, datetime
 from pathlib import Path
 from statistics import median
-from typing import Any, Iterable
+from typing import Any, Iterable, Iterator
 
 
 from scripts import ssi_feature_engine as feature_engine
@@ -1165,6 +1165,16 @@ SESSION_PRESSURE_FIELDS = (
 )
 
 
+def _placed_orders(row: dict[str, Any]) -> tuple[float, float] | None:
+    """Of one session: shares per placed buy order over shares per placed sell order, and the shares
+    placed to buy. None until the provider has counted the orders."""
+    placed = [finite(row.get(key)) for key in ("total_buy", "total_sell", "total_trade_buy", "total_trade_sell")]
+    if any(value is None or value <= 0 for value in placed):
+        return None
+    buy_orders, sell_orders, buy_shares, sell_shares = placed
+    return (buy_shares / buy_orders) / (sell_shares / sell_orders), buy_shares
+
+
 def placed_order_features(
     session: list[dict[str, Any]], session_dates: Iterable[str], signal_date: str,
 ) -> dict[str, Any]:
@@ -1184,11 +1194,11 @@ def placed_order_features(
     size_logs, bought, traded, demand_days = [], 0.0, 0.0, 0
     for day in days[-ORDER_SIZE_SESSIONS:]:
         row = by_date.get(day) or {}
-        placed = [finite(row.get(key)) for key in ("total_buy", "total_sell", "total_trade_buy", "total_trade_sell")]
-        if any(value is None or value <= 0 for value in placed):
+        placed = _placed_orders(row)
+        if placed is None:
             continue
-        buy_orders, sell_orders, buy_shares, sell_shares = placed
-        size_logs.append(math.log((buy_shares / buy_orders) / (sell_shares / sell_orders)))
+        size_ratio, buy_shares = placed
+        size_logs.append(math.log(size_ratio))
         result["placed_orders_as_of"] = day
         matched = finite(row.get("total_match"))
         if day in days[-BUY_DEMAND_SESSIONS:] and matched is not None:
@@ -1359,14 +1369,27 @@ def _insider_deals(
     return deals
 
 
+def _window_deals(rows: list[dict[str, Any]], last_day: int, window_days: int) -> Iterator[tuple[int, int, float]]:
+    """(day, 1 for a buy or -1 for a sell, shares) of every deal the window counts, each once (ADR-073).
+
+    A deal whose period ended without a share traded is neither a buy nor a sell.
+    """
+    for day, deal, row in _insider_deals(rows, last_day):
+        shares = finite(deal.get("shares")) if deal is not None else None
+        if day < last_day - window_days or (deal is not None and not shares):
+            continue
+        kind = str(_value(row, "transaction_type", "deal_type", "type", "side") or "").lower()
+        if any(word in kind for word in ("mua", "buy", "purchase", "acqui")):
+            yield day, 1, shares or 0
+        elif any(word in kind for word in ("ban", "sell", "dispos")):
+            yield day, -1, shares or 0
+
+
 def insider_window_features(
     envelope: dict[str, Any] | None, signal_date: str, *, window_days: int = INSIDER_WINDOW_DAYS,
     release_id: str | None = None,
 ) -> dict[str, Any]:
     """Insider deals over a fixed window, with a confirmed-empty answer (ADR-017).
-
-    Each deal counts once, by its result when there is one (ADR-073). A deal whose period
-    ended without a share traded is neither a buy nor a sell.
 
     ``verified_empty``: FHSC paging confirmed no disclosure in its window, a
     known neutral (0), not missing data. ``no_deals_in_window``: disclosures
@@ -1391,25 +1414,84 @@ def insider_window_features(
     except ValueError:
         result["insider_90d_status"] = "missing"
         return result
-    start = end.toordinal() - window_days
     buy = sell = 0
     net_shares = 0.0
-    for day, deal, row in _insider_deals(rows, end.toordinal()):
-        shares = finite(deal.get("shares")) if deal is not None else None
-        if day < start or (deal is not None and not shares):
-            continue
-        kind = str(_value(row, "transaction_type", "deal_type", "type", "side") or "").lower()
-        if any(word in kind for word in ("mua", "buy", "purchase", "acqui")):
-            buy += 1
-            net_shares += shares or 0
-        elif any(word in kind for word in ("ban", "sell", "dispos")):
-            sell += 1
-            net_shares -= shares or 0
+    for _, side, shares in _window_deals(rows, end.toordinal(), window_days):
+        buy, sell, net_shares = buy + (side > 0), sell + (side < 0), net_shares + side * shares
     result.update({
         "insider_90d_buy_count": buy, "insider_90d_sell_count": sell, "insider_90d_net_shares": net_shares,
         "insider_90d_status": "window_scored" if buy + sell else "no_deals_in_window",
     })
     return result
+
+
+# ── ADR-078: what every session, deal and quarter adds to a number of v5.0, for the chart ──
+# Five groups of v5.0 have one number for a whole period. These lists show its course, from the
+# same rows and with the same arithmetic as the number itself. No score reads them.
+def chart_series(
+    row: dict[str, Any], *, session_dates: Iterable[str], session: list[dict[str, Any]],
+    foreign: list[dict[str, Any]], proprietary: list[dict[str, Any]], insider: dict[str, Any] | None,
+    income: list[dict[str, Any]],
+) -> dict[str, list[dict[str, Any]]]:
+    """The lists of one symbol, oldest first; ``row`` is its feature row. A number that is not known is left out.
+
+    ``sessions``: every session of the market calendar since the first number, so that "the ten
+    sessions before" are the same ten here and in the score. ``order_size_ratio`` and
+    ``buy_demand_ratio`` (``placed_order_features``) of one session, foreign net over the turnover of
+    the session, net trades of the proprietary desks in VND billion; the pipeline adds
+    ``active_buy_share`` from the ledger. ``insider_deals``: how many of the counted deals are buys
+    and sells, by day. ``profit_quarters``: the profit after tax that ``growth_profit_yoy`` compares,
+    in VND billion.
+    """
+    signal_date = row["signal_date"]
+    stats, foreign_by_day, desks = (
+        {_date_text(item).replace("/", "-"): item for item in rows} for rows in (session, foreign, proprietary)
+    )
+    known = {*stats, *foreign_by_day, *desks, signal_date} - {""}
+    sessions = []
+    for day in sorted(day for day in {*known, *session_dates} if min(known) <= day <= signal_date):
+        stat = stats.get(day, {})
+        # The orders of this session are not in the score, whether the provider has counted them or not.
+        placed = _placed_orders(stat) if day < signal_date else None
+        matched, net = finite(stat.get("total_match")), _net_value(desks.get(day, {}), "proprietary")
+        values = {
+            "order_size_ratio": placed[0] if placed else None,
+            "buy_demand_ratio": placed[1] / matched if placed and matched else None,
+            "foreign_net_share": row["ff_intra_ratio"] if day == signal_date else foreign_intraday_ratio(
+                _net_value(foreign_by_day.get(day, {})), _exact_session_turnover_bil([stat], day)),
+            "proprietary_net_bil": None if net is None else net / 1_000_000_000,
+        }
+        sessions.append({"date": day, **{name: round(value, 4) for name, value in values.items() if value is not None}})
+    deals: dict[int, dict[str, int]] = {}
+    notices = list((insider or {}).get("rows") or []) if (insider or {}).get("status") == "success" else []
+    for day, side, _ in _window_deals(notices, date.fromisoformat(signal_date).toordinal(), INSIDER_WINDOW_DAYS):
+        deals.setdefault(day, {"buy": 0, "sell": 0})["buy" if side > 0 else "sell"] += 1
+    statements = _statement_rows(normalize_fhsc_statement(income, "income"), signal_date)
+    return {
+        "sessions": sessions,
+        "insider_deals": [{"date": date.fromordinal(day).isoformat(), **deals[day]} for day in sorted(deals)],
+        "profit_quarters": [
+            {"quarter": f"{year}-Q{quarter}", "net_profit_bil": round(profit / 1_000_000_000, 4)}
+            for (year, quarter), profit in _line_series(statements, ALIASES["net_profit_total"])[-5:]
+        ],
+    }
+
+
+def add_chart_series(
+    chart_history: dict[str, dict[str, Any]], rows: list[dict[str, Any]], inputs: dict[str, dict[str, Any]],
+) -> None:
+    """Put the lists beside the bars of every symbol. They never stop a run that publishes scores: a
+    symbol whose lists fail gets none, and the run log says so in one line."""
+    failed: dict[str, Exception] = {}
+    for row in rows:
+        try:
+            chart_history[row["symbol"]]["series"] = chart_series(row, **inputs[row["symbol"]])
+        except Exception as error:  # noqa: BLE001 - only a picture is lost
+            failed[row["symbol"]] = error
+    if failed:
+        symbol, error = next(iter(failed.items()))
+        detail = " ".join(f"{symbol}: {type(error).__name__}: {error}".split())[:300]
+        print(f"::warning title=Chart thiếu số từng phiên ở lượt này::{len(failed)} mã, điểm và nhãn không bị ảnh hưởng. {detail}")
 
 
 def _by_symbol(release_dir: Path, endpoint: str) -> dict[str, dict[str, Any]]:
@@ -1690,6 +1772,8 @@ def build_feature_rows(
     ))
     rows = []
     bars: dict[str, list[dict[str, Any]]] = {}
+    series_inputs: dict[str, dict[str, Any]] = {}
+    market_days = [item["date"] for item in index_history]
     for symbol in manifest["universe"]:
         intraday_rows = _rows(maps.get("ohlcv_intraday", {}), symbol)
         primary_ohlcv = merge_ohlcv_rows(
@@ -1766,6 +1850,11 @@ def build_feature_rows(
             trade_counts=_rows(maps.get("session_trade_counts", {}), symbol),
         )
         flow["foreign_selected_source"] = foreign_source
+        series_inputs[symbol] = {
+            "session_dates": market_days, "session": _rows(maps["session_stats"], symbol), "foreign": foreign_rows,
+            "proprietary": _rows(maps.get("proprietary_flow", {}), symbol),
+            "insider": maps.get("insider_deal", {}).get(symbol), "income": income_quarterly,
+        }
         flow["order_book_observed_source"] = order_book_source_label(
             maps.get("order_book", {}).get(symbol), flow.get("order_book_observed_source"),
         )
@@ -1820,6 +1909,8 @@ def build_feature_rows(
     watched_indicators.add_values(rows, bars, index_history, lambda symbol: mean_yearly_profit(
         _rows(maps.get("income_statement_annual", {}), symbol), signal_date,
     ))
+    if chart_history is not None:
+        add_chart_series(chart_history, rows, series_inputs)
     resolved_manifest = {
         **manifest,
         "signal_date": signal_date,

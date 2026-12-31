@@ -822,6 +822,28 @@ class SsiBuildTests(unittest.TestCase):
             self.assertEqual({row["pred_id"] for row in rows}, {row["pred_id"] for row in self.ledger() if row["scoring_version"] == version})
             self.assertNotIn("history", payload)
 
+    def test_the_chart_file_has_the_bars_and_the_lists_of_its_symbol(self):
+        # ADR-078. The bars and lists come with the rows; the share of active buying of earlier sessions
+        # comes from the ledger, for the sessions the lists reach.
+        def load(*args, chart_history, **kwargs):
+            chart_history["S00"] = {"ohlc": [{"date": self.DAY, "close": 20.0}], "provenance": {"history_source": "ssi_raw"}, "series": {
+                "sessions": [{"date": "2026-11-20", "foreign_net_share": .1}, {"date": self.DAY}], "insider_deals": [], "profit_quarters": []}}
+            chart_history["S01"] = {"ohlc": []}                                         # its lists failed
+            return self.rows
+        self.rows[0]["active_buy_share"] = .61234
+        old = module.score_row(self.rows[0], self.config, V5)
+        (self.root / "ledger").mkdir(parents=True)
+        for day, share in (("2026-11-19", .9), ("2026-11-20", .4)):
+            stored = {**old, "signal_date": day, "pred_id": day, "indicator_evidence": {**old["indicator_evidence"], "active_buy_share": share}}
+            (self.root / "ledger" / f"{day}.jsonl").write_text(json.dumps(stored) + "\n", encoding="utf-8")
+        with patch.object(module, "load_input_rows", load):
+            self.build()
+        chart = self.serving("charts/S00.json")
+        self.assertEqual(chart["ohlc"], [{"date": self.DAY, "close": 20.0}])
+        self.assertEqual(chart["series"]["sessions"], [
+            {"date": "2026-11-20", "foreign_net_share": .1, "active_buy_share": .4}, {"date": self.DAY, "active_buy_share": .6123}])
+        self.assertEqual([self.serving(f"charts/{symbol}.json")["series"] for symbol in ("S01", "S02")], [None, None])
+
     def test_removing_the_config_entry_switches_the_trial_off(self):
         self.build()
         config = copy.deepcopy(self.config)

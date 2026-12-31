@@ -39,7 +39,7 @@ Link tải thẳng: `https://raw.githubusercontent.com/vn99instrumental-web/vnst
 | `today/<bản>.json` | 1,6 MB | Lượt mới nhất, mỗi mã một dòng, xếp A–Z: điểm, khuyến nghị, điểm từng chỉ báo, số đo |
 | `buy/<bản>.json` | 0,8 MB | Như trên, chỉ gồm mã BUY và STRONG BUY |
 | `history/<bản>.json` | 1 MB | Giá, điểm, khuyến nghị của từng phiên và lời sau 3, 5, 10 phiên |
-| `charts/<MÃ>.json` | 130 KB | Nến ngày của một mã |
+| `charts/<MÃ>.json` | 90 KB | Nến ngày của một mã. `series` là số từng phiên của lệnh đặt, khối ngoại, tự doanh, mua chủ động, các ngày có giao dịch nội bộ và lợi nhuận 5 quý; chỉ để xem, không phải điểm (ADR-078) |
 | `ic.json` | 290 KB | Điểm đang xếp hạng cổ phiếu đúng tới đâu, và rổ mua giả lập sau phí |
 | `intraday-stability.json` | 14 KB | Bao nhiêu khuyến nghị trong phiên còn giữ nguyên tới lúc chốt |
 

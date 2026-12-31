@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import math
 import os
@@ -536,6 +538,14 @@ class SsiRawFeatureTests(unittest.TestCase):
             self.assertGreaterEqual(len(chart_history["FPT"]["ohlc"]), 200)
             self.assertEqual(chart_history["FPT"]["ohlc"][-1]["date"], row["ohlcv_as_of"])
             self.assertEqual(chart_history["FPT"]["provenance"]["history_source"], "ssi_raw")
+            # ADR-078: the lists of the chart are those of this row.
+            series = chart_history["FPT"]["series"]
+            self.assertEqual(series["sessions"][-1], {"date": row["signal_date"], "foreign_net_share": round(row["ff_intra_ratio"], 4)}
+                             if row["ff_intra_ratio"] is not None else {"date": row["signal_date"]})
+            desks = [item["proprietary_net_bil"] for item in series["sessions"] if "proprietary_net_bil" in item]
+            self.assertAlmostEqual(sum(desks[-5:]) * 1e9, row["proprietary_net_5d"], delta=1e6)
+            self.assertEqual(sum(item["buy"] for item in series["insider_deals"]), row["insider_90d_buy_count"])
+            self.assertEqual(series["profit_quarters"][-1]["quarter"], row["growth_period"])
             for key in (
                 "ema20", "ema50", "ema200", "rsi_14", "atr_14", "obv", "macd", "macd_signal",
                 "cmf", "willr_14", "bb_position", "price_vs_ema200_pct", "relative_return_20d",
@@ -775,6 +785,75 @@ class SsiRawFeatureTests(unittest.TestCase):
         self.assertEqual(late, {"order_size_ratio_10": 2.0, "buy_demand_ratio_3": None, "placed_orders_as_of": "2026-12-14"})
         self.assertIsNone(run([{**row, "total_match": 0} for row in full])["buy_demand_ratio_3"])
         self.assertEqual(run([]), dict.fromkeys(features.PLACED_ORDER_FIELDS))
+
+    def test_the_chart_lists_add_up_to_the_numbers_that_are_scored(self):
+        # ADR-078. Twelve market sessions with other numbers every day. The provider never sent the 2nd, had
+        # not counted the orders of the 7th, and has nothing of the desks on the 11th.
+        days = [f"2026-12-{day:02d}" for day in (1, 2, 3, 4, 7, 8, 9, 10, 11, 14, 15, 16)]
+        today, calendar = days[-1], ["2026-11-27", *days]
+        sent = [(index, day) for index, day in enumerate(days) if day != "2026-12-02"]
+        stats = [{"trading_date": day.replace("-", "/"), "total_buy": 100 + index, "total_trade_buy": 2_000 + 90 * index,
+                  "total_sell": 120 - index, "total_trade_sell": 1_500 + 70 * index, "total_match": 1_000 + 40 * index,
+                  "total_match_value": 2_000_000_000} for index, day in sent]
+        stats[3].update(total_buy=0, total_sell=0, total_trade_buy=0, total_trade_sell=0)
+        foreign = [{"trading_date": day, "foreign_net_value": (index - 5) * 1e8} for index, day in sent]
+        desks = [{"trading_date": day, "proprietary_net_value": (index - 6) * 1e9} for index, day in sent if day != "2026-12-11"]
+        def notice(side, executed=None, start="2026-12-01", name="A"):
+            return {"filer_name": name, "side": side, "execution": {"date": executed, "shares": 500 if executed else None},
+                    "registration": {"start_date": start, "end_date": "2026-12-12", "shares": 900}}
+        insider = {"status": "success", "rows": [
+            notice("TRADE_BUY"), notice("TRADE_BUY", "2026-12-10"),                       # one deal: registered, then done
+            notice("TRADE_BUY", "2026-12-10", name="B"), notice("TRADE_SELL", "2026-12-10", name="C"),
+            notice("TRADE_SELL", start="2026-12-14", name="D"), notice("TRADE_BUY", "2026-06-01", start="2026-05-20", name="E"),
+        ]}
+        income = statement("IS_NET_PROFIT_AFTER_TAX", [100e9, 90e9, -30e9, 60e9, 125e9])
+        flow = features.flow_features(foreign, desks, [], [], stats, [], signal_date=today, current_price=20)
+        # The turnover of the session itself can be an estimate, so its share is taken from the row.
+        row = {"symbol": "FPT", "signal_date": today, **flow, "ff_intra_ratio": .312345}
+        series = features.chart_series(row, session_dates=calendar, session=stats, foreign=foreign, proprietary=desks, insider=insider, income=income)
+
+        # Every market session since the first number, oldest first, so the ten before today are those of the score.
+        sessions = {item["date"]: item for item in series["sessions"]}
+        self.assertEqual(list(sessions), days)
+        self.assertEqual(sessions["2026-12-02"], {"date": "2026-12-02"})
+        self.assertNotIn("order_size_ratio", sessions[today])
+        placed = features.placed_order_features(stats, calendar, today)
+        sizes = [item["order_size_ratio"] for item in series["sessions"][-11:-1] if "order_size_ratio" in item]
+        self.assertEqual(len(sizes), 8)
+        self.assertAlmostEqual(math.exp(sum(map(math.log, sizes)) / len(sizes)), placed["order_size_ratio_10"], places=3)
+        demand, matched = [item["buy_demand_ratio"] for item in series["sessions"][-4:-1]], [item["total_match"] for item in stats[-4:-1]]
+        self.assertAlmostEqual(sum(a * b for a, b in zip(demand, matched)) / sum(matched), placed["buy_demand_ratio_3"], places=3)
+        self.assertEqual([sessions[day]["foreign_net_share"] for day in (days[0], days[-2], today)], [-.25, .25, .3123])
+        traded = [item["proprietary_net_bil"] for item in series["sessions"] if "proprietary_net_bil" in item]
+        self.assertNotIn("proprietary_net_bil", sessions["2026-12-11"])
+        self.assertAlmostEqual(sum(traded[-5:]) * 1e9, flow["proprietary_net_5d"])
+
+        self.assertEqual(series["insider_deals"], [{"date": "2026-12-10", "buy": 2, "sell": 1}, {"date": "2026-12-14", "buy": 0, "sell": 1}])
+        window = features.insider_window_features(insider, today)
+        self.assertEqual((window["insider_90d_buy_count"], window["insider_90d_sell_count"]), (2, 2))
+        quarters = series["profit_quarters"]
+        self.assertEqual([item["quarter"] for item in quarters], ["2025-Q3", "2025-Q4", "2026-Q1", "2026-Q2", "2026-Q3"])
+        self.assertEqual([item["net_profit_bil"] for item in quarters], [100, 90, -30, 60, 125])
+        growth = features.fundamental_features([], income, [], today, "Technology")["growth_profit_yoy"]
+        self.assertAlmostEqual(quarters[-1]["net_profit_bil"] / quarters[0]["net_profit_bil"] - 1, growth)
+
+    def test_chart_lists_say_nothing_where_nothing_is_known_and_never_stop_a_run(self):
+        day = "2026-12-16"
+        row = {"symbol": "FPT", "signal_date": day, "ff_intra_ratio": None}
+        nothing = {"session_dates": ["2026-12-15"], "session": [], "foreign": [], "proprietary": [], "insider": None, "income": []}
+        empty = {"sessions": [{"date": day}], "insider_deals": [], "profit_quarters": []}
+        self.assertEqual(features.chart_series(row, **nothing), empty)
+        # The result of a later day is not known yet, and an insider file that failed is no deal.
+        later = {"rows": [{"side": "TRADE_BUY", "execution": {"date": "2026-12-17", "shares": 5}, "registration": {}}]}
+        for insider in ({"status": "success", **later}, {"status": "error", **later}):
+            self.assertEqual(features.chart_series(row, **{**nothing, "insider": insider}), empty)
+        chart = {"FPT": {"ohlc": []}, "VCB": {"ohlc": []}}
+        log = io.StringIO()
+        with contextlib.redirect_stdout(log):
+            features.add_chart_series(chart, [row, {**row, "symbol": "VCB"}], {"FPT": nothing, "VCB": {**nothing, "session": [None]}})
+        self.assertEqual(chart, {"FPT": {"ohlc": [], "series": empty}, "VCB": {"ohlc": []}})
+        self.assertTrue(log.getvalue().startswith("::warning title=Chart thiếu số từng phiên ở lượt này::1 mã, "))
+        self.assertEqual((log.getvalue().count("\n"), "VCB: AttributeError" in log.getvalue()), (1, True))
 
     def test_session_pressure_reads_the_tape_and_three_book_levels(self):
         tape = {"status": "success", "rows": [
