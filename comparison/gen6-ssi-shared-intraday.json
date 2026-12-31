@@ -1,11 +1,11 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-31T04:43:13.289897+00:00",
+  "generated_at": "2026-12-31T06:42:38.273877+00:00",
   "status": "PASS",
-  "raw_release_id": "20261231T042549Z-7a1bf382",
+  "raw_release_id": "20261231T062545Z-6afff98f",
   "market_signal_date": "2026-12-31",
-  "market_snap_time": "11:25",
-  "market_observed_at": "2026-12-31T11:25:00+07:00",
+  "market_snap_time": "13:30",
+  "market_observed_at": "2026-12-31T13:30:00+07:00",
   "signal_contract_version": "gen6-ssi-signal-v1",
   "signal_count": 17,
   "universe_size": 100,
@@ -13,8 +13,8 @@
   "scope": {
     "fields": 165,
     "fields_with_values": 157,
-    "pairs": 55492,
-    "pairs_with_values": 51752,
+    "pairs": 55476,
+    "pairs_with_values": 51790,
     "by_group": {
       "signals": 17,
       "scores": 5,
