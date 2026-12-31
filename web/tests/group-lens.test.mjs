@@ -153,6 +153,22 @@ test("mười hai nhóm của mọi mã đều có hình riêng, chỉ dùng s�
   }
 });
 
+test("chỉ báo thiếu số thì chart không tô các phiên của nó; cả nhóm thiếu số thì chỉ còn nến", () => {
+  const stock = stocks.find(({ row }) => row.placed_orders_as_of), size = "s_order_size", demand = "s_buy_demand";
+  const picture = (key, scores) => picturesOf({ ...stock, row: { ...stock.row, ...scores } }).find((lens) => lens.key === key);
+  const orders = (first, second) => {
+    const { gauges, spans } = picture("orders", { [size]: first, [demand]: second });
+    return { gauges: gauges.map(({ key }) => key).sort(), spans: spans.map(({ key, row }) => (row ? `${key}, hàng dưới` : key)) };
+  };
+  assert.deepEqual(orders(1, 1), { gauges: [demand, size], spans: [size, `${demand}, hàng dưới`] });
+  assert.deepEqual(orders(1, null), { gauges: [size], spans: [size] }, "SSI chưa trả số lệnh đặt của phiên trước, như ngày 31/12/2026");
+  assert.deepEqual(orders(null, 1), { gauges: [demand], spans: [demand] });
+  for (const [key, scores] of Object.entries({ orders: { [size]: null, [demand]: null }, proprietary: { s_prop_5d: null }, insider: { s_insider_net: null } })) {
+    const { gauges, spans, legend, hint } = picture(key, scores);
+    assert.deepEqual([gauges, spans, legend, hint], [[], [], [], "Lượt này nhóm chưa có số nào để vẽ."], key);
+  }
+});
+
 test("mọi hình nằm trong khung, nhãn cột phải không đè nhau, ở cả chart lớn và chart nhỏ", () => {
   for (const stock of stocks) for (const lens of picturesOf(stock)) for (const height of [380, 304, 190]) {
     if (height === 190 && lens.panes.length) continue; // chart có khung nhỏ không bị thu thấp tới mức này

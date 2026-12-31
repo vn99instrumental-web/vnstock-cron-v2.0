@@ -2516,6 +2516,7 @@
   4. Mỗi khung chỉ có một trục số. Khối lượng, ADX, Choppiness và phần trăm nằm ở khung riêng dưới giá, chung trục ngày.
   5. Màn hình rộng: bấm nhóm thì chart lớn đổi, bấm lại hoặc bấm "Đơn giản" thì về kế hoạch mua. Cột kế hoạch mua và 12 nhóm đứng yên cạnh chart khi cuộn, nên bấm lần lượt từng nhóm vẫn thấy chart; trước đó cửa sổ 1366×657 px chỉ thấy vài phần trăm chart khi bấm các nhóm cuối danh sách. Điện thoại và khung hẹp: chart của nhóm mở ngay dưới nhóm vừa chạm, chart kế hoạch mua ở trên không đổi. Cả hai có ô chọn nhóm cạnh nút "Đơn giản/Nâng cao". Sang mã khác vẫn giữ nhóm đang xem.
   6. Web dựng lại đường ADX, Choppiness và các mức của từng phiên từ nến chỉ để có hình (`web/lib/chart-shapes.ts`, `web/components/desk/group-lens.ts`). Con số ghi trên màn hình vẫn là số của pipeline.
+  7. Chỉ báo chưa có số thì không có thước, và các phiên của nó không tô. Cả nhóm chưa có số thì chart chỉ còn nến. Đã gặp thật ngày 31/12: SSI chưa trả số lệnh đặt của phiên 30/12 nên "Lượng đặt mua so với lượng khớp" trống ở cả 100 mã, mà bản đầu vẫn tô ba phiên của nó (sửa ở PR #258).
 - **Đã cân nhắc:**
 
   | Phương án | Được | Mất |
