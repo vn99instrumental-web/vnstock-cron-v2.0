@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
+import { localText, measureValue } from "../components/desk/text.ts";
 import { buyBreakdown, todayBreakdown } from "../lib/display-fields.ts";
 import {
   FACTOR_GROUPS, GROUPS_BY_FORMULA, SIGNAL_META, SIGNAL_SPAN, buyPlan, factorGroupViews, formulaOf, formulaOfGroups, groupsOf, marketFallNote,
@@ -129,6 +130,88 @@ test("dòng v5 hiện 12 nhóm, đủ 27 chỉ báo với điểm, số thô và
   assert.deepEqual(factorGroupViews(flat(v4Rows[0])).map((group) => group.key), groupsOf({}).map((group) => group.key));
   assert.ok(factorGroupViews(flat(v4Rows[0])).every((group) => !("share" in group) && !("note" in group)));
   assert.equal(groupsOf({}).length, 6);
+});
+
+/** "P/B = 1,27 · …" của từng chỉ báo, đúng như màn hình v5 in ra. */
+const measured = (row) => Object.fromEntries(factorGroupViews(row).flatMap((group) => group.members).map(({ key, measures, measureNote }) => [
+  key.slice(2),
+  measures && [...measures.map((measure) => `${measure.name} = ${measureValue(measure)}${measure.tail ? ` ${measure.tail}` : ""}`), measureNote].filter(Boolean).join(" · "),
+]));
+
+test("ADR-076: đủ 27 chỉ báo v5 có số đo viết thành cặp tên và số; dòng v4 không có", () => {
+  const { supertrend_side: side, ...rest } = measured(flat(v5Rows[0]));
+  assert.match(side, /^Đường Supertrend = [\d.,]+ · Giá so với đường = \+5,17%$/);
+  assert.deepEqual(rest, {
+    low_vol: "Biến động = 1,19%/phiên",
+    zero_return: "Đứng giá = 17,9% số phiên · 252 phiên gần nhất",
+    floor_hits: "Giá sàn = 0/120 phiên",
+    up_days: "Tăng giá = 47,2% số phiên · 252 phiên gần nhất",
+    earnings_yield: "P/E = 9,47 · E/P = 10,56%",
+    pb_value: "P/B = 1,27",
+    adx_level: "ADX = 22,31",
+    choppiness: "Choppiness = 40,94",
+    squeeze: "Squeeze = không nén",
+    linreg_fit: "R² = 0,75",
+    hurst: "Hurst = 0,39",
+    profit_growth: "Lợi nhuận = +29,43% so với cùng kỳ · quý 3/2026",
+    quality_rank: "NIM = 3,20% · Tốt hơn = 75% số mã cùng nhóm · nhóm ngân hàng, 18 mã",
+    pos_52w: "Vị trí = 97% · 0% là đáy, 100% là đỉnh",
+    order_size: "Lệnh mua = 1,41 lần lệnh bán · tới phiên 24/12",
+    buy_demand: "Đặt mua = 6,16 lần lượng khớp · gồm thỏa thuận, tới phiên 24/12",
+    share_turnover: "Sang tay = 0,20%/phiên số cổ phiếu niêm yết · So với mã đứng giữa = 1,14 lần",
+    volume_dry: "Khối lượng 20 phiên = 96% mức 120 phiên",
+    prop_5d: "Bán ròng 5 phiên = 1,45 tỷ · Mua ròng 20 phiên = 160,46 tỷ · tới phiên 24/12",
+    insider_net: "Mua = 8 lần · Bán = 8 lần · trong 90 ngày",
+    foreign_session: "Bán ròng = 57,03 tỷ · Tỷ lệ = 46,60% giá trị khớp",
+    active_buy: "Mua chủ động = 37,9% khối lượng khớp chủ động",
+    book_balance: "Bên mua = 68,7% lượng chờ · Mức thường của mã = 32,9% · bid/ask của lượt này",
+    wall_balance: "Tường mua = 1,41 lần · Tường bán = 0,60 lần · so với mức thường của mã",
+    fall_60d: "Mã này = +20,57% · Trung bình các mã = −11,53% · lãi, lỗ sau 60 phiên",
+    below_high_60d: "Mã này = −0,94% · Trung bình các mã = −17,52% · so với đỉnh 60 phiên",
+  });
+  assert.ok(Object.values(measured(flat(v4Rows[0]))).every((text) => text === undefined));
+
+  const changed = (key, change) => measured(flat({ ...v5Rows[0], indicator_evidence: { ...v5Rows[0].indicator_evidence, ...change } }))[key];
+  // Tiền nhỏ viết bằng triệu, như câu của bảng Hôm nay: PVT 30/12/2026 mua ròng 4,4 triệu, viết bằng tỷ thì thành 0,00.
+  assert.equal(changed("prop_5d", { proprietary_net_5d: 4417000, proprietary_net_20d: 0 }), "Mua ròng 5 phiên = 4,42 triệu · Mua ròng 20 phiên = 0 đồng · tới phiên 24/12");
+  assert.equal(changed("foreign_session", { ff_intra_ratio: null }), "Bán ròng = 57,03 tỷ");
+  assert.equal(changed("share_turnover", { share_turnover_20: 0.0331 }), "Sang tay = 0,033%/phiên số cổ phiếu niêm yết · So với mã đứng giữa = 1,14 lần");
+  assert.equal(changed("quality_rank", { quality_basis: "dso_days+cash_cycle_days", quality_peer_group: "other", quality_peers: 7, dso_days: 67.562, cash_cycle_days: -60.896 }),
+    "Thu tiền sau = 68 ngày · Chu kỳ tiền mặt = −61 ngày · Tốt hơn = 75% số mã cùng nhóm · nhóm các ngành còn lại, 7 mã");
+  assert.match(changed("book_balance", { order_book_observed_source: "FHSC_RAW_SESSION_CACHE" }), /bid\/ask chụp ở lượt trước, cùng phiên$/);
+  // Không có lần mua, bán nào thì giữ câu nói rõ lý do, không viết "0 lần".
+  assert.equal(changed("insider_net", { insider_90d_status: "no_deals_in_window", insider_90d_buy_count: 0, insider_90d_sell_count: 0 }), undefined);
+});
+
+test("ADR-076: trên mọi mã của lượt mới nhất, số đo đúng bằng số trong câu của bảng Hôm nay và giống nhau ở mọi tab", () => {
+  const rows = Object.values(bundle.versions).flatMap(({ latest }) => latest).filter((row) => formulaOfGroups(Object.keys(row.factors)) === "v5");
+  assert.ok(rows.length >= 80, "không thấy bản nào chấm theo công thức v5");
+  const numbers = (text) => text.match(/\d+(?:,\d+)?/g) ?? [];
+  // Hai nơi làm tròn khác nhau khi số nằm đúng giữa hai nấc (560,015 triệu thành 560,01 và 560,02): cho lệch 1 ở chữ số cuối.
+  const same = (one, other) => {
+    const [digits, others] = [one, other].map((text) => (text.split(",")[1] ?? "").length);
+    return digits === others && Math.abs(one.replace(",", ".") - other.replace(",", ".")) < 1.01 * 10 ** -digits;
+  };
+  for (const row of rows.map(flat)) {
+    for (const { key, raw, measures } of factorGroupViews(row).flatMap((group) => group.members)) {
+      const where = `${row.symbol} ${key}: ${raw}`;
+      if (!measures) {
+        assert.ok(key === "s_insider_net" && row.insider_90d_status !== "window_scored" && raw, where);
+        continue;
+      }
+      const written = numbers(localText(raw));
+      for (const measure of measures) {
+        const text = measureValue(measure);
+        if (typeof measure.value === "string") assert.equal(raw, text, where);
+        // Câu của bảng Hôm nay chỉ nói khoảng cách tới đường Supertrend, không nói đường ở đâu.
+        else if (measure.name === "Đường Supertrend") assert.equal(measure.value, row.supertrend, where);
+        else if (measure.value === 0 && measure.unit === " đồng") assert.match(raw, /[+−]0\.00/, where);
+        else for (const number of numbers(text.replace(/\./g, ""))) assert.ok(written.some((other) => same(number, other)), `${where} không có ${measure.name} = ${text}`);
+      }
+    }
+    assert.deepEqual(measured(todayBreakdown(row)), measured(row));
+    assert.deepEqual(measured(buyBreakdown(row)), measured(row));
+  }
 });
 
 test("nhóm Rơi sâu: nói thị trường đã rơi bao nhiêu và nhóm chiếm bao nhiêu điểm, kể cả khi chưa được tính", () => {

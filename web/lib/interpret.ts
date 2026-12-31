@@ -360,6 +360,24 @@ export interface GroupMemberView {
   details?: IndicatorDetailView[];
   method?: string;
   evidenceNote?: string;
+  /** Các số đứng sau điểm, chỉ có ở công thức v5 (ADR-076). */
+  measures?: Measure[];
+  /** Số đo ở khoảng nào, tới phiên nào, so với gì. */
+  measureNote?: string;
+}
+
+/** Một số đứng sau điểm, màn hình viết thành cặp "P/B = 1,18". Giữ dạng số: màn hình tự thêm dấu phẩy và dấu cộng. */
+export interface Measure {
+  name: string;
+  /** Chữ khi chỉ báo chỉ có trạng thái ("đang nén"). */
+  value: number | string;
+  /** Mặc định 2 chữ số sau dấu phẩy. */
+  digits?: number;
+  unit?: string;
+  /** Số có chiều tăng giảm hay mua bán: viết cả dấu cộng. */
+  sign?: boolean;
+  /** Chữ đứng sau số: "1,41 lần" lệnh bán. */
+  tail?: string;
 }
 
 /** Định dạng VND gọn: tỷ / triệu, kèm dấu. */
@@ -828,9 +846,14 @@ function rawAnnot(key: string, b: FactorBreakdown): string | undefined {
 }
 
 /** Phiên cuối cùng có số lệnh đặt hoặc số tự doanh: nguồn chỉ chốt các số này vào sáng hôm sau. */
-function lastSession(date: unknown): string {
+function untilSession(date: unknown): string | undefined {
   const [, month, day] = textValue(date)?.split("-") ?? [];
-  return day ? ` (tới phiên ${day}/${month})` : "";
+  return day ? `tới phiên ${day}/${month}` : undefined;
+}
+
+function lastSession(date: unknown): string {
+  const until = untilSession(date);
+  return until ? ` (${until})` : "";
 }
 
 function signedPct(value: number): string {
@@ -842,24 +865,115 @@ const PEER_GROUP_NAME: Record<string, string> = {
   bank: "ngân hàng", finance: "chứng khoán, bảo hiểm, tài chính", real_estate: "bất động sản", construction: "xây dựng, vật liệu xây dựng",
   materials: "thép, hóa chất, nhựa", food: "thực phẩm", energy: "điện, nước, dầu khí", transport: "vận tải, kho bãi", other: "các ngành còn lại",
 };
-/** Tỷ số đứng sau thứ hạng (`quality_basis`), viết kèm số của chính công ty. */
-const QUALITY_BASIS: Record<string, { field: keyof FactorBreakdown; text: (value: number) => string }> = {
-  bank_nim: { field: "bank_nim", text: (value) => `NIM ${(value * 100).toFixed(2)}%` },
-  ratio_roe: { field: "ratio_roe", text: (value) => `ROE ${(value * 100).toFixed(2)}%` },
-  dso_days: { field: "dso_days", text: (value) => `thu tiền sau ${value.toFixed(0)} ngày` },
-  cash_cycle_days: { field: "cash_cycle_days", text: (value) => `chu kỳ tiền mặt ${value.toFixed(0)} ngày` },
+/** Tỷ số đứng sau thứ hạng (`quality_basis`), viết kèm số của chính công ty: thành câu, và thành cặp tên và số. */
+const QUALITY_BASIS: Record<string, { text: (value: number) => string; read: Read }> = {
+  bank_nim: { text: (value) => `NIM ${(value * 100).toFixed(2)}%`, read: ["bank_nim", (ratio) => ({ name: "NIM", value: ratio * 100, unit: "%" })] },
+  ratio_roe: { text: (value) => `ROE ${(value * 100).toFixed(2)}%`, read: ["ratio_roe", (ratio) => ({ name: "ROE", value: ratio * 100, unit: "%" })] },
+  dso_days: { text: (value) => `thu tiền sau ${value.toFixed(0)} ngày`, read: ["dso_days", (value) => ({ name: "Thu tiền sau", value, digits: 0, unit: " ngày" })] },
+  cash_cycle_days: { text: (value) => `chu kỳ tiền mặt ${value.toFixed(0)} ngày`, read: ["cash_cycle_days", (value) => ({ name: "Chu kỳ tiền mặt", value, digits: 0, unit: " ngày" })] },
 };
+const qualityBasis = (b: FactorBreakdown) => (textValue(b.quality_basis)?.split("+") ?? []).flatMap((name) => QUALITY_BASIS[name] ?? []);
 
 /** Thứ hạng pipeline ghi từ −1 (kém nhất nhóm) đến +1 (tốt nhất); ở đây đọc thành "hơn bao nhiêu % số mã". */
+const betterThan = (rank: number) => (rank + 1) * 50;
+const QUALITY_RANK: Read = ["quality_peer_rank", (rank) => ({ name: "Tốt hơn", value: betterThan(rank), digits: 0, unit: "%", tail: "số mã cùng nhóm" })];
+
 function qualityText(b: FactorBreakdown): string | undefined {
   const rank = num(b.quality_peer_rank), peers = num(b.quality_peers);
   if (rank == null) return undefined;
-  const ratios = (textValue(b.quality_basis)?.split("+") ?? []).flatMap((name) => {
-    const ratio = QUALITY_BASIS[name], value = ratio && num(b[ratio.field]);
-    return value == null ? [] : [ratio.text(value)];
+  const ratios = qualityBasis(b).flatMap(({ text, read: [field] }) => {
+    const value = num(b[field]);
+    return value == null ? [] : [text(value)];
   });
   const group = PEER_GROUP_NAME[textValue(b.quality_peer_group) ?? ""];
-  return [...ratios, `tốt hơn khoảng ${((rank + 1) * 50).toFixed(0)}% số mã trong nhóm${group ? ` ${group}` : ""}${peers != null ? ` (${peers} mã)` : ""}`].join(", ");
+  return [...ratios, `tốt hơn khoảng ${betterThan(rank).toFixed(0)}% số mã trong nhóm${group ? ` ${group}` : ""}${peers != null ? ` (${peers} mã)` : ""}`].join(", ");
+}
+
+// ── Số đứng sau điểm của công thức v5 (ADR-076) ──
+// Vẫn là những số `rawAnnot` viết thành câu cho bảng Hôm nay, tách thành từng cặp tên và số để màn hình v5 in "P/B = 1,18".
+// Test đối chiếu hai bên trên mọi mã của lượt mới nhất, nên không thể lệch nhau.
+
+/** Trường của dòng dữ liệu, và cách đọc số trong đó thành một cặp tên và số. */
+type Read = readonly [field: keyof FactorBreakdown, measure: (value: number) => Measure];
+
+const share = (field: keyof FactorBreakdown, name: string, tail?: string): Read =>
+  [field, (ratio) => ({ name, value: ratio * 100, digits: 1, unit: "%", tail })];
+const change = (field: keyof FactorBreakdown, name: string): Read => [field, (value) => ({ name, value, unit: "%", sign: true })];
+const times = (field: keyof FactorBreakdown, name: string, tail?: string): Read => [field, (value) => ({ name, value, unit: " lần", tail })];
+/** Tiền mua trừ tiền bán, tính bằng đồng: nói thẳng là mua ròng hay bán ròng thay vì để người đọc nhìn dấu. */
+const net = (field: keyof FactorBreakdown, span = ""): Read => [field, (vnd) => {
+  const name = `${vnd < 0 ? "Bán" : "Mua"} ròng${span}`, size = Math.abs(vnd);
+  if (size >= 1e9) return { name, value: size / 1e9, unit: " tỷ" };
+  return size >= 1e6 ? { name, value: size / 1e6, unit: " triệu" } : { name, value: size, digits: 0, unit: " đồng" };
+}];
+
+const V5_MEASURES: Record<string, Read[]> = {
+  s_low_vol: [["idio_vol_60", (value) => ({ name: "Biến động", value, unit: "%/phiên" })]],
+  s_zero_return: [share("zero_return_ratio_252", "Đứng giá", "số phiên")],
+  s_floor_hits: [["floor_hit_ratio_120", (ratio) => ({ name: "Giá sàn", value: ratio * 120, digits: 0, unit: "/120", tail: "phiên" })]],
+  s_up_days: [share("up_ratio_252", "Tăng giá", "số phiên")],
+  s_earnings_yield: [["pe_ttm", (value) => ({ name: "P/E", value })], ["pe_ttm", (value) => ({ name: "E/P", value: 100 / value, unit: "%" })]],
+  s_pb_value: [["pb", (value) => ({ name: "P/B", value })]],
+  s_adx_level: [["adx", (value) => ({ name: "ADX", value })]],
+  s_choppiness: [["choppiness_14", (value) => ({ name: "Choppiness", value })]],
+  s_squeeze: [["squeeze_on", (on) => ({ name: "Squeeze", value: on >= 0.5 ? "đang nén" : "không nén" })]],
+  s_linreg_fit: [["linreg_r2_20", (value) => ({ name: "R²", value })]],
+  s_hurst: [["hurst_rs_126", (value) => ({ name: "Hurst", value })]],
+  s_supertrend_side: [["supertrend", (value) => ({ name: "Đường Supertrend", value })], change("supertrend_gap_pct", "Giá so với đường")],
+  s_profit_growth: [["growth_profit_yoy", (ratio) => ({ name: "Lợi nhuận", value: ratio * 100, unit: "%", sign: true, tail: "so với cùng kỳ" })]],
+  s_pos_52w: [["position_52w", (ratio) => ({ name: "Vị trí", value: ratio * 100, digits: 0, unit: "%" })]],
+  s_order_size: [times("order_size_ratio_10", "Lệnh mua", "lệnh bán")],
+  s_buy_demand: [times("buy_demand_ratio_3", "Đặt mua", "lượng khớp")],
+  s_share_turnover: [
+    ["share_turnover_20", (value) => ({ name: "Sang tay", value, digits: value < 0.1 ? 3 : 2, unit: "%/phiên", tail: "số cổ phiếu niêm yết" })],
+    times("share_turnover_vs_median", "So với mã đứng giữa"),
+  ],
+  s_volume_dry: [["volume_ratio_20_120", (ratio) => ({ name: "Khối lượng 20 phiên", value: ratio * 100, digits: 0, unit: "%", tail: "mức 120 phiên" })]],
+  s_prop_5d: [net("proprietary_net_5d", " 5 phiên"), net("proprietary_net_20d", " 20 phiên")],
+  s_insider_net: [
+    ["insider_90d_buy_count", (value) => ({ name: "Mua", value, digits: 0, unit: " lần" })],
+    ["insider_90d_sell_count", (value) => ({ name: "Bán", value, digits: 0, unit: " lần" })],
+  ],
+  s_foreign_session: [net("ff_intra_net"), ["ff_intra_ratio", (ratio) => ({ name: "Tỷ lệ", value: Math.abs(ratio) * 100, unit: "%", tail: "giá trị khớp" })]],
+  s_active_buy: [share("active_buy_share", "Mua chủ động", "khối lượng khớp chủ động")],
+  s_book_balance: [share("book_bid_share_3", "Bên mua", "lượng chờ"), share("book_bid_share_usual", "Mức thường của mã")],
+  s_wall_balance: [times("bid_wall_vs_usual", "Tường mua"), times("ask_wall_vs_usual", "Tường bán")],
+  s_fall_60d: [change("return_60d", "Mã này"), change("average_return_60d", "Trung bình các mã")],
+  s_below_high_60d: [change("drawdown_60d_pct", "Mã này"), change("average_drawdown_60d_pct", "Trung bình các mã")],
+};
+
+/** Số đo ở khoảng nào, tới phiên nào, so với gì: chỉ ghi khi tên chỉ báo chưa nói. */
+const V5_MEASURE_NOTE: Record<string, (b: FactorBreakdown) => string | undefined> = {
+  s_zero_return: () => "252 phiên gần nhất",
+  s_up_days: () => "252 phiên gần nhất",
+  s_quality_rank: (b) => {
+    const group = PEER_GROUP_NAME[textValue(b.quality_peer_group) ?? ""], peers = num(b.quality_peers);
+    return [group && `nhóm ${group}`, peers != null && `${peers} mã`].filter(Boolean).join(", ");
+  },
+  s_profit_growth: (b) => textValue(b.growth_period)?.replace(/^(\d{4})-Q(\d)$/, "quý $2/$1"),
+  s_pos_52w: () => "0% là đáy, 100% là đỉnh",
+  s_order_size: (b) => untilSession(b.placed_orders_as_of),
+  s_buy_demand: (b) => ["gồm thỏa thuận", untilSession(b.placed_orders_as_of)].filter(Boolean).join(", "),
+  s_prop_5d: (b) => untilSession(b.proprietary_as_of),
+  s_insider_net: (b) => `trong ${num(b.insider_window_days) ?? 90} ngày`,
+  s_book_balance: (b) => (SESSION_CACHE_BOOK.has(textValue(b.order_book_observed_source) ?? "") ? "bid/ask chụp ở lượt trước, cùng phiên" : "bid/ask của lượt này"),
+  s_wall_balance: () => "so với mức thường của mã",
+  s_fall_60d: () => "lãi, lỗ sau 60 phiên",
+  s_below_high_60d: () => "so với đỉnh 60 phiên",
+};
+
+/** Các số đứng sau điểm của một chỉ báo v5; không có số nào để tách thì màn hình dùng câu của `rawAnnot`. */
+function v5Measures(key: string, b: FactorBreakdown): Pick<GroupMemberView, "measures" | "measureNote"> {
+  // Trong khung ngày không có lần mua, bán nào: câu của `rawAnnot` nói rõ vì sao, "0 lần" thì không.
+  if (key === "s_insider_net" && textValue(b.insider_90d_status) !== "window_scored") return {};
+  const reads = key === "s_quality_rank" ? [...qualityBasis(b).map((basis) => basis.read), QUALITY_RANK] : V5_MEASURES[key] ?? [];
+  const measures = reads.flatMap(([field, measure]) => {
+    const value = num(b[field]);
+    return value == null ? [] : [measure(value)];
+  });
+  if (!measures.length) return {};
+  const measureNote = V5_MEASURE_NOTE[key]?.(b);
+  return { measures, ...(measureNote ? { measureNote } : {}) };
 }
 
 export interface MissingGroupMemberView { key: string; name: string; reason: string }
@@ -876,6 +990,7 @@ export interface FactorGroupView {
 
 /** Diễn giải các nhóm yếu tố + chỉ báo thành viên (điểm, hướng, lý do) từ breakdown. */
 export function factorGroupViews(b: FactorBreakdown): FactorGroupView[] {
+  const v5 = formulaOf(b) === "v5";
   return groupsOf(b).map((g) => {
     const norm = num(b[g.normKey]) ?? 0;
     const members: GroupMemberView[] = [];
@@ -900,6 +1015,7 @@ export function factorGroupViews(b: FactorBreakdown): FactorGroupView[] {
         text: dir === "buy" ? (reading?.buy ?? "") : dir === "sell" ? (reading?.sell ?? "") : "trung tính",
         raw: k === "s_growth_core" ? undefined : rawAnnot(k, b),
         ...memberDetails(k, b, score),
+        ...(v5 ? v5Measures(k, b) : {}),
       });
     }
     members.sort((a, z) => Math.abs(z.score) - Math.abs(a.score));

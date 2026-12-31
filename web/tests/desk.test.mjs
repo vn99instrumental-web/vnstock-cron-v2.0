@@ -4,10 +4,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { chartGeometry, moved, visibleRange, zoomed } from "../components/desk/chart-geometry.ts";
+import { chartGeometry, everyLayer, moved, visibleRange, zoomed } from "../components/desk/chart-geometry.ts";
 import { contributionBars, reachScale, scoreBar, scoreStrip, sideOf, twoWayBar } from "../components/desk/scales.ts";
 import {
-  capital, countWord, dateRange, localText, dayMonth, decimal, percent, searchable, sessionText, signed, signTone, toNumber,
+  capital, countWord, dateRange, localText, dayMonth, decimal, measureValue, percent, pointTone, searchable, sessionText, signed, signTone, toNumber,
 } from "../components/desk/text.ts";
 import { buyVotes, CALL_FILTERS, isThin, sortToday } from "../components/desk/today-rows.ts";
 import { buyBreakdown } from "../lib/display-fields.ts";
@@ -54,6 +54,19 @@ test("ngày, giờ chụp giá của phiên, tìm không dấu, số dạng ch�
   assert.equal(searchable(" Ngân hàng Quân Đội "), "ngan hang quan doi");
   assert.deepEqual(["", null, "abc", "4.2", 0].map(toNumber), [null, null, null, 4.2, 0]);
   assert.deepEqual([1.2, -0.1, 0, null].map(signTone), ["up", "down", "flat", "flat"]);
+});
+
+test("màu của số điểm theo đúng con số hiện ra: làm tròn thành 0,00 thì để xám", () => {
+  assert.deepEqual([1.54, 0.005, 0.0011, 0, -0.0044, -0.006, -4, null].map(pointTone), ["up", "up", "flat", "flat", "flat", "down", "down", "flat"]);
+  for (const points of [0.0011, -0.0044, 0]) assert.equal(signed(points), "0,00");
+});
+
+test("số đo của chỉ báo: dấu phẩy thập phân, đơn vị liền sau số, dấu cộng chỉ khi số có chiều", () => {
+  assert.equal(measureValue({ name: "P/B", value: 1.18 }), "1,18");
+  assert.equal(measureValue({ name: "Giá so với đường", value: 5.173, unit: "%", sign: true }), "+5,17%");
+  assert.equal(measureValue({ name: "Giá so với đường", value: -9.392, unit: "%", sign: true }), "−9,39%");
+  assert.equal(measureValue({ name: "Thu tiền sau", value: 1342.9, digits: 0, unit: " ngày" }), "1.343 ngày");
+  assert.equal(measureValue({ name: "Squeeze", value: "đang nén" }), "đang nén");
 });
 
 test("khoảng ngày viết gọn khi cùng năm, số đếm nhỏ viết bằng chữ", () => {
@@ -138,7 +151,7 @@ test("thước lời lỗ: hai đầu giữ chỗ cho nhãn, mốc 0 luôn nằm
 // ── Chart ──
 
 const SIMPLE = { range52: true, fit20: true, plan: true, entry: true, squeeze: false, stLine: false, pct: false };
-const ALL = Object.fromEntries(Object.keys(SIMPLE).map((layer) => [layer, true]));
+const ALL = everyLayer(true);
 
 /** 400 phiên giá lượn quanh 30, ngày thật để có đầu tháng. */
 const bars = Array.from({ length: 400 }, (_, index) => {
@@ -199,8 +212,9 @@ test("nhãn giá không đè nhau và nằm trong khung, kể cả khi bật m�
   }
 });
 
-test("tắt lớp nào thì hình của lớp đó biến mất, giá đang xem hiện lại", () => {
-  const none = draw({ layers: Object.fromEntries(Object.keys(SIMPLE).map((layer) => [layer, false])) });
+test("ô Chọn tất cả bật hay tắt đủ mọi lớp; tắt hết thì mọi hình biến mất, giá đang xem hiện lại", () => {
+  for (const on of [true, false]) assert.deepEqual(everyLayer(on), Object.fromEntries(Object.keys(SIMPLE).map((layer) => [layer, on])));
+  const none = draw({ layers: everyLayer(false) });
   assert.deepEqual(none.tags.map(({ key }) => key), ["price"]);
   assert.deepEqual([none.ladder, none.range52, none.squeeze, none.fit, none.supertrend], [null, [], "", "", { up: "", down: "" }]);
   const all = draw({ layers: ALL });
