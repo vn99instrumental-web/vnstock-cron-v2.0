@@ -3,6 +3,8 @@
 // Không import lúc chạy để test chạy thẳng bằng Node (`npm test`).
 import type { BuyMarker } from "@/components/price-chart";
 import type { Candle, Levels } from "@/lib/chart";
+import type { Measure } from "@/lib/interpret";
+import type { PriceMark, PriceZone } from "./group-lens";
 
 export type Layer = "range52" | "fit20" | "plan" | "entry" | "squeeze" | "stLine" | "pct";
 export type Layers = Readonly<Record<Layer, boolean>>;
@@ -29,7 +31,15 @@ export interface PriceTag {
   price: number;
   /** So với giá mua, tính bằng phần trăm. */
   change: number | null;
-  tone: "target" | "stop" | "entry" | "above" | "below" | "last-up" | "last-down";
+  tone: "target" | "stop" | "entry" | "above" | "below" | "last-up" | "last-down" | "mark" | "own-up" | "own-down" | "own-flat";
+  /** Mốc của nhóm điểm: tên có thể kèm số ("P/E 14,3"). */
+  label?: Measure;
+  /** Nhãn của cả một dải giá, nên không ghi giá. */
+  zone?: true;
+  /** Mốc nằm ngoài khung giá: nhãn đứng ở mép trên hay mép dưới. */
+  beyond?: "up" | "down";
+  /** Mốc có vạch ngang chạy hết chart. */
+  line?: true;
   /** Đúng mức giá trên trục dọc. */
   y: number;
   /** Chỗ đặt nhãn, sau khi các nhãn sát nhau được giãn ra. */
@@ -77,12 +87,12 @@ export function moved(view: ChartView, total: number, sessions: number): ChartVi
 // ── Hình ──
 
 /** Bước chia trục giá: số tròn nhỏ nhất đủ thưa. */
-function niceStep(raw: number): number {
+export function niceStep(raw: number): number {
   const unit = 10 ** Math.floor(Math.log10(raw));
   return [1, 2, 2.5, 5, 10].map((times) => times * unit).find((step) => step >= raw) ?? 10 * unit;
 }
 
-/** Biên giá của trục dọc: theo nến đang xem, nới thêm cho các mức của kế hoạch mua. */
+/** Biên giá của trục dọc: theo nến đang xem, nới thêm cho các mức của kế hoạch mua hay của nhóm điểm. */
 function priceSpan(bars: readonly Bar[], levels: readonly (number | null | undefined)[]): { low: number; high: number } {
   let low = Math.min(...bars.map((bar) => bar.low)), high = Math.max(...bars.map((bar) => bar.high));
   // Cắt lỗ, chốt lời hay nằm ngoài biên giá đang xem: nới trục cho thấy vạch, miễn nến còn chiếm ít nhất nửa chiều cao.
@@ -121,24 +131,23 @@ function dayLabels(bars: readonly Bar[], { start, end, count }: ChartRange, x: (
   return labels;
 }
 
-/** Giãn các nhãn sát nhau: nhãn giá mua (hoặc giá đang xem) đứng yên, nhãn khác lùi dần ra hai phía. */
-function spreadTags(tags: PriceTag[], height: number): void {
-  const fixed = tags.find(({ key }) => key === "entry") ?? tags.find(({ key }) => key === "price");
+/** Giãn các nhãn sát nhau: nhãn `fixed` đứng yên, nhãn khác lùi dần ra hai phía, rồi cả cột dời vào giữa `top` và `bottom`. */
+export function spreadTags<Tag extends { y: number; at: number }>(tags: readonly Tag[], fixed: Tag | undefined, top: number, bottom: number): void {
   if (!fixed) return;
   for (const side of [-1, 1]) {
     let edge = fixed.at;
-    const others = tags.filter((tag) => tag !== fixed && (side < 0 ? tag.price > fixed.price : tag.price <= fixed.price));
+    const others = tags.filter((tag) => tag !== fixed && (side < 0 ? tag.y < fixed.y : tag.y >= fixed.y));
     for (const tag of others.sort((a, b) => side * (a.y - b.y))) {
       tag.at = edge = side < 0 ? Math.min(tag.y, edge - TAG_GAP) : Math.max(tag.y, edge + TAG_GAP);
     }
   }
   const spots = tags.map((tag) => tag.at);
-  const above = TAG_HALF - Math.min(...spots), below = Math.max(...spots) - (height - TAG_HALF);
+  const above = top + TAG_HALF - Math.min(...spots), below = Math.max(...spots) - (bottom - TAG_HALF);
   const shift = above > 0 ? above : below > 0 ? -below : 0;
   for (const tag of tags) tag.at = round(tag.at + shift);
 }
 
-export function chartGeometry({ bars, levels, markers, shapes, range, layers, height }: {
+export function chartGeometry({ bars, levels, markers, shapes, range, layers, height, marks = [], zones = [], above = 0, below = 0 }: {
   bars: readonly Bar[];
   levels: Levels;
   markers: readonly BuyMarker[];
@@ -146,12 +155,21 @@ export function chartGeometry({ bars, levels, markers, shapes, range, layers, he
   range: ChartRange;
   layers: Layers;
   height: number;
+  /** Chart theo nhóm điểm: các mức giá và dải giá để so, và chỗ chừa trên và dưới vùng giá (px). */
+  marks?: readonly PriceMark[];
+  zones?: readonly PriceZone[];
+  above?: number;
+  below?: number;
 }) {
   const { start, end, count } = range;
-  const top = PLOT_TOP, bottom = height - PLOT_BOTTOM, tall = bottom - top;
-  const { low, high } = priceSpan(bars.slice(start, end), layers.plan ? [levels.stop, levels.tp1, levels.tp2] : []);
+  const top = PLOT_TOP + above, bottom = height - PLOT_BOTTOM - below, tall = bottom - top;
+  const { low, high } = priceSpan(bars.slice(start, end), [
+    ...(layers.plan ? [levels.stop, levels.tp1, levels.tp2] : []), ...marks.map(({ price }) => price),
+  ]);
   const slot = WIDTH / count;
   const x = (index: number) => round((index - start + 0.5) * slot);
+  /** Mép trái của một phiên. */
+  const edge = (index: number) => round((index - start) * slot);
   const y = (price: number) => round(bottom - ((price - low) / (high - low)) * tall);
   const inside = (price: number | null | undefined): price is number => price != null && price >= low && price <= high;
 
@@ -178,7 +196,7 @@ export function chartGeometry({ bars, levels, markers, shapes, range, layers, he
     const on = i < end && shapes.squeeze[i];
     if (on && from < 0) from = i;
     if (!on && from >= 0) {
-      squeeze += `M${round((from - start) * slot)} ${top}H${round((i - start) * slot)}V${bottom}H${round((from - start) * slot)}Z`;
+      squeeze += `M${edge(from)} ${top}H${edge(i)}V${bottom}H${edge(from)}Z`;
       from = -1;
     }
   }
@@ -216,7 +234,18 @@ export function chartGeometry({ bars, levels, markers, shapes, range, layers, he
   if (!layers.entry || entry == null || Math.abs(latest.close - entry) > 1e-9) {
     tag("price", "Giá", latest.close, latest.close >= latest.open ? "last-up" : "last-down");
   }
-  spreadTags(tags, height);
+  for (const { key, label, price, line } of marks) {
+    const beyond = price > high ? "up" : price < low ? "down" : undefined, at = beyond ? (beyond === "up" ? top : bottom) : y(price);
+    tags.push({ key, name: label.name, label, price, line, tone: "mark", beyond, change: null, y: at, at });
+  }
+  for (const { label, side, own, low: from, high: to } of zones) {
+    const head = Math.min(to ?? high, high), foot = Math.max(from ?? low, low), at = round((y(head) + y(foot)) / 2);
+    if (!label || y(foot) - y(head) < 6) continue;
+    const tone = own ? `own-${side}` as const : side === "up" ? "above" : side === "down" ? "below" : "mark";
+    tags.push({ key: `zone${head}`, name: label.name, label, price: (head + foot) / 2, zone: true, tone, change: null, y: at, at });
+  }
+  // Có khung nhỏ bên dưới thì nhãn giá dừng ở đáy vùng giá, để không chồng lên nhãn của khung đó.
+  spreadTags(tags, tags.find(({ key }) => key === "entry") ?? tags.find(({ key }) => key === "price"), 0, below ? bottom : height);
 
   // Thang bên phải trục: hai chặng lời và khoảng lỗ, chỉ vẽ khi thấy đủ cả bốn mức.
   const { stop, tp1, tp2 } = levels;
@@ -250,7 +279,10 @@ export function chartGeometry({ bars, levels, markers, shapes, range, layers, he
     return index === undefined || !inside(marker.price) ? [] : [{ marker, x: round(x(index) / 10), y: y(marker.price) }];
   });
 
-  return { candles, supertrend, squeeze, fit, ticks, digits, days: dayLabels(bars, range, x), tags, ladder, range52, signals };
+  return {
+    candles, supertrend, squeeze, fit, ticks, digits, days: dayLabels(bars, range, x), tags, ladder, range52, signals,
+    scale: { start, end, top, bottom, low, high, x, edge, y },
+  };
 }
 
 export type ChartGeometry = ReturnType<typeof chartGeometry>;

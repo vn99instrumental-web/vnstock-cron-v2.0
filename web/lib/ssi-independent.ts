@@ -34,6 +34,8 @@ export type SsiLatestRow = {
   n_supergroups_aligned: number; calculation_engine: "ssi_independent_python";
   calculation_version: string; market_observed_at?: string | null; collected_at?: string | null;
   signals: Record<string, number | null>; factors: Record<string, number | null>;
+  /** Định nghĩa của từng chỉ báo, ghi luôn mức giữa: "…_zero_at_1_7_scale_0_6…". */
+  signal_definitions?: Record<string, string>;
   indicator_evidence: Record<string, unknown>;
   /** Chỉ dòng chấm theo ADR-059 mới có: phiên tới giờ chụp đang thuận hay ngược với bên mua; null khi thiếu dữ liệu. */
   session_light?: SsiLight | null;
