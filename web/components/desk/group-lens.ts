@@ -314,12 +314,15 @@ const BUILD: Record<string, Build> = {
   },
 
   orders(input) {
-    const to = indexAt(input.bars, input.row.placed_orders_as_of);
+    const to = indexAt(input.bars, input.row.placed_orders_as_of), gauges = gaugesOf(input);
+    // SSI có hôm trả số lệnh đặt trễ, khi đó một chỉ báo không có số: không có thước thì cũng không tô các phiên của nó.
+    const measured = [{ key: "s_order_size", count: 10, name: "10 phiên đo cỡ lệnh" }, { key: "s_buy_demand", count: 3, name: "3 phiên đo lượng đặt mua" }]
+      .filter(({ key }) => gauges.some((gauge) => gauge.key === key));
     return {
-      sessions: 40, gauges: gaugesOf(input),
-      spans: to < 0 ? [] : [{ ...back(10, to), key: "size", name: "10 phiên đo cỡ lệnh" }, { ...back(3, to), key: "demand", name: "3 phiên đo lượng đặt mua", row: 1 }],
+      sessions: 40, gauges,
+      spans: to < 0 ? [] : measured.map(({ key, count, name }, index) => ({ ...back(count, to), key, name, row: index ? 1 : undefined })),
       legend: [{ mark: "window", name: "Các phiên được đo" }, ...GAUGE_KEY],
-      hint: "Hai thước tính trên các phiên tô xám. Thanh chạy sang phải thì được cộng, sang trái thì bị trừ.",
+      hint: "Thước tính trên các phiên tô xám. Thanh chạy sang phải thì được cộng, sang trái thì bị trừ.",
     };
   },
 
@@ -372,7 +375,7 @@ const BUILD: Record<string, Build> = {
       sessions: 20, gauges: gaugesOf(input),
       spans: [{ from: input.now, to: input.now, key: "now", name: "Phiên này" }],
       legend: [{ mark: "window", name: "Phiên được đo" }, ...GAUGE_KEY],
-      hint: "Bốn thước so bên mua với bên bán của riêng phiên này, tới giờ chụp số. Thanh chạy sang phải là bên mua mạnh hơn mức giữa.",
+      hint: "Mỗi thước so bên mua với bên bán của riêng phiên này, tới giờ chụp số. Thanh chạy sang phải là bên mua mạnh hơn mức giữa.",
     };
   },
 
@@ -398,8 +401,9 @@ const BUILD: Record<string, Build> = {
   },
 };
 
-/** Hình của một nhóm trên chart. Nhóm chưa có cách vẽ riêng thì chỉ còn nến. */
+/** Hình của một nhóm trên chart. Nhóm chưa có cách vẽ riêng, hay lượt này chưa có số nào, thì chỉ còn nến. */
 export function lensOf(input: LensInput): Lens {
-  const { key, desc } = input.view, now = indexAt(input.bars, input.date);
+  const { key, desc, members } = input.view, now = indexAt(input.bars, input.date);
+  if (!members.length) return { ...EMPTY, key, hint: "Lượt này nhóm chưa có số nào để vẽ." };
   return { ...EMPTY, key, hint: desc, ...(now < 0 ? {} : BUILD[key]?.({ ...input, now })) };
 }
