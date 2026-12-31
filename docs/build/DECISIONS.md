@@ -2582,8 +2582,10 @@
   - Code cũ và mới chạy trên cùng hai lượt: sổ điểm giống từng byte (65 file), mọi file màn hình khác giống từng byte trừ giờ tạo, nến trong 200 file chart giữ nguyên. Thời gian chạy bằng nhau (60 giây).
   - Cột trên màn hình: đủ 100 mã × 5 nhóm ở 390 và 1440 px, chạm 4–5 phiên trên mỗi hình, số hiện ra bằng số trong file chart; không nhãn nào đè nhau hay tràn, 0 sai. Một test làm lại phép gộp trên mọi mã: các cột đậm ra đúng con số đã chấm.
   - Chỗ không được đổi, so từng điểm ảnh bản cũ và bản mới: bảy nhóm còn lại và kế hoạch mua 960 hình; v4.17–4.19, Gen 6, Thư viện và các tab khác 325 cảnh; trang chi tiết, chart kế hoạch mua ở từng chế độ 72 cảnh; năm nhóm này khi file chart chưa có `series` 750 hình. Tất cả giống hệt.
+  - Hai phép so nhóm ở trên (960 và 750 hình) chỉ chụp chart lớn, bỏ sót chart của nhóm mà điện thoại hiện ngay dưới tên nhóm. Đã so bù tối 31/12 ở 390 px, sáng và tối: 400 cảnh của bảy nhóm còn lại, 250 cảnh của năm nhóm khi file chart chưa có `series`. Tất cả giống hệt.
+  - Lượt thật đầu tiên có số này, 18:30 ngày 31/12: 100/100 file chart có chuỗi số, 0 lệch với số đã chấm; soi lại năm nhóm của đủ 100 mã trên số thật, 1.000 hình, 0 sai. Lần soi này lộ một lỗi có từ ADR-077, đã sửa cùng ngày: trên điện thoại, chữ dài như "Mua ròng 890,50 triệu" lấn ra khỏi thước (15 mã ở 390 px, 52 mã ở 375 px). Bản sửa cho bên có chữ dài lấy đủ chỗ của nó, và bỏ hai chữ "mức giữa" ở màn dưới 375 px (trước đây dưới 360 px). So với bản trước khi sửa: ba nhóm có thước 468 cảnh, 15 cảnh đổi và chỉ đổi trong hàng chữ trên thước; chín nhóm kia và kế hoạch mua 350 cảnh giống hệt.
 - **Giới hạn đã biết:**
-  - Nguồn không trả số tự doanh của các phiên 18, 20, 25, 26/11, 3/12 và 10/12, và số lệnh đặt của 4/12, ở cả 100 mã. Các phiên đó để trống.
+  - Nguồn không trả số tự doanh của các phiên 18, 20, 25, 26/11, 3/12 và 10/12, và số lệnh đặt của 4/12, ở cả 100 mã. Các phiên đó để trống. Số lệnh đặt của 30/12 tới tối 31/12 vẫn chưa có, trong khi tám phiên trước đó đều có ở lượt chạy đầu tiên của hôm sau.
   - Mua chủ động chỉ có từ 25/12/2026, mỗi phiên dài thêm một số.
   - GVR và HT1 có 25–26 trong 33 phiên mà SSI để trống số mua bán của khối ngoại. Bộ chấm từ trước tới nay coi đó là 0, nên cột của các phiên này cũng là 0.
   - Safari và iPhone thật chưa thử, chỉ thử trên Chromium.

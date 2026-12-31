@@ -174,6 +174,7 @@ test("ADR-076: đủ 27 chỉ báo v5 có số đo viết thành cặp tên và 
   const changed = (key, change) => measured(flat({ ...v5Rows[0], indicator_evidence: { ...v5Rows[0].indicator_evidence, ...change } }))[key];
   // Tiền nhỏ viết bằng triệu, như câu của bảng Hôm nay: PVT 30/12/2026 mua ròng 4,4 triệu, viết bằng tỷ thì thành 0,00.
   assert.equal(changed("prop_5d", { proprietary_net_5d: 4417000, proprietary_net_20d: 0 }), "Mua ròng 5 phiên = 4,42 triệu · Mua ròng 20 phiên = 0 đồng · tới phiên 24/12");
+  assert.equal(changed("prop_5d", { proprietary_net_5d: -77000 }).split(" · ")[0], "Bán ròng 5 phiên = 77.000 đồng");
   assert.equal(changed("foreign_session", { ff_intra_ratio: null }), "Bán ròng = 57,03 tỷ");
   assert.equal(changed("share_turnover", { share_turnover_20: 0.0331 }), "Sang tay = 0,033%/phiên số cổ phiếu niêm yết · So với mã đứng giữa = 1,14 lần");
   assert.equal(changed("quality_rank", { quality_basis: "dso_days+cash_cycle_days", quality_peer_group: "other", quality_peers: 7, dso_days: 67.562, cash_cycle_days: -60.896 }),
@@ -205,7 +206,8 @@ test("ADR-076: trên mọi mã của lượt mới nhất, số đo đúng bằn
         if (typeof measure.value === "string") assert.equal(raw, text, where);
         // Câu của bảng Hôm nay chỉ nói khoảng cách tới đường Supertrend, không nói đường ở đâu.
         else if (measure.name === "Đường Supertrend") assert.equal(measure.value, row.supertrend, where);
-        else if (measure.value === 0 && measure.unit === " đồng") assert.match(raw, /[+−]0\.00/, where);
+        // Dưới 1 triệu thì câu viết trần cả số lẻ: PVT 31/12/2026 bán ròng 77.000 đồng là "−77000.00".
+        else if (measure.unit === " đồng") assert.match(raw, new RegExp(`[+−]${measure.value.toFixed(2).replace(".", "\\.")}(?!\\d)`), where);
         else for (const number of numbers(text.replace(/\./g, ""))) assert.ok(written.some((other) => same(number, other)), `${where} không có ${measure.name} = ${text}`);
       }
     }
