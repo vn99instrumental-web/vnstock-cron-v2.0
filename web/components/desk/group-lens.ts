@@ -490,7 +490,7 @@ const BUILD: Record<string, Build> = {
     const { row, bars, date, now, record } = input, days = num(row.insider_window_days) ?? 90;
     const since = new Date(Date.parse(date) - days * 86_400_000).toISOString().slice(0, 10);
     const from = bars.findIndex((bar) => bar.date >= since);
-    // Giao dịch báo vào ngày nghỉ thì vẽ ở phiên kế tiếp.
+    // Ngày giao dịch rơi vào ngày nghỉ thì vẽ ở phiên kế tiếp.
     const buys: (number | null)[] = bars.map(() => null), sells = [...buys];
     for (const { date: day, buy, sell } of record?.deals ?? []) {
       const next = bars.findIndex((bar) => bar.date >= day), at = next < 0 ? now : next;

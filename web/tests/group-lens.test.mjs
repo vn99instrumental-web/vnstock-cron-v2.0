@@ -303,7 +303,7 @@ test("dòng tiền trong phiên: chỉ phiên này đậm, chỉ báo có cột 
   assert.ok(hint.includes(`Mua chủ động có số từ ${day}/${month}.`), hint);
 });
 
-test("giao dịch nội bộ: mua vẽ lên, bán vẽ xuống ở cùng một phiên; báo vào ngày nghỉ thì vẽ ở phiên kế tiếp", () => {
+test("giao dịch nội bộ: mua vẽ lên, bán vẽ xuống ở cùng một phiên; rơi vào ngày nghỉ thì vẽ ở phiên kế tiếp", () => {
   const { bars } = model, monday = bars.findLastIndex((bar, index) => index && Date.parse(bar.date) - Date.parse(bars[index - 1].date) >= 3 * 86_400_000);
   const saturday = new Date(Date.parse(bars[monday - 1].date) + 86_400_000).toISOString().slice(0, 10);
   const record = recordOf(() => ({}), { insider_deals: [{ date: saturday, buy: 2, sell: 0 }, { date: bars[monday].date, buy: 0, sell: 1 }] });
