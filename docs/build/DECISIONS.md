@@ -2490,3 +2490,48 @@
   - Chữ ở tab Mua, trang một tín hiệu và tab Hôm nay: không chỗ nào dưới 12 px, không chỗ nào có độ tương phản dưới 4,5, không tràn ngang từ 320 px, ở cả nền sáng và nền tối.
 - **Giới hạn đã biết:** chỉ thử được trên Chromium. Safari và iPhone thật chưa thử.
 - **Quay lại nếu có sự cố:** revert commit của ADR này.
+
+
+## ADR-077 — v5.0: chọn một nhóm điểm thì chart chỉ vẽ thứ nhóm đó đo, cạnh mức giữa của nó (2026-12-31)
+
+- **Trạng thái:** ACCEPTED. Owner yêu cầu ngày 31/12 (E15.22). Chỉ đổi cách hiện ở tab Mua của v5.0 (ADR-067). Công thức, điểm, nhãn, mức giá, dữ liệu và lịch chạy không đổi. v4.17–4.19 và Gen 6 giữ nguyên.
+- **Vấn đề:** bấm vào một nhóm ở "Vì sao … điểm" chỉ đổi phần chữ, chart vẫn vẽ kế hoạch mua. Trong 27 chỉ báo của v5.0, chart chỉ có lớp vẽ cho 4 (Supertrend, nén giá, đường thẳng 20 phiên, vị trí 52 tuần). 23 chỉ báo còn lại có số nhưng không có hình để so.
+- **Quyết định:**
+  1. Chọn nhóm nào thì chart chỉ còn nến, giá đang xem và thứ nhóm đó đo. Entry, chốt lời, cắt lỗ, dấu BUY và các lớp của nhóm khác ẩn hết.
+  2. Mọi hình so với cùng một mốc: **mức giữa**, là mức mà điểm đổi từ cộng sang trừ. Nét đứt là mức giữa, nét liền màu mực là mã đang xem, xanh là phía được cộng, đỏ là phía bị trừ. Mức giữa đọc từ định nghĩa pipeline gửi kèm từng dòng (`signal_definitions`), không ghi cứng trong web. Riêng sáu bậc điểm của vị trí 52 tuần không có trong định nghĩa nên web giữ một bản, chỉ dùng khi tên định nghĩa khớp, và có test so với code Python.
+  3. Cách vẽ theo loại số mà nhóm có:
+
+     | Loại số | Nhóm | Cách vẽ |
+     |---|---|---|
+     | Đổi ra được giá | Định giá | Vạch giá mà tại đó P/E và P/B vừa bằng mức giữa; xanh là vùng rẻ, đỏ là vùng đắt |
+     | | Rơi sâu | Đường giá nếu đi như trung bình các mã, kẻ từ 60 phiên trước và từ đỉnh 60 phiên; phần tô là chỗ giảm sâu hơn |
+     | | Vị trí 52 tuần | Sáu vùng giá, mỗi vùng ghi số điểm; tô nền số điểm của vùng mà giá đang ở |
+     | Có số từng phiên | Chất lượng xu hướng | Supertrend, đường thẳng 20 phiên, vùng nén trên nến; ADX và Choppiness ở hai khung dưới |
+     | | Thanh khoản | Cột khối lượng, bình quân 20 phiên của mã và hai mức giữa |
+     | | Rủi ro thấp | Cột giá đổi mỗi phiên, dải biến động riêng của mã đặt trong hai vạch mức giữa |
+     | Theo quý | Tăng trưởng lợi nhuận | Tô hai quý được so, cột phần trăm so với cùng kỳ |
+     | So với mã khác | Chất lượng doanh nghiệp | Các mã cùng ngành xếp từ kém nhất tới tốt nhất, cột đậm là mã đang xem |
+     | Chỉ có một số cho cả khoảng | Cung cầu đặt lệnh, Dòng tiền trong phiên, Tự doanh, Giao dịch nội bộ | Tô xám đúng các phiên được đo, mỗi chỉ báo một thước chạy từ bị trừ hết tới được cộng hết |
+
+  4. Mỗi khung chỉ có một trục số. Khối lượng, ADX, Choppiness và phần trăm nằm ở khung riêng dưới giá, chung trục ngày.
+  5. Màn hình rộng: bấm nhóm thì chart lớn đổi, bấm lại hoặc bấm "Đơn giản" thì về kế hoạch mua. Cột kế hoạch mua và 12 nhóm đứng yên cạnh chart khi cuộn, nên bấm lần lượt từng nhóm vẫn thấy chart; trước đó cửa sổ 1366×657 px chỉ thấy vài phần trăm chart khi bấm các nhóm cuối danh sách. Điện thoại và khung hẹp: chart của nhóm mở ngay dưới nhóm vừa chạm, chart kế hoạch mua ở trên không đổi. Cả hai có ô chọn nhóm cạnh nút "Đơn giản/Nâng cao". Sang mã khác vẫn giữ nhóm đang xem.
+  6. Web dựng lại đường ADX, Choppiness và các mức của từng phiên từ nến chỉ để có hình (`web/lib/chart-shapes.ts`, `web/components/desk/group-lens.ts`). Con số ghi trên màn hình vẫn là số của pipeline.
+- **Đã cân nhắc:**
+
+  | Phương án | Được | Mất |
+  |---|---|---|
+  | **A. Mỗi nhóm một hình riêng trên chart, thứ khác ẩn đi** (chọn) | Mỗi lần chỉ một câu hỏi: mã này đang ở phía nào của mức giữa, xa bao nhiêu | Phải nhớ đang xem nhóm nào, nên tên nhóm luôn hiện ở ô chọn và dòng chữ dưới chart |
+  | B. Giữ chart kế hoạch mua, chỉ làm đậm lớp vẽ liên quan | Ít đổi nhất | 23 trong 27 chỉ báo không có lớp vẽ nào để làm đậm |
+  | C. Thêm một chart nhỏ cho từng chỉ báo | Không mất chart kế hoạch mua | 27 hình nhỏ, không nối được với phiên và giá; điện thoại phải cuộn rất dài |
+
+- **Đã kiểm** trên lượt chốt 23:30 ngày 30/12, trừ chỗ ghi khác:
+  - Số: đường ADX và Choppiness web dựng lại khớp số của pipeline trên 100 mã ở hai lượt (30/12 và 13:30 ngày 31/12), lệch nhiều nhất 7e-14. Số phiên tăng, đứng giá, giá sàn, mức giảm từ đỉnh và vị trí 52 tuần khớp hoàn toàn.
+  - Hình: 30 mã BUY × 13 hình (12 nhóm và kế hoạch mua) ở 390, 1100 và 1440 px, 1.983 phép kiểm nhãn tràn, đè nhau hay thiếu số, 0 sai. Làm lại trên lượt web thật đang hiện lúc đưa lên (14:25 ngày 31/12, 25 mã, SSI chưa trả số lệnh đặt của phiên 30/12 nên nhóm Cung cầu đặt lệnh chỉ còn một chỉ báo): 1.002 phép kiểm, 0 sai.
+  - Bấm: lần lượt 12 nhóm ở mười cỡ cửa sổ, bằng chuột và bàn phím, lần nào cũng thấy chart và dòng nhóm vừa bấm (1.013 phép kiểm). Toàn tab Mua (chọn mã, sắp xếp, lọc, phóng to, kéo, hai ngón, "Chọn tất cả"): 600 phép kiểm, 0 sai. Thanh cuộn chiếm chỗ như trên Windows: không tên nhóm nào xuống dòng.
+  - Chữ trên 12 hình: nhỏ nhất 12 px, độ tương phản thấp nhất 4,51 ở nền sáng và 6,51 ở nền tối.
+  - Chỗ không được đổi, so từng điểm ảnh bản cũ và bản mới: v4.17–4.19, Gen 6, Thư viện và trang chi tiết 290/290 giống nhau; các tab khác của v5.0 lúc chưa mở mã nào 35/35; chart kế hoạch mua của v5.0 trên máy tính 16/16.
+- **Giới hạn đã biết:**
+  - Năm nhóm (đặt lệnh, dòng tiền trong phiên, tự doanh, nội bộ, lợi nhuận) mới có một số cho cả khoảng, vì file chart của pipeline chỉ có giá và khối lượng. Muốn vẽ từng phiên, từng quý thì pipeline phải ghi thêm chuỗi số vào file đó (E15.23, chờ owner vì đổi pipeline).
+  - Đường ADX và Choppiness của các phiên trước tính trên giá đã điều chỉnh hiện tại.
+  - Chỉ thử được trên Chromium. Safari và iPhone thật chưa thử.
+- **Quay lại nếu có sự cố:** revert commit của ADR này.
