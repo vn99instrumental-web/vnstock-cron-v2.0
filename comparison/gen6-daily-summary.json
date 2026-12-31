@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "candidate_status": "PASS_DEGRADED",
-  "generated_at": "2026-12-30T17:18:11.080384+00:00",
+  "generated_at": "2026-12-31T13:02:40.951959+00:00",
   "run": {
-    "id": "52798517257",
-    "url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/52798517257"
+    "id": "52961438482",
+    "url": "https://github.com/vn99instrumental-web/vnstock-cron-v2.0/actions/runs/52961438482"
   },
   "sources": {
     "reference": "SSI",
@@ -45,7 +45,7 @@
   },
   "data_quality": {
     "schema_version": 1,
-    "generated_at": "2026-12-30T17:18:11.079907+00:00",
+    "generated_at": "2026-12-31T13:02:40.951528+00:00",
     "status": "WARN",
     "rows": 300,
     "total_serving_rows": 300,
@@ -65,8 +65,8 @@
       "position_52w": 300,
       "s_depth_wall": 297,
       "depth_average_trade_size": 0,
-      "order_book_bid_price": 300,
-      "order_book_bid_volume": 300,
+      "order_book_bid_price": 291,
+      "order_book_bid_volume": 291,
       "order_book_ask_price": 300,
       "order_book_ask_volume": 300,
       "growth_input_count": 300
@@ -83,15 +83,15 @@
       "single_input_growth_symbols": 0,
       "missing_same_session_depth_symbols": 1,
       "missing_cash_flow_overlay_symbols": 0,
-      "missing_order_book_symbols": 0
+      "missing_order_book_symbols": 3
     },
     "optional_source_coverage": {
       "ff_intra_net": 300,
       "ff_intra_ratio": 300,
       "s_depth_wall": 297,
       "depth_average_trade_size": 0,
-      "order_book_bid_price": 300,
-      "order_book_bid_volume": 300,
+      "order_book_bid_price": 291,
+      "order_book_bid_volume": 291,
       "order_book_ask_price": 300,
       "order_book_ask_volume": 300
     },
@@ -121,8 +121,8 @@
       "native_unavailable": 0
     },
     "update_detection": null,
-    "source_run_id": "52798517257",
-    "generated_at": "2026-12-30T17:15:08.767216+00:00",
+    "source_run_id": "52961438482",
+    "generated_at": "2026-12-31T13:00:33.550518+00:00",
     "last_refresh_counts": {
       "same_period": 100,
       "period_mismatch": 0,
