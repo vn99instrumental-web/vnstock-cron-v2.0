@@ -28,13 +28,13 @@ interface Loaded { request: { pick: SymbolPick; version: string }; data: ChartDa
 /** Chart của mã vừa tải xong, và hình của từng nhóm điểm trên chart đó. */
 function picturesOf({ request: { pick }, data }: Loaded, shared: Pick<LensInput, "definitions" | "peers">): { scene: ChartScene; lenses: Map<string, Lens> } {
   const { signal: { symbol, signal_date: date }, row } = pick, bars = data?.candles ?? [];
-  const series = { adx: adxSeries(bars), choppiness: choppinessSeries(bars) };
+  const series = { adx: adxSeries(bars), choppiness: choppinessSeries(bars) }, record = data?.record ?? null;
   return {
     scene: {
       symbol, candles: bars, levels: levelsOf(pick), markers: data?.markers ?? [], since: data?.since ?? null,
       shapes: { supertrend: computeSupertrend(bars, 10, 3), squeeze: squeezeSessions(bars), fit: fitLine(bars) },
     },
-    lenses: new Map(factorGroupViews(row).map((view) => [view.key, lensOf({ ...shared, view, row, symbol, bars, date, series })])),
+    lenses: new Map(factorGroupViews(row).map((view) => [view.key, lensOf({ ...shared, view, row, symbol, bars, date, series, record })])),
   };
 }
 

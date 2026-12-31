@@ -8,7 +8,7 @@ import {
   type ChartGeometry, type ChartShapes, type ChartView, type Layers, type PriceTag,
 } from "./chart-geometry";
 import type { Lens } from "./group-lens";
-import { lensGeometry, roomOf, type LensGeometry, type PaneTag } from "./lens-geometry";
+import { lensGeometry, roomOf, type ColumnRole, type LensGeometry, type PaneTag } from "./lens-geometry";
 import { dayMonth, decimal, fewDigits, measureValue, percent, signTone } from "./text";
 
 /** Mọi thứ cần để vẽ chart của một mã. */
@@ -145,8 +145,8 @@ export function Plot({ scene, layers, lens, height, label, view, hover, loading,
     <div className={`plot${loading ? " stale" : ""}`} style={{ height }}>
       <div className="axis" aria-hidden="true">
         {geometry.ticks.map(({ y, price }) => <span key={price} className="tick" style={{ top: y }}>{decimal(price, geometry.digits)}</span>)}
-        {drawing?.panes.map(({ key, ticks, digits }) => ticks.map(({ y, value }) => (
-          <span key={`${key}${value}`} className="tick" style={{ top: y }}>{decimal(value, digits)}</span>
+        {drawing?.panes.map(({ key, ticks }) => ticks.map(({ y, value, digits }) => (
+          <span key={`${key}${y}`} className="tick" style={{ top: y }}>{decimal(value, digits)}</span>
         )))}
       </div>
       <div ref={canvas} className="canvas" role="img" aria-label={label}
@@ -206,6 +206,10 @@ const Drawing = memo(function Drawing({ geometry, drawing, height }: { geometry:
   );
 });
 
+/** Cột nằm dưới, rồi trên phần tô của khung nhỏ. */
+const UNDER: readonly ColumnRole[] = ["plain", "dark past", "dark", "up past", "down past", "up", "down"];
+const OVER: readonly ColumnRole[] = ["still past", "still", "red"];
+
 /** Phiên được đo và các khung nhỏ của nhóm, nằm dưới lớp nến. */
 function Panes({ drawing: { spans, panes }, height }: { drawing: LensGeometry; height: number }) {
   return (
@@ -215,11 +219,9 @@ function Panes({ drawing: { spans, panes }, height }: { drawing: LensGeometry; h
         {panes.map(({ key, top, fills, columns, cuts, line, own, middle, ticks }) => (
           <g key={key}>
             <path className="line" d={`M0 ${top}H1000${ticks.map(({ y }) => `M0 ${y}H1000`).join("")}`} stroke="var(--rule)" />
-            <path d={columns.plain} fill="var(--minus)" />
-            <path d={columns.dark} fill="var(--plus)" />
+            {UNDER.map((role) => <path key={role} d={columns[role]} className={`column ${role}`} />)}
             {fills.map(({ side, d }) => <path key={d} d={d} className={`tint ${side}`} />)}
-            <path d={columns.still} fill="var(--ink)" />
-            <path d={columns.red} fill="var(--down)" />
+            {OVER.map((role) => <path key={role} d={columns[role]} className={`column ${role}`} />)}
             <path className="line" d={cuts} stroke="var(--face)" strokeWidth={2.5} />
             <path className="line middle" d={middle} />
             <path className="line own" d={line + own} />
@@ -234,8 +236,9 @@ function Panes({ drawing: { spans, panes }, height }: { drawing: LensGeometry; h
 /** Tên từng khung nhỏ; đang rê tới phiên nào thì kèm số của phiên đó. */
 function PaneNames({ lens, drawing, index }: { lens: Lens; drawing: LensGeometry; index: number | null }) {
   return drawing.panes.map(({ key, top }, order) => {
-    const { name, values, unit, digits, sign } = lens.panes[order], value = index == null ? null : values[index];
-    return <span key={key} className="tick range-name" style={{ left: 0, top: top + 10 }}>{name}{value == null ? null : <b> {measureValue({ name, value, unit, digits, sign })}</b>}</span>;
+    const { name, values, texts, ...format } = lens.panes[order], value = index == null ? null : values[index];
+    const reading = value == null || index == null ? null : texts ? texts[index] : measureValue({ name, value, unit: format.unit, digits: format.digits, sign: format.sign });
+    return <span key={key} className="tick range-name" style={{ left: 0, top: top + 10 }}>{name}{reading ? <b> {reading}</b> : null}</span>;
   });
 }
 

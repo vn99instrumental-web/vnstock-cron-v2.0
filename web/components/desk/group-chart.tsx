@@ -8,10 +8,17 @@ import { measureValue } from "./text";
 /** Chiều cao của phần nằm dưới chart (px): mỗi thước một hàng, bảng xếp hạng cùng ngành thì cố định. */
 const GAUGE_ROW = 38;
 const RANKS = 150;
-export const boardHeight = ({ gauges, ranks }: Lens) => (ranks.length ? RANKS : gauges.length ? gauges.length * GAUGE_ROW + 12 : 0);
+const boardHeight = ({ gauges, ranks }: Lens) => (ranks.length ? RANKS : gauges.length ? gauges.length * GAUGE_ROW + 12 : 0);
+/** Dưới mức này thì nến, hay hai khung có cột mọc về hai phía, bẹp tới mức không đọc được. */
+const LEAST_PLOT = 190;
+const LEAST_WITH_SIDES = 350;
+
+/** Chiều cao chart để cùng phần nằm dưới nó cao chừng `full`; chật quá thì chart giữ mức tối thiểu và cả hình cao thêm. */
+export const plotHeight = (lens: Lens, full: number) =>
+  Math.max(full - boardHeight(lens), lens.panes.length > 1 && lens.panes[0].kind === "sides" ? LEAST_WITH_SIDES : LEAST_PLOT);
 
 /** Các chỉ báo không có số từng phiên: mỗi chỉ báo một thước, hoặc cả nhóm cùng ngành xếp hàng theo thứ hạng. */
-export function LensBoard({ lens: { gauges, ranks } }: { lens: Lens }) {
+export function LensBoard({ lens: { gauges, ranks, panes } }: { lens: Lens }) {
   if (ranks.length) {
     const place = ranks.length - ranks.findIndex(({ own }) => own), crowded = ranks.length > 12;
     return (
@@ -26,7 +33,7 @@ export function LensBoard({ lens: { gauges, ranks } }: { lens: Lens }) {
     );
   }
   return (
-    <div className="gauges">
+    <div className={`gauges${panes.length > 1 ? " abreast" : ""}`}>
       {gauges.map(({ key, name, at, side, reading, middle }) => (
         <div key={key} style={{ height: GAUGE_ROW }}>
           <span>{name}</span>
@@ -49,6 +56,7 @@ const SWATCH: Record<Mark, ReactNode> = {
   column: <path d="M4 10V3M9 10V0M14 10V5" stroke="var(--minus)" strokeWidth={3} />,
   red: <path d="M9 0V10" stroke="var(--down)" strokeWidth={3.5} />,
   still: <path d="M4 5H14" stroke="var(--ink)" strokeWidth={3} />,
+  scored: <><path d="M1 4H7V10H1Z" className="column up past" /><path d="M10 0H16V10H10Z" className="column up" /></>,
   window: <path d="M1 0H17V10H1Z" className="window" />,
   supertrend: <path d="M0 7H8V3H18" stroke="var(--st-down)" strokeWidth={1.8} />,
   fit: <path d="M1 8 17 2" stroke="var(--fit)" strokeWidth={2.4} />,
@@ -68,8 +76,6 @@ export function LensLegend({ items }: { items: readonly LegendItem[] }) {
 }
 
 const HEIGHT = 300;
-/** Dưới mức này thì nến bẹp tới mức không đọc được: chart cao thêm thay vì nhường chỗ cho các thước. */
-const LEAST_PLOT = 190;
 
 /** Chart nhỏ của một nhóm, nằm ngay trong phần giải thích của nhóm đó. */
 export function GroupChart({ scene, lens, name, loading }: { scene: ChartScene; lens: Lens; name: string; loading: boolean }) {
@@ -77,7 +83,7 @@ export function GroupChart({ scene, lens, name, loading }: { scene: ChartScene; 
   return (
     <div className="group-chart">
       <Readout candles={scene.candles} view={view} hover={hover} />
-      <Plot scene={scene} layers={lens.layers} lens={lens} height={Math.max(LEAST_PLOT, HEIGHT - boardHeight(lens))} label={`Chart ${scene.symbol} theo nhóm ${name}`}
+      <Plot scene={scene} layers={lens.layers} lens={lens} height={plotHeight(lens, HEIGHT)} label={`Chart ${scene.symbol} theo nhóm ${name}`}
         view={view} hover={hover} loading={loading} onView={show} onHover={setHover} />
       <LensBoard lens={lens} />
       <div className="layers wrap"><LensLegend items={lens.legend} /></div>

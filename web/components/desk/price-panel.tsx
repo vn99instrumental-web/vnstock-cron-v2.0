@@ -4,7 +4,7 @@ import { useState } from "react";
 import { sinceFacts } from "@/lib/buy-streak";
 import { everyLayer, visibleRange, zoomed, type ChartView, type Layer, type Layers } from "./chart-geometry";
 import { Plot, Readout, useChartView, type ChartScene } from "./chart-plot";
-import { boardHeight, LensBoard, LensLegend } from "./group-chart";
+import { LensBoard, LensLegend, plotHeight } from "./group-chart";
 import type { Lens } from "./group-lens";
 import { Icon } from "./icons";
 import { decimal, signTone } from "./text";
@@ -66,7 +66,7 @@ export function PricePanel({ scene, lens, groups, onGroup, loading }: {
         <Readout candles={candles} view={view} hover={hover} />
       </div>
 
-      <Plot scene={scene} layers={layers} lens={lens} height={HEIGHT - (lens ? boardHeight(lens) : 0)} view={view} hover={hover} loading={loading} onView={show} onHover={setHover}
+      <Plot scene={scene} layers={layers} lens={lens} height={lens ? plotHeight(lens, HEIGHT) : HEIGHT} view={view} hover={hover} loading={loading} onView={show} onHover={setHover}
         label={name ? `Chart nến ${symbol} theo nhóm ${name}` : `Chart nến ${symbol}: giá mua ${decimal(entry)}, cắt lỗ ${decimal(stop)}, chốt ${decimal(tp1)} và ${decimal(tp2)}`} />
       {lens ? <LensBoard lens={lens} /> : null}
 

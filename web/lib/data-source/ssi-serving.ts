@@ -506,7 +506,7 @@ export const ssiServing = {
         display_source: "ssi_native",
       };
     });
-    let ohlc: Array<Record<string, unknown>> = [];
+    let ohlc: Array<Record<string, unknown>> = [], series: unknown;
     try {
       const chart = await readCurrent(`charts/${normalized}.json`);
       if (isRecord(chart)
@@ -517,6 +517,7 @@ export const ssiServing = {
         ohlc = chart.ohlc.filter((row): row is Record<string, unknown> =>
           isRecord(row) && typeof row.date === "string" && row.date <= data.signal_date
           && ["open", "high", "low", "close"].every((key) => numeric(row[key]) != null));
+        series = chart.series;
       }
     } catch {
       // Older deployments still show SSI-native signal points until a chart snapshot is published.
@@ -550,7 +551,7 @@ export const ssiServing = {
     }
     signals.sort((left, right) => (String(left.signal_date) + "|" + String(left.snap_time ?? ""))
       .localeCompare(String(right.signal_date) + "|" + String(right.snap_time ?? "")));
-    return { ohlc, signals };
+    return { ohlc, signals, series };
   },
   /** ADR-044: how often an intraday recommendation matched the official one. Null when not published yet. */
   async intradayStability(): Promise<SsiIntradayStability | null> {

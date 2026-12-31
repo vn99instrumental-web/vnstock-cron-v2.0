@@ -11,18 +11,20 @@ export interface Room { above: number; below: number; pane: number }
 
 export interface PaneTag { key: string; label: Measure; tone: "own-up" | "own-down" | "own-flat" | "mark"; y: number; at: number }
 
+/** Màu của cột; "past" là phiên hay quý không vào điểm, vẽ nhạt. */
+export type ColumnRole = "plain" | "dark" | "red" | "still" | "up" | "down" | "dark past" | "still past" | "up past" | "down past";
+
 export interface PaneGeometry {
   key: string;
   top: number;
   fills: { side: Side; d: string }[];
-  columns: { plain: string; dark: string; red: string; still: string };
+  columns: Record<ColumnRole, string>;
   /** Vết cắt trên các cột cao quá khung. */
   cuts: string;
   line: string;
   own: string;
   middle: string;
-  ticks: { y: number; value: number }[];
-  digits: number;
+  ticks: { y: number; value: number; digits: number }[];
   tags: PaneTag[];
 }
 
@@ -31,13 +33,22 @@ const SPAN_ROW = 19;
 const PANE_HEAD = 19;
 /** Phiên hiếm (giá sàn, đứng giá) vẫn phải thấy được khi mỗi phiên chưa tới một px: nửa bề ngang nhỏ nhất của cột. */
 const LEAST_HALF = 4;
+/** Cột mọc từ mức giữa thấp tới đâu cũng thấy được nó ở phía nào (px). */
+const LEAST_TALL = 1.5;
+/** Khe giữa hai cột phủ nhiều phiên đứng sát nhau. */
+const BLOCK_GAP = 3;
+/** Hai số trên trục cách nhau ít nhất chừng này thì chữ không chồng nhau (px). */
+const LEAST_TICK = 13;
 
 const round = (value: number) => Math.round(value * 100) / 100;
+/** Số chữ số lẻ cần để viết đủ một số tròn: 0,25 là hai, 5 là không. */
+const decimals = (value: number) => String(Number(value.toPrecision(2))).split(".")[1]?.length ?? 0;
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 
 export function roomOf({ spans, panes }: Lens, height: number): Room {
   const rows = Math.max(0, ...spans.map(({ row = 0 }) => row + 1));
-  const pane = panes.length ? Math.round(height * (panes.length > 1 ? 0.235 : 0.38)) : 0;
+  // Cột mọc về hai phía thì mỗi phía chỉ còn nửa khung, nên khung phải cao hơn.
+  const pane = panes.length ? Math.round(height * (panes.length === 1 ? 0.38 : panes[0].kind === "sides" ? 0.275 : 0.235)) : 0;
   return { above: rows ? rows * SPAN_ROW - 6 : 0, below: pane * panes.length, pane };
 }
 
@@ -58,8 +69,8 @@ function gapSides(points: readonly { x: number; y: number }[], middle: number): 
   return sides;
 }
 
-/** Hai đầu trục của một khung nhỏ, theo các phiên đang xem và các mức để so. */
-function paneSpan({ kind, around, levels }: Pane, shown: readonly number[]): { low: number; high: number } {
+/** Hai đầu trục của một khung nhỏ, theo các phiên đang xem (`scored` là các phiên được chấm) và các mức để so. */
+function paneSpan({ kind, around, blocks, levels, middle = 0, full, least = 0, log }: Pane, shown: readonly number[], scored: readonly number[]): { low: number; high: number } {
   const marks = levels.map(({ value }) => value);
   if (typeof around === "number") return { low: -around, high: around };
   if (around) {
@@ -70,16 +81,32 @@ function paneSpan({ kind, around, levels }: Pane, shown: readonly number[]): { l
     const low = Math.min(...shown, ...marks), high = Math.max(...shown, ...marks), pad = (high - low) * 0.08 || 1;
     return { low: low - pad, high: high + pad };
   }
-  // Một phiên đột biến không được ép dẹp phần cần so: trục dừng ở hai lần mức cao nhất, cột cao hơn thì cắt ngọn.
-  const tallest = Math.max(...shown, 0), top = Math.max(...marks, 0);
-  return { low: 0, high: (top ? Math.max(top * 1.08, Math.min(tallest, 2 * top)) : tallest) || 1 };
+  // Một phiên đột biến không được ép dẹp phần cần so. Cột cao hơn trục thì cắt ngọn.
+  if (kind === "sides") {
+    // Hai phía cùng một tỷ lệ, nhưng phía nào ít số thì ngắn hơn, để cột ở phía kia được cao.
+    const away = (value: number) => (log ? Math.log(value / middle) : value - middle), far = shown.map(away).filter((value) => value && Number.isFinite(value));
+    const usual = far.map(Math.abs).sort((a, b) => a - b)[Math.floor((far.length - 1) * 0.8)] ?? 0;
+    // Trục luôn chứa chỗ được đủ điểm, và dừng ở ba lần khoảng cách ấy (không biết chỗ đó thì hai lần phiên được chấm xa nhất).
+    // Chỉ vài phiên cá biệt bị cắt ngọn: số lớn là chuyện thường của mã này thì trục cao theo.
+    const unit = full == null ? 2 * Math.max(0, ...scored.map(away).map(Math.abs)) : 3 * away(full), most = Math.max(unit, 1.3 * usual);
+    const reach = (side: 1 | -1) => Math.min(Math.max(0, ...[...far, ...marks.map(away)].map((value) => value * side)), most || Infinity);
+    const both = Math.max(least, full == null ? 0.2 * Math.max(reach(1), reach(-1)) : away(full));
+    const [up, down] = ([1, -1] as const).map((side) => Math.max(reach(side), both) * 1.04 || 1);
+    return log ? { low: middle / Math.exp(down), high: middle * Math.exp(up) } : { low: middle - down, high: middle + up };
+  }
+  // Mọc từ 0: trục dừng ở hai lần mức cao nhất. Chỉ có vài cột lớn thì ở bốn lần, vì cột nào cũng đáng đọc.
+  const limit = (blocks ? 4 : 2) * Math.max(...marks.map(Math.abs), 0) || Infinity;
+  const low = Math.min(Math.max(Math.min(...shown, 0), -limit), Math.min(...marks, 0) * 1.08);
+  return { low, high: Math.max(Math.min(Math.max(...shown, 0), limit), Math.max(...marks, 0) * 1.08) || (low ? 0 : 1) };
 }
 
 function paneGeometry(pane: Pane, top: number, tall: number, { start, end, x, edge }: Scale): PaneGeometry {
-  const head = top + PANE_HEAD, foot = top + tall - 5, half = x(start) * 0.68;
-  const shown = pane.values.slice(start, end), numbers = shown.filter((value) => value != null);
-  const { low, high } = paneSpan(pane, numbers);
-  const y = (value: number) => round(foot - ((clamp(value, low, high) - low) / (high - low)) * (foot - head));
+  const head = top + PANE_HEAD, foot = top + tall - 5, half = x(start) * 0.68, { dark, middle = 0 } = pane;
+  const shown = pane.values.slice(start, end), under = (pane.below ?? []).slice(start, end).map((value) => (value == null ? null : middle - value));
+  const inDark = (index: number) => dark != null && index >= dark.from && index <= dark.to;
+  const { low, high } = paneSpan(pane, [...shown, ...under].filter((value) => value != null), pane.values.filter((value, index): value is number => value != null && inDark(index)));
+  const part = (value: number) => (pane.log ? Math.log(value / low) / Math.log(high / low) : (value - low) / (high - low));
+  const y = (value: number) => round(foot - part(clamp(value, low, high)) * (foot - head));
   const across = ({ from, to }: Sessions): [number, number] | null => {
     const left = Math.max(from, start), right = Math.min(to + 1, end);
     return left < right ? [edge(left), edge(right)] : null;
@@ -89,25 +116,48 @@ function paneGeometry(pane: Pane, top: number, tall: number, { start, end, x, ed
     const at = across(band);
     return at ? [{ side: band.side, d: `M${at[0]} ${y(band.high)}H${at[1]}V${y(band.low)}H${at[0]}Z` }] : [];
   });
-  const columns = { plain: "", dark: "", red: "", still: "" };
+  const columns: PaneGeometry["columns"] = { plain: "", dark: "", red: "", still: "", up: "", down: "", "dark past": "", "still past": "", "up past": "", "down past": "" };
   let cuts = "", line = "";
-  if (pane.kind === "columns") {
-    shown.forEach((value, index) => {
-      if (value == null) return;
-      const at = start + index, { dark } = pane;
-      const role = pane.red?.has(at) ? "red" : value === 0 && pane.around ? "still" : dark && at >= dark.from && at <= dark.to ? "dark" : "plain";
-      const wide = role === "red" || role === "still" ? Math.max(half, LEAST_HALF) : half;
-      const [from, to] = role === "still" ? [y(0) - 2, y(0) + 2] : value > 0 ? [y(value), y(0)] : [y(0), y(value)];
-      columns[role] += `M${round(x(at) - wide)} ${from}H${round(x(at) + wide)}V${to}H${round(x(at) - wide)}Z`;
-      if (value > high) cuts += `M${edge(at)} ${head + 5}H${edge(at + 1)}`;
-    });
-  } else {
+  const cut = (value: number, left: number, right: number) => {
+    if (value > high) cuts += `M${left} ${head + 5}H${right}`;
+    if (value < low) cuts += `M${left} ${foot - 5}H${right}`;
+  };
+  if (pane.kind === "line") {
     const points = shown.flatMap((value, index) => (value == null ? [] : [{ x: x(start + index), y: y(value) }]));
     line = points.map((point, index) => `${index ? "L" : "M"}${point.x} ${point.y}`).join("");
     if (pane.middle != null) {
-      const { above, below } = gapSides(points, y(pane.middle));
-      fills.push({ side: pane.lowIsGood ? "down" : "up", d: above }, { side: pane.lowIsGood ? "up" : "down", d: below });
+      const sides = gapSides(points, y(pane.middle));
+      fills.push({ side: pane.lowIsGood ? "down" : "up", d: sides.above }, { side: pane.lowIsGood ? "up" : "down", d: sides.below });
     }
+  } else if (pane.blocks) {
+    for (const block of pane.blocks) {
+      const at = across(block);
+      if (!at) continue;
+      const left = at[0] + BLOCK_GAP, right = Math.max(left, at[1] - BLOCK_GAP);
+      columns[block.role] += `M${left} ${y(Math.max(block.value, 0))}H${right}V${y(Math.min(block.value, 0))}H${left}Z`;
+      cut(block.value, ...at);
+    }
+  } else if (pane.kind === "sides") {
+    const base = y(middle), wide = pane.below ? Math.max(x(start), LEAST_HALF) : half;
+    const column = (value: number | null, index: number) => {
+      // Phía kia có số mà phía này bằng 0 thì chỉ là không có gì để vẽ.
+      if (value == null || (pane.below && value === middle)) return;
+      const side = value > middle ? "up" : value < middle ? "down" : "still";
+      const [from, to] = side === "still" ? [base - 2, base + 2] : side === "up" ? [Math.min(y(value), base - LEAST_TALL), base] : [base, Math.max(y(value), base + LEAST_TALL)];
+      columns[inDark(index) ? side : `${side} past` as const] += `M${round(x(index) - wide)} ${from}H${round(x(index) + wide)}V${to}H${round(x(index) - wide)}Z`;
+      cut(value, edge(index), edge(index + 1));
+    };
+    for (const side of [shown, under]) side.forEach((value, index) => column(value, start + index));
+  } else {
+    shown.forEach((value, index) => {
+      if (value == null) return;
+      const at = start + index;
+      const role = pane.red?.has(at) ? "red" : value === 0 && pane.around ? "still" : inDark(at) ? "dark" : "plain";
+      const wide = role === "red" || role === "still" ? Math.max(half, LEAST_HALF) : half;
+      const [from, to] = role === "still" ? [y(0) - 2, y(0) + 2] : value > 0 ? [y(value), y(0)] : [y(0), y(value)];
+      columns[role] += `M${round(x(at) - wide)} ${from}H${round(x(at) + wide)}V${to}H${round(x(at) - wide)}Z`;
+      if (value > high) cut(value, edge(at), edge(at + 1));
+    });
   }
 
   const rules = { own: "", middle: "" };
@@ -120,16 +170,24 @@ function paneGeometry(pane: Pane, top: number, tall: number, { start, end, x, ed
 
   const ruled = (step: number) => {
     const ticks: PaneGeometry["ticks"] = [];
-    for (let k = Math.ceil(low / step); k * step <= high; k++) ticks.push({ y: y(k * step), value: k * step });
-    return { step, ticks };
+    const add = (value: number, digits: number) => {
+      // Trục theo tỷ lệ thì các số lớn dồn vào nhau: bỏ bớt số nào quá sát số trước.
+      if (pane.log && ticks.length && ticks[ticks.length - 1].y - y(value) < LEAST_TICK) return;
+      // Hai phía đều là số đếm thì phía dưới không mang dấu trừ.
+      ticks.push({ y: y(value), value: pane.below ? Math.abs(value) : value, digits });
+    };
+    if (pane.log && high > 6 * low) {
+      // Trục theo tỷ lệ mà dài thì chia theo số gấp đôi: 0,5 rồi 1, 2, 4.
+      for (let k = Math.ceil(Math.log2(low)); 2 ** k <= high; k++) add(2 ** k, decimals(2 ** k));
+    } else {
+      for (let k = Math.ceil(low / step); k * step <= high; k++) add(k * step, decimals(step));
+    }
+    return ticks;
   };
-  // Khung thấp nên trục chia thưa; chỉ còn một vạch thì không đọc được thang đo, nên chia nhỏ thêm một nấc.
-  const [loose, close] = [1, 2].map((parts) => ruled(niceStep((high - low) / (pane.around ? 4 : 2.5) / parts)));
-  const { step, ticks } = loose.ticks.length > 1 ? loose : close;
-  return {
-    key: pane.key, top, fills, columns, cuts, line, ...rules, ticks, tags,
-    digits: String(Number(step.toPrecision(2))).split(".")[1]?.length ?? 0,
-  };
+  // Khung thấp nên trục chia thưa; chỉ còn một vạch thì không đọc được thang đo, nên chia nhỏ thêm một nấc. Số đếm thì bước là số nguyên.
+  const parts = pane.around || (pane.kind === "sides" && !pane.log) ? 4 : 2.5;
+  const [loose, close] = [1, 2].map((times) => niceStep((high - low) / parts / times)).map((step) => ruled(pane.below ? Math.ceil(step) : step));
+  return { key: pane.key, top, fills, columns, cuts, line, ...rules, ticks: loose.length > 1 ? loose : close, tags };
 }
 
 export function lensGeometry(lens: Lens, scale: Scale, { below, pane }: Room, height: number) {

@@ -1,12 +1,14 @@
 // Chart theo nhóm điểm (ADR-077): chọn một nhóm của công thức v5 thì chart chỉ vẽ thứ nhóm đó đo, đặt cạnh mức giữa, là
 // mức mà điểm đổi từ cộng sang trừ. File này nói vẽ gì; `lens-geometry.ts` đổi ra toạ độ.
-// Số đo, điểm và mức giữa lấy từ dòng dữ liệu của pipeline. Web chỉ dựng lại các phiên trước để có hình.
+// Số đo, điểm và mức giữa lấy từ dòng dữ liệu của pipeline. Các phiên trước lấy từ chuỗi số ghi cạnh nến (ADR-078), hoặc
+// web dựng lại từ nến, chỉ để có hình.
 // Test chạy thẳng bằng Node (`npm test`) nên import lúc chạy phải ghi cả đuôi `.ts`.
 import type { Candle } from "@/lib/chart";
+import type { ChartRecord, SessionRecord } from "@/lib/chart-record";
 import type { BuyBreakdown } from "@/lib/display-fields";
 import type { FactorGroupView, Measure } from "@/lib/interpret";
 import type { Layers } from "./chart-geometry";
-import { decimal, fewDigits, measureValue } from "./text.ts";
+import { dayMonth, decimal, fewDigits, measureValue } from "./text.ts";
 
 /** Được cộng điểm, bị trừ điểm, hay không. */
 export type Side = "up" | "down" | "flat";
@@ -29,20 +31,34 @@ export interface Fan extends Sessions { key: string; start: number; own: number;
 /** Một mức nằm ngang trong khung nhỏ: `own` là số của mã, `middle` là mức giữa. Không có `label` thì chỉ vẽ vạch. */
 export interface PaneLevel extends Sessions { value: number; role: "own" | "middle"; side?: Side; label?: Measure }
 
-/** Khung nhỏ dưới giá, chung trục ngày: mỗi phiên một số, vẽ thành đường hoặc cột. */
+/** Một cột phủ nhiều phiên, vd cả quý. */
+export interface Block extends Sessions { value: number; role: "up" | "down" | "dark" | "dark past" }
+
+/** Khung nhỏ dưới giá, chung trục ngày: mỗi phiên một số. */
 export interface Pane {
   key: string;
   /** Tên và đơn vị, ghi ở đầu khung. */
   name: string;
-  kind: "line" | "columns";
+  /** Đường; cột mọc từ 0; hay cột mọc từ mức giữa, lên xanh là được cộng, xuống đỏ là bị trừ, phiên không được chấm thì nhạt. */
+  kind: "line" | "columns" | "sides";
   values: readonly (number | null)[];
-  /** Cách viết số của phiên đang rê tới. */
+  /** Cách viết số của phiên đang rê tới, hoặc chữ soạn sẵn cho từng phiên. */
   unit?: string;
   digits?: number;
   sign?: boolean;
-  /** Đường: mức giữa, và phía nào của nó được cộng. */
+  texts?: readonly (string | null)[];
+  /** Mức giữa. Đường thì cần biết thêm phía nào của nó được cộng. */
   middle?: number;
   lowIsGood?: boolean;
+  /** Cột hai phía: số mà tại đó được đủ điểm, và khoảng nhỏ nhất mỗi phía, để chọn độ cao của trục. */
+  full?: number;
+  least?: number;
+  /** Trục theo tỷ lệ: gấp đôi và một nửa cách mức giữa bằng nhau. */
+  log?: boolean;
+  /** Cột hai phía mà mỗi phía một số, vd số lần bán vẽ xuống cạnh số lần mua vẽ lên. */
+  below?: readonly (number | null)[];
+  /** Vẽ các cột này thay cho cột của từng phiên. */
+  blocks?: readonly Block[];
   /** Trục chạy đều hai phía quanh 0: theo số đang xem, hay dừng ở đúng số này. */
   around?: number | "values";
   bands?: readonly (Sessions & { low: number; high: number; side: Side })[];
@@ -58,7 +74,7 @@ export interface Gauge { key: string; name: string; at: number; side: Side; read
 /** Thứ hạng của một mã trong nhóm cùng ngành, từ −1 (kém nhất) tới 1 (tốt nhất). */
 export interface Peer { symbol: string; group: string; rank: number }
 
-export type Mark = "own" | "middle" | "tick" | "sides" | "up" | "down" | "column" | "red" | "still" | "window" | "supertrend" | "fit" | "squeeze";
+export type Mark = "own" | "middle" | "tick" | "sides" | "up" | "down" | "column" | "red" | "still" | "scored" | "window" | "supertrend" | "fit" | "squeeze";
 /** Một mục chú giải: mẫu nét và tên. Chỉ báo không có khung riêng thì kèm luôn số của mã và mức giữa. */
 export interface LegendItem { mark?: Mark; name: string; value?: Measure; middle?: Measure; side?: Side }
 
@@ -92,12 +108,23 @@ export interface LensInput {
   peers: readonly Peer[];
   /** ADX và Choppiness của từng phiên, theo `lib/chart-shapes.ts`. */
   series: { adx: readonly (number | null)[]; choppiness: readonly (number | null)[] };
+  /** Số từng phiên, từng quý pipeline ghi cạnh nến; file chart của lượt cũ chưa có thì null. */
+  record: ChartRecord | null;
+}
+
+/** Con số mà mẫu `pattern` tìm được trong định nghĩa của pipeline, nơi dấu phẩy viết thành gạch dưới: "1_7" là 1,7. */
+function numberIn(definition: string | undefined, pattern: RegExp): number | null {
+  const found = pattern.exec(definition ?? "");
+  return found ? Number(`${found[1]}.${found[2] ?? 0}`) : null;
 }
 
 /** Mức giữa ghi trong định nghĩa của pipeline: "…_zero_at_1_7_scale_0_6…" là 1,7. */
-export function middleOf(definition: string | undefined): number | null {
-  const found = /zero_at_(\d+)(?:_(\d+))?_(?:session|scale|plus)/.exec(definition ?? "");
-  return found ? Number(`${found[1]}.${found[2] ?? 0}`) : null;
+export const middleOf = (definition: string | undefined) => numberIn(definition, /zero_at_(\d+)(?:_(\d+))?_(?:session|scale|plus)/);
+
+/** Số mà tại đó một chỉ báo càng cao càng tốt được đủ điểm: "…_plus_1_at_1_05" là 1,05; "…_zero_at_0_5_scale_0_2" là 0,7. Không ghi mức giữa thì tính từ 0. */
+export function fullOf(definition: string | undefined): number | null {
+  const scale = numberIn(definition, /_scale_(\d+)(?:_(\d+))?/);
+  return numberIn(definition, /_plus_1_at_(\d+)(?:_(\d+))?/) ?? (scale == null ? null : (middleOf(definition) ?? 0) + scale);
 }
 
 /**
@@ -114,8 +141,9 @@ const EMPTY: Omit<Lens, "key" | "hint"> = {
   sessions: 252, layers: NO_LAYERS, marks: [], zones: [], spans: [], fans: [], panes: [], gauges: [], ranks: [], legend: [],
 };
 const SIDES: LegendItem = { mark: "sides", name: "Được cộng, bị trừ" };
-/** Chú giải của nhóm đo bằng thước. */
+/** Chú giải của nhóm đo bằng thước, và của khung cột mọc từ mức giữa. */
 const GAUGE_KEY: LegendItem[] = [{ mark: "tick", name: "Mức giữa, 0 điểm" }, SIDES];
+const COLUMN_KEY: LegendItem[] = [{ mark: "middle", name: "Mức giữa, 0 điểm" }, SIDES];
 /** Mức của mã đang xem trong khung nhỏ. */
 const OWN = "Mã này";
 
@@ -168,6 +196,45 @@ function gaugesOf({ view, row, definitions }: LensInput): Gauge[] {
       reading: measures.length ? read(measures) : "", middle: middle(middleOf(definitions[key.slice(2)]), row),
     }];
   });
+}
+
+// ── Khung cột mọc từ mức giữa ──
+
+/** Số của từng nến trong chuỗi pipeline ghi theo phiên. */
+function perBar(bars: readonly Candle[], record: ChartRecord | null, read: (session: SessionRecord) => number | null): (number | null)[] {
+  const found = new Map((record?.sessions ?? []).map((session) => [session.date, read(session)]));
+  return bars.map(({ date }) => found.get(date) ?? null);
+}
+
+/** Khung xem vừa đủ các phiên có số, ít nhất 20 phiên. */
+const viewOf = (panes: readonly Pane[], now: number) => Math.max(20, now + 2 - Math.min(...panes.map(({ values }) => values.findIndex((value) => value != null))));
+
+/** Các nến của `count` phiên thị trường ngay trước phiên này. */
+function sessionsBefore({ bars, record, date }: LensInput, count: number): Sessions | undefined {
+  const days = (record?.sessions ?? []).filter((session) => session.date < date).slice(-count);
+  if (!days.length) return undefined;
+  const from = bars.findIndex((bar) => bar.date >= days[0].date), to = indexAt(bars, days[days.length - 1].date);
+  return from < 0 || to < from ? undefined : { from, to };
+}
+
+/** Khung của một chỉ báo có số từng phiên. `scored`: các phiên vào điểm của lượt này; `own`: số được chấm, vạch liền trên các phiên đó. */
+function sidesPane({ view, definitions, bars }: LensInput, key: string, { by = 1, scored, own, values, ...pane }: Pick<Pane, "name" | "values" | "unit" | "digits" | "sign" | "texts" | "below" | "least"> & {
+  /** Định nghĩa ghi phần của 1 mà khung vẽ phần trăm thì là 100. */
+  by?: number;
+  scored?: Sessions;
+  own?: number | null;
+}): Pane[] {
+  if (values.every((value) => value == null)) return [];
+  const definition = definitions[key.slice(2)], middle = (middleOf(definition) ?? 0) * by, full = fullOf(definition);
+  // Lượt này chỉ báo chưa có số thì không phiên nào được chấm, các phiên trước vẫn vẽ để xem.
+  const dark = view.members.some((member) => member.key === key) ? scored : undefined, { unit, digits, sign } = pane;
+  return [{
+    ...pane, key, kind: "sides", values, middle, dark, full: full == null ? undefined : full * by, log: /_log_zero_at_/.test(definition ?? ""),
+    levels: [
+      ...(dark && own != null ? [{ ...dark, value: own * by, role: "own" as const, side: sideOf(view, key), label: { name: OWN, value: own * by, unit, digits, sign } }] : []),
+      { from: 0, to: bars.length - 1, value: middle, role: "middle", label: { name: "Mức giữa", value: middle, unit, digits: Number.isInteger(middle) ? 0 : digits } },
+    ],
+  }];
 }
 
 // ── Từng nhóm ──
@@ -259,23 +326,49 @@ const BUILD: Record<string, Build> = {
     };
   },
 
-  earnings({ view, row, bars, now }) {
-    const growth = num(row.growth_profit_yoy), [, year, quarter] = /^(\d{4})-Q([1-4])$/.exec(String(row.growth_period)) ?? [];
-    const sessions = (from: number): Sessions | null => {
-      const month = Number(quarter) * 3, first = bars.findIndex((bar) => bar.date >= `${from}-${String(month - 2).padStart(2, "0")}-01`);
-      const last = indexAt(bars, `${from}-${String(month).padStart(2, "0")}-31`);
+  earnings({ view, row, bars, now, record }) {
+    const sessions = (year: number, quarter: number): Sessions | null => {
+      const month = quarter * 3, first = bars.findIndex((bar) => bar.date >= `${year}-${String(month - 2).padStart(2, "0")}-01`);
+      const last = indexAt(bars, `${year}-${String(month).padStart(2, "0")}-31`);
       return first < 0 || last < first ? null : { from: first, to: last };
     };
-    const before = year ? sessions(Number(year) - 1) : null, latest = year ? sessions(Number(year)) : null;
-    const spans = [before, latest].flatMap((span, index) => (span ? [{ ...span, key: `q${index}`, name: `Quý ${quarter}/${Number(year) - 1 + index}` }] : []));
-    const change = growth == null ? null : growth * 100, side = sideOf(view, "s_profit_growth");
+    const reports = record?.quarters ?? [], newest = reports.length ? reports[reports.length - 1].quarter : String(row.growth_period);
+    const [year, quarter] = (/^(\d{4})-Q([1-4])$/.exec(newest) ?? []).slice(1).map(Number);
+    const before = year ? sessions(year - 1, quarter) : null, latest = year ? sessions(year, quarter) : null;
+    const spans = [before, latest].flatMap((span, index) => (span ? [{ ...span, key: `q${index}`, name: `Quý ${quarter}/${year - 1 + index}` }] : []));
+    const growth = num(row.growth_profit_yoy), change = growth == null ? null : growth * 100, side = sideOf(view, "s_profit_growth");
+    const label: Measure | undefined = change == null ? undefined : { name: "", value: change, digits: 1, unit: "%", sign: true };
+
+    const blocks = reports.flatMap(({ quarter: name, profit }): Block[] => {
+      const at = sessions(Number(name.slice(0, 4)), Number(name.slice(-1)));
+      const role = name === newest ? (side === "flat" ? "dark" : side) : name === `${year - 1}-Q${quarter}` ? "dark" : "dark past";
+      return at ? [{ ...at, value: profit, role }] : [];
+    });
+    const [own, usual] = [latest, before].map((span) => blocks.find(({ from }) => span?.from === from));
+    const values: (number | null)[] = bars.map(() => null);
+    for (const { from, to, value } of blocks) values.fill(value, from, to + 1);
+    const shared = { sessions: before ? now - before.from + 8 : 252, spans };
+    if (own) {
+      return {
+        ...shared,
+        panes: [{
+          key: "profit", name: "Lợi nhuận từng quý, tỷ đồng", kind: "columns", blocks, values, digits: fewDigits(Math.max(...blocks.map(({ value }) => Math.abs(value)))),
+          levels: [
+            { from: own.from, to: own.to, value: own.value, role: "own", side, label },
+            ...(usual ? [{ from: usual.from, to: own.to, value: usual.value, role: "middle" as const, label: { name: "Cùng kỳ", value: "" } }] : []),
+          ],
+        }],
+        legend: [{ mark: "window", name: "Hai quý được so" }, { mark: "middle", name: "Bằng cùng kỳ, 0 điểm" }, SIDES],
+        hint: "Mỗi cột là lợi nhuận sau thuế của một quý. Quý mới nhất cao hơn vạch đứt là lãi hơn cùng kỳ năm trước, được cộng; thấp hơn thì bị trừ.",
+      };
+    }
     return {
-      sessions: before ? now - before.from + 8 : 252, spans,
+      ...shared,
       panes: change == null || !latest ? [] : [{
         key: "profit", name: "Lợi nhuận so với cùng kỳ, %", kind: "columns", values: [], around: 100,
         bands: [{ ...latest, low: Math.min(0, change), high: Math.max(0, change), side }],
         levels: [
-          { ...latest, value: change, role: "own", side, label: { name: "", value: change, digits: 1, unit: "%", sign: true } },
+          { ...latest, value: change, role: "own", side, label },
           { from: 0, to: bars.length - 1, value: 0, role: "middle", label: { name: "Cùng kỳ", value: "" } },
         ],
       }],
@@ -314,7 +407,25 @@ const BUILD: Record<string, Build> = {
   },
 
   orders(input) {
-    const to = indexAt(input.bars, input.row.placed_orders_as_of), gauges = gaugesOf(input);
+    const { bars, row, record, now } = input, gauges = gaugesOf(input);
+    const panes = [
+      ...sidesPane(input, "s_order_size", {
+        name: "Cỡ lệnh mua so với bán, lần", digits: 2, values: perBar(bars, record, ({ orderSize }) => orderSize),
+        scored: sessionsBefore(input, 10), own: num(row.order_size_ratio_10),
+      }),
+      ...sidesPane(input, "s_buy_demand", {
+        name: "Đặt mua so với khớp, lần", digits: 2, values: perBar(bars, record, ({ buyDemand }) => buyDemand),
+        scored: sessionsBefore(input, 3), own: num(row.buy_demand_ratio_3),
+      }),
+    ];
+    if (panes.length) {
+      return {
+        sessions: viewOf(panes, now), panes, gauges: gauges.filter(({ key }) => !panes.some((pane) => pane.key === key)),
+        legend: [{ mark: "scored", name: "Đậm là phiên được chấm" }, ...COLUMN_KEY],
+        hint: `Cột lên khỏi vạch đứt là bên mua đặt mạnh hơn mức thường thấy, cột xuống là yếu hơn. Cỡ lệnh chấm trên 10 phiên trước, lượng đặt mua trên 3 phiên trước; vạch liền là mức chung của các phiên đó.${panes.some(({ dark }) => !dark) ? " Khung không có cột đậm là lượt này chưa có số để chấm." : ""}`,
+      };
+    }
+    const to = indexAt(bars, row.placed_orders_as_of);
     // SSI có hôm trả số lệnh đặt trễ, khi đó một chỉ báo không có số: không có thước thì cũng không tô các phiên của nó.
     const measured = [{ key: "s_order_size", count: 10, name: "10 phiên đo cỡ lệnh" }, { key: "s_buy_demand", count: 3, name: "3 phiên đo lượng đặt mua" }]
       .filter(({ key }) => gauges.some((gauge) => gauge.key === key));
@@ -349,7 +460,22 @@ const BUILD: Record<string, Build> = {
   },
 
   proprietary(input) {
-    const to = indexAt(input.bars, input.row.proprietary_as_of);
+    const { bars, row, record, now } = input, values = perBar(bars, record, ({ proprietary }) => proprietary);
+    // Điểm cộng năm phiên gần nhất có số; phiên nguồn không trả thì không tính, nên khoảng này có khi dài hơn năm phiên.
+    const known = values.flatMap((value, index) => (value == null ? [] : [index])).slice(-5);
+    const panes = sidesPane(input, "s_prop_5d", {
+      name: "Tự doanh mua ròng, tỷ đồng", digits: fewDigits(Math.max(0, ...values.map((value) => Math.abs(value ?? 0)))), sign: true,
+      // Vài chục triệu ở một mã ít được tự doanh để ý không được hiện ra như chuyện lớn.
+      least: 1, values, scored: { from: known[0], to: known[known.length - 1] },
+    });
+    if (panes.length) {
+      return {
+        sessions: viewOf(panes, now), panes, gauges: gaugesOf(input),
+        legend: [{ mark: "scored", name: "Đậm là phiên được chấm" }, ...COLUMN_KEY],
+        hint: "Năm cột đậm cộng lại bằng số trên thước. Số của tự doanh thường về vào sáng hôm sau; phiên trống là nguồn chưa trả số.",
+      };
+    }
+    const to = indexAt(bars, row.proprietary_as_of);
     return {
       sessions: 40, gauges: gaugesOf(input),
       spans: to < 0 ? [] : [{ ...back(5, to), key: "five", name: "5 phiên được đo" }],
@@ -359,21 +485,50 @@ const BUILD: Record<string, Build> = {
   },
 
   insider(input) {
-    const { row, bars, date, now } = input, days = num(row.insider_window_days) ?? 90;
+    const { row, bars, date, now, record } = input, days = num(row.insider_window_days) ?? 90;
     const since = new Date(Date.parse(date) - days * 86_400_000).toISOString().slice(0, 10);
     const from = bars.findIndex((bar) => bar.date >= since);
+    // Giao dịch báo vào ngày nghỉ thì vẽ ở phiên kế tiếp.
+    const buys: (number | null)[] = bars.map(() => null), sells = [...buys];
+    for (const { date: day, buy, sell } of record?.deals ?? []) {
+      const next = bars.findIndex((bar) => bar.date >= day), at = next < 0 ? now : next;
+      buys[at] = (buys[at] ?? 0) + buy;
+      sells[at] = (sells[at] ?? 0) + sell;
+    }
+    const panes = sidesPane(input, "s_insider_net", {
+      name: "Số giao dịch: mua ở trên, bán ở dưới", digits: 0, values: buys, below: sells, scored: { from, to: now },
+      texts: buys.map((buy, index) => (buy == null ? null : `${buy} mua, ${sells[index]} bán`)),
+    });
     return {
-      sessions: 90, gauges: gaugesOf(input),
+      sessions: 90, panes, gauges: gaugesOf(input),
       spans: from < 0 || from > now ? [] : [{ from, to: now, key: "days", name: `${days} ngày được đếm` }],
-      legend: [{ mark: "window", name: "Khoảng được đếm" }, ...GAUGE_KEY],
+      legend: [{ mark: "window", name: "Khoảng được đếm" }, ...(panes.length ? COLUMN_KEY : GAUGE_KEY)],
       hint: "Mỗi giao dịch tính một lần, theo kết quả đã báo. Mua nhiều lần hơn bán thì được cộng.",
     };
   },
 
   session(input) {
+    const { bars, row, record, now } = input, gauges = gaugesOf(input), today = { from: now, to: now };
+    const active = perBar(bars, record, ({ activeBuy }) => activeBuy && activeBuy * 100), first = active.findIndex((value) => value != null);
+    const panes = [
+      ...sidesPane(input, "s_foreign_session", {
+        name: "Khối ngoại, % giá trị khớp", unit: "%", digits: 1, sign: true, by: 100, scored: today, own: num(row.ff_intra_ratio),
+        values: perBar(bars, record, ({ foreignShare }) => foreignShare && foreignShare * 100),
+      }),
+      ...sidesPane(input, "s_active_buy", {
+        name: "Mua chủ động, % khối lượng", unit: "%", digits: 1, by: 100, scored: today, own: num(row.active_buy_share), values: active,
+      }),
+    ];
+    const shared = { sessions: 20, spans: [{ ...today, key: "now", name: "Phiên này" }] };
+    if (panes.length) {
+      return {
+        ...shared, panes, gauges: gauges.filter(({ key }) => !panes.some((pane) => pane.key === key)),
+        legend: [{ mark: "scored", name: "Đậm là phiên này" }, ...COLUMN_KEY],
+        hint: `Chỉ phiên này vào điểm, tới giờ chụp số; các phiên trước là số cả phiên, để so.${first <= now - 19 ? "" : ` Mua chủ động có số từ ${dayMonth(bars[first].date)}.`} Bid/Ask và tường chỉ có lúc chụp nên vẽ bằng thước.`,
+      };
+    }
     return {
-      sessions: 20, gauges: gaugesOf(input),
-      spans: [{ from: input.now, to: input.now, key: "now", name: "Phiên này" }],
+      ...shared, gauges,
       legend: [{ mark: "window", name: "Phiên được đo" }, ...GAUGE_KEY],
       hint: "Mỗi thước so bên mua với bên bán của riêng phiên này, tới giờ chụp số. Thanh chạy sang phải là bên mua mạnh hơn mức giữa.",
     };
