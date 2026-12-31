@@ -1069,9 +1069,25 @@ def industry_ic(rows: list[dict[str, Any]], latest: list[dict[str, Any]]) -> dic
     return {industry: {"ic": _pearson(values), "n": len(values)} for industry, values in sorted(pairs.items())}
 
 
-def _write_json(path: Path, value: Any) -> None:
+def add_active_buying(chart_history: dict[str, dict[str, Any]], rows: list[dict[str, Any]]) -> None:
+    """ADR-078: the share of active buying that every session was scored with, beside the other
+    numbers of that session on the chart. Only the runs of a session read its tape, so the earlier
+    sessions come from the ledger rows; the first with this number is 25/12/2026."""
+    sessions = {
+        (symbol, item["date"]): item
+        for symbol, own in chart_history.items() for item in (own.get("series") or {}).get("sessions", [])
+    }
+    for row in rows:
+        share = finite((row.get("indicator_evidence") or {}).get("active_buy_share"))
+        session = sessions.get((row["symbol"], row["signal_date"]))
+        if share is not None and session is not None:
+            session["active_buy_share"] = round(share, 4)
+
+
+def _write_json(path: Path, value: Any, *, compact: bool = False) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    layout: dict[str, Any] = {"separators": (",", ":")} if compact else {"indent": 2}
+    path.write_text(json.dumps(value, ensure_ascii=False, **layout) + "\n", encoding="utf-8")
 
 
 def build(required_raw_release_id: str | None = None) -> dict[str, Any]:
@@ -1263,11 +1279,8 @@ def _build_profiles(
             },
         )
         _write_json(SSI_SERVING / "history" / f"{version}.json", {"version": version, "rows": histories[version]})
-        analysis_path = SSI_SERVING / "analysis" / f"{version}.json"
-        analysis_path.parent.mkdir(parents=True, exist_ok=True)
-        analysis_path.write_text(
-            json.dumps(analyses[version], ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8",
-        )
+        _write_json(SSI_SERVING / "analysis" / f"{version}.json", analyses[version], compact=True)
+    add_active_buying(chart_history, scored)
     for symbol in sorted({row["symbol"] for row in primary["latest"]}):
         _write_json(
             SSI_SERVING / "charts" / f"{symbol}.json",
@@ -1275,7 +1288,10 @@ def _build_profiles(
                 "source": "SSI", "raw_release_id": raw_release_id, "symbol": symbol,
                 "ohlc": chart_history.get(symbol, {}).get("ohlc", []),
                 "history_provenance": chart_history.get(symbol, {}).get("provenance", {}),
+                # What each session, deal and quarter adds to a number of v5.0; None when it failed.
+                "series": chart_history.get(symbol, {}).get("series"),
             },
+            compact=True,
         )
     # ADR-028: official daily-mean Spearman IC by factor, signal and industry,
     # plus the marginal reference estimate, from SSI's own rows and returns.

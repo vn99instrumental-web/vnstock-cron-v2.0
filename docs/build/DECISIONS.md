@@ -2536,3 +2536,38 @@
   - Đường ADX và Choppiness của các phiên trước tính trên giá đã điều chỉnh hiện tại.
   - Chỉ thử được trên Chromium. Safari và iPhone thật chưa thử.
 - **Quay lại nếu có sự cố:** revert commit của ADR này.
+
+## ADR-078 — v5.0: file chart có thêm chuỗi số từng phiên, từng quý của năm nhóm chỉ có một số (2026-12-31)
+
+- **Trạng thái:** ACCEPTED. Owner duyệt ngày 31/12 (E15.23, phương án A). Chỉ để vẽ. Công thức, điểm, nhãn, mức giá, sổ điểm, nguồn thu và lịch chạy không đổi.
+- **Vấn đề:** ADR-077 cho mỗi nhóm một hình, nhưng đặt lệnh, dòng tiền trong phiên, tự doanh, nội bộ và lợi nhuận mới có một số cho cả khoảng: file chart chỉ có giá và khối lượng. Nhìn hình không biết số đó do phiên nào, giao dịch nào tạo ra.
+- **Quyết định:**
+  1. `charts/<MÃ>.json` thêm khóa `series`, gồm ba danh sách xếp từ cũ tới mới. Số nào chưa có thì bỏ trống, không ghi 0:
+
+     | Danh sách | Mỗi dòng | Từ đâu |
+     |---|---|---|
+     | `sessions`: mọi phiên thị trường từ phiên đầu tiên có số (khoảng 32 phiên) | `order_size_ratio` cỡ lệnh mua so với bán, `buy_demand_ratio` lượng đặt mua so với khớp, `foreign_net_share` khối ngoại mua ròng trên giá trị khớp, `proprietary_net_bil` tự doanh mua ròng (tỷ đồng) | Số gốc của chính lượt đó |
+     | | `active_buy_share` tỷ lệ mua chủ động | Sổ điểm, đúng số đã chấm ở lượt cuối của phiên; có từ 25/12/2026 |
+     | `insider_deals`: các ngày có giao dịch nội bộ trong 90 ngày | Số giao dịch mua, bán của ngày đó, không kèm tên người | Số gốc, mỗi giao dịch một lần (ADR-073) |
+     | `profit_quarters`: 5 quý gần nhất | Lợi nhuận sau thuế, tỷ đồng | Đúng dòng báo cáo mà `growth_profit_yoy` so |
+
+  2. Số của một phiên và số vào điểm dùng chung một hàm (`_placed_orders`, `_window_deals`, `foreign_intraday_ratio`), nên hình không thể lệch với điểm vì hai chỗ tính hai kiểu.
+  3. `FORMULA_VERSION` không đổi, vì không số nào vào điểm đổi.
+  4. Một mã lỗi khi dựng danh sách thì chart của mã đó có `series` trống và nhật ký lượt chạy có một dòng cảnh báo. Lượt chạy, điểm và nhãn không dừng.
+  5. File chart ghi gọn, bỏ thụt dòng như file Phân tích: 100 file từ 12,6 MB còn 8,7 MB dù có thêm số.
+- **Đã cân nhắc:**
+
+  | Phương án | Được | Mất |
+  |---|---|---|
+  | **A. Pipeline ghi thêm vào file chart** (chọn) | Số do Python tính, cùng hàm với điểm; web chỉ vẽ; không gọi thêm nguồn | Phải sửa pipeline |
+  | B. Web tự tính từ số gốc | Không sửa pipeline | Tính lại công thức bằng TS, trái nguyên tắc một nguồn chân lý; phải tải nhiều file lớn |
+  | C. File riêng cho từng mã | Không đụng file chart | Thêm 100 file, thêm một lần tải mỗi khi mở mã |
+
+- **Đã kiểm** trên hai lượt thật, 14:25 ngày 31/12 và 23:30 ngày 30/12:
+  - Số trên hình khớp số vào điểm ở đủ 100 mã của cả hai lượt, 0 lệch: cỡ lệnh 10 phiên, đặt mua 3 phiên, khối ngoại của phiên, tự doanh 5 phiên, số lần nội bộ mua và bán, tăng trưởng lợi nhuận.
+  - Tỷ lệ khối ngoại của 16 phiên 10–31/12 so với sổ điểm: 15 phiên khớp hết. Riêng 15/12 khác, vì hôm đó sổ chỉ có lượt trong phiên 14:25, còn hình lấy số cuối phiên.
+  - Code cũ và mới chạy trên cùng hai lượt: sổ điểm giống từng byte (65 file), mọi file màn hình khác giống từng byte trừ giờ tạo, nến trong 200 file chart giữ nguyên. Thời gian chạy bằng nhau (60 giây).
+- **Giới hạn đã biết:**
+  - Nguồn không trả số tự doanh của các phiên 18, 20, 25, 26/11, 3/12 và 10/12, và số lệnh đặt của 4/12, ở cả 100 mã. Các phiên đó để trống.
+  - Mua chủ động chỉ có từ 25/12/2026, mỗi phiên dài thêm một số.
+- **Quay lại nếu có sự cố:** revert commit của ADR này. Web thiếu `series` thì vẽ như ADR-077.
