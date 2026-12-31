@@ -339,10 +339,12 @@ const BUILD: Record<string, Build> = {
     const growth = num(row.growth_profit_yoy), change = growth == null ? null : growth * 100, side = sideOf(view, "s_profit_growth");
     const label: Measure | undefined = change == null ? undefined : { name: "", value: change, digits: 1, unit: "%", sign: true };
 
+    // "10.000" hay "−1.000" dài quá chỗ của số trên trục ở điện thoại: đổi sang nghìn tỷ.
+    const [by, unit] = reports.some(({ profit }) => profit >= 10_000 || profit <= -1000) ? [1000, "nghìn tỷ"] : [1, "tỷ"];
     const blocks = reports.flatMap(({ quarter: name, profit }): Block[] => {
       const at = sessions(Number(name.slice(0, 4)), Number(name.slice(-1)));
       const role = name === newest ? (side === "flat" ? "dark" : side) : name === `${year - 1}-Q${quarter}` ? "dark" : "dark past";
-      return at ? [{ ...at, value: profit, role }] : [];
+      return at ? [{ ...at, value: profit / by, role }] : [];
     });
     const [own, usual] = [latest, before].map((span) => blocks.find(({ from }) => span?.from === from));
     const values: (number | null)[] = bars.map(() => null);
@@ -352,7 +354,7 @@ const BUILD: Record<string, Build> = {
       return {
         ...shared,
         panes: [{
-          key: "profit", name: "Lợi nhuận từng quý, tỷ đồng", kind: "columns", blocks, values, digits: fewDigits(Math.max(...blocks.map(({ value }) => Math.abs(value)))),
+          key: "profit", name: `Lợi nhuận từng quý, ${unit} đồng`, kind: "columns", blocks, values, digits: fewDigits(Math.max(...blocks.map(({ value }) => Math.abs(value)))),
           levels: [
             { from: own.from, to: own.to, value: own.value, role: "own", side, label },
             ...(usual ? [{ from: usual.from, to: own.to, value: usual.value, role: "middle" as const, label: { name: "Cùng kỳ", value: "" } }] : []),
@@ -422,7 +424,7 @@ const BUILD: Record<string, Build> = {
       return {
         sessions: viewOf(panes, now), panes, gauges: gauges.filter(({ key }) => !panes.some((pane) => pane.key === key)),
         legend: [{ mark: "scored", name: "Đậm là phiên được chấm" }, ...COLUMN_KEY],
-        hint: `Cột lên khỏi vạch đứt là bên mua đặt mạnh hơn mức thường thấy, cột xuống là yếu hơn. Cỡ lệnh chấm trên 10 phiên trước, lượng đặt mua trên 3 phiên trước; vạch liền là mức chung của các phiên đó.${panes.some(({ dark }) => !dark) ? " Khung không có cột đậm là lượt này chưa có số để chấm." : ""}`,
+        hint: `Cột lên khỏi vạch đứt là bên mua đặt mạnh hơn mức thường thấy, cột xuống là yếu hơn. Điểm lấy mức chung, là vạch liền, của 10 phiên trước với cỡ lệnh và 3 phiên trước với lượng đặt mua. Phiên trống là nguồn chưa trả số.${panes.some(({ dark }) => !dark) ? " Khung không có cột đậm là lượt này chưa có số để chấm." : ""}`,
       };
     }
     const to = indexAt(bars, row.placed_orders_as_of);
@@ -496,7 +498,7 @@ const BUILD: Record<string, Build> = {
       sells[at] = (sells[at] ?? 0) + sell;
     }
     const panes = sidesPane(input, "s_insider_net", {
-      name: "Số giao dịch: mua ở trên, bán ở dưới", digits: 0, values: buys, below: sells, scored: { from, to: now },
+      name: "Số lần mua ở trên, bán ở dưới", digits: 0, values: buys, below: sells, scored: { from, to: now },
       texts: buys.map((buy, index) => (buy == null ? null : `${buy} mua, ${sells[index]} bán`)),
     });
     return {

@@ -4,9 +4,10 @@ import { useState } from "react";
 import { sinceFacts } from "@/lib/buy-streak";
 import { everyLayer, visibleRange, zoomed, type ChartView, type Layer, type Layers } from "./chart-geometry";
 import { Plot, Readout, useChartView, type ChartScene } from "./chart-plot";
-import { LensBoard, LensLegend, plotHeight } from "./group-chart";
+import { LensBoard, LensLegend } from "./group-chart";
 import type { Lens } from "./group-lens";
 import { Icon } from "./icons";
+import { plotHeight } from "./lens-geometry";
 import { decimal, signTone } from "./text";
 
 const HEIGHT = 380;

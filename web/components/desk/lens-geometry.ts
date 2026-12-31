@@ -28,6 +28,13 @@ export interface PaneGeometry {
   tags: PaneTag[];
 }
 
+/** Phần nằm dưới chart (px): mỗi thước một hàng, bảng xếp hạng cùng ngành thì cố định. */
+export const GAUGE_ROW = 38;
+export const RANKS_HEIGHT = 150;
+/** Dưới mức này thì nến bẹp tới mức không đọc được; mỗi khung có cột mọc về hai phía cần thêm một khoảng nữa. */
+const LEAST_PLOT = 190;
+const SIDES_ROOM = 80;
+
 /** Hàng ghi tên một khoảng phiên, và hàng ghi tên một khung nhỏ (px). */
 const SPAN_ROW = 19;
 const PANE_HEAD = 19;
@@ -44,6 +51,12 @@ const round = (value: number) => Math.round(value * 100) / 100;
 /** Số chữ số lẻ cần để viết đủ một số tròn: 0,25 là hai, 5 là không. */
 const decimals = (value: number) => String(Number(value.toPrecision(2))).split(".")[1]?.length ?? 0;
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
+
+/** Chiều cao chart để cùng phần nằm dưới nó cao chừng `full`; chật quá thì chart giữ mức tối thiểu và cả hình cao thêm. */
+export function plotHeight({ gauges, ranks, panes }: Lens, full: number): number {
+  const board = ranks.length ? RANKS_HEIGHT : gauges.length ? gauges.length * GAUGE_ROW + 12 : 0;
+  return Math.max(full - board, LEAST_PLOT + SIDES_ROOM * panes.filter(({ kind }) => kind === "sides").length);
+}
 
 export function roomOf({ spans, panes }: Lens, height: number): Room {
   const rows = Math.max(0, ...spans.map(({ row = 0 }) => row + 1));
@@ -166,7 +179,8 @@ function paneGeometry(pane: Pane, top: number, tall: number, { start, end, x, ed
     if (at) rules[level.role] += `M${at[0]} ${spot}H${at[1]}`;
     return level.label ? [{ key: `${pane.key}${index}`, label: level.label, tone: level.role === "own" ? `own-${level.side ?? "flat"}` : "mark", y: spot, at: spot }] : [];
   });
-  spreadTags(tags, tags[0], top, top + tall);
+  // Chừa hai px với nhãn của khung nằm trên.
+  spreadTags(tags, tags[0], top + 2, top + tall);
 
   const ruled = (step: number) => {
     const ticks: PaneGeometry["ticks"] = [];

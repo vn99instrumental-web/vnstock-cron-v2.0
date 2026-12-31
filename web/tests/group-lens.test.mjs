@@ -1,13 +1,16 @@
 // ADR-077: chọn một nhóm điểm của công thức v5 thì chart chỉ vẽ thứ nhóm đó đo, cạnh mức giữa. Kiểm trên dòng dữ liệu và nến
 // thật của mọi mã: mức giữa đúng là chỗ điểm đổi dấu, hình dựng lại từ nến khớp số của pipeline, nhãn không đè nhau.
+// ADR-078: năm nhóm vẽ thêm cột từng phiên, từng quý từ số pipeline ghi cạnh nến. File chart của lượt trước ADR này chưa có
+// các số đó thì chart vẽ như cũ, nên mọi bài dưới đây phải qua với cả hai loại file.
 // Chạy: npm test.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { chartGeometry, visibleRange } from "../components/desk/chart-geometry.ts";
-import { lensOf, middleOf, POSITION_STEPS } from "../components/desk/group-lens.ts";
-import { lensGeometry, roomOf } from "../components/desk/lens-geometry.ts";
+import { fullOf, lensOf, middleOf, POSITION_STEPS } from "../components/desk/group-lens.ts";
+import { lensGeometry, plotHeight, roomOf } from "../components/desk/lens-geometry.ts";
+import { chartRecord } from "../lib/chart-record.ts";
 import { adxSeries, choppinessSeries, fitLine, squeezeSessions } from "../lib/chart-shapes.ts";
 import { buyBreakdown } from "../lib/display-fields.ts";
 import { factorGroupViews, formulaOfGroups } from "../lib/interpret.ts";
@@ -23,9 +26,9 @@ const peers = latest.map(({ symbol, indicator_evidence: { quality_peer_group: gr
 /** Mọi thứ tab Mua có để vẽ một mã: dòng dữ liệu đã lọc như khi gửi xuống trình duyệt, nến và hai đường dựng lại. */
 const stocks = latest.map((raw) => {
   const full = { ...raw, ...raw.indicator_evidence, ...flatSsiFields(raw) }, { symbol, signal_date: date } = raw;
-  const bars = readScreen(`ssi/current/charts/${symbol}.json`).ohlc
-    .map(({ date, open, high, low, close, volume }) => ({ date, open: +open, high: +high, low: +low, close: +close, volume: +volume, snaps: [] }));
-  return { raw, full, row: buyBreakdown(full), symbol, date, bars, series: { adx: adxSeries(bars), choppiness: choppinessSeries(bars) } };
+  const { ohlc, series } = readScreen(`ssi/current/charts/${symbol}.json`);
+  const bars = ohlc.map(({ date, open, high, low, close, volume }) => ({ date, open: +open, high: +high, low: +low, close: +close, volume: +volume, snaps: [] }));
+  return { raw, full, row: buyBreakdown(full), symbol, date, bars, series: { adx: adxSeries(bars), choppiness: choppinessSeries(bars) }, record: chartRecord(series) };
 });
 const picturesOf = ({ row, ...stock }) => factorGroupViews(row).map((view) => lensOf({ ...stock, view, row, definitions, peers }));
 
@@ -37,6 +40,16 @@ function assertSound(picture, name) {
     return value;
   });
 }
+
+/** Một mã thật, đủ nến và có nến của phiên này, để thay số vào mà thử. */
+const model = stocks.find(({ row, bars, date }) => bars.at(-1).date === date && bars.length >= 480 && /^\d{4}-Q\d$/.test(row.growth_period));
+/** Số từng phiên đặt sẵn cho 33 phiên cuối của mã đó: `read` nhận thứ tự phiên, từ 0 tới 32 là phiên này. */
+const recordOf = (read, others = {}) => chartRecord({
+  sessions: model.bars.slice(-33).map(({ date }, index) => ({ date, ...read(index) })), insider_deals: [], profit_quarters: [], ...others,
+});
+const sampleLens = (key, record, row = {}) => picturesOf({ ...model, record, row: { ...model.row, ...row } }).find((lens) => lens.key === key);
+/** Thứ tự nến của phiên thứ `index` trong 33 phiên trên. */
+const at = (index) => model.bars.length - 33 + index;
 
 const levels = { entry: null, stop: null, tp1: null, tp2: null, high52w: null, low52w: null };
 function draw(lens, { bars, row }, height = 380) {
@@ -73,6 +86,24 @@ test("mức giữa đọc từ định nghĩa của pipeline đúng là chỗ đ
   }
   assert.equal(middleOf("net_profit_yoy_scale_0_25"), null);
   assert.equal(middleOf(undefined), null);
+});
+
+test("số được đủ điểm đọc từ định nghĩa của pipeline đúng là chỗ điểm của chỉ báo chạm trần", () => {
+  const same = (value) => value, readings = {
+    order_size: [(row) => row.order_size_ratio_10, Math.log], buy_demand: [(row) => row.buy_demand_ratio_3, Math.log],
+    foreign_session: [(row) => row.ff_intra_ratio, same], active_buy: [(row) => row.active_buy_share, same],
+    insider_net: [(row) => row.insider_90d_net_count, same], profit_growth: [(row) => row.growth_profit_yoy, same],
+  };
+  for (const [key, [read, scale]] of Object.entries(readings)) {
+    const zero = scale(middleOf(definitions[key]) ?? 0), reach = scale(fullOf(definitions[key])) - zero;
+    for (const { full, row, symbol } of stocks) {
+      const member = factorGroupViews(row).flatMap(({ members }) => members).find((one) => one.key === `s_${key}`);
+      if (!member?.span || !member.measures?.length) continue;
+      const part = Math.max(-1, Math.min(1, (scale(read(full)) - zero) / reach));
+      assert.ok(Math.abs(member.score / member.span - part) < 0.005, `${symbol} ${key}: số ${read(full)}, điểm ${member.score}/${member.span}, tính ra ${part}`);
+    }
+  }
+  assert.deepEqual([undefined, "proprietary_net_5d_steps_of_v4_at_most_3_sessions_old"].map(fullOf), [null, null]);
 });
 
 test("sáu vùng giá trong biên 52 tuần trùng bậc điểm của bộ tính, và giá của mỗi mã nằm đúng vùng có số điểm của nó", () => {
@@ -123,6 +154,31 @@ test("hình dựng lại từ nến khớp số của pipeline ở mọi mã", (
   assert.ok(compared >= 50, `chỉ so được ${compared} mã`);
 });
 
+test("cột đậm gộp lại đúng bằng số đã vào điểm ở mọi mã", (t) => {
+  const written = stocks.filter(({ record, bars, date }) => record && bars.at(-1).date === date);
+  if (!written.length) return t.skip("màn hình lấy về là của lượt chưa ghi số từng phiên");
+  const near = (drawn, scored, by, name) => assert.ok(Math.abs(drawn - scored) <= by * Math.max(1, Math.abs(scored)), `${name}: hình ${drawn}, điểm tính từ ${scored}`);
+  const sum = (values) => values.reduce((total, value) => total + (value ?? 0), 0);
+  for (const stock of written) {
+    const { full, symbol } = stock, panes = Object.fromEntries(picturesOf(stock).flatMap((lens) => lens.panes.map((pane) => [pane.key, pane])));
+    const dark = (key) => (panes[key]?.dark ? panes[key].values.slice(panes[key].dark.from, panes[key].dark.to + 1).filter((value) => value != null) : null);
+    // Chỉ báo nào vào điểm lượt này thì phải có cột đậm, và gộp các cột đó theo đúng cách của pipeline phải ra số đã chấm.
+    const check = {
+      s_order_size: (columns) => near(Math.exp(sum(columns.map(Math.log)) / columns.length), full.order_size_ratio_10, 2e-3, `${symbol} cỡ lệnh`),
+      // Tỷ số của hai tổng ba phiên nên nằm giữa số nhỏ nhất và lớn nhất.
+      s_buy_demand: (columns) => assert.ok(columns.length === 3 && Math.min(...columns) - 1e-3 <= full.buy_demand_ratio_3 && full.buy_demand_ratio_3 <= Math.max(...columns) + 1e-3, `${symbol} lượng đặt mua ${columns}`),
+      s_prop_5d: (columns) => near(sum(columns), full.proprietary_net_5d / 1e9, 1e-3, `${symbol} tự doanh ${columns.length} phiên`),
+      s_foreign_session: ([last]) => near(last, full.ff_intra_ratio * 100, 6e-3, `${symbol} khối ngoại`),
+      s_active_buy: ([last]) => near(last, full.active_buy_share * 100, 6e-3, `${symbol} mua chủ động`),
+    };
+    for (const [key, compare] of Object.entries(check)) if (full[key] != null) compare(dark(key) ?? assert.fail(`${symbol} ${key}: vào điểm mà không có cột đậm`));
+    const { values = [], below = [] } = panes.s_insider_net ?? {};
+    assert.deepEqual([sum(values), sum(below)], [full.insider_90d_buy_count ?? 0, full.insider_90d_sell_count ?? 0], `${symbol} giao dịch nội bộ`);
+    const [before, latest] = ["middle", "own"].map((role) => panes.profit?.levels.find((level) => level.role === role)?.value);
+    if (panes.profit?.blocks && before) near(latest / Math.abs(before) - Math.sign(before), full.growth_profit_yoy, 2e-3, `${symbol} lợi nhuận`);
+  }
+});
+
 test("định giá: giá suy ra ở mức giữa trả lại đúng P/E, P/B; lỗ hay vốn chủ âm thì không có mức giá", () => {
   const stock = stocks.find(({ row }) => row.pe_ttm > 0 && row.pb > 0);
   const value = (change) => picturesOf({ ...stock, row: { ...stock.row, ...change } }).find(({ key }) => key === "value");
@@ -153,8 +209,8 @@ test("mười hai nhóm của mọi mã đều có hình riêng, chỉ dùng s�
   }
 });
 
-test("chỉ báo thiếu số thì chart không tô các phiên của nó; cả nhóm thiếu số thì chỉ còn nến", () => {
-  const stock = stocks.find(({ row }) => row.placed_orders_as_of), size = "s_order_size", demand = "s_buy_demand";
+test("file chart chưa có số từng phiên: chỉ báo thiếu số thì chart không tô các phiên của nó; cả nhóm thiếu số thì chỉ còn nến", () => {
+  const stock = { ...stocks.find(({ row }) => row.placed_orders_as_of), record: null }, size = "s_order_size", demand = "s_buy_demand";
   const picture = (key, scores) => picturesOf({ ...stock, row: { ...stock.row, ...scores } }).find((lens) => lens.key === key);
   const orders = (first, second) => {
     const { gauges, spans } = picture("orders", { [size]: first, [demand]: second });
@@ -169,16 +225,18 @@ test("chỉ báo thiếu số thì chart không tô các phiên của nó; cả 
   }
 });
 
-test("mọi hình nằm trong khung, nhãn cột phải không đè nhau, ở cả chart lớn và chart nhỏ", () => {
-  for (const stock of stocks) for (const lens of picturesOf(stock)) for (const height of [380, 304, 190]) {
-    if (height === 190 && lens.panes.length) continue; // chart có khung nhỏ không bị thu thấp tới mức này
+test("mọi hình nằm trong khung, nhãn cột phải và số trên trục không đè nhau, ở cả chart lớn và chart nhỏ", () => {
+  for (const stock of stocks) for (const lens of picturesOf(stock)) for (const height of [380, 300].map((full) => plotHeight(lens, full))) {
     const name = `${stock.symbol} ${lens.key} ${height}px`, { chart, panes, spans, zones, fans } = draw(lens, stock, height);
     assertSound({ ticks: chart.ticks, candles: chart.candles, panes, spans, zones, fans }, name);
     const tags = [...chart.tags, ...panes.flatMap((pane) => pane.tags)], places = tags.map(({ at }) => at).sort((a, b) => a - b);
     for (let i = 1; i < places.length; i++) assert.ok(places[i] - places[i - 1] >= 22, `${name}: ${places}`);
     assert.ok(places[0] >= 10.99 && places.at(-1) <= height - 10.99, `${name}: ${places}`);
     for (const { price, y, beyond } of chart.tags) if (!beyond) assert.ok(price >= chart.scale.low && price <= chart.scale.high && y >= chart.scale.top - 1 && y <= chart.scale.bottom + 1, name);
-    for (const { ticks, top } of panes) assert.ok(ticks.length >= 2 && ticks.every(({ y }) => y > top && y < height), `${name}: trục khung nhỏ`);
+    for (const { ticks, top } of panes) {
+      assert.ok(ticks.length >= 2 && ticks.every(({ y }) => y > top && y < height), `${name}: trục khung nhỏ`);
+      assert.ok(ticks.every(({ y }, i) => !i || ticks[i - 1].y - y >= 11.5), `${name}: số trên trục ${ticks.map(({ y }) => y)}`);
+    }
   }
 });
 
@@ -193,11 +251,115 @@ test("phần tô của một đường: trên mức giữa một màu, dưới m
   assert.deepEqual([low.up, low.down], [high.down, high.up], "chỉ báo càng thấp càng tốt thì đổi màu hai phía");
 });
 
+// ── Cột từng phiên, từng quý ──
+
+test("số cạnh nến: số thiếu là null, dòng hỏng thì bỏ, file chưa có thì không có gì", () => {
+  assert.deepEqual(chartRecord({
+    sessions: [{ date: "2026-12-30", order_size_ratio: 0.8, buy_demand_ratio: 2, foreign_net_share: 0, proprietary_net_bil: -1.5, active_buy_share: 0.4 }, { date: "2026-12-31", buy_demand_ratio: "2" }, { order_size_ratio: 1 }, null],
+    insider_deals: [{ date: "2026-12-01", buy: 2, sell: 1 }, "x"], profit_quarters: [{ quarter: "2026-Q2", net_profit_bil: null }, { quarter: "2026-Q3", net_profit_bil: -12.5 }],
+  }), {
+    sessions: [
+      { date: "2026-12-30", orderSize: 0.8, buyDemand: 2, foreignShare: 0, activeBuy: 0.4, proprietary: -1.5 },
+      { date: "2026-12-31", orderSize: null, buyDemand: null, foreignShare: null, activeBuy: null, proprietary: null },
+    ],
+    deals: [{ date: "2026-12-01", buy: 2, sell: 1 }], quarters: [{ quarter: "2026-Q3", profit: -12.5 }],
+  });
+  assert.deepEqual([undefined, null, "x", 1].map(chartRecord), [null, null, null, null]);
+});
+
+test("cung cầu đặt lệnh: đậm đúng 10 và 3 phiên thị trường trước phiên này, kể cả phiên nguồn chưa trả số", () => {
+  const record = recordOf((index) => (index === 25 || index === 32 ? {} : { order_size_ratio: index < 22 ? 2 : 0.5, buy_demand_ratio: 3 }));
+  const row = { s_order_size: -1, s_buy_demand: 1, order_size_ratio_10: 0.5, buy_demand_ratio_3: 3 };
+  const lens = sampleLens("orders", record, row), [size, demand] = lens.panes;
+  assert.deepEqual([size.dark, demand.dark], [{ from: at(22), to: at(31) }, { from: at(29), to: at(31) }]);
+  assert.deepEqual([size.values[at(21)], size.values[at(22)], size.values[at(25)], size.values[at(32)]], [2, 0.5, null, null]);
+  assert.deepEqual(size.levels.map(({ role, value, from, to, side }) => [role, value, from, to, side]), [["own", 0.5, at(22), at(31), "down"], ["middle", middleOf(definitions.order_size), 0, at(32), undefined]]);
+  assert.deepEqual([lens.sessions, lens.gauges, lens.spans], [34, [], []], "khung xem vừa đủ các phiên có số, thước nhường chỗ cho cột");
+  const count = (path) => path.split("M").length - 1, { columns } = draw(lens, model, 380).panes[0];
+  assert.deepEqual(["up", "down", "up past", "down past"].map((role) => count(columns[role])), [0, 9, 22, 0], "phiên không vào điểm thì nhạt");
+
+  const late = sampleLens("orders", record, { ...row, s_buy_demand: null, buy_demand_ratio_3: null });
+  assert.deepEqual(late.panes.map(({ dark, levels }) => [Boolean(dark), levels.map(({ role }) => role)]), [[true, ["own", "middle"]], [false, ["middle"]]]);
+  assert.match(late.hint, /chưa có số để chấm/);
+  assert.doesNotMatch(lens.hint, /chưa có số để chấm/);
+});
+
+test("tự doanh: đậm từ phiên thứ năm có số tính ngược lại; không phiên nào có số thì vẽ bằng thước như trước", () => {
+  const blank = [28, 31, 32], record = recordOf((index) => (blank.includes(index) ? {} : { proprietary_net_bil: index - 20 }));
+  const lens = sampleLens("proprietary", record, { s_prop_5d: 2 }), [pane] = lens.panes;
+  assert.deepEqual([pane.dark, pane.values[at(28)], pane.values[at(30)]], [{ from: at(25), to: at(30) }, null, 10]);
+  assert.deepEqual([lens.gauges.length, lens.spans.length], [1, 0]);
+  const none = sampleLens("proprietary", recordOf(() => ({})), { s_prop_5d: 2 });
+  assert.deepEqual([none.panes.length, none.gauges.length, none.spans.length], [0, 1, 1]);
+});
+
+test("dòng tiền trong phiên: chỉ phiên này đậm, chỉ báo có cột thì thôi thước, và nói mua chủ động có số từ hôm nào", () => {
+  const record = recordOf((index) => ({ foreign_net_share: (index - 30) / 100, ...(index < 29 ? {} : { active_buy_share: 0.6 }) }));
+  const row = { s_foreign_session: 0.3, s_active_buy: 1, s_book_balance: 1, s_wall_balance: 1, ff_intra_ratio: 0.02, active_buy_share: 0.6 };
+  const { panes, gauges, hint } = sampleLens("session", record, row);
+  assert.deepEqual(panes.map(({ key, dark, values }) => [key, dark, values[at(32)]]), [["s_foreign_session", { from: at(32), to: at(32) }, 2], ["s_active_buy", { from: at(32), to: at(32) }, 60]]);
+  assert.deepEqual(gauges.map(({ key }) => key).sort(), ["s_book_balance", "s_wall_balance"]);
+  const [, month, day] = model.bars[at(29)].date.split("-");
+  assert.ok(hint.includes(`Mua chủ động có số từ ${day}/${month}.`), hint);
+});
+
+test("giao dịch nội bộ: mua vẽ lên, bán vẽ xuống ở cùng một phiên; báo vào ngày nghỉ thì vẽ ở phiên kế tiếp", () => {
+  const { bars } = model, monday = bars.findLastIndex((bar, index) => index && Date.parse(bar.date) - Date.parse(bars[index - 1].date) >= 3 * 86_400_000);
+  const saturday = new Date(Date.parse(bars[monday - 1].date) + 86_400_000).toISOString().slice(0, 10);
+  const record = recordOf(() => ({}), { insider_deals: [{ date: saturday, buy: 2, sell: 0 }, { date: bars[monday].date, buy: 0, sell: 1 }] });
+  const lens = sampleLens("insider", record, { s_insider_net: 1 }), [{ values, below, texts }] = lens.panes;
+  assert.deepEqual([values[monday], below[monday], texts[monday], values.filter((value) => value != null).length], [2, 1, "2 mua, 1 bán", 1]);
+  const { columns, ticks } = draw(lens, model, 380).panes[0], [up, down] = [columns.up, columns.down].map((path) => /^M([\d.]+) ([\d.]+)H([\d.]+)V([\d.]+)H\1Z$/.exec(path).slice(1).map(Number));
+  assert.deepEqual([up[0], up[2], up[3]], [down[0], down[2], down[1]], "hai cột cùng bề ngang, chung một chân");
+  assert.ok(Math.abs((up[3] - up[1]) / 2 - (down[3] - down[1])) < 0.02, "hai lần mua cao gấp đôi một lần bán");
+  assert.ok(ticks.every(({ value }) => value >= 0 && Number.isInteger(value)), "số lần thì không có dấu trừ hay số lẻ");
+  assert.deepEqual(sampleLens("insider", recordOf(() => ({})), { s_insider_net: 0 }).panes, []);
+});
+
+test("tăng trưởng lợi nhuận: năm quý, quý mới nhất so với cùng kỳ; số quá dài thì đổi đơn vị", () => {
+  const [year, last] = model.row.growth_period.split("-Q").map(Number), names = [4, 3, 2, 1, 0].map((back) => { const place = year * 4 + last - 1 - back; return `${Math.floor(place / 4)}-Q${(place % 4) + 1}`; });
+  const lens = (profits, score) => sampleLens("earnings", recordOf(() => ({}), { profit_quarters: names.map((quarter, index) => ({ quarter, net_profit_bil: profits[index] })) }), { s_profit_growth: score });
+  const { panes: [pane], spans } = lens([100, 50, -30, 400, 120], 1), quarterOf = ({ date }) => `${date.slice(0, 4)}-Q${Math.ceil(Number(date.slice(5, 7)) / 3)}`;
+  assert.deepEqual(pane.blocks.map(({ value, role }) => [value, role]), [[100, "dark"], [50, "dark past"], [-30, "dark past"], [400, "dark past"], [120, "up"]]);
+  pane.blocks.forEach(({ from, to }, index) => assert.deepEqual([from, to].map((bar) => quarterOf(model.bars[bar])), [names[index], names[index]]));
+  assert.ok(pane.blocks.every(({ from }, index) => !index || from === pane.blocks[index - 1].to + 1), "các quý nối liền nhau");
+  assert.deepEqual(pane.levels.map(({ role, value, from, to }) => [role, value, from, to]), [["own", 120, pane.blocks[4].from, pane.blocks[4].to], ["middle", 100, pane.blocks[0].from, pane.blocks[4].to]]);
+  assert.deepEqual(spans.map(({ from }) => from), [pane.blocks[0].from, pane.blocks[4].from]);
+  assert.equal(pane.values[pane.blocks[2].from], -30, "rê tới phiên nào thì đọc được lợi nhuận của quý đó");
+  assert.equal(lens([100, 50, -30, 400, 80], -1).panes[0].blocks[4].role, "down");
+  assert.deepEqual([[9000, 8000, 7000, 6000, 9999], [9000, 8000, 7000, 6000, 10_500], [100, -1500, 90, 80, 70]].map((profits) => { const [{ name, blocks }] = lens(profits, 1).panes; return [name, blocks[4].value]; }),
+    [["Lợi nhuận từng quý, tỷ đồng", 9999], ["Lợi nhuận từng quý, nghìn tỷ đồng", 10.5], ["Lợi nhuận từng quý, nghìn tỷ đồng", 0.07]]);
+});
+
+test("trục của cột hai phía: chênh nhỏ trông nhỏ, một phiên đột biến không ép dẹp các phiên khác, hai phía cùng tỷ lệ", () => {
+  const zero = middleOf(definitions.order_size), full = fullOf(definitions.order_size), row = { s_order_size: 1, order_size_ratio_10: 1 };
+  /** Cao bao nhiêu px so với vạch giữa, xếp theo thứ tự phiên; dấu trừ là cột đi xuống. */
+  const heights = (read) => {
+    const { columns, cuts, middle } = draw(sampleLens("orders", recordOf((index) => ({ order_size_ratio: read(index) })), row), model, 350).panes[0], base = Number(/ ([\d.]+)H/.exec(middle)[1]);
+    const all = Object.values(columns).flatMap((path) => [...path.matchAll(/M([\d.]+) ([\d.]+)H[\d.]+V([\d.]+)H/g)].map(([, x, top, bottom]) => [Number(x), Number(bottom) <= base + 0.01 ? base - Number(top) : base - Number(bottom)]));
+    return { px: all.sort((a, b) => a[0] - b[0]).map(([, tall]) => tall), cuts: cuts.split("M").length - 1 };
+  };
+  const calm = heights(() => zero * 1.01), usual = heights(() => full), odd = heights((index) => (index === 5 ? 60 : full)), pair = heights((index) => (index % 2 ? zero * 1.3 : zero / 1.3));
+  assert.ok(Math.max(...calm.px) <= 2.5, `lệch 1% mà cao ${Math.max(...calm.px)} px`);
+  assert.ok(usual.px[0] >= 30 && usual.cuts === 0, `đủ điểm mà chỉ cao ${usual.px[0]} px`);
+  assert.ok(odd.cuts === 1 && odd.px[0] >= 15, `một phiên gấp 60 lần: các phiên khác còn ${odd.px[0]} px, ${odd.cuts} vết cắt`);
+  assert.ok(Math.abs(pair.px[0] + pair.px[1]) < 0.05, `gấp 1,3 lần và bằng một phần 1,3 phải cao bằng nhau: ${pair.px.slice(0, 2)}`);
+  // Cả tháng đặt mua gấp nhiều lần khớp là chuyện thường của mã đó, không phải đột biến: trục cao theo, chỉ cắt phiên cá biệt.
+  const heavy = heights((index) => 3 + (index % 5)), { ticks } = draw(sampleLens("orders", recordOf((index) => ({ order_size_ratio: index % 2 ? 0.4 : 9 })), row), model, 350).panes[0];
+  assert.equal(heavy.cuts, 0);
+  assert.deepEqual(ticks.map(({ value, digits }) => [value, digits]), [[0.5, 1], [1, 0], [2, 0], [4, 0], [8, 0]].slice(5 - ticks.length));
+});
+
 test("thiếu số, ít nến hay nhóm lạ thì chart còn nến, không báo lỗi", () => {
   const stock = stocks[0], views = factorGroupViews(stock.row);
   const bare = Object.fromEntries(Object.entries(stock.row).filter(([key]) => key.startsWith("s_") || key.startsWith("trade_")));
+  const days = stock.bars.slice(-20).map(({ date }) => date), zeros = { order_size_ratio: 0, buy_demand_ratio: 0, foreign_net_share: 0, proprietary_net_bil: 0, active_buy_share: 0 };
   for (const view of views) {
     for (const [what, input] of Object.entries({
+      "chưa có số từng phiên": { record: null }, "danh sách trống": { record: chartRecord({}) },
+      "mọi phiên bằng 0": { record: chartRecord({ sessions: days.map((date) => ({ date, ...zeros })), insider_deals: [{ date: days[0], buy: 0, sell: 0 }], profit_quarters: [{ quarter: stock.row.growth_period, net_profit_bil: 0 }] }) },
+      "số của phiên lạ": { record: chartRecord({ sessions: [{ date: "1999-01-04", ...zeros }, { date: "2999-01-04", ...zeros }], insider_deals: [{ date: "2999-01-04", buy: 1, sell: 0 }], profit_quarters: [{ quarter: "x", net_profit_bil: 1 }] }) },
+      "có số, một phiên": { bars: stock.bars.slice(-1), series: { adx: [null], choppiness: [null] }, record: chartRecord({ sessions: [{ date: stock.date, ...zeros, foreign_net_share: 0.1 }] }) },
       "dòng trống": { row: bare }, "không có định nghĩa": { definitions: {} }, "không xếp hạng": { peers: [] },
       "một phiên": { bars: stock.bars.slice(-1), series: { adx: [null], choppiness: [null] } },
       "không có khối lượng": { bars: stock.bars.map((bar) => ({ ...bar, volume: undefined })) },

@@ -3,26 +3,15 @@
 import type { ReactNode } from "react";
 import { Plot, Readout, useChartView, type ChartScene } from "./chart-plot";
 import type { Lens, LegendItem, Mark } from "./group-lens";
+import { GAUGE_ROW, plotHeight, RANKS_HEIGHT } from "./lens-geometry";
 import { measureValue } from "./text";
-
-/** Chiều cao của phần nằm dưới chart (px): mỗi thước một hàng, bảng xếp hạng cùng ngành thì cố định. */
-const GAUGE_ROW = 38;
-const RANKS = 150;
-const boardHeight = ({ gauges, ranks }: Lens) => (ranks.length ? RANKS : gauges.length ? gauges.length * GAUGE_ROW + 12 : 0);
-/** Dưới mức này thì nến, hay hai khung có cột mọc về hai phía, bẹp tới mức không đọc được. */
-const LEAST_PLOT = 190;
-const LEAST_WITH_SIDES = 350;
-
-/** Chiều cao chart để cùng phần nằm dưới nó cao chừng `full`; chật quá thì chart giữ mức tối thiểu và cả hình cao thêm. */
-export const plotHeight = (lens: Lens, full: number) =>
-  Math.max(full - boardHeight(lens), lens.panes.length > 1 && lens.panes[0].kind === "sides" ? LEAST_WITH_SIDES : LEAST_PLOT);
 
 /** Các chỉ báo không có số từng phiên: mỗi chỉ báo một thước, hoặc cả nhóm cùng ngành xếp hàng theo thứ hạng. */
 export function LensBoard({ lens: { gauges, ranks, panes } }: { lens: Lens }) {
   if (ranks.length) {
     const place = ranks.length - ranks.findIndex(({ own }) => own), crowded = ranks.length > 12;
     return (
-      <div className={`ranks${crowded ? " crowded" : ""}`} style={{ height: RANKS }} role="img" aria-label={`Đứng thứ ${place} trong ${ranks.length} mã cùng ngành`}>
+      <div className={`ranks${crowded ? " crowded" : ""}`} style={{ height: RANKS_HEIGHT }} role="img" aria-label={`Đứng thứ ${place} trong ${ranks.length} mã cùng ngành`}>
         {ranks.map(({ symbol, rank, own }) => (
           <span key={symbol} className={own ? "own" : undefined}>
             <i className={rank < 0 ? "minus" : "plus"} style={{ height: `${Math.max(2, Math.abs(rank) * 50)}%`, [rank < 0 ? "top" : "bottom"]: "50%" }} />
