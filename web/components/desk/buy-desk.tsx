@@ -81,7 +81,7 @@ export function BuyDesk({ signals, robustness, industryIC, version, marks }: {
             <PricePanel symbol={loaded.request.pick.signal.symbol} candles={loaded.data?.candles ?? []} markers={loaded.data?.markers ?? []}
               levels={levelsOf(loaded.request.pick)} since={loaded.data?.since ?? null} loading={loading} />
           ) : <p className="chart chart-wait">Đang tải giá…</p>}
-          {group ? <GroupDetail group={group} /> : null}
+          {group ? <GroupDetail id={`group-${group.view.key}`} group={group} /> : null}
         </section>
         <div className="side">
           <PlanCard row={pick.row} />

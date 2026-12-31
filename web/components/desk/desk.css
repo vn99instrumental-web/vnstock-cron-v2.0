@@ -1,7 +1,7 @@
 /* Giao diện "Bàn giao dịch" của công thức v5 (ADR-067).
    Mọi luật nằm dưới .desk hoặc chỉ khớp khi trang có [data-desk], nên trang v4 và Gen 6 không đổi.
-   Một màu một nghĩa: xanh lá và đỏ là giá, tiền, bên mua và bên bán; xanh dương chỉ là giá mua; điểm, phần góp
-   và IC dùng mực và xám; mục đang chọn tô mực. */
+   Một màu một nghĩa: xanh lá và đỏ là giá, tiền, bên mua và bên bán, và trong phần "Vì sao … điểm" là được cộng hay
+   bị trừ điểm (ADR-076); xanh dương chỉ là giá mua; tổng điểm và IC dùng mực và xám; mục đang chọn tô mực. */
 
 /* Encode Sans, bản tách theo bảng chữ của Google Fonts (OFL.txt). Trình duyệt chỉ tải khi có chữ dùng tới. */
 @font-face {
@@ -296,21 +296,36 @@ main:has([data-desk]) > [role="status"] { margin: 0; border-width: 0 0 1px; bord
 .desk .give > .zero { top: -9px; bottom: -9px; height: auto; width: 1px; background: var(--rule-2); }
 .desk .plus { background: var(--plus); border-radius: 0 2px 2px 0; }
 .desk .minus { background: var(--minus); border-radius: 2px 0 0 2px; }
-.desk .group-inline { display: none; padding: 2px 16px 14px; background: var(--page); }
-.desk .group-inline.always { display: block; padding: 2px 20px 14px; }
-.desk .group-inline p { color: var(--ink-2); }
-.desk .group-inline div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; margin-top: 10px; }
-.desk .group-inline div > .soft { grid-column: 1 / -1; }
+.desk .why .plus { background: var(--up); }
+.desk .why .minus { background: var(--down); }
+/* Bấm vào nhóm thì trang cuộn vừa đủ để thấy phần giải thích, chừa chỗ cho thanh trên và thanh dưới đứng yên. */
+.desk :is(.group-item, .group-detail) { scroll-margin-block: 62px; }
+.desk .group-inline { display: none; padding: 2px 20px 14px; background: var(--page); }
+.desk .group-inline.always { display: block; }
+.desk .group-inline > p { color: var(--ink-2); }
 .desk .group-detail { padding: 12px 20px 18px; }
-.desk .group-detail h3 { font-size: 15px; }
+.desk .group-detail h3 { color: var(--ink); font-size: 15px; }
 .desk .group-detail > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; color: var(--ink-2); }
-.desk .group-detail > div :is(h3, b) { color: var(--ink); }
 .desk .group-detail > p { margin: 2px 0 8px; color: var(--ink-2); }
+/* Một chỉ báo: nền nhạt theo dấu của điểm; số đo được đứng trước câu đọc số đó. */
+.desk .group-signal { --tint: var(--hover); }
+.desk .group-signal[data-tone="up"] { --tint: var(--up-tint); }
+.desk .group-signal[data-tone="down"] { --tint: var(--down-tint); }
+.desk div.group-signal { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 12px; margin-top: 6px; padding: 7px 10px 8px; border-radius: 6px; background: var(--tint); }
+.desk div.group-signal > div { grid-column: 1 / -1; }
+.desk .group-inline .group-signal:not([data-tone="up"], [data-tone="down"]) { --tint: var(--face); }
+.desk .measures { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.desk .reading { display: flex; align-items: baseline; gap: 6px; }
 .desk .plain { width: 100%; border-collapse: separate; border-spacing: 0; overflow: clip; }
 .desk .plain :is(th, td) { padding: 5px 12px 5px 0; text-align: left; vertical-align: top; border-top: 1px solid var(--rule); font-weight: 400; line-height: 1.35; }
 .desk .plain thead th { border-top: 0; color: var(--ink-3); font-size: 12px; padding-block: 0 4px; }
 .desk .plain tbody th { font-weight: 600; }
 .desk .plain .end { text-align: right; padding-right: 0; white-space: nowrap; }
+.desk .group-detail .plain { border-spacing: 0 3px; }
+.desk .group-detail .plain :is(th, td) { padding-inline: 10px; }
+.desk .plain .group-signal > * { padding-block: 7px; border-top: 0; background: var(--tint); }
+.desk .plain .group-signal > :first-child { border-radius: 6px 0 0 6px; }
+.desk .plain .group-signal > :last-child { border-radius: 0 6px 6px 0; }
 
 /* ── Bảng nhiều dòng: Hôm nay, Lịch sử ── */
 .desk .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 20px; }
@@ -570,6 +585,9 @@ main:has([data-desk]) > [role="status"] { margin: 0; border-width: 0 0 1px; bord
   .desk .board > .mid { border-right: 0; }
   .desk .board > .side { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--rule); }
   .desk .side > .plan { border-width: 0 1px 0 0; }
+  /* Danh sách nhóm giờ nằm dưới chart: mở phần giải thích ngay dưới nhóm, không bắt cuộn ngược lên. */
+  .desk .board:not(.record) .group-inline { display: block; }
+  .desk .board:not(.record) .group-detail { display: none; }
   .desk .status > .push { display: none; }
   .desk .chart { min-height: 573px; }
   .desk .split.open :is(.co, .extra, .two-way) { display: none; }

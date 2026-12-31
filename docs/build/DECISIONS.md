@@ -2461,3 +2461,32 @@
   - Hướng dẫn đã lưu sẵn trong ChatGPT, Claude… nằm ngoài repo. Owner tự thay bằng đoạn ở mục 9 của tài liệu mới.
   - Điểm của bản chính chưa chứng minh được là dự báo được giá (IC 5 phiên −0,006 trên 18 phiên). Tài liệu buộc bài phân tích nói rõ điều này.
 - **Quay lại nếu có sự cố:** revert commit của ADR này.
+
+## ADR-076 — v5.0: ô "Chọn tất cả" trên chart, và phần "Vì sao … điểm" tô xanh đỏ kèm số của từng chỉ báo (2026-12-31)
+
+- **Trạng thái:** ACCEPTED. Owner yêu cầu ngày 31/12 (E15.21). Chỉ đổi cách hiện trong giao diện của v5.0 (ADR-067). Công thức, điểm, nhãn, mức giá, dữ liệu và lịch chạy không đổi. v4.17–4.19 và Gen 6 giữ nguyên.
+- **Vấn đề:**
+  - Chart v5.0 có bảy lớp vẽ nhưng chỉ bật được theo hai bộ: "Đơn giản" bốn lớp, "Nâng cao" sáu lớp. Muốn xem đủ phải bấm thêm từng nút. v4 có ô "Chọn tất cả".
+  - Bấm vào một nhóm điểm thì số đo, câu giải thích và điểm cùng một màu mực, vì ADR-067 dành xanh và đỏ cho giá và dòng tiền. Phải đọc dấu của từng số mới biết chỉ báo nào kéo điểm lên, chỉ báo nào kéo xuống. Số của chỉ báo thì nằm lẫn trong câu.
+  - Ở màn laptop, bấm vào nhóm mà không thấy chi tiết: cửa sổ 1280×720 px có 2 trong 3 nhóm đo thử nằm hẳn ngoài khung nhìn.
+- **Quyết định:**
+  1. Ô "Chọn tất cả" đứng ngay sau hai bộ có sẵn và làm đúng như v4: đánh dấu thì bật cả bảy lớp, bỏ dấu thì tắt hết. Bấm từng nút thì ô tự đổi theo. Sang mã khác vẫn giữ lựa chọn.
+  2. Trong phần "Vì sao … điểm", xanh là được cộng điểm, đỏ là bị trừ, xám là không cộng không trừ. Áp dụng cho thanh và số của 12 nhóm, và cho nền, câu đọc, số điểm của từng chỉ báo. Luôn có dấu +/− và hình ▲▼– đi kèm, nên người khó phân biệt xanh đỏ vẫn đọc được. Màu theo con số hiện ra: điểm làm tròn thành 0,00 thì để xám. Phần này thay cho mục 3 của ADR-067, nơi điểm và đóng góp chỉ dùng màu mực; tổng điểm và IC vẫn giữ màu mực.
+  3. Số đo viết thành cặp, số in đậm, đứng trước câu đọc: "P/B = 1,18", "ADX = 48,66", "Bán ròng 5 phiên = 642,09 triệu". Kèm khoảng đo hay ngày của số khi tên chỉ báo chưa nói: "tới phiên 29/12", "quý 3/2026".
+  4. Các số lấy từ đúng những trường mà câu của bảng Hôm nay đang dùng (`V5_MEASURES` trong `web/lib/interpret.ts`), không tính lại điểm. Test so hai cách viết trên mọi mã của lượt mới nhất, nên không thể lệch nhau.
+  5. Bấm vào nhóm nào cũng thấy ngay chi tiết của nó. Khung từ 821 đến 1240 px mở chi tiết ngay dưới nhóm, như điện thoại. Màn rộng hơn giữ bảng dưới chart và trang tự cuộn vừa đủ.
+- **Đã cân nhắc:**
+
+  | Phương án | Được | Mất |
+  |---|---|---|
+  | **A. Tô cả ô theo dấu của điểm, số đo thành cặp in đậm** (chọn) | Nhìn một lượt là thấy cái nào tốt, cái nào xấu; số luôn đứng đầu dòng nên dễ dò | Xanh và đỏ trong phần này có thêm một nghĩa, ghi ở đầu `desk.css` |
+  | B. Chỉ tô số điểm | Ít màu nhất | Vẫn phải dò cột bên phải từng dòng, số của chỉ báo vẫn lẫn trong câu |
+  | C. Mang nguyên khối của v4 sang | Không phải vẽ mới | Số vẫn lẫn trong câu; chữ 10–11 px, dưới mức tối thiểu 12 px của ADR-067 |
+
+- **Đã kiểm** trên lượt chốt 23:30 ngày 30/12:
+  - Số: mở trang của cả 100 mã, dò 3.668 con số cùng màu, hình và điểm của 2.700 dòng chỉ báo với file của pipeline, bằng công thức viết lại từ trường gốc. 23.736 phép so, 0 sai.
+  - Chỗ không được đổi: chụp bản cũ và bản mới rồi so từng điểm ảnh, mỗi cảnh 5 kiểu (máy tính, điện thoại, sáng, tối, khung 1.100 px). v4.17–4.19, Gen 6, Thư viện và trang chi tiết: 290/290 giống nhau. Các tab Hôm nay, Lịch sử, IC, Phân tích và Thư viện của v5.0 lúc chưa mở mã nào: 35/35 giống nhau. Đưa thêm tab Mua của v5.0 vào để thử phép so: báo khác cả 5/5, đúng như phải thế.
+  - Bấm thử: ô "Chọn tất cả" đúng ở 320, 390, 1024 và 1440 px, bằng chuột và bàn phím. Bấm lần lượt đủ 12 nhóm ở tab Mua và trang một tín hiệu (mười cỡ cửa sổ mỗi nơi), ở ngăn bên của tab Hôm nay (ba cỡ): lần nào chi tiết cũng nằm trong khung nhìn. Riêng cửa sổ thấp 390×664 px, nhóm dài nhất (sáu chỉ báo) thấy 95%, phải cuộn thêm một chút.
+  - Chữ ở tab Mua, trang một tín hiệu và tab Hôm nay: không chỗ nào dưới 12 px, không chỗ nào có độ tương phản dưới 4,5, không tràn ngang từ 320 px, ở cả nền sáng và nền tối.
+- **Giới hạn đã biết:** chỉ thử được trên Chromium. Safari và iPhone thật chưa thử.
+- **Quay lại nếu có sự cố:** revert commit của ADR này.

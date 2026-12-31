@@ -7,6 +7,9 @@ import type { Candle, Levels } from "@/lib/chart";
 export type Layer = "range52" | "fit20" | "plan" | "entry" | "squeeze" | "stLine" | "pct";
 export type Layers = Readonly<Record<Layer, boolean>>;
 
+/** Ô "Chọn tất cả": đánh dấu thì bật mọi lớp vẽ, bỏ dấu thì tắt hết. */
+export const everyLayer = (on: boolean): Layers => ({ range52: on, fit20: on, plan: on, entry: on, squeeze: on, stLine: on, pct: on });
+
 /** Khung xem: bao nhiêu phiên, và mép phải lùi bao nhiêu phiên so với phiên mới nhất. */
 export interface ChartView { count: number; back: number }
 export interface ChartRange { start: number; end: number; count: number }

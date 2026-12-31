@@ -25,10 +25,6 @@ export function RecordDesk({ symbol, company, decision, score, changePct, facts,
 }) {
   const { zero, groups } = useMemo(() => whyGroups(row), [row]);
   const [group, setGroup] = useState<string>();
-  const choose = (key: string) => {
-    setGroup(key === group ? undefined : key);
-    document.getElementById(`group-${key}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  };
   return (
     <div className="board wide record">
       <section className="mid" aria-label="Tín hiệu và kết quả">
@@ -42,7 +38,8 @@ export function RecordDesk({ symbol, company, decision, score, changePct, facts,
       </section>
       <div className="side">
         <PlanCard row={row} />
-        <FactorWhy symbol={symbol} score={score} marks={marks} zero={zero} groups={groups} selected={group} onSelect={choose} />
+        <FactorWhy symbol={symbol} score={score} marks={marks} zero={zero} groups={groups} selected={group}
+          onSelect={(key) => setGroup(key === group ? undefined : key)} />
         <Figures row={row} />
       </div>
     </div>

@@ -1,5 +1,6 @@
 // Viết số và ngày cho giao diện "Bàn giao dịch" (ADR-067): dấu phẩy thập phân và dấu trừ thật (−), để số âm và số dương
 // thẳng cột. Không import lúc chạy để test chạy thẳng bằng Node (`npm test`).
+import type { Measure } from "@/lib/interpret";
 
 const formats = new Map<string, Intl.NumberFormat>();
 
@@ -28,6 +29,11 @@ export function signed(value: number | null | undefined, digits = 2): string {
 export function percent(value: number | null | undefined, digits = 1): string {
   const text = signed(value, digits);
   return text === "—" ? text : `${text}%`;
+}
+
+/** Con số trong cặp "P/B = 1,18", kèm đơn vị. */
+export function measureValue({ value, digits, unit = "", sign }: Measure): string {
+  return `${typeof value === "string" ? value : (sign ? signed : decimal)(value, digits)}${unit}`;
 }
 
 /** Câu của `lib/interpret.ts` viết 7.86, -463.84 và 2026-07-23: đổi thành 7,86, −463,84 và 23/07/2026 cho cùng kiểu với cả trang. */
@@ -98,6 +104,9 @@ export function toNumber(value: unknown): number | null {
 export function signTone(value: number | null | undefined): "up" | "down" | "flat" {
   return value == null || value === 0 ? "flat" : value > 0 ? "up" : "down";
 }
+
+/** Màu của số điểm theo đúng con số hiện ra: làm tròn thành "0,00" thì để xám, không xanh không đỏ. */
+export const pointTone = (points: number | null | undefined) => signTone(points == null ? null : Math.round(points * 100));
 
 /** Bỏ dấu tiếng Việt và chữ hoa, để gõ "quan doi" cũng tìm ra "Quân đội". */
 export function searchable(text: string): string {

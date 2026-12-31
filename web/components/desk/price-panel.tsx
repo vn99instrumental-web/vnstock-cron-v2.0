@@ -6,7 +6,7 @@ import { sinceFacts } from "@/lib/buy-streak";
 import { computeSupertrend, type Candle, type Levels } from "@/lib/chart";
 import { fitLine, squeezeSessions } from "@/lib/chart-shapes";
 import {
-  chartGeometry, moved, PLOT_BOTTOM, PLOT_TOP, visibleRange, zoomed,
+  chartGeometry, everyLayer, moved, PLOT_BOTTOM, PLOT_TOP, visibleRange, zoomed,
   type ChartGeometry, type ChartShapes, type ChartView, type Layer, type Layers, type PriceTag,
 } from "./chart-geometry";
 import { Icon } from "./icons";
@@ -178,6 +178,10 @@ function Panel({ symbol, candles, levels, markers, since, loading }: PanelProps)
               aria-pressed={LEGEND.every(({ layer }) => layers[layer] === preset.layers[layer])}>{preset.name}</button>
           ))}
         </div>
+        <label className="layer">
+          <input type="checkbox" checked={LEGEND.every(({ layer }) => layers[layer])} onChange={({ target }) => setLayers(everyLayer(target.checked))} />
+          Chọn tất cả
+        </label>
         {LEGEND.map(({ layer, name, path, color, width, dash, hint }) => (
           <button key={layer} type="button" className="layer" title={hint} aria-pressed={layers[layer]}
             onClick={() => setLayers((current) => ({ ...current, [layer]: !current[layer] }))}>
