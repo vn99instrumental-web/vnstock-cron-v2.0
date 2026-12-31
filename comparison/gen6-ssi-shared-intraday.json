@@ -1,11 +1,11 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-30T07:44:38.889761+00:00",
+  "generated_at": "2026-12-31T02:45:45.885005+00:00",
   "status": "PASS",
-  "raw_release_id": "20261230T072549Z-40c184d6",
-  "market_signal_date": "2026-12-30",
-  "market_snap_time": "14:25",
-  "market_observed_at": "2026-12-30T14:25:00+07:00",
+  "raw_release_id": "20261231T022604Z-4c82839a",
+  "market_signal_date": "2026-12-31",
+  "market_snap_time": "09:35",
+  "market_observed_at": "2026-12-31T09:35:00+07:00",
   "signal_contract_version": "gen6-ssi-signal-v1",
   "signal_count": 17,
   "universe_size": 100,
@@ -13,8 +13,8 @@
   "scope": {
     "fields": 165,
     "fields_with_values": 157,
-    "pairs": 54947,
-    "pairs_with_values": 51317,
+    "pairs": 55492,
+    "pairs_with_values": 50905,
     "by_group": {
       "signals": 17,
       "scores": 5,
@@ -46,14 +46,12 @@
   "versions": {
     "v6.4.17": {
       "ssi_version": "ssi-v4.17-independent",
-      "gen6_rows": 99,
-      "ssi_rows": 99,
+      "gen6_rows": 100,
+      "ssi_rows": 100,
       "symbols_equal": true,
       "coverage_pass": true,
-      "missing_symbols": [
-        "NAB"
-      ],
-      "compared_symbols": 99,
+      "missing_symbols": [],
+      "compared_symbols": 100,
       "signal_values_equal": true,
       "scores_equal": true,
       "decisions_equal": true,
@@ -83,14 +81,12 @@
     },
     "v6.4.18": {
       "ssi_version": "ssi-v4.18-independent",
-      "gen6_rows": 99,
-      "ssi_rows": 99,
+      "gen6_rows": 100,
+      "ssi_rows": 100,
       "symbols_equal": true,
       "coverage_pass": true,
-      "missing_symbols": [
-        "NAB"
-      ],
-      "compared_symbols": 99,
+      "missing_symbols": [],
+      "compared_symbols": 100,
       "signal_values_equal": true,
       "scores_equal": true,
       "decisions_equal": true,
@@ -120,14 +116,12 @@
     },
     "v6.4.19-shadow": {
       "ssi_version": "ssi-v4.19-shadow-independent",
-      "gen6_rows": 99,
-      "ssi_rows": 99,
+      "gen6_rows": 100,
+      "ssi_rows": 100,
       "symbols_equal": true,
       "coverage_pass": true,
-      "missing_symbols": [
-        "NAB"
-      ],
-      "compared_symbols": 99,
+      "missing_symbols": [],
+      "compared_symbols": 100,
       "signal_values_equal": true,
       "scores_equal": true,
       "decisions_equal": true,
