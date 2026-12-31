@@ -2532,12 +2532,12 @@
   - Chữ trên 12 hình: nhỏ nhất 12 px, độ tương phản thấp nhất 4,51 ở nền sáng và 6,51 ở nền tối.
   - Chỗ không được đổi, so từng điểm ảnh bản cũ và bản mới: v4.17–4.19, Gen 6, Thư viện và trang chi tiết 290/290 giống nhau; các tab khác của v5.0 lúc chưa mở mã nào 35/35; chart kế hoạch mua của v5.0 trên máy tính 16/16.
 - **Giới hạn đã biết:**
-  - Năm nhóm (đặt lệnh, dòng tiền trong phiên, tự doanh, nội bộ, lợi nhuận) mới có một số cho cả khoảng, vì file chart của pipeline chỉ có giá và khối lượng. Muốn vẽ từng phiên, từng quý thì pipeline phải ghi thêm chuỗi số vào file đó (E15.23, chờ owner vì đổi pipeline).
+  - Năm nhóm (đặt lệnh, dòng tiền trong phiên, tự doanh, nội bộ, lợi nhuận) mới có một số cho cả khoảng, vì file chart của pipeline chỉ có giá và khối lượng. Muốn vẽ từng phiên, từng quý thì pipeline phải ghi thêm chuỗi số vào file đó (E15.23; đã làm ở ADR-078).
   - Đường ADX và Choppiness của các phiên trước tính trên giá đã điều chỉnh hiện tại.
   - Chỉ thử được trên Chromium. Safari và iPhone thật chưa thử.
 - **Quay lại nếu có sự cố:** revert commit của ADR này.
 
-## ADR-078 — v5.0: file chart có thêm chuỗi số từng phiên, từng quý của năm nhóm chỉ có một số (2026-12-31)
+## ADR-078 — v5.0: file chart có thêm chuỗi số từng phiên, từng quý của năm nhóm chỉ có một số, và chart vẽ chúng thành cột (2026-12-31)
 
 - **Trạng thái:** ACCEPTED. Owner duyệt ngày 31/12 (E15.23, phương án A). Chỉ để vẽ. Công thức, điểm, nhãn, mức giá, sổ điểm, nguồn thu và lịch chạy không đổi.
 - **Vấn đề:** ADR-077 cho mỗi nhóm một hình, nhưng đặt lệnh, dòng tiền trong phiên, tự doanh, nội bộ và lợi nhuận mới có một số cho cả khoảng: file chart chỉ có giá và khối lượng. Nhìn hình không biết số đó do phiên nào, giao dịch nào tạo ra.
@@ -2554,7 +2554,20 @@
   2. Số của một phiên và số vào điểm dùng chung một hàm (`_placed_orders`, `_window_deals`, `foreign_intraday_ratio`), nên hình không thể lệch với điểm vì hai chỗ tính hai kiểu.
   3. `FORMULA_VERSION` không đổi, vì không số nào vào điểm đổi.
   4. Một mã lỗi khi dựng danh sách thì chart của mã đó có `series` trống và nhật ký lượt chạy có một dòng cảnh báo. Lượt chạy, điểm và nhãn không dừng.
-  5. File chart ghi gọn, bỏ thụt dòng như file Phân tích: 100 file từ 12,6 MB còn 8,7 MB dù có thêm số.
+  5. File chart ghi gọn, bỏ thụt dòng như file Phân tích: 100 file từ 12,6 MB còn 8,7 MB dù có thêm số. Mỗi lần mở một mã, web tải thêm khoảng 0,8 KB (gói nén từ 14,8 lên 15,7 KB).
+  6. Web vẽ các số đó thành cột ở khung dưới giá, chung trục ngày với nến. Cột đậm là phần vào điểm, cột nhạt là để so:
+
+     | Nhóm | Khung dưới giá | Cột đậm |
+     |---|---|---|
+     | Cung cầu đặt lệnh | Hai khung: cỡ lệnh mua so với bán; lượng đặt mua so với khớp | 10 phiên và 3 phiên ngay trước phiên này |
+     | Dòng tiền trong phiên | Hai khung: khối ngoại mua ròng, % giá trị khớp; mua chủ động, % khối lượng khớp | Riêng phiên này |
+     | Tự doanh | Mua ròng từng phiên, tỷ đồng | 5 phiên gần nhất có số |
+     | Giao dịch nội bộ | Số lần mua vẽ lên, số lần bán vẽ xuống, đúng ngày thực hiện (chưa có kết quả thì ngày bắt đầu đăng ký) | Cả 90 ngày |
+     | Tăng trưởng lợi nhuận | Lợi nhuận của 5 quý; vạch đứt kẻ ngang mức cùng kỳ | Quý mới nhất và quý cùng kỳ |
+
+  7. Ở bốn nhóm đầu, cột mọc từ mức giữa: lên và xanh là được cộng, xuống và đỏ là bị trừ. Vạch liền là con số đã vào điểm, kẻ đúng trên các phiên của nó. Chỉ báo nào có cột thì thôi thước. Tự doanh và nội bộ vẫn giữ thước vì chấm theo tổng của cả khoảng; Bid/Ask và tường thanh khoản chỉ có số lúc chụp nên cũng giữ thước.
+  8. Trục dọc đặt theo điểm, không theo số lớn nhất. Mức được đủ điểm luôn nằm trong khung, nên chênh lệch nhỏ thì trông nhỏ. Hai phía cùng một tỷ lệ. Phiên đột biến bị cắt ngọn và có vết cắt, để các phiên khác không bị ép dẹp.
+  9. File chart chưa có `series` thì web vẽ như ADR-077, nên không phải chạy lại lượt cũ. Chỉ tab Mua của v5.0 đổi.
 - **Đã cân nhắc:**
 
   | Phương án | Được | Mất |
@@ -2564,10 +2577,14 @@
   | C. File riêng cho từng mã | Không đụng file chart | Thêm 100 file, thêm một lần tải mỗi khi mở mã |
 
 - **Đã kiểm** trên hai lượt thật, 14:25 ngày 31/12 và 23:30 ngày 30/12:
-  - Số trên hình khớp số vào điểm ở đủ 100 mã của cả hai lượt, 0 lệch: cỡ lệnh 10 phiên, đặt mua 3 phiên, khối ngoại của phiên, tự doanh 5 phiên, số lần nội bộ mua và bán, tăng trưởng lợi nhuận.
+  - Số pipeline ghi khớp số vào điểm ở đủ 100 mã của cả hai lượt, 0 lệch: cỡ lệnh 10 phiên, đặt mua 3 phiên, khối ngoại của phiên, tự doanh 5 phiên, số lần nội bộ mua và bán, tăng trưởng lợi nhuận.
   - Tỷ lệ khối ngoại của 16 phiên 10–31/12 so với sổ điểm: 15 phiên khớp hết. Riêng 15/12 khác, vì hôm đó sổ chỉ có lượt trong phiên 14:25, còn hình lấy số cuối phiên.
   - Code cũ và mới chạy trên cùng hai lượt: sổ điểm giống từng byte (65 file), mọi file màn hình khác giống từng byte trừ giờ tạo, nến trong 200 file chart giữ nguyên. Thời gian chạy bằng nhau (60 giây).
+  - Cột trên màn hình: đủ 100 mã × 5 nhóm ở 390 và 1440 px, chạm 4–5 phiên trên mỗi hình, số hiện ra bằng số trong file chart; không nhãn nào đè nhau hay tràn, 0 sai. Một test làm lại phép gộp trên mọi mã: các cột đậm ra đúng con số đã chấm.
+  - Chỗ không được đổi, so từng điểm ảnh bản cũ và bản mới: bảy nhóm còn lại và kế hoạch mua 960 hình; v4.17–4.19, Gen 6, Thư viện và các tab khác 325 cảnh; trang chi tiết, chart kế hoạch mua ở từng chế độ 72 cảnh; năm nhóm này khi file chart chưa có `series` 750 hình. Tất cả giống hệt.
 - **Giới hạn đã biết:**
   - Nguồn không trả số tự doanh của các phiên 18, 20, 25, 26/11, 3/12 và 10/12, và số lệnh đặt của 4/12, ở cả 100 mã. Các phiên đó để trống.
   - Mua chủ động chỉ có từ 25/12/2026, mỗi phiên dài thêm một số.
+  - GVR và HT1 có 25–26 trong 33 phiên mà SSI để trống số mua bán của khối ngoại. Bộ chấm từ trước tới nay coi đó là 0, nên cột của các phiên này cũng là 0.
+  - Safari và iPhone thật chưa thử, chỉ thử trên Chromium.
 - **Quay lại nếu có sự cố:** revert commit của ADR này. Web thiếu `series` thì vẽ như ADR-077.

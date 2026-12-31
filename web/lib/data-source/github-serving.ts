@@ -199,6 +199,8 @@ export interface GitHubHistorySnapshot {
 export interface GitHubChartSnapshot {
   ohlc: Array<Record<string, unknown>>;
   signals: Array<Record<string, unknown>>;
+  /** ADR-078: chỉ file chart của SSI có; web đọc qua `chartRecord`. */
+  series?: unknown;
 }
 
 export const githubServing = {
