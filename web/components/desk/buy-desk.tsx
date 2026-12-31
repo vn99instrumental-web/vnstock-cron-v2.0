@@ -2,12 +2,17 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { BuySignal, RobustnessRow } from "@/components/buy-board";
-import type { Levels } from "@/lib/chart";
+import { computeSupertrend, type Levels } from "@/lib/chart";
 import { loadChart, type ChartData } from "@/lib/chart-payload";
+import { adxSeries, choppinessSeries, fitLine, squeezeSessions } from "@/lib/chart-shapes";
 import type { BuyBreakdown } from "@/lib/display-fields";
+import { factorGroupViews } from "@/lib/interpret";
+import type { ChartScene } from "./chart-plot";
 import { FactorWhy, GroupDetail, whyGroups } from "./factor-why";
+import { GroupChart } from "./group-chart";
+import { lensOf, type Lens, type LensInput } from "./group-lens";
 import { Icon } from "./icons";
-import { heldOf, industryOf, PickList, thinText, tradedOf, type IndustryIC, type Pick } from "./pick-list";
+import { heldOf, industryOf, PickList, thinText, tradedOf, type IndustryIC, type Pick as SymbolPick } from "./pick-list";
 import { PlanCard } from "./plan-card";
 import { PricePanel } from "./price-panel";
 import { QuoteHead, type Fact } from "./quote-head";
@@ -18,18 +23,34 @@ import { decimal, toNumber } from "./text";
 const PHONE = "(max-width: 820px)";
 
 /** Lần tải chart đã xong gần nhất: chart của mã cũ giữ nguyên cùng các mức giá của nó tới khi mã mới tải xong. */
-interface Loaded { request: { pick: Pick; version: string }; data: ChartData | null }
+interface Loaded { request: { pick: SymbolPick; version: string }; data: ChartData | null }
+
+/** Chart của mã vừa tải xong, và hình của từng nhóm điểm trên chart đó. */
+function picturesOf({ request: { pick }, data }: Loaded, shared: Pick<LensInput, "definitions" | "peers">): { scene: ChartScene; lenses: Map<string, Lens> } {
+  const { signal: { symbol, signal_date: date }, row } = pick, bars = data?.candles ?? [];
+  const series = { adx: adxSeries(bars), choppiness: choppinessSeries(bars) };
+  return {
+    scene: {
+      symbol, candles: bars, levels: levelsOf(pick), markers: data?.markers ?? [], since: data?.since ?? null,
+      shapes: { supertrend: computeSupertrend(bars, 10, 3), squeeze: squeezeSessions(bars), fit: fitLine(bars) },
+    },
+    lenses: new Map(factorGroupViews(row).map((view) => [view.key, lensOf({ ...shared, view, row, symbol, bars, date, series })])),
+  };
+}
 
 /** Tab Mua của công thức v5: danh sách mã, chart giá với điểm mua, kế hoạch mua và phần góp điểm của từng nhóm. */
-export function BuyDesk({ signals, robustness, industryIC, version, marks }: {
+export function BuyDesk({ signals, robustness, industryIC, version, marks, definitions, peers }: {
   signals: BuySignal[];
   robustness: RobustnessRow[];
   industryIC: IndustryIC;
   version: string;
   /** Điểm của mọi mã ở lượt này, để vẽ thước điểm. */
   marks: ScoreMark[];
+  /** Định nghĩa từng chỉ báo và thứ hạng cùng ngành của mọi mã, để vẽ chart theo nhóm điểm. */
+  definitions: LensInput["definitions"];
+  peers: LensInput["peers"];
 }) {
-  const picks = useMemo<Pick[]>(() => {
+  const picks = useMemo<SymbolPick[]>(() => {
     const held = new Map(robustness.map((row) => [row.symbol, row]));
     return [...signals].sort((a, b) => (b.score_trade ?? -Infinity) - (a.score_trade ?? -Infinity))
       .map((signal) => ({ signal, row: signal.breakdown ?? {}, robustness: held.get(signal.symbol) }));
@@ -45,11 +66,26 @@ export function BuyDesk({ signals, robustness, industryIC, version, marks }: {
     return () => { alive = false; };
   }, [pick, version]);
   const loading = loaded?.request.pick !== pick || loaded.request.version !== version;
+  const pictures = useMemo(() => loaded && picturesOf(loaded, { definitions, peers }), [loaded, definitions, peers]);
 
   const [showList, setShowList] = useState(true);
   const { zero, groups } = useMemo(() => whyGroups(pick.row), [pick]);
   const [groupKey, setGroupKey] = useState<string>();
-  const group = groups.find(({ view }) => view.key === groupKey) ?? groups[0];
+  const group = groups.find(({ view }) => view.key === groupKey) ?? groups[0], lens = pictures?.lenses.get(group?.view.key);
+  // Nhóm đang vẽ trên chart lớn; bỏ trống là chart của kế hoạch mua.
+  const [focus, setFocus] = useState<string>();
+  const focusOn = (key?: string) => {
+    setFocus(key);
+    if (key) setGroupKey(key);
+  };
+  // Màn hình rộng: bấm một nhóm thì chart lớn vẽ nhóm đó, bấm lại lần nữa thì về kế hoạch mua. Màn hình hẹp đã có chart nhỏ
+  // ngay dưới nhóm, nên chart lớn chỉ đổi theo khi nó đang vẽ một nhóm.
+  const pickGroup = (key: string) => {
+    const wide = document.getElementById(`group-${group?.view.key}`)?.offsetParent != null;
+    focusOn(wide ? (focus === key ? undefined : key) : focus && key);
+    setGroupKey(key);
+    return wide ? "price-chart" : undefined;
+  };
 
   const strip = useRef<HTMLDivElement>(null);
   const choose = (next: string) => {
@@ -77,23 +113,24 @@ export function BuyDesk({ signals, robustness, industryIC, version, marks }: {
             price={toNumber(pick.row.price)} changePct={pick.signal.changePct} facts={factsOf(pick)}>
             {showList ? null : <button type="button" className="iconbtn wide-only" aria-label="Hiện danh sách mã" title="Hiện danh sách" onClick={() => setShowList(true)}><Icon name="show" /></button>}
           </QuoteHead>
-          {loaded ? (
-            <PricePanel symbol={loaded.request.pick.signal.symbol} candles={loaded.data?.candles ?? []} markers={loaded.data?.markers ?? []}
-              levels={levelsOf(loaded.request.pick)} since={loaded.data?.since ?? null} loading={loading} />
+          {pictures ? (
+            <PricePanel scene={pictures.scene} lens={focus ? pictures.lenses.get(focus) : undefined} loading={loading}
+              groups={groups.map(({ view, name }) => ({ key: view.key, name }))} onGroup={focusOn} />
           ) : <p className="chart chart-wait">Đang tải giá…</p>}
           {group ? <GroupDetail id={`group-${group.view.key}`} group={group} /> : null}
         </section>
         <div className="side">
           <PlanCard row={pick.row} />
           <FactorWhy symbol={pick.signal.symbol} score={pick.signal.score_trade} marks={marks} zero={zero} groups={groups}
-            selected={group?.view.key} onSelect={setGroupKey} />
+            selected={group?.view.key} onSelect={pickGroup} note="Bấm vào một nhóm để xem nhóm đó trên chart."
+            chart={pictures?.scene.candles.length && lens ? <GroupChart scene={pictures.scene} lens={lens} name={group.name} loading={loading} /> : null} />
         </div>
       </div>
     </>
   );
 }
 
-function levelsOf({ signal, row }: Pick): Levels {
+function levelsOf({ signal, row }: SymbolPick): Levels {
   const price = (key: keyof BuyBreakdown) => toNumber(row[key]);
   return {
     entry: price("entry"), stop: price("stop"), tp1: price("tp1"), tp2: price("tp2"), signalDate: signal.signal_date,
@@ -102,7 +139,7 @@ function levelsOf({ signal, row }: Pick): Levels {
 }
 
 /** Dòng số dưới tên mã: ngành, định giá, thanh khoản, chất lượng và độ bền của tín hiệu. */
-function factsOf(pick: Pick): Fact[] {
+function factsOf(pick: SymbolPick): Fact[] {
   const { row } = pick, traded = tradedOf(pick), thin = thinText(traded), held = heldOf(pick);
   const quality = qualityText(row.confidence);
   return [

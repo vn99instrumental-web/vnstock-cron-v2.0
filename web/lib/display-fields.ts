@@ -103,6 +103,8 @@ const TODAY_SIGNAL_FIELDS: Record<keyof TodaySignal, true> = {
 const BUY_FIELDS = [
   ...FACTOR_FIELDS, ...PLAN_FIELDS, ...POINT_FIELDS,
   "industry", "confidence", "adtv_20d_bil", "foreign_net_1d",
+  // Chart theo nhóm điểm (ADR-077): khối lượng bình quân các phiên trước
+  "volume_20d_prior", "volume_120d_prior",
 ] as const;
 
 /** Chi tiết một mã của công thức v5 (`components/desk/signal-detail.tsx`): như tab Mua, thêm số doanh nghiệp. */

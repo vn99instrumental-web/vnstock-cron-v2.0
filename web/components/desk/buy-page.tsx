@@ -3,9 +3,10 @@ import { lightOf } from "@/components/row-lights";
 import type { SsiIntradayStability } from "@/lib/data-source/ssi-serving";
 import type { BuyBreakdown } from "@/lib/display-fields";
 import { factorGroupViews, marketFallNote, shareText, signalGuide } from "@/lib/interpret";
-import type { SsiIndependentDashboard } from "@/lib/ssi-independent";
+import type { SsiIndependentDashboard, SsiLatestRow } from "@/lib/ssi-independent";
 import { BuyDesk } from "./buy-desk";
 import { DeskShell } from "./desk-shell";
+import type { Peer } from "./group-lens";
 import { IntradayAlert } from "./intraday-alert";
 import { TrialTag } from "./trial-tag";
 import type { IndustryIC } from "./pick-list";
@@ -43,12 +44,18 @@ export function BuyPage({ dashboard, versions, signals, robustness, industryIC, 
       {signals.length ? (
         <>
           <BuyDesk signals={signals} robustness={robustness} industryIC={industryIC} version={version}
-            marks={latest.map((row) => ({ score: row.score_trade, side: sideOf(row.decision) }))} />
+            marks={latest.map((row) => ({ score: row.score_trade, side: sideOf(row.decision) }))}
+            definitions={latest[0]?.signal_definitions ?? {}} peers={latest.flatMap(peerOf)} />
           {first ? <Guide row={first} /> : null}
         </>
       ) : <p className="blank">Lượt gần nhất của {label} chưa có mã BUY hay STRONG BUY.</p>}
     </DeskShell>
   );
+}
+
+/** Thứ hạng của một mã trong nhóm cùng ngành, theo pipeline. */
+function peerOf({ symbol, indicator_evidence: { quality_peer_group: group, quality_peer_rank: rank } }: SsiLatestRow): Peer[] {
+  return typeof group === "string" && typeof rank === "number" ? [{ symbol, group, rank }] : [];
 }
 
 function Stats({ signals, robustness, industryIC }: { signals: BuySignal[]; robustness: RobustnessRow[]; industryIC: IndustryIC }) {

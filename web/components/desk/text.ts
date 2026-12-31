@@ -25,6 +25,9 @@ export function signed(value: number | null | undefined, digits = 2): string {
   return write(value, digits, "exceptZero");
 }
 
+/** Số chữ số sau dấu phẩy khi chỉ cần ghi gọn: 1,54, rồi 42,4, rồi 757. */
+export const fewDigits = (value: number) => (Math.abs(value) < 10 ? 2 : Math.abs(value) < 100 ? 1 : 0);
+
 /** 18.396 → "+18,4%". */
 export function percent(value: number | null | undefined, digits = 1): string {
   const text = signed(value, digits);

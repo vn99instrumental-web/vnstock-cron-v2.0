@@ -34,7 +34,7 @@ function chartData(payload: { signals?: Row[]; ohlc?: Row[] }): ChartData {
       const open = num(r.open), high = num(r.high), low = num(r.low), close = num(r.close);
       if (open == null || high == null || low == null || close == null) return [];
       const date = String(r.date);
-      return [{ date, open, high, low, close, snaps: snapMap.get(date) ?? [] }];
+      return [{ date, open, high, low, close, volume: num(r.volume) ?? undefined, snaps: snapMap.get(date) ?? [] }];
     });
     // Ngày SAU nến OHLC mới nhất (hôm nay chưa đóng cửa / chưa sync) → thêm nến dựng từ giá intraday để vẫn thấy giá
     // hôm nay. Hôm sau OHLC thật sẽ thay.

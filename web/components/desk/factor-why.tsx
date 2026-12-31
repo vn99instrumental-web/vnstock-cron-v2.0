@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { factorGroupViews, shareText, type FactorGroupView, type GroupMemberView } from "@/lib/interpret";
 import type { BuyBreakdown } from "@/lib/display-fields";
@@ -48,13 +49,24 @@ function ScoreStrip({ symbol, score, marks }: { symbol: string; score: number; m
   );
 }
 
-/** Mở nhóm vừa bấm rồi cuộn vừa đủ để thấy phần giải thích, dù nó nằm ngay dưới nhóm hay ở bảng riêng trên màn hình rộng. */
-function openGroup(key: string, button: HTMLElement, onSelect: (key: string) => void) {
-  flushSync(() => onSelect(key));
-  for (const part of [button.parentElement, document.getElementById(`group-${key}`)]) part?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+/** Chọn một nhóm. Trả về id của phần cần thấy sau khi chọn; bỏ trống là bảng riêng của nhóm (`GroupDetail`). */
+type SelectGroup = (key: string) => string | void;
+
+/** Cuộn vừa đủ để thấy trọn một phần của trang; phần nào cao hơn khung nhìn thì cho thấy từ đầu của nó. */
+function reveal(part: HTMLElement) {
+  const { scrollMarginTop, scrollMarginBottom } = getComputedStyle(part);
+  const tall = part.offsetHeight + parseFloat(scrollMarginTop) + parseFloat(scrollMarginBottom) > window.innerHeight;
+  part.scrollIntoView({ behavior: "smooth", block: tall ? "start" : "nearest" });
 }
 
-export function FactorWhy({ symbol, score, marks, zero, groups, selected, onSelect, inline = false }: {
+/** Mở nhóm vừa bấm rồi cuộn tới phần giải thích: ở chỗ riêng của nó trên màn hình rộng, còn không thì ngay dưới nhóm. */
+function openGroup(key: string, button: HTMLElement, onSelect: SelectGroup) {
+  const shown = document.getElementById(flushSync(() => onSelect(key)) ?? `group-${key}`);
+  const part = shown?.offsetParent ? shown : button.parentElement;
+  if (part) reveal(part);
+}
+
+export function FactorWhy({ symbol, score, marks, zero, groups, selected, onSelect, inline = false, note, chart }: {
   symbol: string;
   score: number | null;
   /** Điểm của mọi mã ở lượt này. */
@@ -62,14 +74,19 @@ export function FactorWhy({ symbol, score, marks, zero, groups, selected, onSele
   zero: number;
   groups: readonly WhyGroup[];
   selected?: string;
-  onSelect: (key: string) => void;
+  onSelect: SelectGroup;
   /** Phần giải thích luôn mở ngay dưới nhóm; bình thường chỉ khi màn hình không đủ chỗ cho bảng riêng. */
   inline?: boolean;
+  /** Dòng chỉ dẫn dưới thước điểm. */
+  note?: string;
+  /** Chart của nhóm đang chọn, đứng đầu phần giải thích ngay dưới nhóm. */
+  chart?: ReactNode;
 }) {
   return (
     <section className="why" aria-label="Vì sao được điểm này">
       <h2>Vì sao {decimal(score)} điểm</h2>
       {score == null || !marks.length ? null : <ScoreStrip symbol={symbol} score={score} marks={marks} />}
+      {note ? <p>{note}</p> : null}
       <div className="group" aria-hidden="true"><span>{groups.length} nhóm</span><span className="share-head">Tỷ trọng</span><span className="num">Góp điểm</span></div>
       {groups.map(({ view, name, points, bar }) => (
         <div key={view.key} className="group-item">
@@ -82,7 +99,7 @@ export function FactorWhy({ symbol, score, marks, zero, groups, selected, onSele
             </span>
             <span className={`num points ${pointTone(points)}`}>{points == null ? "thiếu" : signed(points)}</span>
           </button>
-          {view.key === selected ? <InlineDetail view={view} always={inline} /> : null}
+          {view.key === selected ? <InlineDetail view={view} always={inline} chart={chart} /> : null}
         </div>
       ))}
     </section>
@@ -110,10 +127,11 @@ function MemberReading({ member: { score, measures, measureNote, raw, text } }: 
 }
 
 /** Chi tiết của nhóm đang chọn, ngay dưới nhóm đó. */
-function InlineDetail({ view, always }: { view: FactorGroupView; always: boolean }) {
+function InlineDetail({ view, always, chart }: { view: FactorGroupView; always: boolean; chart?: ReactNode }) {
   return (
     <div className={`group-inline${always ? " always" : ""}`}>
       <GroupText view={view} />
+      {chart}
       {view.members.map((member) => (
         <div key={member.key} className="group-signal" data-tone={pointTone(member.score)}>
           <b>{member.name}</b>

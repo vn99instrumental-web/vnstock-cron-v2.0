@@ -15,6 +15,8 @@ export interface Candle {
   high: number;
   low: number;
   close: number;
+  /** Số cổ phiếu khớp trong phiên; nến dựng từ giá snap thì không có. Chỉ chart theo nhóm điểm của v5 vẽ số này (ADR-077). */
+  volume?: number;
   snaps: { t: string; price: number }[]; // điểm intraday trong ngày
 }
 
