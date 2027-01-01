@@ -477,7 +477,6 @@ function sourceStatusReason(key: string, b: FactorBreakdown): string | undefined
   }
   switch (key) {
     case "s_order_size":
-      return "chưa đủ 8 trong 10 phiên trước có số lệnh đặt";
     case "s_buy_demand":
       return "chưa đủ 3 phiên trước có số lệnh đặt";
     case "s_foreign_session": {
@@ -514,7 +513,7 @@ function sourceStatusReason(key: string, b: FactorBreakdown): string | undefined
       // Có số mà vẫn bị loại: số mới nhất đã quá cũ để dùng (ADR-060).
       const age = num(b.proprietary_age_sessions);
       if (age != null && num(b.proprietary_net_5d) != null && num(b.proprietary_net_20d) != null)
-        return `số tự doanh mới nhất đã cũ ${age} phiên${lastSession(b.proprietary_as_of)}`;
+        return `số tự doanh mới nhất đã cũ ${age} phiên${inBrackets(untilSession(b.proprietary_as_of))}`;
     }
   }
   const statusKey = key === "s_prop_5d" ? "proprietary_flow_status"
@@ -676,7 +675,7 @@ function rawAnnot(key: string, b: FactorBreakdown): string | undefined {
       if (net5 != null) parts.push(`TD 5P ${vndShort(net5)}`);
       if (net20 != null) parts.push(`20P ${vndShort(net20)}`);
       // Chỉ dòng v5 mang tuổi của số này, vì đèn Tự doanh cần nói rõ nó tới phiên nào.
-      const until = b.proprietary_age_sessions === undefined ? "" : lastSession(b.proprietary_as_of);
+      const until = b.proprietary_age_sessions === undefined ? "" : inBrackets(untilSession(b.proprietary_as_of));
       return parts.length ? parts.join(" · ") + until : sourceStatusReason(key, b);
     }
     case "s_insider":
@@ -778,12 +777,12 @@ function rawAnnot(key: string, b: FactorBreakdown): string | undefined {
     }
     case "s_order_size": {
       const ratio = g("order_size_ratio_10");
-      return ratio != null ? `lệnh mua bằng ${ratio.toFixed(2)} lần lệnh bán${lastSession(b.placed_orders_as_of)}` : undefined;
+      return ratio != null ? `lệnh mua bằng ${ratio.toFixed(2)} lần lệnh bán${inBrackets(orderSessions(b))}` : undefined;
     }
     case "s_buy_demand": {
       // SSI cộng khối lượng thỏa thuận vào số đặt mua, còn số khớp chỉ tính khớp lệnh trên sàn (ADR-063).
       const ratio = g("buy_demand_ratio_3");
-      return ratio != null ? `đặt mua (gồm thỏa thuận) gấp ${ratio.toFixed(2)} lần lượng khớp${lastSession(b.placed_orders_as_of)}` : undefined;
+      return ratio != null ? `đặt mua (gồm thỏa thuận) gấp ${ratio.toFixed(2)} lần lượng khớp${inBrackets(orderSessions(b, b.buy_demand_from))}` : undefined;
     }
     case "s_active_buy": {
       const share = g("active_buy_share");
@@ -845,16 +844,26 @@ function rawAnnot(key: string, b: FactorBreakdown): string | undefined {
   }
 }
 
-/** Phiên cuối cùng có số lệnh đặt hoặc số tự doanh: nguồn chỉ chốt các số này vào sáng hôm sau. */
-function untilSession(date: unknown): string | undefined {
+/** Ngày và tháng của một phiên: "2026-12-30" là 30/12. */
+function dayMonth(date: unknown): string | undefined {
   const [, month, day] = textValue(date)?.split("-") ?? [];
-  return day ? `tới phiên ${day}/${month}` : undefined;
+  return day && `${day}/${month}`;
 }
 
-function lastSession(date: unknown): string {
-  const until = untilSession(date);
-  return until ? ` (${until})` : "";
+/** Phiên cuối cùng có số lệnh đặt hoặc số tự doanh: nguồn chỉ chốt các số này vào sáng hôm sau. */
+function untilSession(date: unknown): string | undefined {
+  const last = dayMonth(date);
+  return last && `tới phiên ${last}`;
 }
+
+/** Số lệnh đặt tới phiên nào, và kể từ `from` thiếu phiên nào: có phiên nguồn không đếm lệnh, điểm khi đó tính bằng các phiên còn lại (ADR-079). */
+function orderSessions(b: FactorBreakdown, from?: unknown): string | undefined {
+  const blank = (textValue(b.placed_orders_blank)?.split("+") ?? []).filter((date) => date >= (textValue(from) ?? ""));
+  const missing = blank.length > 2 ? `thiếu ${blank.length} phiên` : blank.length && `thiếu phiên ${blank.map(dayMonth).join(" và ")}`;
+  return [untilSession(b.placed_orders_as_of), missing].filter(Boolean).join(", ") || undefined;
+}
+
+const inBrackets = (text: string | undefined) => (text ? ` (${text})` : "");
 
 function signedPct(value: number): string {
   return `${value > 0 ? "+" : ""}${value.toFixed(2)}%`;
@@ -952,8 +961,8 @@ const V5_MEASURE_NOTE: Record<string, (b: FactorBreakdown) => string | undefined
   },
   s_profit_growth: (b) => textValue(b.growth_period)?.replace(/^(\d{4})-Q(\d)$/, "quý $2/$1"),
   s_pos_52w: () => "0% là đáy, 100% là đỉnh",
-  s_order_size: (b) => untilSession(b.placed_orders_as_of),
-  s_buy_demand: (b) => ["gồm thỏa thuận", untilSession(b.placed_orders_as_of)].filter(Boolean).join(", "),
+  s_order_size: (b) => orderSessions(b),
+  s_buy_demand: (b) => ["gồm thỏa thuận", orderSessions(b, b.buy_demand_from)].filter(Boolean).join(", "),
   s_prop_5d: (b) => untilSession(b.proprietary_as_of),
   s_insider_net: (b) => `trong ${num(b.insider_window_days) ?? 90} ngày`,
   s_book_balance: (b) => (SESSION_CACHE_BOOK.has(textValue(b.order_book_observed_source) ?? "") ? "bid/ask chụp ở lượt trước, cùng phiên" : "bid/ask của lượt này"),
@@ -1038,7 +1047,7 @@ export function marketFallText(b: FactorBreakdown): string | undefined {
   const fall = num(b.vnindex_drawdown_60d_pct);
   if (fall == null) return undefined;
   const pct = Math.abs(fall).toLocaleString("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  return `VN-Index ${pct === "0,0" ? "đang ở đỉnh 60 phiên" : `đang thấp hơn đỉnh 60 phiên ${pct}%`}${lastSession(b.vnindex_as_of)}`;
+  return `VN-Index ${pct === "0,0" ? "đang ở đỉnh 60 phiên" : `đang thấp hơn đỉnh 60 phiên ${pct}%`}${inBrackets(untilSession(b.vnindex_as_of))}`;
 }
 
 /**

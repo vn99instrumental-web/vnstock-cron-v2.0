@@ -25,7 +25,8 @@ const FACTOR_FIELDS = [
   // Công thức v5, thêm ở ADR-059: đặt lệnh, dòng tiền trong phiên và đèn "Nhịp trong phiên"
   "trade_orders_norm", "trade_session_norm",
   "s_order_size", "s_buy_demand", "s_foreign_session", "s_active_buy", "s_book_balance",
-  "order_size_ratio_10", "buy_demand_ratio_3", "placed_orders_as_of", "active_buy_share", "book_bid_share_3", "session_light",
+  "order_size_ratio_10", "buy_demand_ratio_3", "buy_demand_from", "placed_orders_as_of", "placed_orders_blank",
+  "active_buy_share", "book_bid_share_3", "session_light",
   // Công thức v5, thêm ở ADR-060: chất lượng, tự doanh, rơi sâu và phần thật của từng nhóm trong điểm
   "trade_quality_norm", "trade_proprietary_norm", "trade_rebound_norm",
   "s_quality_rank", "s_fall_60d", "s_below_high_60d",

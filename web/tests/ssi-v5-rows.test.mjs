@@ -51,7 +51,7 @@ const evidence = {
   growth_profit_yoy: 0.2943239618233202, growth_period: "2026-Q3", position_52w: 0.974086997464283,
   bank_nim: 0.03196254825391513, dso_days: null, cash_cycle_days: null, ratio_roe: 0.14037665060331733,
   quality_peer_rank: 0.5, quality_basis: "bank_nim", quality_peer_group: "bank", quality_peers: 18,
-  order_size_ratio_10: 1.409388, buy_demand_ratio_3: 6.162197, placed_orders_as_of: "2026-12-24",
+  order_size_ratio_10: 1.409388, buy_demand_ratio_3: 6.162197, buy_demand_from: "2026-12-22", placed_orders_as_of: "2026-12-24", placed_orders_blank: null,
   proprietary_net_5d: -1448480000, proprietary_net_20d: 160464057000, proprietary_as_of: "2026-12-24", proprietary_age_sessions: 1,
   ff_intra_net: -57027525000, ff_intra_ratio: -0.46603441882605795, active_buy_share: 0.379004, book_bid_share_3: 0.686981,
   order_book_observed_source: "FHSC",
@@ -180,6 +180,16 @@ test("ADR-076: đủ 27 chỉ báo v5 có số đo viết thành cặp tên và 
   assert.equal(changed("quality_rank", { quality_basis: "dso_days+cash_cycle_days", quality_peer_group: "other", quality_peers: 7, dso_days: 67.562, cash_cycle_days: -60.896 }),
     "Thu tiền sau = 68 ngày · Chu kỳ tiền mặt = −61 ngày · Tốt hơn = 75% số mã cùng nhóm · nhóm các ngành còn lại, 7 mã");
   assert.match(changed("book_balance", { order_book_observed_source: "FHSC_RAW_SESSION_CACHE" }), /bid\/ask chụp ở lượt trước, cùng phiên$/);
+  // ADR-079: gọi tên phiên nguồn không đếm lệnh. Lượng đặt mua chỉ nói phiên nằm trong khoảng nó xét.
+  const holes = { buy_demand_from: "2026-12-22", placed_orders_blank: "2026-12-17+2026-12-23" };
+  assert.equal(changed("order_size", holes), "Lệnh mua = 1,41 lần lệnh bán · tới phiên 24/12, thiếu phiên 17/12 và 23/12");
+  assert.equal(changed("buy_demand", holes), "Đặt mua = 6,16 lần lượng khớp · gồm thỏa thuận, tới phiên 24/12, thiếu phiên 23/12");
+  assert.match(changed("order_size", { placed_orders_blank: "2026-12-17+2026-12-18+2026-12-23" }), / · tới phiên 24\/12, thiếu 3 phiên$/);
+  const sentences = groupOf(flat({ ...v5Rows[0], indicator_evidence: { ...v5Rows[0].indicator_evidence, ...holes } }), "orders").members.map(({ raw }) => raw);
+  assert.deepEqual(sentences, [
+    "lệnh mua bằng 1.41 lần lệnh bán (tới phiên 24/12, thiếu phiên 17/12 và 23/12)",
+    "đặt mua (gồm thỏa thuận) gấp 6.16 lần lượng khớp (tới phiên 24/12, thiếu phiên 23/12)",
+  ]);
   // Không có lần mua, bán nào thì giữ câu nói rõ lý do, không viết "0 lần".
   assert.equal(changed("insider_net", { insider_90d_status: "no_deals_in_window", insider_90d_buy_count: 0, insider_90d_sell_count: 0 }), undefined);
 });
@@ -352,10 +362,11 @@ test("chỉ báo v5 thiếu dữ liệu được nêu là bị loại, không hi
 
   const reason = (key, change) => groupOf(flat({
     ...v5Rows[0], signals: { ...signals, [key]: null }, indicator_evidence: { ...v5Rows[0].indicator_evidence, ...change },
-  }), key === "prop_5d" ? "proprietary" : "quality").missing[0].reason;
+  }), { prop_5d: "proprietary", quality_rank: "quality" }[key] ?? "orders").missing[0].reason;
   assert.equal(reason("prop_5d", { proprietary_age_sessions: 4, proprietary_as_of: "2026-12-21" }), "số tự doanh mới nhất đã cũ 4 phiên (tới phiên 21/12)");
   assert.match(reason("prop_5d", { proprietary_net_5d: null, proprietary_net_20d: null, proprietary_age_sessions: null }), /^Chưa có dữ liệu nguồn/);
   assert.match(reason("quality_rank", { quality_peer_rank: null, quality_basis: null }), /chưa có số liệu để xếp hạng/);
+  assert.deepEqual(["order_size", "buy_demand"].map((key) => reason(key)), Array(2).fill("chưa đủ 3 phiên trước có số lệnh đặt"));
 });
 
 test("chỉ báo thêm ở ADR-064 thiếu dữ liệu thì nói rõ thiếu gì", () => {
@@ -450,7 +461,7 @@ test("mọi nhóm, chỉ báo và số thô của v5 đều có tên tiếng Vi�
     for (const member of group.members) assert.ok(SIGNAL_SPAN[member] > 0, member);
   }
   // Ngày, nguồn, tên nhóm và mức giá đi kèm câu chữ riêng, không đứng một mình trên màn hình.
-  const notes = ["growth_period", "placed_orders_as_of", "order_book_observed_source", "proprietary_as_of", "vnindex_as_of", "quality_basis",
+  const notes = ["growth_period", "buy_demand_from", "placed_orders_as_of", "placed_orders_blank", "order_book_observed_source", "proprietary_as_of", "vnindex_as_of", "quality_basis",
     "quality_peer_group", "insider_90d_status", "entry", "stop", "tp1", "tp2"];
   for (const field of Object.keys(evidence)) {
     if (!notes.includes(field)) assert.notEqual(varName(field), field);

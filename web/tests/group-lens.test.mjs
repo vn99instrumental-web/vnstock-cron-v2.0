@@ -165,8 +165,8 @@ test("cột đậm gộp lại đúng bằng số đã vào điểm ở mọi m�
     // Chỉ báo nào vào điểm lượt này thì phải có cột đậm, và gộp các cột đó theo đúng cách của pipeline phải ra số đã chấm.
     const check = {
       s_order_size: (columns) => near(Math.exp(sum(columns.map(Math.log)) / columns.length), full.order_size_ratio_10, 2e-3, `${symbol} cỡ lệnh`),
-      // Tỷ số của hai tổng ba phiên nên nằm giữa số nhỏ nhất và lớn nhất.
-      s_buy_demand: (columns) => assert.ok(columns.length === 3 && Math.min(...columns) - 1e-3 <= full.buy_demand_ratio_3 && full.buy_demand_ratio_3 <= Math.max(...columns) + 1e-3, `${symbol} lượng đặt mua ${columns}`),
+      // Tỷ số của hai tổng nên nằm giữa số nhỏ nhất và lớn nhất. Chỉ 2 cột khi một trong 3 phiên nguồn không đếm lệnh (ADR-079).
+      s_buy_demand: (columns) => assert.ok((columns.length === 3 || (columns.length === 2 && full.placed_orders_blank)) && Math.min(...columns) - 1e-3 <= full.buy_demand_ratio_3 && full.buy_demand_ratio_3 <= Math.max(...columns) + 1e-3, `${symbol} lượng đặt mua ${columns}`),
       s_prop_5d: (columns) => near(sum(columns), full.proprietary_net_5d / 1e9, 1e-3, `${symbol} tự doanh ${columns.length} phiên`),
       s_foreign_session: ([last]) => near(last, full.ff_intra_ratio * 100, 6e-3, `${symbol} khối ngoại`),
       s_active_buy: ([last]) => near(last, full.active_buy_share * 100, 6e-3, `${symbol} mua chủ động`),
@@ -277,6 +277,10 @@ test("cung cầu đặt lệnh: đậm đúng 10 và 3 phiên thị trường tr
   assert.deepEqual([lens.sessions, lens.gauges, lens.spans], [34, [], []], "khung xem vừa đủ các phiên có số, thước nhường chỗ cho cột");
   const count = (path) => path.split("M").length - 1, { columns } = draw(lens, model, 380).panes[0];
   assert.deepEqual(["up", "down", "up past", "down past"].map((role) => count(columns[role])), [0, 9, 22, 0], "phiên không vào điểm thì nhạt");
+
+  // Pipeline ghi phiên đầu tiên nó xét: đủ số thì vẫn là 3 phiên, hai trong ba phiên trống thì lùi thêm (ADR-079).
+  const demandFrom = (index) => sampleLens("orders", record, { ...row, buy_demand_from: model.bars[at(index)].date }).panes[1].dark;
+  assert.deepEqual([29, 26].map(demandFrom), [{ from: at(29), to: at(31) }, { from: at(26), to: at(31) }]);
 
   const late = sampleLens("orders", record, { ...row, s_buy_demand: null, buy_demand_ratio_3: null });
   assert.deepEqual(late.panes.map(({ dark, levels }) => [Boolean(dark), levels.map(({ role }) => role)]), [[true, ["own", "middle"]], [false, ["middle"]]]);

@@ -63,9 +63,9 @@ from statistics import median
 from typing import Any, Callable, Iterable, NamedTuple
 
 SCORER = "v5"
-CALCULATION_VERSION = "5.0.4"
+CALCULATION_VERSION = "5.0.5"
 SIGNAL_CONTRACT_VERSION = "ssi-v5-signal-v1"
-SIGNAL_DEFINITION_VERSION = "ssi-v5-signal-defs-5"
+SIGNAL_DEFINITION_VERSION = "ssi-v5-signal-defs-6"
 # A group counts as aligned with the score from this strength, as in v4.
 ALIGNED_MIN = .3
 # Share of a group's spans that must have data, where one input alone would mislead: the
@@ -208,10 +208,12 @@ SIGNALS: tuple[Signal, ...] = (
     Signal("pos_52w", "position", 4, "position_52w", False, _position_52w,
            "position_52w_steps_ends_good_middle_bad"),
     # Orders placed before this session: larger buy orders than sell orders, and demand left unfilled.
+    # A session the provider never counted is passed over (ADR-079).
     Signal("order_size", "orders", 5, "order_size_ratio_10", False, _log_line(.78, 1.05),
-           "placed_buy_over_sell_order_size_10_prior_sessions_log_zero_at_0_78_plus_1_at_1_05"),
+           "placed_buy_over_sell_order_size_counted_ones_of_10_prior_sessions_log_zero_at_0_78_plus_1_at_1_05"),
     Signal("buy_demand", "orders", 3, "buy_demand_ratio_3", False, _log_line(1.75, 2.2),
-           "shares_placed_to_buy_over_traded_3_prior_sessions_log_zero_at_1_75_plus_1_at_2_2"),
+           "shares_placed_to_buy_over_traded_counted_ones_of_3_prior_sessions_else_last_3_counted_"
+           "of_10_log_zero_at_1_75_plus_1_at_2_2"),
     # Liquidity: few shares change hands, and fewer than this stock's own usual.
     Signal("share_turnover", "liquidity", 3, "share_turnover_vs_median", False, _log_line(1.0, .25),
            "share_turnover_20_prior_sessions_over_run_median_log_zero_at_1_plus_1_at_a_quarter"),
@@ -286,7 +288,8 @@ QUALITY_INPUTS = ("quality_peer_rank", "quality_basis", "quality_peer_group", "q
 TURNOVER_INPUTS = ("share_turnover_20", "share_turnover_median", "share_turnover_vs_median")
 # Inputs of this scorer alone (ADR-059, ADR-060, ADR-064): shown in its own evidence, not in the v4 rows.
 OWN_INPUTS: tuple[str, ...] = (
-    "order_size_ratio_10", "buy_demand_ratio_3", "placed_orders_as_of", "active_buy_share",
+    "order_size_ratio_10", "buy_demand_ratio_3", "buy_demand_from", "placed_orders_as_of", "placed_orders_blank",
+    "active_buy_share",
     "book_bid_share_3", "book_bid_share_usual", "book_bid_share_gap",
     "bid_wall_vs_usual", "ask_wall_vs_usual", "wall_balance", "usual_book_sessions",
     "supertrend_gap_pct", "volume_20d_prior", "volume_120d_prior", "volume_ratio_20_120", "insider_90d_net_count",

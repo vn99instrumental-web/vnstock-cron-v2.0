@@ -2590,3 +2590,45 @@
   - GVR và HT1 có 25–26 trong 33 phiên mà SSI để trống số mua bán của khối ngoại. Bộ chấm từ trước tới nay coi đó là 0, nên cột của các phiên này cũng là 0.
   - Safari và iPhone thật chưa thử, chỉ thử trên Chromium.
 - **Quay lại nếu có sự cố:** revert commit của ADR này. Web thiếu `series` thì vẽ như ADR-077.
+
+## ADR-079 — v5.0: phiên nguồn không đếm lệnh thì bỏ qua, chấm bằng các phiên còn lại (2027-01-01)
+
+- **Trạng thái:** ACCEPTED. Owner chọn "cách tối ưu nhất để dùng lâu dài" ngày 01/01/2027 (E15.24, issue #255). Chỉ v5.0: v4.17–4.19 và Gen 6 không dùng hai chỉ báo này nên điểm, nhãn và mức giá giữ nguyên.
+- **Vấn đề:** nhóm Cung cầu đặt lệnh (17% điểm) đọc số lệnh đặt của các phiên trước. Có phiên SSI không bao giờ trả số này, ở cả 100 mã. Luật cũ cần đủ cả ba phiên gần nhất, nên một phiên trống làm "Lượng đặt mua" rời khỏi điểm trong ba phiên liền. Ngày 31/12 gặp đúng chuyện này vì phiên 30/12 trống.
+  - **Hay gặp:** 13 trong 613 phiên từ 12/07/2024 tới 31/12/2026, chia 11 đợt, tức 4–5 đợt mỗi năm: mười lần lẻ một phiên, một lần ba phiên liền (12–14/02/2025). Không tính 11/11/2026, ngày cuối của bộ dữ liệu cũ, vì không biết là trống hẳn hay chưa về. Áp vào lịch sử đó, luật cũ thiếu ít nhất một chỉ báo ở 37 trên 608 phiên (6%).
+  - **Không có số thật để bù:** nguồn thứ hai đang thu (FHSC) cho cùng con số ở mọi phiên cả hai đều có, và trống đúng hai phiên 04/12 và 30/12. Chỗ trống nằm ở phía trước cả hai nguồn. Tới 11:25 ngày 01/01, phiên 31/12 đã có đủ 100 mã mà phiên 30/12 vẫn chưa có mã nào.
+  - **Trống ba phiên liền thì hỏng nặng hơn:** cả hai chỉ báo cùng rơi, cả nhóm 17% biến mất.
+- **Quyết định:**
+  1. Hai chỉ báo cùng nhìn 10 phiên thị trường ngay trước phiên đang chấm. Phiên không có số thì bỏ qua, không coi là 0 và không đoán số.
+  2. Cỡ lệnh: trung bình nhân của các phiên có số.
+  3. Lượng đặt mua: các phiên có số trong ba phiên gần nhất, khi có ít nhất hai. Không thì lùi lại cho đủ ba phiên có số, vẫn trong 10 phiên.
+  4. Chưa tới ba phiên có số thì cả hai chỉ báo bỏ trống và nhóm rời khỏi điểm. Không để một mình Lượng đặt mua quyết định cả nhóm.
+  5. Ngày đủ số thì kết quả giống hệt luật cũ.
+  6. Mỗi dòng v5.0 ghi thêm `placed_orders_blank` (các phiên trống trong 10 phiên) và `buy_demand_from` (phiên đầu tiên của khoảng xét Lượng đặt mua). Web ghi "tới phiên 31/12, thiếu phiên 30/12" ngay cạnh con số, chart tô đậm đúng các phiên đã dùng, và bảng giải thích ở tab IC nói rõ phiên trống thì bỏ qua.
+  7. Bước tự soát dữ liệu (ADR-068) đếm các phiên không có số lệnh. Một hoặc hai phiên trong 10 phiên gần nhất là ghi chú, từ ba phiên thì thành mục thiếu và báo cho owner. Trước đây nó chỉ thấy phiên có dòng dữ liệu nên vẫn ghi "đủ 10 phiên".
+  8. Bản tính 5.0.4 → 5.0.5, định nghĩa `ssi-v5-signal-defs-5` → `-6`, lớp số `ssi-raw-features-3.13.0` → `3.14.0`. v5.0 đếm lại số forward từ phiên 04/01/2027, bỏ hai phiên đã đếm (30 và 31/12). Mốc 30 phiên dời từ khoảng 24/02 sang 26/02/2027.
+  9. Phiên 31/12 đã chốt nên không chấm lại (ADR-043). Phiên đầu tiên theo luật mới là 04/01/2027.
+- **Đã cân nhắc.** Giả lập phiên trống trên 373 phiên đủ số (28.529 lượt mã–phiên), so với điểm khi đủ số. Mỗi ô ghi số điểm lệch trung bình và tỷ lệ nhãn đổi, tính trên những phiên bị ảnh hưởng. Điểm giả lập không có nhóm Dòng tiền trong phiên vì nhóm này chưa có lịch sử:
+
+  | Phương án | Trống 1 phiên | 2 phiên liền | 3 phiên liền | Nhận xét |
+  |---|---:|---:|---:|---|
+  | Giữ luật cũ, thiếu thì bỏ chỉ báo | 6,8 · 24% | 7,5 · 27% | 9,6 · 34% | Lệch nhiều nhất ở cả ba trường hợp |
+  | **Hai trong ba phiên, thiếu nữa thì lùi** (chọn) | **2,4 · 8%** | 4,2 · 15% | 4,5 · 17% | Chỉ dùng số có thật; ít lệch nhất ở trường hợp hay gặp nhất |
+  | Luôn lấy ba phiên gần nhất có số | 2,7 · 9% | 4,2 · 15% | 4,6 · 17% | Kém hơn cách chọn 0,33 điểm khi trống một phiên (t 16; 87% số phiên) |
+  | Điền mức thường của mã vào phiên trống | 2,4 · 9% | 4,0 · 15% | 4,5 · 16% | Ngang cách chọn khi trống một phiên, nhỉnh hơn 0,1–0,2 điểm khi trống lâu hơn, nhưng chấm bằng con số không có thật |
+  | Hai trong ba phiên, không lùi | 2,4 · 8% | 7,5 · 26% | 8,2 · 28% | Trống từ hai phiên liền thì lại hỏng như cũ |
+
+  Mức tối thiểu ba phiên cũng đo theo cách đó, khi chỉ còn các phiên xa nhất có số: còn ba phiên thì lệch 8,4 điểm, bỏ cả nhóm lệch 9,5; còn hai phiên lệch 9,4, không hơn gì bỏ nhóm; còn một phiên lệch 11,0, tệ hơn bỏ nhóm. Từ 07/2024 tới nay lúc thiếu nhất (tháng 2/2025) vẫn còn sáu phiên có số.
+- **Đã kiểm:**
+  - Luật cũ và luật mới trên 153 lượt thu đã lưu: không con số nào đổi. Khi có phiên trống, 10.600 chỗ trước đây không có số thì giờ có.
+  - Tính lại hai chỉ báo từ số gốc SSI bằng một đoạn code riêng, năm lượt chốt 25–31/12: 3.600 phép so, 0 sai.
+  - Chấm lại năm lượt chốt đó bằng code cũ và code mới: 1.500 dòng của v4.17–4.19 và 500 file chart giống hệt, v5.0 của bốn phiên đủ số cũng giống hệt. Riêng 31/12, phiên đang thiếu số: "Lượng đặt mua" có lại ở đủ 100 mã, 91 mã đổi điểm, 16 mã đổi nhãn, tất cả chỉ qua nhóm Cung cầu đặt lệnh. Số mã BUY và STRONG BUY từ 26 lên 33.
+  - Bước tự soát chạy trên số thật của 08/12, 31/12 và 01/01: một ghi chú cho phiên trống (04/12 hoặc 30/12), không có mục thiếu.
+  - Web, bản cũ và bản mới cạnh nhau trên số đang chạy: v4.17–4.19, Gen 6, Thư viện và trang chi tiết 290/290 cảnh giống hệt; 11 nhóm còn lại và kế hoạch mua của v5.0 624/624. Ở các tab khác của v5.0 chỉ bảng giải thích của tab IC khác, thêm đúng hai câu về phiên trống.
+  - Nhóm Cung cầu đặt lệnh trên số theo luật mới: 33 mã ở 390 và 1440 px, 1.124 phép kiểm nhãn và con số, 0 sai; không tràn ngang ở 320 và 360 px.
+  - 756 test Python và 155 test web đạt, test web chạy trên cả số đang chạy lẫn số theo luật mới.
+- **Giới hạn đã biết:**
+  - Phiên 31/12 giữ đúng điểm đã chốt, tức là không có "Lượng đặt mua". Màn hình chỉ đổi từ lượt 09:25 thứ Hai 04/01/2027, và issue #255 mở tới lúc đó.
+  - SSI trả bù số của một phiên trống thì các phiên chấm sau đó dùng số ấy; dòng đã chấm không đổi.
+  - Safari và iPhone thật chưa thử, chỉ thử trên Chromium.
+- **Quay lại nếu có sự cố:** revert commit của ADR này. v5.0 trở về định nghĩa `-5`, nên các dòng chấm theo luật mới rời khỏi số forward.

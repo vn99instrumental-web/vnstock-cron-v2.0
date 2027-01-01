@@ -14,7 +14,10 @@
     "index_ohlcv_intraday": {"name": "VN-Index trong phiên", "ready_after_hours": 9, "newest_only": true, "today_only": true, "max_delay_minutes": 20},
     "foreign_flow": {"name": "Khối ngoại (SSI)", "ready_after_hours": 17},
     "foreign_flow_fhsc": {"name": "Khối ngoại (FHSC)", "ready_after_hours": 9},
-    "session_stats": {"name": "Thống kê đặt lệnh", "ready_after_hours": 17},
+    "session_stats": {
+      "name": "Thống kê đặt lệnh", "ready_after_hours": 17,
+      "counted": {"ready_after_hours": 33, "fields": ["total_buy", "total_sell", "total_trade_buy", "total_trade_sell"]}
+    },
     "session_trade_counts": {"name": "Đếm lệnh theo phiên"},
     "active_session": {"name": "Mua bán chủ động (FHSC)", "ready_after_hours": 33, "newest_only": true},
     "balance_sheet": {"name": "Bảng cân đối kế toán quý", "quarterly": true},

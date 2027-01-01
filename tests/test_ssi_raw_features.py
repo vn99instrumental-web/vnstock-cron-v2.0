@@ -768,23 +768,49 @@ class SsiRawFeatureTests(unittest.TestCase):
             return features.placed_order_features(rows, days, today)
 
         full = [session(day) for day in days]
-        self.assertEqual(run(full), {"order_size_ratio_10": 2.0, "buy_demand_ratio_3": 2.0, "placed_orders_as_of": "2026-12-15"})
+        self.assertEqual(run(full), {"order_size_ratio_10": 2.0, "buy_demand_ratio_3": 2.0, "buy_demand_from": "2026-12-11",
+                                     "placed_orders_as_of": "2026-12-15", "placed_orders_blank": None})
         # The session itself never counts, whether the provider still sends 0 or already sends totals.
         for today in (session("2026-12-16", total_buy=0, total_trade_buy=0, total_sell=0, total_trade_sell=0),
                       session("2026-12-16", total_trade_buy=90_000)):
             self.assertEqual(run([*full[:-1], today]), run(full))
-        # Order size: geometric mean, the ten sessions before today, at least eight with data.
+        # Order size: geometric mean of the ten sessions before today.
         mixed = [session(day, total_trade_buy=500 if index % 2 else 2_000) for index, day in enumerate(days)]
         self.assertEqual(run(mixed)["order_size_ratio_10"], 1.0)
         self.assertEqual(run([session(days[0], total_trade_buy=9e9), *full[1:]])["order_size_ratio_10"], 2.0)
-        self.assertEqual(run([row for row in full if row["trading_date"] not in ("2026/12/02", "2026/12/03")])["order_size_ratio_10"], 2.0)
-        short = run([row for row in full if row["trading_date"] not in ("2026/12/02", "2026/12/03", "2026/12/04")])
-        self.assertEqual((short["order_size_ratio_10"], short["buy_demand_ratio_3"]), (None, 2.0))
-        # Buy demand: all three sessions before today. A gap is a gap, an older session does not fill it.
-        late = run([row for row in full if row["trading_date"] != "2026/12/15"])
-        self.assertEqual(late, {"order_size_ratio_10": 2.0, "buy_demand_ratio_3": None, "placed_orders_as_of": "2026-12-14"})
-        self.assertIsNone(run([{**row, "total_match": 0} for row in full])["buy_demand_ratio_3"])
+        # Nothing was traded: there is no demand to compare with.
+        self.assertEqual([run([{**row, "total_match": 0} for row in full])[key] for key in ("buy_demand_ratio_3", "buy_demand_from")], [None, None])
         self.assertEqual(run([]), dict.fromkeys(features.PLACED_ORDER_FIELDS))
+
+    def test_a_session_without_order_counts_is_passed_over(self):
+        # ADR-079. Ten market sessions before today; the buyers ask for 1, 2, … 10 times the shares traded.
+        days = [f"2026-12-{day:02d}" for day in (2, 3, 4, 7, 8, 9, 10, 11, 14, 15)]
+        def run(*blank, **changes):
+            """Without the counts of the sessions this many back (1 is the last one), as the provider sends them."""
+            rows = [{"trading_date": day.replace("-", "/"), "total_buy": 100, "total_trade_buy": 1_000 * times, "total_sell": 100,
+                     "total_trade_sell": 1_000, "total_match": 1_000, **changes} for times, day in enumerate(days, 1)]
+            for back in blank:
+                rows[-back].update(total_buy=0, total_sell=0, total_trade_buy=0, total_trade_sell=0)
+            return features.placed_order_features(rows, [*days, "2026-12-16"], "2026-12-16")
+
+        # One of the last three is blank: the other two carry the number. Two or three are blank: the last three counted ones.
+        for blank, demand, since in (((), 9, 8), ((1,), 8.5, 8), ((2,), 9, 8), ((3,), 9.5, 8), ((4,), 9, 8),
+                                     ((1, 2), 7, 6), ((1, 3), 22 / 3, 6), ((2, 3), 23 / 3, 6), ((1, 2, 3), 6, 5), ((2, 3, 4), 7, 5)):
+            with self.subTest(blank=blank):
+                result = run(*blank)
+                counted = [times for times in range(1, 11) if 11 - times not in blank]
+                self.assertEqual((result["buy_demand_ratio_3"], result["buy_demand_from"]), (round(demand, 6), days[since - 1]))
+                self.assertAlmostEqual(result["order_size_ratio_10"], math.prod(counted) ** (1 / len(counted)), places=5)
+                self.assertEqual(result["placed_orders_blank"], "+".join(days[-back] for back in sorted(blank, reverse=True)) or None)
+                self.assertEqual(result["placed_orders_as_of"], days[counted[-1] - 1])
+        # Both numbers need three counted sessions. With two, one of them alone would speak for the whole group.
+        self.assertEqual((run(*range(4, 11))["order_size_ratio_10"], run(*range(4, 11))["buy_demand_ratio_3"]), (round(720 ** (1 / 3), 6), 9.0))
+        few = run(*range(3, 11))
+        self.assertEqual([few[key] for key in ("order_size_ratio_10", "buy_demand_ratio_3", "buy_demand_from", "placed_orders_as_of")], [None, None, None, days[-1]])
+        # Counted, but the shares traded are not known: nothing to compare the demand with.
+        unknown = run(total_match=None)
+        self.assertEqual((unknown["buy_demand_ratio_3"], unknown["placed_orders_blank"]), (None, None))
+        self.assertIsNotNone(unknown["order_size_ratio_10"])
 
     def test_the_chart_lists_add_up_to_the_numbers_that_are_scored(self):
         # ADR-078. Twelve market sessions with other numbers every day. The provider never sent the 2nd, had

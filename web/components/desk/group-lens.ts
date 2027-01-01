@@ -209,9 +209,10 @@ function perBar(bars: readonly Candle[], record: ChartRecord | null, read: (sess
 /** Khung xem vừa đủ các phiên có số, ít nhất 20 phiên. */
 const viewOf = (panes: readonly Pane[], now: number) => Math.max(20, now + 2 - Math.min(...panes.map(({ values }) => values.findIndex((value) => value != null))));
 
-/** Các nến của `count` phiên thị trường ngay trước phiên này. */
-function sessionsBefore({ bars, record, date }: LensInput, count: number): Sessions | undefined {
-  const days = (record?.sessions ?? []).filter((session) => session.date < date).slice(-count);
+/** Các nến của `count` phiên thị trường ngay trước phiên này, hay kể từ phiên `since` khi pipeline có ghi. */
+function sessionsBefore({ bars, record, date }: LensInput, count: number, since?: unknown): Sessions | undefined {
+  const before = (record?.sessions ?? []).filter((session) => session.date < date);
+  const days = typeof since === "string" ? before.filter((session) => session.date >= since) : before.slice(-count);
   if (!days.length) return undefined;
   const from = bars.findIndex((bar) => bar.date >= days[0].date), to = indexAt(bars, days[days.length - 1].date);
   return from < 0 || to < from ? undefined : { from, to };
@@ -417,14 +418,15 @@ const BUILD: Record<string, Build> = {
       }),
       ...sidesPane(input, "s_buy_demand", {
         name: "Đặt mua so với khớp, lần", digits: 2, values: perBar(bars, record, ({ buyDemand }) => buyDemand),
-        scored: sessionsBefore(input, 3), own: num(row.buy_demand_ratio_3),
+        // Gặp phiên nguồn không đếm lệnh thì pipeline có thể lùi quá 3 phiên (ADR-079).
+        scored: sessionsBefore(input, 3, row.buy_demand_from), own: num(row.buy_demand_ratio_3),
       }),
     ];
     if (panes.length) {
       return {
         sessions: viewOf(panes, now), panes, gauges: gauges.filter(({ key }) => !panes.some((pane) => pane.key === key)),
         legend: [{ mark: "scored", name: "Đậm là phiên được chấm" }, ...COLUMN_KEY],
-        hint: `Cột lên khỏi vạch đứt là bên mua đặt mạnh hơn mức thường thấy, cột xuống là yếu hơn. Điểm lấy mức chung, là vạch liền, của 10 phiên trước với cỡ lệnh và 3 phiên trước với lượng đặt mua. Phiên trống là nguồn chưa trả số.${panes.some(({ dark }) => !dark) ? " Khung không có cột đậm là lượt này chưa có số để chấm." : ""}`,
+        hint: `Cột lên khỏi vạch đứt là bên mua đặt mạnh hơn mức thường thấy, cột xuống là yếu hơn. Điểm lấy mức chung, là vạch liền, của 10 phiên trước với cỡ lệnh và 3 phiên trước với lượng đặt mua. Phiên trống là nguồn chưa có số, điểm khi đó tính bằng các phiên còn lại.${panes.some(({ dark }) => !dark) ? " Khung không có cột đậm là lượt này chưa có số để chấm." : ""}`,
       };
     }
     const to = indexAt(bars, row.placed_orders_as_of);
