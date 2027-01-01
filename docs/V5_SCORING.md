@@ -1,6 +1,6 @@
 # v5.0 chạy thử: công thức, bằng chứng và điều kiện lên bản chính
 
-Cập nhật: 2027-01-01 · Quyết định: ADR-058, ADR-059, ADR-060, ADR-063, ADR-064, ADR-066, ADR-067, ADR-073, ADR-076, ADR-077, ADR-078, ADR-079 · Code: `scripts/ssi_v5_scoring.py` · Trọng số và kế hoạch mua: `config/ssi_independent.json`
+Cập nhật: 2027-01-01 · Quyết định: ADR-058, ADR-059, ADR-060, ADR-063, ADR-064, ADR-066, ADR-067, ADR-073, ADR-076, ADR-077, ADR-078, ADR-079, ADR-080 · Code: `scripts/ssi_v5_scoring.py` · Trọng số và kế hoạch mua: `config/ssi_independent.json`
 
 ## Tóm tắt
 
@@ -454,14 +454,16 @@ Tính trước phí, khoảng một phần ba phần lời đến từ việc ng
 
 ## Điều kiện lên bản chính
 
-Chủ dự án quyết định; hệ thống không tự đổi. Số đọc ở tab Chất lượng (IC). Đề xuất hai mốc:
+Chủ dự án quyết định; hệ thống không tự đổi. Số đọc ở tab Chất lượng (IC). Từ 01/01/2027, v5.0 được giữ lại và chỉ cải tiến thêm, nên không còn mốc dừng (ADR-080). Hai mốc:
 
 | Mốc | Dùng để | Điều kiện |
 |---|---|---|
-| **30 phiên** có kết quả 5 phiên (khoảng 26/02/2027) | Dừng sớm | Dừng hoặc xem lại nếu IC 5 phiên âm **và** nhóm 20% điểm cao nhất lỗ sau phí |
+| **30 phiên** có kết quả 5 phiên (khoảng 26/02/2027) | Đợt cải tiến đầu tiên | Trình chủ dự án từng thay đổi kèm số. Nếu IC 5 phiên âm **và** nhóm 20% điểm cao nhất lỗ sau phí thì sửa công thức là việc làm trước tiên |
 | **100 phiên** (khoảng 09/06/2027) | Lên bản chính | Đủ cả ba: IC 5 phiên ≥ +0,02; IC cao hơn v4.19 trên cùng phiên; nhóm 20% điểm cao nhất lời sau phí |
 
 Hai ngày trên tính từ khi v5.0 đếm lại ngày 04/01/2027 (ADR-079), gồm 5 phiên chờ kết quả đầu tiên và ngày nghỉ, với giả định sàn nghỉ Tết 04–10/02 (HOSE chưa công bố lịch). Ngày ước tính hiện trên web sớm hơn vì chưa tính các ngày này.
+
+**Giữa hai đợt thì làm gì.** Hiển thị, dữ liệu và báo động sửa lúc nào cũng được, không phải đếm lại. Lỗi làm sai điểm thì sửa ngay, chấp nhận đếm lại. Thêm, bớt chỉ báo hay đổi trọng số thì gom lại, đổi một lần ở mỗi đợt; đợt nào đổi công thức thì mốc 100 phiên đếm lại từ đợt đó. Danh sách ứng viên và số đo ở ADR-080.
 
 **Vì sao không lên bản chính ngay ở mốc 30 phiên.** Lấy 501 phiên đã đo, trượt từng cửa sổ và xem công thức nào qua được cả ba điều kiện:
 

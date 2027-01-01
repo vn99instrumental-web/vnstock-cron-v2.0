@@ -2632,3 +2632,43 @@
   - SSI trả bù số của một phiên trống thì các phiên chấm sau đó dùng số ấy; dòng đã chấm không đổi.
   - Safari và iPhone thật chưa thử, chỉ thử trên Chromium.
 - **Quay lại nếu có sự cố:** revert commit của ADR này. v5.0 trở về định nghĩa `-5`, nên các dòng chấm theo luật mới rời khỏi số forward.
+
+## ADR-080 — v5.0 được giữ lại, từ nay chỉ cải tiến; mốc 30 phiên để chọn cải tiến, không để dừng (2027-01-01)
+
+- **Trạng thái:** ACCEPTED phần giữ v5.0: owner quyết ngày 01/01/2027 ("v5 sẽ giữ chỉ có cải tiến thêm"). Cách chia loại và gom đợt ở mục 3 và 4 là đề xuất, dùng mặc định tới khi owner chọn khác. Chỉ đổi tài liệu: công thức, điểm, web và lịch chạy giữ nguyên.
+- **Vấn đề:** `docs/V5_SCORING.md` và E15.4 còn để ngỏ việc dừng v5.0 ở mốc 30 phiên. Ngoài ra, đổi công thức lần nào thì v5.0 đếm lại từ đầu lần đó. Từ 25/12/2026 tới 04/01/2027 công thức đổi năm lần (ADR-059, ADR-060, ADR-064, ADR-073, ADR-079), bản sống lâu nhất chấm được ba phiên (25, 28 và 29/12). Chưa bản nào có phiên nào đủ 5 ngày kết quả, nên chưa có số thật để biết lần đổi nào làm v5.0 tốt lên.
+- **Quyết định:**
+  1. v5.0 không còn mốc dừng. Công tắc tắt riêng v5.0 (ADR-058) chỉ dùng khi có sự cố.
+  2. Mốc 30 phiên có kết quả 5 phiên (khoảng 26/02/2027) là **đợt cải tiến đầu tiên**. Nếu lúc đó IC 5 phiên âm và nhóm 20% điểm cao nhất lỗ sau phí thì sửa công thức là việc làm trước tiên của v5.0.
+  3. Thay đổi chia ba loại:
+
+     | Loại | Làm khi nào | v5.0 có đếm lại không |
+     |---|---|---|
+     | Hiển thị, dữ liệu, báo động | Ngay | Không |
+     | Sửa lỗi làm sai điểm, nguồn thiếu số | Ngay, như ADR-073 và ADR-079 | Có |
+     | Thêm, bớt chỉ báo, đổi trọng số | Gom lại, đổi một lần ở mỗi đợt | Có, một lần mỗi đợt |
+
+  4. Một thay đổi công thức được vào đợt khi số quá khứ ủng hộ và số thật không phản đối, ở cả mốc 5 và 10 phiên, như điều kiện của ADR-066. Chưa rõ thì đợi tới 60 phiên, khoảng 09/04/2027.
+  5. Thêm gì, hạ gì, bỏ gì đều trình owner kèm số, không tự đổi.
+  6. Mốc 100 phiên và ba điều kiện lên bản chính giữ nguyên. Đợt nào đổi công thức thì mốc này đếm lại từ đợt đó.
+- **Ứng viên của đợt đầu.** Đo được hết từ số đã lưu, không phải chạy thêm bản nào: mỗi dòng sổ giữ 207 số đầu vào và bốn chỉ báo theo dõi, số gốc giữ đủ từ phiên 01/12/2026.
+
+  | Ứng viên | Đã đo trên 501 phiên quá khứ (IC 5 phiên của v5.0 là +0,130) | Việc |
+  |---|---|---|
+  | Đưa cả bốn chỉ báo đang theo dõi vào điểm | Lên +0,135 (t 2,4), nhưng chọn sau khi đã nhìn hết dữ liệu | E15.18 |
+  | Hạ một nửa trọng số Định giá và Tăng trưởng lợi nhuận | Tăng 0,002 (t 0,7); riêng từ 04/2026 tăng 0,008 (t 2,0) | E15.14 |
+  | Trừ thỏa thuận khỏi số đặt mua | Giảm 0,001; riêng từ 04/2026 giảm 0,004 (t −2,4) | E15.14 |
+  | Các chỉ báo chưa được kỳ kiểm chứng xác nhận | Bỏ nhóm Định giá thì kỳ kiểm chứng tăng từ +0,143 lên +0,150, toàn kỳ giảm còn +0,126 | E15.5 |
+  | Ba nhóm Rơi sâu, Chất lượng, Tự doanh | ADR-060, ADR-064 | E15.10 |
+  | Nhóm Dòng tiền trong phiên | ADR-059, ADR-064; cần 60 phiên | E15.8 |
+
+  Tính trên cả 501 phiên, thay đổi tốt nhất trong bảng mới thêm 0,005 trên nền 0,130. Vì vậy từ nay tới cuối tháng 2, để công thức chạy yên mà đếm thì có ích hơn là thêm chỉ báo.
+- **Đã cân nhắc:**
+
+  | Phương án | Được | Mất |
+  |---|---|---|
+  | **A. Gom theo đợt, đo trước trên sổ** (đề xuất) | Có số thật để biết đổi có tốt hơn không; điểm trên web không nhảy vì đổi công thức giữa chừng | Ý tưởng mới phải đợi, mỗi đợt khoảng hai tháng |
+  | B. Có ý tưởng là sửa thẳng vào v5.0 | Nhanh | Đếm lại liên tục như mười ngày qua, không bản nào có kết quả để so |
+  | C. Mở v5.1 chạy cạnh v5.0 | Xem được hai bản trên web | Thêm một bản phải tính và phải xem, mà vẫn cần từng ấy phiên mới so được |
+
+- **Quay lại:** owner chọn khác thì ghi ADR mới. Không có code nào phải sửa.
