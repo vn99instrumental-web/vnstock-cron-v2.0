@@ -8,36 +8,60 @@
   },
   "files": {
     "marks.jsonl.gz": {
-      "bytes": 11310,
-      "sha256": "70c9769284206b55908137082e1a86b833eeee4331665d85312a897da04cffea"
+      "bytes": 25311,
+      "sha256": "ba5db9295687973e4fb48db9ec38a1c76940e8eab43e0e58e629ce87281af13b"
     },
     "session-trade-counts.jsonl": {
       "bytes": 64400,
-      "sha256": "33b9a400955e00b90539c2fba7e819f2124f7e745a4045e136f9fb6fa4eced14"
+      "sha256": "584228dd6c855b2ff158574eb830475faee27464db3b45a3c2dfc2086d6340b5"
+    },
+    "snapshots/0922.json": {
+      "bytes": 576,
+      "sha256": "612d0ba10e4b85355998a151b3cdc684ad62f0f2fb0488d81895d8ae67be6540"
+    },
+    "snapshots/0922.jsonl": {
+      "bytes": 64400,
+      "sha256": "f4155133414ba6a3103eceeb006cfe474efcfa8c6d4be1d54a92368a013fd9ad"
+    },
+    "snapshots/1022.json": {
+      "bytes": 576,
+      "sha256": "0411912046d2d5a307a56d732bda2a4b9e74853e6355c2b38f5c38758ed10c4b"
+    },
+    "snapshots/1022.jsonl": {
+      "bytes": 64400,
+      "sha256": "9ec6aea6d537af1602b8f68091f4c9938ec731f17ba0894484126e21b82d9262"
+    },
+    "snapshots/1122.json": {
+      "bytes": 576,
+      "sha256": "199280d0aa315104fd8ea9b83e46a73c5c559cfa44cbe76a2d4cc44df7af8cec"
+    },
+    "snapshots/1122.jsonl": {
+      "bytes": 64400,
+      "sha256": "946236bd5ebe50a487fc441ca3b018b676cd96b719772c22e9ef3e390f481204"
     },
     "state.json": {
       "bytes": 40368,
-      "sha256": "648dc419130ad98426397e3892fc49eb2e2b0d5ca05803d80de0fd2c1310790c"
+      "sha256": "7caf9dd8c54668cafecd11fb5b822832dbc0b4fdfff19f37aaa30d7a5a414344"
     }
   },
-  "final": false,
+  "final": true,
   "namespace": "ssi-trade-tape",
   "schema_version": 1,
   "source": "SSI_V3_STREAM_TRADE",
   "stream_url": "wss://stream.ssi.com.vn/ws/v3",
   "summary": {
     "health": {
-      "connections": 1,
+      "connections": 2,
       "foreign_symbol_frames": 0,
-      "frames": 287,
-      "heartbeat_acks": 286,
-      "reconnects": 0,
-      "runs": 1,
-      "subscribe_acks_ok": 1,
+      "frames": 661,
+      "heartbeat_acks": 659,
+      "reconnects": 1,
+      "runs": 2,
+      "subscribe_acks_ok": 2,
       "subscribe_refusals": 0,
       "trade_frames": 0
     },
-    "observed_at": "2027-01-01T11:35:01+07:00",
+    "observed_at": "2027-01-01T14:50:01+07:00",
     "quality": {
       "average_active_trade_size": null,
       "duplicates": 0,
