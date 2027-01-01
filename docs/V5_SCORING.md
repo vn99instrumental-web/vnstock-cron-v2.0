@@ -1,6 +1,6 @@
 # v5.0 chạy thử: công thức, bằng chứng và điều kiện lên bản chính
 
-Cập nhật: 2027-01-01 · Quyết định: ADR-058, ADR-059, ADR-060, ADR-063, ADR-064, ADR-066, ADR-067, ADR-073, ADR-076, ADR-077, ADR-078, ADR-079, ADR-080 · Code: `scripts/ssi_v5_scoring.py` · Trọng số và kế hoạch mua: `config/ssi_independent.json`
+Cập nhật: 2027-01-02 · Quyết định: ADR-058, ADR-059, ADR-060, ADR-063, ADR-064, ADR-066, ADR-067, ADR-073, ADR-076, ADR-077, ADR-078, ADR-079, ADR-080, ADR-081 · Code: `scripts/ssi_v5_scoring.py` · Trọng số và kế hoạch mua: `config/ssi_independent.json`
 
 ## Tóm tắt
 
@@ -444,7 +444,7 @@ Tính trước phí, khoảng một phần ba phần lời đến từ việc ng
 - Muốn xem riêng mã v5.0 chọn: tab **Hôm nay**, ô "Theo … bản đang dùng", chọn "Theo SSI v5.0". Hoặc tab **Mua**, chọn bản SSI v5.0.
 - Khi chọn v5.0, web mở giao diện riêng "Bàn giao dịch" (ADR-067), chỉ hiện 27 chỉ báo và 12 nhóm của nó, kèm phần của từng nhóm trong điểm và số điểm nhóm đó góp vào. Tab Mua đặt danh sách mã, biểu đồ, kế hoạch mua và 12 nhóm trên một màn. Hai đèn nằm cạnh nhãn ở tab Hôm nay, tab Mua và trang chi tiết; tab Mua sắp xếp được theo số đứng sau hai đèn. Kế hoạch mua hiện ở phần mở rộng của tab Hôm nay, ở tab Mua (cả trên biểu đồ) và trang chi tiết. Chọn bản khác thì quay về giao diện cũ.
 - Bấm vào một nhóm ở phần "Vì sao … điểm" thì hiện từng chỉ báo của nhóm với con số đo được ("P/B = 1,18"), câu đọc số đó, số điểm và mức tối đa. Nền xanh là được cộng điểm, đỏ là bị trừ, xám là không cộng không trừ; luôn có dấu và hình ▲▼– đi kèm (ADR-076).
-- Ở tab Mua, bấm vào một nhóm thì biểu đồ chỉ còn nến, giá và thứ nhóm đó đo, đặt cạnh **mức giữa** (nét đứt), là mức mà điểm đổi từ cộng sang trừ. Xanh là phía được cộng, đỏ là phía bị trừ. Bấm lại nhóm đó hoặc bấm "Đơn giản" thì về kế hoạch mua. Trên điện thoại, biểu đồ của nhóm mở ngay dưới nhóm (ADR-077).
+- Ở tab Mua, bấm vào một nhóm thì biểu đồ chỉ còn nến, giá và thứ nhóm đó đo, đặt cạnh **mức giữa** (nét đứt), là mức mà điểm đổi từ cộng sang trừ. Xanh là phía được cộng, đỏ là phía bị trừ. Bấm lại nhóm đó hoặc bấm "Đơn giản" thì về kế hoạch mua. Trên điện thoại, biểu đồ của nhóm mở ngay dưới nhóm (ADR-077). Thời đoạn đang xem (20, 40, 60… phiên) giữ nguyên khi đổi nhóm; mốc nào nằm ngoài thời đoạn đó thì tên đứng ở mép biểu đồ (ADR-081).
 - Năm nhóm có thêm cột từng phiên hoặc từng quý ở dưới giá: đặt lệnh, dòng tiền trong phiên, tự doanh, nội bộ, lợi nhuận. Cột đậm là phần đã vào điểm, cột nhạt là để so, vạch liền là con số đã chấm. Phiên trống là nguồn chưa có số; với nhóm đặt lệnh, điểm khi đó tính bằng các phiên còn lại (ADR-078, ADR-079).
 - Khi đang ở kế hoạch mua, biểu đồ vẽ đỉnh và đáy 52 tuần, đường thẳng 20 phiên và vùng nén giá. Đường Supertrend bật sẵn ở chế độ Nâng cao. Ô "Chọn tất cả" bật hoặc tắt cả bảy lớp vẽ. Không vẽ EMA hay Bollinger vì v5.0 không chấm chúng.
 - Chỉ dòng chấm theo công thức hiện tại (`ssi-v5-signal-defs-6`, từ phiên 04/01/2027) mới được tính vào số forward. Dòng cũ hơn giữ nguyên trong sổ, mở ra vẫn hiện đúng 5, 7 hoặc 10 nhóm của lúc đó.
