@@ -8,6 +8,7 @@ import { adxSeries, choppinessSeries, fitLine, squeezeSessions } from "@/lib/cha
 import type { BuyBreakdown } from "@/lib/display-fields";
 import { factorGroupViews } from "@/lib/interpret";
 import type { ChartScene } from "./chart-plot";
+import { ChartViewScope } from "./chart-view";
 import { FactorWhy, GroupDetail, whyGroups } from "./factor-why";
 import { GroupChart } from "./group-chart";
 import { lensOf, type Lens, type LensInput } from "./group-lens";
@@ -98,7 +99,7 @@ export function BuyDesk({ signals, robustness, industryIC, version, marks, defin
   };
 
   return (
-    <>
+    <ChartViewScope symbol={pictures?.scene.symbol}>
       <div ref={strip} className="symbols phone" role="group" aria-label="Chọn mã">
         {picks.map(({ signal }) => (
           <button key={signal.symbol} type="button" aria-pressed={signal.symbol === pick.signal.symbol} onClick={() => choose(signal.symbol)}>
@@ -126,7 +127,7 @@ export function BuyDesk({ signals, robustness, industryIC, version, marks, defin
             chart={pictures?.scene.candles.length && lens ? <GroupChart scene={pictures.scene} lens={lens} name={group.name} loading={loading} /> : null} />
         </div>
       </div>
-    </>
+    </ChartViewScope>
   );
 }
 

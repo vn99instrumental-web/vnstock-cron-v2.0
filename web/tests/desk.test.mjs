@@ -250,6 +250,19 @@ test("tên đường 52 tuần tránh vạch giá và nến: phía ngoài, phía
   assert.deepEqual(away(high, {}, { high52w: 51, low52w: null }), [0, -10], "đường đỉnh: phía ngoài là phía trên");
 });
 
+test("đường 52 tuần nằm ngoài khung giá: kế hoạch mua không vẽ, nhóm vị trí thì nới trục hoặc ghi tên ở mép phía đó", () => {
+  const range = visibleRange({ count: 20, back: 0 }, bars.length), none = { entry: null, stop: null, tp1: null, tp2: null };
+  const lines = (levels, options) => { const { range52, scale } = draw({ range, levels: { ...none, ...levels }, ...options }); return { scale, lines: range52.map(({ name, beyond, y, nameY }) => [name, beyond, y, nameY]) }; };
+  const { scale: { low, high, top, bottom } } = lines({}), tall = high - low, near = { high52w: high + tall * 0.4, low52w: low + tall * 0.1 }, far = { high52w: high + tall * 5, low52w: low + tall * 0.1 };
+  assert.deepEqual(lines(near).lines.map(([name]) => name), ["Đáy 52 tuần"]);
+  assert.deepEqual(lines(near).scale.high, high, "kế hoạch mua giữ nguyên trục");
+  const wide = lines(near, { keep52: true });
+  assert.ok(wide.scale.high > near.high52w && wide.lines.every(([, beyond]) => !beyond) && wide.lines.length === 2, "đủ chỗ thì nới trục cho thấy cả hai đường");
+  assert.deepEqual(lines(far, { keep52: true }).lines[0], ["Đỉnh 52 tuần", "up", top, top + 10], "xa quá thì nến giữ cỡ, tên đứng ở mép trên");
+  const above = lines({ high52w: high + tall * 9, low52w: high + tall * 5 }, { keep52: true }).lines, below = lines({ high52w: low - tall * 5, low52w: low - tall * 9 }, { keep52: true }).lines;
+  assert.deepEqual([above, below].map((pair) => pair.map(([, beyond, , nameY]) => [beyond, nameY])), [[["up", top + 10], ["up", top + 25]], [["down", bottom - 25], ["down", bottom - 10]]], "hai đường cùng một phía thì mỗi tên một hàng");
+});
+
 test("mức chốt lời quá xa thì không kéo giãn trục làm bẹp nến", () => {
   const far = draw({ levels: { ...levels, tp2: last * 5 } });
   assert.ok(!far.tags.some(({ key }) => key === "tp2"));

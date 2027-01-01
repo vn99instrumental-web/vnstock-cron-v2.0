@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Plot, Readout, useChartView, type ChartScene } from "./chart-plot";
+import { Plot, type ChartScene } from "./chart-plot";
+import { ChartTools, useChartView } from "./chart-view";
 import type { Lens, LegendItem, Mark } from "./group-lens";
 import { GAUGE_ROW, plotHeight, RANKS_HEIGHT } from "./lens-geometry";
 import { measureValue } from "./text";
@@ -68,10 +69,10 @@ const HEIGHT = 300;
 
 /** Chart nhỏ của một nhóm, nằm ngay trong phần giải thích của nhóm đó. */
 export function GroupChart({ scene, lens, name, loading }: { scene: ChartScene; lens: Lens; name: string; loading: boolean }) {
-  const { view, show, hover, setHover } = useChartView(scene.symbol, lens.key, { count: lens.sessions, back: 0 });
+  const { view, show, hover, setHover } = useChartView(scene.symbol, lens.key);
   return (
     <div className="group-chart">
-      <Readout candles={scene.candles} view={view} hover={hover} />
+      <ChartTools candles={scene.candles} view={view} hover={hover} onView={show} />
       <Plot scene={scene} layers={lens.layers} lens={lens} height={plotHeight(lens, HEIGHT)} label={`Chart ${scene.symbol} theo nhóm ${name}`}
         view={view} hover={hover} loading={loading} onView={show} onHover={setHover} />
       <LensBoard lens={lens} />

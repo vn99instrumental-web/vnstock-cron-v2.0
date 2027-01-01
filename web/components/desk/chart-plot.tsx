@@ -1,15 +1,16 @@
 "use client";
 
-import { memo, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { memo, useEffect, useMemo, useRef, type PointerEvent as ReactPointerEvent } from "react";
 import type { BuyMarker } from "@/components/price-chart";
 import type { Candle, Levels } from "@/lib/chart";
 import {
   chartGeometry, moved, visibleRange, zoomed,
   type ChartGeometry, type ChartShapes, type ChartView, type Layers, type PriceTag,
 } from "./chart-geometry";
+import type { ViewChange } from "./chart-view";
 import type { Lens } from "./group-lens";
 import { lensGeometry, roomOf, type ColumnRole, type LensGeometry, type PaneTag } from "./lens-geometry";
-import { dayMonth, decimal, fewDigits, measureValue, percent, signTone } from "./text";
+import { decimal, fewDigits, measureValue, percent } from "./text";
 
 /** Mọi thứ cần để vẽ chart của một mã. */
 export interface ChartScene {
@@ -20,38 +21,6 @@ export interface ChartScene {
   /** Phiên đầu của chuỗi BUY đang chạy. */
   since: string | null;
   shapes: ChartShapes;
-}
-
-/** Giá của phiên đang rê tới; không rê thì là phiên cuối của khung xem. */
-export function Readout({ candles, view, hover }: { candles: Candle[]; view: ChartView; hover: number | null }) {
-  const { start, end } = visibleRange(view, candles.length), index = hover != null && hover >= start && hover < end ? hover : end - 1;
-  const bar = candles[index], before = index ? candles[index - 1].close : bar.open;
-  const change = (bar.close / before - 1) * 100;
-  return (
-    <p className="readout">
-      {dayMonth(bar.date)}<span className="year">/{bar.date.slice(2, 4)}</span> <i>Mở</i> {decimal(bar.open)} <i>Cao</i> {decimal(bar.high)} <i>Thấp</i> {decimal(bar.low)} <i>Đóng</i>{" "}
-      <b>{decimal(bar.close)}</b> <span className={signTone(change)}>{percent(change)}</span>
-    </p>
-  );
-}
-
-type ViewChange = ChartView | ((current: ChartView) => ChartView);
-
-/** Khung xem của từng hình (kế hoạch mua, hay một nhóm điểm) và phiên đang rê tới. Mở mã khác thì về lại phiên mới nhất. */
-export function useChartView(symbol: string, picture: string, opening: ChartView) {
-  const [views, setViews] = useState<Readonly<Record<string, ChartView>>>({});
-  const [hover, setHover] = useState<number | null>(null);
-  const [shown, setShown] = useState({ symbol, picture });
-  if (shown.symbol !== symbol || shown.picture !== picture) {
-    if (shown.symbol !== symbol) setViews((current) => Object.fromEntries(Object.entries(current).map(([key, view]) => [key, { ...view, back: 0 }])));
-    setShown({ symbol, picture });
-    setHover(null);
-  }
-  const show = (next: ViewChange) => {
-    setViews((current) => ({ ...current, [picture]: typeof next === "function" ? next(current[picture] ?? opening) : next }));
-    setHover(null);
-  };
-  return { view: views[picture] ?? opening, show, hover, setHover };
 }
 
 /** Ngón tay hay chuột đang giữ trên chart, và khung xem lúc bắt đầu giữ. */
@@ -79,7 +48,7 @@ export function Plot({ scene, layers, lens, height, label, view, hover, loading,
     const room = lens && roomOf(lens, height);
     const chart = chartGeometry({
       bars: candles, levels, markers: lens ? [] : markers, shapes, range: visibleRange(view, total), layers: lens?.layers ?? layers, height,
-      marks: lens?.marks, zones: lens?.zones, above: room?.above, below: room?.below,
+      marks: lens?.marks, zones: lens?.zones, keep52: lens?.layers.range52, above: room?.above, below: room?.below,
     });
     return { geometry: chart, drawing: lens && room ? lensGeometry(lens, chart.scale, room, height) : null };
   }, [candles, levels, markers, shapes, view, total, layers, lens, height]);
@@ -161,6 +130,9 @@ export function Plot({ scene, layers, lens, height, label, view, hover, loading,
   );
 }
 
+/** Mốc nằm ngoài khung giá, ở phía nào. */
+const ARROW = { up: "↑", down: "↓" } as const;
+
 const across = (tags: readonly PriceTag[], tone: PriceTag["tone"]) =>
   tags.filter((tag) => tag.tone === tone && !tag.zone).map(({ y }) => `M0 ${y}H1000`).join("");
 
@@ -175,7 +147,7 @@ const Drawing = memo(function Drawing({ geometry, drawing, height }: { geometry:
         {drawing?.zones.map(({ d, side, weight }) => <path key={d} d={d} className={`tint ${side}`} style={weight === undefined ? undefined : { fillOpacity: 0.06 + 0.2 * weight }} />)}
         <path className="line" d={ticks.map(({ y }) => `M0 ${y}H1000`).join("")} stroke="var(--rule)" />
         <path d={squeeze} fill="var(--squeeze)" />
-        <path className="line" d={range52.map(({ y }) => `M0 ${y}H1000`).join("")} stroke="var(--range)" strokeWidth={1.2} strokeDasharray="6 4" />
+        <path className="line" d={range52.map(({ y, beyond }) => (beyond ? "" : `M0 ${y}H1000`)).join("")} stroke="var(--range)" strokeWidth={1.2} strokeDasharray="6 4" />
         <path className="line" d={across(tags, "above")} stroke="var(--up)" strokeWidth={1.2} strokeDasharray="2 3" />
         <path className="line" d={across(tags, "below")} stroke="var(--down)" strokeWidth={1.2} strokeDasharray="2 3" />
         <path className="line" d={across(tags, "target")} stroke="var(--up)" strokeWidth={1.3} />
@@ -194,10 +166,10 @@ const Drawing = memo(function Drawing({ geometry, drawing, height }: { geometry:
           <path className="line middle" d={tags.map(({ line, beyond, y }) => (line && !beyond ? `M0 ${y}H1000` : "")).join("") + drawing.fans.map(({ usual }) => usual).join("")} />
         ) : null}
       </svg>
-      {range52.map(({ name, price, y, nameX, nameY }) => (
+      {range52.map(({ name, price, y, beyond, nameX, nameY }) => (
         // Dời sang phải tới đâu cũng chừa đủ chỗ cho chữ: máy hẹp thì không tràn sang cột nhãn giá.
-        <span key={name} className={`tick range-name${nameY === y ? " on-line" : ""}`} style={{ left: `min(${nameX}%, 100% - 106px)`, top: nameY }}>
-          {name} {decimal(price)}
+        <span key={name} className={`tick range-name${nameY === y ? " on-line" : ""}`} style={{ left: `min(${nameX}%, 100% - ${beyond ? 120 : 106}px)`, top: nameY }}>
+          {beyond ? `${ARROW[beyond]} ` : null}{name} {decimal(price)}
         </span>
       ))}
       {signals.map(({ marker, x, y }) => <span key={marker.date} className={`signal${marker.strong ? " strong" : ""}`} style={{ left: `${x}%`, top: y }} />)}
@@ -211,7 +183,8 @@ const UNDER: readonly ColumnRole[] = ["plain", "dark past", "dark", "up past", "
 const OVER: readonly ColumnRole[] = ["still past", "still", "red"];
 
 /** Phiên được đo và các khung nhỏ của nhóm, nằm dưới lớp nến. */
-function Panes({ drawing: { spans, panes }, height }: { drawing: LensGeometry; height: number }) {
+function Panes({ drawing: { spans, aside, panes }, height }: { drawing: LensGeometry; height: number }) {
+  const names = [...spans.map(({ key, name }) => ({ key, ...name })), ...aside];
   return (
     <>
       <svg width="100%" height={height} viewBox={`0 0 1000 ${height}`} preserveAspectRatio="none" aria-hidden="true">
@@ -228,7 +201,7 @@ function Panes({ drawing: { spans, panes }, height }: { drawing: LensGeometry; h
           </g>
         ))}
       </svg>
-      {spans.map(({ key, name, y, at, before }) => <span key={key} className="tick span-name" style={{ [before ? "left" : "right"]: `${at}%`, top: y }}>{name}</span>)}
+      {names.map(({ key, text, y, at, before }) => <span key={key} className="tick span-name" style={{ [before ? "left" : "right"]: `${at}%`, top: y }}>{text}</span>)}
     </>
   );
 }
@@ -272,8 +245,8 @@ const TAG_COLOR: Record<PriceTag["tone"] | PaneTag["tone"], string> = {
 /** Nhãn của một mốc thuộc nhóm điểm. Giá suy ra từ mức giữa nên chỉ ghi gọn; dải giá thì chỉ ghi số điểm. */
 function markText({ name, label, price, zone, beyond }: PriceTag): { name: string; value: string } {
   if (!label) return { name, value: decimal(price) };
-  const arrow = beyond && (beyond === "up" ? "↑" : "↓"), number = label.value === "" ? "" : measureValue(label);
-  return { name: [arrow, name, number].filter(Boolean).join(" "), value: zone ? "" : decimal(price, fewDigits(price)) };
+  const number = label.value === "" ? "" : measureValue(label);
+  return { name: [beyond && ARROW[beyond], name, number].filter(Boolean).join(" "), value: zone ? "" : decimal(price, fewDigits(price)) };
 }
 
 /** Cột nhãn bên phải: hai chặng lời và khoảng lỗ trên một thang dọc, rồi tên, giá và phần trăm của từng mức. */

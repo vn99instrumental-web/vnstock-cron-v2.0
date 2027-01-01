@@ -22,8 +22,11 @@ export interface PriceMark { key: string; label: Measure; price: number; line?: 
 /** Dải giá tô nền; null là không có giới hạn phía đó. `label`: điểm của chỉ báo khi giá nằm trong dải, ghi ở cột phải. `own`: dải mà mã đang ở. */
 export interface PriceZone { low: number | null; high: number | null; side: Side; weight?: number; label?: Measure; own?: boolean }
 
-/** Các phiên mà chỉ báo đo. Tên ghi phía trên giá; `row` 1 là hàng dưới, cho khoảng nằm sát hay lồng trong khoảng trước. */
-export interface Span extends Sessions { key: string; name: string; row?: 1 }
+/**
+ * Các phiên mà chỉ báo đo. Tên ghi phía trên giá; `row` 1 là hàng dưới, cho khoảng nằm sát hay lồng trong khoảng trước.
+ * `away`: tên khi thời đoạn đang xem không tới khoảng này, kèm con số mà lẽ ra đọc được trên hình.
+ */
+export interface Span extends Sessions { key: string; name: string; away?: string; row?: 1 }
 
 /** Từ giá `start` của phiên `from`: mã này đã đi tới `own`, còn đi như trung bình các mã thì tới `usual`. */
 export interface Fan extends Sessions { key: string; start: number; own: number; usual: number; side: Side }
@@ -81,8 +84,6 @@ export interface LegendItem { mark?: Mark; name: string; value?: Measure; middle
 export interface Lens {
   /** Khóa của nhóm. */
   key: string;
-  /** Khung xem lúc mở nhóm. */
-  sessions: number;
   layers: Layers;
   marks: readonly PriceMark[];
   zones: readonly PriceZone[];
@@ -138,7 +139,7 @@ export const POSITION_STEPS = {
 
 const NO_LAYERS: Layers = { range52: false, fit20: false, plan: false, entry: false, squeeze: false, stLine: false, pct: false };
 const EMPTY: Omit<Lens, "key" | "hint"> = {
-  sessions: 252, layers: NO_LAYERS, marks: [], zones: [], spans: [], fans: [], panes: [], gauges: [], ranks: [], legend: [],
+  layers: NO_LAYERS, marks: [], zones: [], spans: [], fans: [], panes: [], gauges: [], ranks: [], legend: [],
 };
 const SIDES: LegendItem = { mark: "sides", name: "Được cộng, bị trừ" };
 /** Chú giải của nhóm đo bằng thước, và của khung cột mọc từ mức giữa. */
@@ -206,8 +207,11 @@ function perBar(bars: readonly Candle[], record: ChartRecord | null, read: (sess
   return bars.map(({ date }) => found.get(date) ?? null);
 }
 
-/** Khung xem vừa đủ các phiên có số, ít nhất 20 phiên. */
-const viewOf = (panes: readonly Pane[], now: number) => Math.max(20, now + 2 - Math.min(...panes.map(({ values }) => values.findIndex((value) => value != null))));
+/** "16/11": phiên đầu tiên nguồn có số, để biết vì sao khung trống ở phía trước. Nguồn có số từ nến đầu tiên thì null. */
+function firstDay(bars: readonly Candle[], ...panes: readonly Pick<Pane, "values">[]): string | null {
+  const first = Math.min(...panes.map(({ values }) => values.findIndex((value) => value != null)).filter((index) => index >= 0));
+  return first > 0 && first < bars.length ? dayMonth(bars[first].date) : null;
+}
 
 /** Các nến của `count` phiên thị trường ngay trước phiên này, hay kể từ phiên `since` khi pipeline có ghi. */
 function sessionsBefore({ bars, record, date }: LensInput, count: number, since?: unknown): Sessions | undefined {
@@ -310,7 +314,6 @@ const BUILD: Record<string, Build> = {
       ],
     });
     return {
-      sessions: 126,
       layers: { ...NO_LAYERS, stLine: true, fit20: true, squeeze: true },
       marks: supertrend == null ? [] : [{ key: "supertrend", label: { name: "Supertrend", value: "" }, price: supertrend }],
       panes: [
@@ -350,28 +353,34 @@ const BUILD: Record<string, Build> = {
     const [own, usual] = [latest, before].map((span) => blocks.find(({ from }) => span?.from === from));
     const values: (number | null)[] = bars.map(() => null);
     for (const { from, to, value } of blocks) values.fill(value, from, to + 1);
-    const shared = { sessions: before ? now - before.from + 8 : 252, spans };
     if (own) {
+      const amount = ({ value }: Block): Measure => ({ name: "", value, digits: fewDigits(value), unit: ` ${unit}` });
       return {
-        ...shared,
+        spans,
         panes: [{
           key: "profit", name: `Lợi nhuận từng quý, ${unit} đồng`, kind: "columns", blocks, values, digits: fewDigits(Math.max(...blocks.map(({ value }) => Math.abs(value)))),
+          // Điểm còn dùng quý này tới khi có báo cáo mới: hai mức chạy tới phiên này, nên thời đoạn ngắn không có cột nào vẫn so được.
+          bands: usual && now > own.to ? [{ from: own.to + 1, to: now, low: Math.min(own.value, usual.value), high: Math.max(own.value, usual.value), side }] : [],
           levels: [
-            { from: own.from, to: own.to, value: own.value, role: "own", side, label },
-            ...(usual ? [{ from: usual.from, to: own.to, value: usual.value, role: "middle" as const, label: { name: "Cùng kỳ", value: "" } }] : []),
+            { from: own.from, to: now, value: own.value, role: "own", side, label },
+            ...(usual ? [{ from: usual.from, to: now, value: usual.value, role: "middle" as const, label: { name: "Cùng kỳ", value: "" } }] : []),
           ],
         }],
-        legend: [{ mark: "window", name: "Hai quý được so" }, { mark: "middle", name: "Bằng cùng kỳ, 0 điểm" }, SIDES],
-        hint: "Mỗi cột là lợi nhuận sau thuế của một quý. Quý mới nhất cao hơn vạch đứt là lãi hơn cùng kỳ năm trước, được cộng; thấp hơn thì bị trừ.",
+        legend: [
+          { mark: "own", name: `Quý ${quarter}/${year}`, value: amount(own), side },
+          ...(usual ? [{ mark: "middle" as const, name: "Cùng kỳ, 0 điểm", value: amount(usual) }] : []),
+          SIDES,
+        ],
+        hint: "Mỗi cột là lợi nhuận sau thuế của một quý. Quý mới nhất cao hơn vạch đứt là lãi hơn cùng kỳ năm trước, được cộng; thấp hơn thì bị trừ. Hai vạch kéo tới phiên này vì điểm còn dùng quý đó tới khi có báo cáo mới.",
       };
     }
     return {
-      ...shared,
+      spans,
       panes: change == null || !latest ? [] : [{
         key: "profit", name: "Lợi nhuận so với cùng kỳ, %", kind: "columns", values: [], around: 100,
-        bands: [{ ...latest, low: Math.min(0, change), high: Math.max(0, change), side }],
+        bands: [{ from: latest.from, to: now, low: Math.min(0, change), high: Math.max(0, change), side }],
         levels: [
-          { ...latest, value: change, role: "own", side, label },
+          { from: latest.from, to: now, value: change, role: "own", side, label },
           { from: 0, to: bars.length - 1, value: 0, role: "middle", label: { name: "Cùng kỳ", value: "" } },
         ],
       }],
@@ -384,7 +393,6 @@ const BUILD: Record<string, Build> = {
     const own = peers.find((peer) => peer.symbol === symbol), side = sideOf(view, "s_quality_rank");
     if (!own) return { hint: "Lượt này chưa xếp hạng được mã này với các mã cùng ngành." };
     return {
-      sessions: 120,
       ranks: peers.filter(({ group }) => group === own.group).map((peer) => ({ ...peer, own: peer === own }))
         .sort((a, b) => a.rank - b.rank || (a.symbol < b.symbol ? -1 : 1)),
       // Số cuối là thứ hạng, đã vẽ thành cột; các số trước là thứ được đem ra xếp hạng.
@@ -410,7 +418,7 @@ const BUILD: Record<string, Build> = {
   },
 
   orders(input) {
-    const { bars, row, record, now } = input, gauges = gaugesOf(input);
+    const { bars, row, record } = input, gauges = gaugesOf(input);
     const panes = [
       ...sidesPane(input, "s_order_size", {
         name: "Cỡ lệnh mua so với bán, lần", digits: 2, values: perBar(bars, record, ({ orderSize }) => orderSize),
@@ -423,10 +431,11 @@ const BUILD: Record<string, Build> = {
       }),
     ];
     if (panes.length) {
+      const since = firstDay(bars, ...panes);
       return {
-        sessions: viewOf(panes, now), panes, gauges: gauges.filter(({ key }) => !panes.some((pane) => pane.key === key)),
+        panes, gauges: gauges.filter(({ key }) => !panes.some((pane) => pane.key === key)),
         legend: [{ mark: "scored", name: "Đậm là phiên được chấm" }, ...COLUMN_KEY],
-        hint: `Cột lên khỏi vạch đứt là bên mua đặt mạnh hơn mức thường thấy, cột xuống là yếu hơn. Điểm lấy mức chung, là vạch liền, của 10 phiên trước với cỡ lệnh và 3 phiên trước với lượng đặt mua. Phiên trống là nguồn chưa có số, điểm khi đó tính bằng các phiên còn lại.${panes.some(({ dark }) => !dark) ? " Khung không có cột đậm là lượt này chưa có số để chấm." : ""}`,
+        hint: `Cột lên khỏi vạch đứt là bên mua đặt mạnh hơn mức thường thấy, cột xuống là yếu hơn. Điểm lấy mức chung, là vạch liền, của 10 phiên trước với cỡ lệnh và 3 phiên trước với lượng đặt mua. Phiên trống là nguồn chưa có số, điểm khi đó tính bằng các phiên còn lại.${since ? ` Có số từng phiên từ ${since}.` : ""}${panes.some(({ dark }) => !dark) ? " Khung không có cột đậm là lượt này chưa có số để chấm." : ""}`,
       };
     }
     const to = indexAt(bars, row.placed_orders_as_of);
@@ -434,7 +443,7 @@ const BUILD: Record<string, Build> = {
     const measured = [{ key: "s_order_size", count: 10, name: "10 phiên đo cỡ lệnh" }, { key: "s_buy_demand", count: 3, name: "3 phiên đo lượng đặt mua" }]
       .filter(({ key }) => gauges.some((gauge) => gauge.key === key));
     return {
-      sessions: 40, gauges,
+      gauges,
       spans: to < 0 ? [] : measured.map(({ key, count, name }, index) => ({ ...back(count, to), key, name, row: index ? 1 : undefined })),
       legend: [{ mark: "window", name: "Các phiên được đo" }, ...GAUGE_KEY],
       hint: "Thước tính trên các phiên tô xám. Thanh chạy sang phải thì được cộng, sang trái thì bị trừ.",
@@ -451,7 +460,6 @@ const BUILD: Record<string, Build> = {
     const level = (value: number | null, role: PaneLevel["role"], name: string, sessions: Sessions): PaneLevel[] =>
       (value == null ? [] : [{ ...sessions, value, role, side: role === "own" ? side : undefined, label: { name, value, digits: fewDigits(value) } }]);
     return {
-      sessions: 126,
       panes: [{
         key: "volume", name: `Khối lượng, ${unit} cổ phiếu`, kind: "columns", digits: by === 1e6 ? 2 : 0, values: bars.map(({ volume }) => (volume == null ? null : volume / by)),
         dark: short,
@@ -464,7 +472,7 @@ const BUILD: Record<string, Build> = {
   },
 
   proprietary(input) {
-    const { bars, row, record, now } = input, values = perBar(bars, record, ({ proprietary }) => proprietary);
+    const { bars, row, record } = input, values = perBar(bars, record, ({ proprietary }) => proprietary);
     // Điểm cộng năm phiên gần nhất có số; phiên nguồn không trả thì không tính, nên khoảng này có khi dài hơn năm phiên.
     const known = values.flatMap((value, index) => (value == null ? [] : [index])).slice(-5);
     const panes = sidesPane(input, "s_prop_5d", {
@@ -473,15 +481,16 @@ const BUILD: Record<string, Build> = {
       least: 1, values, scored: { from: known[0], to: known[known.length - 1] },
     });
     if (panes.length) {
+      const since = firstDay(bars, ...panes);
       return {
-        sessions: viewOf(panes, now), panes, gauges: gaugesOf(input),
+        panes, gauges: gaugesOf(input),
         legend: [{ mark: "scored", name: "Đậm là phiên được chấm" }, ...COLUMN_KEY],
-        hint: "Năm cột đậm cộng lại bằng số trên thước. Số của tự doanh thường về vào sáng hôm sau; phiên trống là nguồn chưa trả số.",
+        hint: `Năm cột đậm cộng lại bằng số trên thước. Số của tự doanh thường về vào sáng hôm sau; phiên trống là nguồn chưa trả số.${since ? ` Có số từng phiên từ ${since}.` : ""}`,
       };
     }
     const to = indexAt(bars, row.proprietary_as_of);
     return {
-      sessions: 40, gauges: gaugesOf(input),
+      gauges: gaugesOf(input),
       spans: to < 0 ? [] : [{ ...back(5, to), key: "five", name: "5 phiên được đo" }],
       legend: [{ mark: "window", name: "Các phiên được đo" }, ...GAUGE_KEY],
       hint: "Thước tính trên các phiên tô xám. Số của tự doanh thường về vào sáng hôm sau, nên khoảng này hay dừng ở phiên trước.",
@@ -504,7 +513,7 @@ const BUILD: Record<string, Build> = {
       texts: buys.map((buy, index) => (buy == null ? null : `${buy} mua, ${sells[index]} bán`)),
     });
     return {
-      sessions: 90, panes, gauges: gaugesOf(input),
+      panes, gauges: gaugesOf(input),
       spans: from < 0 || from > now ? [] : [{ from, to: now, key: "days", name: `${days} ngày được đếm` }],
       legend: [{ mark: "window", name: "Khoảng được đếm" }, ...(panes.length ? COLUMN_KEY : GAUGE_KEY)],
       hint: "Mỗi giao dịch tính một lần, theo kết quả đã báo. Mua nhiều lần hơn bán thì được cộng.",
@@ -513,26 +522,27 @@ const BUILD: Record<string, Build> = {
 
   session(input) {
     const { bars, row, record, now } = input, gauges = gaugesOf(input), today = { from: now, to: now };
-    const active = perBar(bars, record, ({ activeBuy }) => activeBuy && activeBuy * 100), first = active.findIndex((value) => value != null);
+    const foreign = perBar(bars, record, ({ foreignShare }) => foreignShare && foreignShare * 100), active = perBar(bars, record, ({ activeBuy }) => activeBuy && activeBuy * 100);
     const panes = [
       ...sidesPane(input, "s_foreign_session", {
-        name: "Khối ngoại, % giá trị khớp", unit: "%", digits: 1, sign: true, by: 100, scored: today, own: num(row.ff_intra_ratio),
-        values: perBar(bars, record, ({ foreignShare }) => foreignShare && foreignShare * 100),
+        name: "Khối ngoại, % giá trị khớp", unit: "%", digits: 1, sign: true, by: 100, scored: today, own: num(row.ff_intra_ratio), values: foreign,
       }),
       ...sidesPane(input, "s_active_buy", {
         name: "Mua chủ động, % khối lượng", unit: "%", digits: 1, by: 100, scored: today, own: num(row.active_buy_share), values: active,
       }),
     ];
-    const shared = { sessions: 20, spans: [{ ...today, key: "now", name: "Phiên này" }] };
+    const spans = [{ ...today, key: "now", name: "Phiên này" }];
     if (panes.length) {
+      const since = [["khối ngoại", firstDay(bars, { values: foreign })], ["mua chủ động", firstDay(bars, { values: active })]]
+        .flatMap(([name, day]) => (day ? [`${name} từ ${day}`] : [])).join(", ");
       return {
-        ...shared, panes, gauges: gauges.filter(({ key }) => !panes.some((pane) => pane.key === key)),
+        spans, panes, gauges: gauges.filter(({ key }) => !panes.some((pane) => pane.key === key)),
         legend: [{ mark: "scored", name: "Đậm là phiên này" }, ...COLUMN_KEY],
-        hint: `Chỉ phiên này vào điểm, tới giờ chụp số; các phiên trước là số cả phiên, để so.${first <= now - 19 ? "" : ` Mua chủ động có số từ ${dayMonth(bars[first].date)}.`} Bid/Ask và tường chỉ có lúc chụp nên vẽ bằng thước.`,
+        hint: `Chỉ phiên này vào điểm, tới giờ chụp số; các phiên trước là số cả phiên, để so.${since ? ` Có số từng phiên: ${since}.` : ""} Bid/Ask và tường chỉ có lúc chụp nên vẽ bằng thước.`,
       };
     }
     return {
-      ...shared, gauges,
+      spans, gauges,
       legend: [{ mark: "window", name: "Phiên được đo" }, ...GAUGE_KEY],
       hint: "Mỗi thước so bên mua với bên bán của riêng phiên này, tới giờ chụp số. Thanh chạy sang phải là bên mua mạnh hơn mức giữa.",
     };
@@ -551,8 +561,8 @@ const BUILD: Record<string, Build> = {
       start: { mark: "60 phiên", anchor: "60 phiên trước" }, high: { mark: "Từ đỉnh", anchor: "Đỉnh 60 phiên", row: 1 },
     };
     return {
-      sessions: 80, fans,
-      spans: fans.map(({ key, from }) => ({ key, from, to: from, name: names[key].anchor, row: names[key].row })),
+      fans,
+      spans: fans.map(({ key, from, start }) => ({ key, from, to: from, name: names[key].anchor, away: `${names[key].anchor} ${decimal(start)}`, row: names[key].row })),
       marks: fans.map(({ key, usual }) => ({ key, label: { name: names[key].mark, value: "" }, price: usual })),
       legend: [{ mark: "middle", name: "Nếu đi như trung bình các mã, 0 điểm" }, { mark: "up", name: "Giảm sâu hơn, được cộng" }, { mark: "down", name: "Giảm ít hơn, bị trừ" }],
       hint: "So từ hai mốc: giá 60 phiên trước, và giá đóng cửa cao nhất trong 60 phiên. Đường đứt là giá của mã này nếu từ mốc đó đi như trung bình các mã.",
