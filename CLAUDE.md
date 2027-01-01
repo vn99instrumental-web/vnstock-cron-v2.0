@@ -12,7 +12,7 @@
 - **Stack:** Next.js 16 (App Router) + TypeScript · Supabase (Auth + bảng cài đặt, RLS) · Vercel · Recharts.
 - **Pipeline Python:** giữ nguyên, chạy trên GitHub Actions, n8n gọi theo lịch: mỗi ngày giao dịch 5 lượt trong phiên và 2 lượt chốt (18:30, 23:30), chủ nhật 1 lượt tuần (`n8n/README.md`). **Nguồn chân lý duy nhất** cho mọi con số điểm/IC.
 - **Hai bộ máy chấm:** SSI là bản chính, tự thu và tự tính; Gen 6 (vnstock) chỉ để đối chiếu (ADR-018, ADR-037, ADR-065). Luật giữa hai bên: `docs/GEN6_BENCHMARK_SSI_STANDALONE_RULES_20261204.md`.
-- **Phân tích một mã cổ phiếu:** đọc số SSI theo `docs/STOCK_ANALYSIS_SOURCE.md` (ADR-075). Không lấy điểm Gen 6 hay file V4 cũ trong `output/`.
+- **Phân tích một mã cổ phiếu:** đọc số SSI ở `output/serving/ssi/current/tickers/<MÃ>.json` trên nhánh `serving-ssi`, theo `docs/STOCK_ANALYSIS_SOURCE.md` (ADR-075, ADR-082). Không lấy điểm Gen 6 hay file V4 cũ trong `output/`.
 - **Nguồn dữ liệu:** GitHub JSONL ledger (`output/history/ssi-independent/`, `output/history/vnstock6/`) = sổ cái append-only. Sổ v2/v4 cũ nằm trong lịch sử Git (ADR-053, `docs/DATA_RETENTION.md`). Màn hình (`output/serving/ssi/current/`, `output/serving/vnstock6/`) không nằm trên `main` mà ở nhánh `serving-ssi` và `serving-gen6`, chỉ giữ bản mới nhất; lấy về bằng `python3 -m scripts.serving_branch restore ssi gen6` (ADR-056). Web đọc thẳng các file này ở commit mới nhất (ADR-052). Supabase chỉ còn dùng cho đăng nhập và cài đặt; bản mirror `v4_*` dừng từ 10/11/2026.
 
 ## 2. Golden rules (bắt buộc, không thương lượng)

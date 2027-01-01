@@ -821,6 +821,26 @@ class SsiBuildTests(unittest.TestCase):
             rows = self.serving(f"history/{version}.json")["rows"]
             self.assertEqual({row["pred_id"] for row in rows}, {row["pred_id"] for row in self.ledger() if row["scoring_version"] == version})
             self.assertNotIn("history", payload)
+        # ADR-082: the same rows once more, one small file per symbol.
+        self.assertEqual(self.serving("metadata.json")["ticker_files"], 80)
+        self.assertEqual(self.serving("tickers/index.json")["stock_count"], 80)
+        for row in self.serving(f"today/{PUBLISHED[0]}.json")["signals"]:
+            stock = self.serving(f"tickers/{row['symbol']}.json")
+            self.assertEqual([other["version"] for other in stock["others"]], [*PUBLISHED[1:], V5])
+            for key in ("decision", "score_trade", "confidence", "factor_contributions", "signals"):
+                self.assertEqual(stock["primary"][key], row[key])
+            self.assertEqual(stock["evidence"]["rsi_14"], row["indicator_evidence"]["rsi_14"])
+
+    def test_broken_ticker_files_leave_the_run_as_it_was(self):
+        self.build()
+        whole = {path.name: path.read_bytes() for path in (self.root / "ledger").iterdir()}
+        with patch.object(module.ticker_files, "build_files", side_effect=KeyError("boom")):
+            dashboard, log = self.build()
+        self.assertEqual((log.startswith("::warning title="), log.count("\n")), (True, 1))
+        self.assertEqual({path.name: path.read_bytes() for path in (self.root / "ledger").iterdir()}, whole)
+        self.assertEqual(dashboard["scoring_versions"], [*PUBLISHED, V5])
+        self.assertEqual(self.serving("metadata.json")["ticker_files"], 0)
+        self.assertFalse((self.root / "serving" / "tickers").exists())
 
     def test_the_chart_file_has_the_bars_and_the_lists_of_its_symbol(self):
         # ADR-078. The bars and lists come with the rows; the share of active buying of earlier sessions

@@ -77,6 +77,8 @@ on:
       - 'tests/test_trade_plan_outcomes.py'
       - 'scripts/serving_branch.py'
       - 'tests/test_serving_branch.py'
+      - 'tests/test_ssi_ticker_files.py'
+      - 'docs/STOCK_ANALYSIS_SOURCE.md'
   push:
     branches: [main]
     paths:
@@ -154,6 +156,8 @@ on:
       - 'tests/test_trade_plan_outcomes.py'
       - 'scripts/serving_branch.py'
       - 'tests/test_serving_branch.py'
+      - 'tests/test_ssi_ticker_files.py'
+      - 'docs/STOCK_ANALYSIS_SOURCE.md'
 
 permissions:
   contents: read
@@ -169,7 +173,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m unittest tests.test_n8n_schedule_contract tests.test_validate_ssi_standalone tests.test_ssi_serving_freshness tests.test_ssi_direct_collector tests.test_ssi_raw_features tests.test_ssi_independent_pipeline tests.test_ssi_v3_stream_probe tests.test_ssi_trade_tape tests.test_ssi_raw_store tests.test_ssi_shadow_depth_insider tests.test_vnstock6_serving_projection tests.test_validate_gen6_ssi_parity tests.test_gen6_retirement_gate tests.test_ic_cohorts tests.test_forward_ic_snapshot tests.test_signal_outcome_analysis tests.test_trade_plan_outcomes tests.test_live_index_regime tests.test_low_vol_shadow tests.test_paper_portfolio tests.test_pipeline_failure_alert tests.test_ssi_data_check tests.test_ssi_quant_parity tests.test_ssi_quant_catalog tests.test_ssi_feature_engine tests.test_ssi_intraday_stability tests.test_ssi_version_review tests.test_ssi_watched_indicators tests.test_serving_branch -q
+      - run: python -m unittest tests.test_n8n_schedule_contract tests.test_validate_ssi_standalone tests.test_ssi_serving_freshness tests.test_ssi_direct_collector tests.test_ssi_raw_features tests.test_ssi_independent_pipeline tests.test_ssi_v3_stream_probe tests.test_ssi_trade_tape tests.test_ssi_raw_store tests.test_ssi_shadow_depth_insider tests.test_vnstock6_serving_projection tests.test_validate_gen6_ssi_parity tests.test_gen6_retirement_gate tests.test_ic_cohorts tests.test_forward_ic_snapshot tests.test_signal_outcome_analysis tests.test_trade_plan_outcomes tests.test_live_index_regime tests.test_low_vol_shadow tests.test_paper_portfolio tests.test_pipeline_failure_alert tests.test_ssi_data_check tests.test_ssi_quant_parity tests.test_ssi_quant_catalog tests.test_ssi_feature_engine tests.test_ssi_intraday_stability tests.test_ssi_version_review tests.test_ssi_watched_indicators tests.test_serving_branch tests.test_ssi_ticker_files -q
       - name: ADR-019 live regime and ADR-022 insider/depth, SSI and Gen6 copies on identical inputs
         run: |
           python -m pip install -q pandas
@@ -208,5 +212,16 @@ jobs:
           assert all(row['source_provenance']['gen6_dependencies'] == [] for row in rows)
           assert all(row['source_provenance']['gen6_scores_consumed'] is False for row in rows)
           assert not Path('output/serving/vnstock6').exists()
-          print(json.dumps({'status': 'PASS', 'symbols': len(rows), 'raw_release_id': metadata['source_provenance']['raw_release_id']}))
+          # ADR-082: one small file per symbol, with the numbers of the screens, short enough for one read.
+          files = {path.name: path.read_text() for path in (root / 'tickers').iterdir()}
+          longest = max(map(len, files.values()))
+          assert longest < 40_000, f'SSI_TICKER_FILE_TOO_LONG:{longest}'
+          stocks = json.loads(files.pop('index.json'))['stocks']
+          assert len(files) == len(stocks) == metadata['ticker_files'] >= len(rows), 'SSI_TICKER_FILES_INCOMPLETE'
+          for row in rows:
+              stock = json.loads(files[f"{row['symbol']}.json"])
+              assert stock['signal_date'] == row['signal_date'], row['symbol']
+              assert all(stock['primary'][key] == row[key] for key in ('decision', 'score_trade', 'signals')), row['symbol']
+          print(json.dumps({'status': 'PASS', 'symbols': len(rows), 'ticker_files': len(files), 'longest_ticker_file': longest,
+                            'raw_release_id': metadata['source_provenance']['raw_release_id']}))
           PY

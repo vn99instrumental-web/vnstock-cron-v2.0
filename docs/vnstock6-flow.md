@@ -46,6 +46,7 @@ n8n owns the schedule; the exact times are in `n8n/shared-raw-ssi-fhsc-schedule.
 | SSI ledger | `output/history/ssi-independent` on `main` |
 | Gen 6 ledger, including the parity ledger | `output/history/vnstock6` on `main` |
 | Screens, newest version only (ADR-056) | `output/serving/ssi/current` on branch `serving-ssi`, `output/serving/vnstock6` on branch `serving-gen6` |
+| One small file per ticker, for AI assistants (ADR-082) | `output/serving/ssi/current/tickers` on branch `serving-ssi`; written last, never read by the web or by a later step |
 | Retirement-gate count (ADR-022, information only since ADR-065) | `comparison/gen6-retirement-gate.json` on `main` |
 
 ## Financial statements

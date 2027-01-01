@@ -44,9 +44,9 @@ Dashboard production: <https://trading-snapshot-dl.vercel.app>. Cần đăng nh�
 
 ## Nguồn kỹ thuật cho bài phân tích cổ phiếu: SSI (từ 30/12/2026)
 
-Khi phân tích một mã cổ phiếu, trợ lý AI đọc số của **SSI** tại `output/serving/ssi/current/` trên nhánh [`serving-ssi`](https://github.com/vn99instrumental-web/vnstock-cron-v2.0/tree/serving-ssi/output/serving/ssi/current) (ADR-075). Tên bản chấm chính lấy từ `primary_version` trong [`metadata.json`](https://raw.githubusercontent.com/vn99instrumental-web/vnstock-cron-v2.0/serving-ssi/output/serving/ssi/current/metadata.json) ở mỗi lần đọc, nên trợ lý và dashboard nói cùng một khuyến nghị.
+Khi phân tích một mã cổ phiếu, trợ lý AI đọc số của **SSI** (ADR-075). Mỗi mã có một file nhỏ, ghi lại sau mỗi lượt chấm điểm; [`tickers/index.json`](https://raw.githubusercontent.com/vn99instrumental-web/vnstock-cron-v2.0/serving-ssi/output/serving/ssi/current/tickers/index.json) xếp hạng mọi mã và có sẵn link tới từng file (ADR-082). Bản chấm chính trong file luôn là bản dashboard mở đầu tiên, nên trợ lý và dashboard nói cùng một khuyến nghị.
 
-Gen 6 vẫn chạy song song để đối chiếu trên dashboard. **Không lấy điểm Gen 6 hay file V4 cũ trong `output/` làm số kỹ thuật cho bài phân tích.** Các bước, tên trường, đơn vị và đoạn chữ để dán vào hướng dẫn của trợ lý: [docs/STOCK_ANALYSIS_SOURCE.md](docs/STOCK_ANALYSIS_SOURCE.md).
+Gen 6 vẫn chạy song song để đối chiếu trên dashboard. **Không lấy điểm Gen 6 hay file V4 cũ trong `output/` làm số kỹ thuật cho bài phân tích.** Đoạn chữ để dán vào hướng dẫn của trợ lý và các bước đọc số: [docs/STOCK_ANALYSIS_SOURCE.md](docs/STOCK_ANALYSIS_SOURCE.md).
 
 Quy ước này dành cho bài phân tích, không đổi cách chấm điểm hay lịch chạy.
 
