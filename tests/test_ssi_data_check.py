@@ -46,7 +46,9 @@ def answers(source, newest, clock):
                  "trade_tape": {"trading_date": f"{last}", "observed_at": f"{last}T{clock}:00+07:00"},
                  "active_session": {"date": f"{last}"}}.get(source, {"time": f"{last} {clock}:00"})]
     else:
-        rows = [{"time": f"{day}"} for day in SESSIONS if day <= newest[rule["ready_after_hours"]]][-22:]
+        days = [day for day in SESSIONS if day <= newest[rule["ready_after_hours"]]][-22:]
+        counted = rule.get("counted", {"fields": ()})  # the provider fills these in the next morning
+        rows = [{"time": f"{day}", **{field: int(day <= newest[counted["ready_after_hours"]]) for field in counted["fields"]}} for day in days]
     return [{"symbol": name, "status": "success", "rows": [dict(row) for row in rows], "error": None} for name in names]
 
 
@@ -210,6 +212,33 @@ class SourceTests(WorldTests):
         self.assertEqual((found.gaps, found.notes), ([], ["Nến ngày của S03 thiếu 2/10 phiên gần nhất."]))
         self.without("ohlcv", LIVE, SESSIONS[-3], ["S03"])
         self.assertEqual(self.gaps(), {"source:ohlcv:S03": "Nến ngày của S03 thiếu số: thiếu 3/10 phiên gần nhất"})
+
+    def test_a_session_without_its_counts_is_a_note_until_there_are_three(self):
+        def uncount(day, symbols=SYMBOLS, field="total_trade_buy"):
+            def damage(by_symbol):
+                for symbol in symbols:
+                    for row in by_symbol[symbol]["rows"]:
+                        row.update({field: 0} if row["time"] == f"{day}" else {})
+            self.world.change("session_stats", LIVE, damage)
+        def table():
+            return next(row[-1] for row in self.look().table if row[0] == "Thống kê đặt lệnh")
+        # Right after the close nobody has counted the orders of the day yet.
+        self.assertEqual((self.look(newest=CLOSING, now=datetime(2026, 12, 29, 0, 18, tzinfo=ICT)).notes, table()), ([], "đủ 10 phiên"))
+        uncount(SESSIONS[-3], SYMBOLS[:5])
+        self.assertEqual((self.look().notes, table()), ([], "đủ 10 phiên"))
+        uncount(SESSIONS[-3], SYMBOLS[5:6], field="total_sell")
+        uncount(SESSIONS[-4])
+        found = self.look()
+        self.assertEqual((found.gaps, table()), ([], "đủ 10 phiên, 2 phiên chưa đếm lệnh"))
+        self.assertEqual(found.notes, [
+            "Thống kê đặt lệnh: nguồn không đếm lệnh phiên 24/12 ở 20/20 mã. Điểm tính bằng các phiên còn lại.",
+            "Thống kê đặt lệnh: nguồn không đếm lệnh phiên 25/12 ở 6/20 mã (S00, S01, S02, S03, S04, S05). Điểm tính bằng các phiên còn lại.",
+        ])
+        uncount(SESSIONS[-14])
+        self.assertEqual(self.gaps(), {})
+        uncount(SESSIONS[-2])
+        self.assertEqual(self.gaps(), {"source:uncounted": "Thống kê đặt lệnh trống 3/10 phiên gần nhất: nguồn không đếm lệnh các phiên 24/12, 25/12, 28/12; "
+                                                           "điểm tính bằng các phiên còn lại nên kém chính xác hơn"})
 
     def test_failed_answers_count_against_the_kind_of_run_that_got_them(self):
         def damage(count):

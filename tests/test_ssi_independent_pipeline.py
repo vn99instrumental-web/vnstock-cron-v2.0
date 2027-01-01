@@ -574,7 +574,7 @@ class SsiV5Tests(unittest.TestCase):
         self.assertEqual(new["signal_groups"], v5.SIGNAL_GROUPS)
         self.assertEqual(list(new["signals"]), list(new["signal_groups"]))
         self.assertEqual(set(new["factors"]), {*self.weights, v5.CONDITIONAL_GROUP})
-        self.assertEqual(new["signal_definition_version"], "ssi-v5-signal-defs-5")
+        self.assertEqual(new["signal_definition_version"], "ssi-v5-signal-defs-6")
         # The raw value behind every signal is on the row; the v4 rows carry none of its own inputs.
         self.assertEqual(set(new["indicator_evidence"]) - set(old["indicator_evidence"]),
                          {*v5.SHADOW_INPUTS, *v5.OWN_INPUTS})

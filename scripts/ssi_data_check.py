@@ -17,6 +17,9 @@ scoring config; neither is written down a second time. ``config/ssi_data_check.j
 thresholds and one rule per source:
 
 * ``ready_after_hours``: a session's numbers are out this long after its midnight;
+* ``counted``: fields of the same rows that the provider fills in later and sends as 0 until
+  then. Some sessions it never fills in; the scores pass over those (ADR-079), so they stay a
+  note until there are ``symbol_absent_sessions`` of them;
 * ``newest_only``: the provider gives its newest session, no history;
 * ``today_only``: it gives nothing at all on a day without a session;
 * ``max_delay_minutes``: a live source may be this old, counted in trading minutes;
@@ -259,6 +262,27 @@ def _check_sessions(source: str, rule: dict[str, Any], rules: dict[str, Any], du
     return f"thiếu {skipped}/{len(window)} phiên" if skipped else f"đủ {len(window)} phiên"
 
 
+def _check_counts(rule: dict[str, Any], rules: dict[str, Any], due: list[date], symbols: set[str],
+                  answers: list[dict[str, Any]], few: int, found: Findings) -> str:
+    """Sessions that came without their counts; returns what the table says about them."""
+    counted: dict[date | None, set[str]] = defaultdict(set)
+    for answer in answers:
+        for row in answer["rows"]:
+            if all((row.get(field) or 0) > 0 for field in rule["counted"]["fields"]):
+                counted[row_date(row)].add(str(answer["symbol"]))
+    window = due[-rules["window_sessions"]:]
+    blank = {session: absent for session in window if len(absent := symbols - counted[session]) > few}
+    if not blank:
+        return ""
+    if len(blank) >= rules["symbol_absent_sessions"]:
+        found.gap("source", "uncounted", f"{rule['name']} trống {len(blank)}/{len(window)} phiên gần nhất",
+                  f"nguồn không đếm lệnh các phiên {', '.join(f'{session:%d/%m}' for session in blank)}; điểm tính bằng các phiên còn lại nên kém chính xác hơn")
+    else:
+        for session, absent in blank.items():
+            found.notes.append(f"{rule['name']}: nguồn không đếm lệnh phiên {session:%d/%m} ở {_count(absent, len(symbols))}. Điểm tính bằng các phiên còn lại.")
+    return f", {len(blank)} phiên chưa đếm lệnh"
+
+
 def _latest_quarter(answers: list[dict[str, Any]]) -> tuple[str, tuple[str, ...]]:
     """The quarter most symbols have reached, and the symbols that have not."""
     reached = {str(answer["symbol"]): max(((row["year"], row["quarter"]) for row in answer["rows"]), default=(0, 0)) for answer in answers}
@@ -316,6 +340,8 @@ def check_sources(root: Path, rules: dict[str, Any], newest: str, found: Finding
             if source in dated:
                 symbols = {str(answer["symbol"]) for answer in answers[source]} - failed.keys()
                 verdict = _check_sessions(source, rule, rules, published_by(sessions, rule, taken), symbols, dated[source], few, found)
+                if "counted" in rule:
+                    verdict += _check_counts(rule, rules, published_by(sessions, rule["counted"], taken), symbols, answers[source], few, found)
                 held_by_most = [day for day, held in dated[source].items() if len(held) * 2 > total]
                 reached = f"{max(held_by_most):%d/%m}" if held_by_most else reached
             elif rule.get("quarterly"):

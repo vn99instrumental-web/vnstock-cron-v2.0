@@ -1,6 +1,6 @@
 # v5.0 chạy thử: công thức, bằng chứng và điều kiện lên bản chính
 
-Cập nhật: 2026-12-31 · Quyết định: ADR-058, ADR-059, ADR-060, ADR-063, ADR-064, ADR-066, ADR-067, ADR-073, ADR-076, ADR-077, ADR-078 · Code: `scripts/ssi_v5_scoring.py` · Trọng số và kế hoạch mua: `config/ssi_independent.json`
+Cập nhật: 2027-01-01 · Quyết định: ADR-058, ADR-059, ADR-060, ADR-063, ADR-064, ADR-066, ADR-067, ADR-073, ADR-076, ADR-077, ADR-078, ADR-079 · Code: `scripts/ssi_v5_scoring.py` · Trọng số và kế hoạch mua: `config/ssi_independent.json`
 
 ## Tóm tắt
 
@@ -76,6 +76,17 @@ Trần cao hơn 20% chỉ thêm 0,002 đến 0,003 IC, chưa chắc khác 0, mà
 Nhóm Chất lượng xu hướng chủ yếu hỏi giá có đi thành xu hướng rõ, gọn và nối tiếp hay không, dù lên hay xuống. Chỉ Supertrend (2 trong 14 điểm của nhóm) phân biệt chiều.
 
 **Cung cầu đặt lệnh** đọc mọi lệnh đặt của các phiên trước, kể cả lệnh chưa khớp. Nguồn chốt số này vào sáng hôm sau, nên nó giống nhau ở mọi lượt trong ngày. Lệnh mua thường nhỏ hơn lệnh bán, vì vậy mức trung tính là 0,78 lần chứ không phải 1.
+
+**Có phiên nguồn không bao giờ trả số lệnh đặt, ở cả 100 mã:** 13 trong 613 phiên từ 07/2024 tới 12/2026, thường lẻ một phiên, một lần ba phiên liền. Nguồn thứ hai (FHSC) cho cùng con số và trống đúng những phiên đó, nên không có số thật để bù. Cách chấm khi gặp phiên trống (ADR-079):
+
+| Trong 10 phiên trước | Cỡ lệnh | Lượng đặt mua |
+|---|---|---|
+| Đủ số | 10 phiên | 3 phiên gần nhất |
+| Trống một trong 3 phiên gần nhất | Các phiên có số | 2 phiên còn lại |
+| Trống hai hoặc cả 3 phiên gần nhất | Các phiên có số | Lùi lại cho đủ 3 phiên có số |
+| Chưa tới 3 phiên có số | Bỏ trống, cả nhóm rời khỏi điểm | Bỏ trống |
+
+Thiếu một phiên thì điểm lệch trung bình 2,4 điểm so với khi đủ số, và 8% số nhãn đổi. Luật cũ bỏ hẳn Lượng đặt mua khỏi điểm trong ba phiên liền, lệch 6,8 điểm và đổi 24% số nhãn. Web ghi rõ phiên nào thiếu, ngay cạnh con số.
 
 **Số đặt mua gồm cả giao dịch thỏa thuận, số khớp thì không.** SSI cộng khối lượng thỏa thuận vào lượng đặt mua và đặt bán. Nguồn ghi riêng số thỏa thuận từ 02/11/2026; từ đó tới 24/12/2026 có 1.502 lượt mã–phiên có thỏa thuận và cả 1.502 đều như vậy. Vì thế mã vừa có thỏa thuận lớn cũng được cộng hết ở Lượng đặt mua, dù lệnh mua trên sàn không nhiều:
 
@@ -434,9 +445,9 @@ Tính trước phí, khoảng một phần ba phần lời đến từ việc ng
 - Khi chọn v5.0, web mở giao diện riêng "Bàn giao dịch" (ADR-067), chỉ hiện 27 chỉ báo và 12 nhóm của nó, kèm phần của từng nhóm trong điểm và số điểm nhóm đó góp vào. Tab Mua đặt danh sách mã, biểu đồ, kế hoạch mua và 12 nhóm trên một màn. Hai đèn nằm cạnh nhãn ở tab Hôm nay, tab Mua và trang chi tiết; tab Mua sắp xếp được theo số đứng sau hai đèn. Kế hoạch mua hiện ở phần mở rộng của tab Hôm nay, ở tab Mua (cả trên biểu đồ) và trang chi tiết. Chọn bản khác thì quay về giao diện cũ.
 - Bấm vào một nhóm ở phần "Vì sao … điểm" thì hiện từng chỉ báo của nhóm với con số đo được ("P/B = 1,18"), câu đọc số đó, số điểm và mức tối đa. Nền xanh là được cộng điểm, đỏ là bị trừ, xám là không cộng không trừ; luôn có dấu và hình ▲▼– đi kèm (ADR-076).
 - Ở tab Mua, bấm vào một nhóm thì biểu đồ chỉ còn nến, giá và thứ nhóm đó đo, đặt cạnh **mức giữa** (nét đứt), là mức mà điểm đổi từ cộng sang trừ. Xanh là phía được cộng, đỏ là phía bị trừ. Bấm lại nhóm đó hoặc bấm "Đơn giản" thì về kế hoạch mua. Trên điện thoại, biểu đồ của nhóm mở ngay dưới nhóm (ADR-077).
-- Năm nhóm có thêm cột từng phiên hoặc từng quý ở dưới giá: đặt lệnh, dòng tiền trong phiên, tự doanh, nội bộ, lợi nhuận. Cột đậm là phần đã vào điểm, cột nhạt là để so, vạch liền là con số đã chấm. Phiên trống là nguồn chưa trả số (ADR-078).
+- Năm nhóm có thêm cột từng phiên hoặc từng quý ở dưới giá: đặt lệnh, dòng tiền trong phiên, tự doanh, nội bộ, lợi nhuận. Cột đậm là phần đã vào điểm, cột nhạt là để so, vạch liền là con số đã chấm. Phiên trống là nguồn chưa có số; với nhóm đặt lệnh, điểm khi đó tính bằng các phiên còn lại (ADR-078, ADR-079).
 - Khi đang ở kế hoạch mua, biểu đồ vẽ đỉnh và đáy 52 tuần, đường thẳng 20 phiên và vùng nén giá. Đường Supertrend bật sẵn ở chế độ Nâng cao. Ô "Chọn tất cả" bật hoặc tắt cả bảy lớp vẽ. Không vẽ EMA hay Bollinger vì v5.0 không chấm chúng.
-- Chỉ dòng chấm theo công thức hiện tại (`ssi-v5-signal-defs-5`, từ 30/12/2026) mới được tính vào số forward. Dòng cũ hơn giữ nguyên trong sổ, mở ra vẫn hiện đúng 5, 7 hoặc 10 nhóm của lúc đó.
+- Chỉ dòng chấm theo công thức hiện tại (`ssi-v5-signal-defs-6`, từ phiên 04/01/2027) mới được tính vào số forward. Dòng cũ hơn giữ nguyên trong sổ, mở ra vẫn hiện đúng 5, 7 hoặc 10 nhóm của lúc đó.
 - Mười số đầu vào lấy từ thư viện (đứng giá, giá sàn, tỷ lệ phiên tăng, Hurst, choppiness, squeeze, R², NIM, số ngày thu tiền, chu kỳ tiền mặt) khai báo `stage: shadow` trong `config/ssi_features.json` và chỉ v5.0 được chấm bằng chúng.
 - Bid/Ask và tường thanh khoản cần sổ lệnh thô của 10 phiên trước, nên phải giữ ít nhất 15 phiên sổ lệnh thô (`docs/DATA_RETENTION.md`). Mã có chưa đủ 4 phiên thì hai chỉ báo này bỏ trống.
 - v5.0 lỗi thì lượt chạy vẫn công bố ba bản kia, và GitHub mở một issue nhắc chủ dự án kèm lý do (ADR-061).
@@ -447,10 +458,10 @@ Chủ dự án quyết định; hệ thống không tự đổi. Số đọc ở
 
 | Mốc | Dùng để | Điều kiện |
 |---|---|---|
-| **30 phiên** có kết quả 5 phiên (khoảng 24/02/2027) | Dừng sớm | Dừng hoặc xem lại nếu IC 5 phiên âm **và** nhóm 20% điểm cao nhất lỗ sau phí |
-| **100 phiên** (khoảng đầu tháng 6/2027) | Lên bản chính | Đủ cả ba: IC 5 phiên ≥ +0,02; IC cao hơn v4.19 trên cùng phiên; nhóm 20% điểm cao nhất lời sau phí |
+| **30 phiên** có kết quả 5 phiên (khoảng 26/02/2027) | Dừng sớm | Dừng hoặc xem lại nếu IC 5 phiên âm **và** nhóm 20% điểm cao nhất lỗ sau phí |
+| **100 phiên** (khoảng 09/06/2027) | Lên bản chính | Đủ cả ba: IC 5 phiên ≥ +0,02; IC cao hơn v4.19 trên cùng phiên; nhóm 20% điểm cao nhất lời sau phí |
 
-Hai ngày trên tính từ khi v5.0 đếm lại ngày 30/12 (ADR-073), gồm 5 phiên chờ kết quả đầu tiên và ngày nghỉ, với giả định sàn nghỉ Tết 04–10/02 (HOSE chưa công bố lịch). Ngày ước tính hiện trên web sớm hơn vì chưa tính các ngày này.
+Hai ngày trên tính từ khi v5.0 đếm lại ngày 04/01/2027 (ADR-079), gồm 5 phiên chờ kết quả đầu tiên và ngày nghỉ, với giả định sàn nghỉ Tết 04–10/02 (HOSE chưa công bố lịch). Ngày ước tính hiện trên web sớm hơn vì chưa tính các ngày này.
 
 **Vì sao không lên bản chính ngay ở mốc 30 phiên.** Lấy 501 phiên đã đo, trượt từng cửa sổ và xem công thức nào qua được cả ba điều kiện:
 

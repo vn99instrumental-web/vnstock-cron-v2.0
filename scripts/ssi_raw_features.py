@@ -41,7 +41,9 @@ from scripts.ssi_normalization import (
 # them. No earlier field changes.
 # 3.13.0 (ADR-073): the 90-day insider counts take every deal once, by its result, and
 # leave out a deal that was registered but never traded.
-FORMULA_VERSION = "ssi-raw-features-3.13.0"
+# 3.14.0 (ADR-079): the two numbers on placed orders pass over the sessions the provider
+# never counted and name them. With every session counted they do not change.
+FORMULA_VERSION = "ssi-raw-features-3.14.0"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -1147,10 +1149,17 @@ def tape_depth_features(
 # ``total_sell`` orders for ``total_trade_buy`` / ``total_trade_sell`` shares. The
 # provider fills a session in only the next morning (0 until then), so the sessions
 # before ``signal_date`` are used and every run of a day sees the same numbers.
+# ADR-079: some sessions it never fills in, 13 of the 613 from 07/2024 to 12/2026 and once three in
+# a row; FHSC publishes the same counts with the same holes. Such a session is passed over. Three
+# counted sessions of the ten still come closer to the full number than a score without this group;
+# two do not.
 ORDER_SIZE_SESSIONS = 10
-ORDER_SIZE_MIN_SESSIONS = 8
 BUY_DEMAND_SESSIONS = 3
-PLACED_ORDER_FIELDS = ("order_size_ratio_10", "buy_demand_ratio_3", "placed_orders_as_of")
+BUY_DEMAND_MIN_SESSIONS = 2
+PLACED_ORDER_MIN_SESSIONS = 3
+PLACED_ORDER_FIELDS = (
+    "order_size_ratio_10", "buy_demand_ratio_3", "buy_demand_from", "placed_orders_as_of", "placed_orders_blank",
+)
 BOOK_LEVELS = (1, 2, 3)
 # ADR-064: what is usual for a stock is the median over its last 10 sessions with an order
 # book, of the median inside each of them; fewer than 4 sessions say nothing.
@@ -1180,33 +1189,36 @@ def placed_order_features(
 ) -> dict[str, Any]:
     """Who placed the larger orders, and how much was asked for, before ``signal_date``.
 
-    ``order_size_ratio_10``: shares per placed buy order over shares per placed sell
-    order, geometric mean of the last 10 market sessions, at least 8 with data. Above 1
-    the larger orders are on the buy side.
-    ``buy_demand_ratio_3``: shares placed to buy over shares traded in the last 3 market
-    sessions; all three are needed.
-    ``session_dates`` is the market's calendar, so a session the provider does not have
-    counts as missing instead of pulling an older one in.
+    ``order_size_ratio_10``: shares per placed buy order over shares per placed sell order, geometric
+    mean of the last 10 market sessions. Above 1 the larger orders are on the buy side.
+    ``buy_demand_ratio_3``: shares placed to buy over shares traded in the last 3 market sessions.
+
+    ``session_dates`` is the market's calendar, so a session the provider has not counted is known to
+    be missing: ``placed_orders_blank`` names it and the other sessions carry the number. When fewer
+    than two of the last three are counted, the demand is that of the last three counted ones.
+    ``buy_demand_from`` is where its sessions start. Both numbers need three counted sessions.
     """
     result: dict[str, Any] = dict.fromkeys(PLACED_ORDER_FIELDS)
     by_date = {_date_text(row).replace("/", "-"): row for row in session}
-    days = sorted({day for day in session_dates if day < signal_date})
-    size_logs, bought, traded, demand_days = [], 0.0, 0.0, 0
-    for day in days[-ORDER_SIZE_SESSIONS:]:
-        row = by_date.get(day) or {}
-        placed = _placed_orders(row)
-        if placed is None:
-            continue
-        size_ratio, buy_shares = placed
-        size_logs.append(math.log(size_ratio))
-        result["placed_orders_as_of"] = day
-        matched = finite(row.get("total_match"))
-        if day in days[-BUY_DEMAND_SESSIONS:] and matched is not None:
-            bought, traded, demand_days = bought + buy_shares, traded + matched, demand_days + 1
-    if len(size_logs) >= ORDER_SIZE_MIN_SESSIONS:
-        result["order_size_ratio_10"] = round(math.exp(sum(size_logs) / len(size_logs)), 6)
-    if demand_days == BUY_DEMAND_SESSIONS and traded > 0:
-        result["buy_demand_ratio_3"] = round(bought / traded, 6)
+    days = sorted({day for day in session_dates if day < signal_date})[-ORDER_SIZE_SESSIONS:]
+    counted = {day: placed for day in days if (placed := _placed_orders(by_date.get(day) or {})) is not None}
+    if not counted:
+        return result
+    result["placed_orders_as_of"] = max(counted)
+    result["placed_orders_blank"] = "+".join(day for day in days if day not in counted) or None
+    if len(counted) < PLACED_ORDER_MIN_SESSIONS:
+        return result
+    size_logs = [math.log(size_ratio) for size_ratio, _ in counted.values()]
+    result["order_size_ratio_10"] = round(math.exp(sum(size_logs) / len(size_logs)), 6)
+    matched = {day: value for day in counted if (value := finite(by_date[day].get("total_match"))) is not None}
+    asked = days[-BUY_DEMAND_SESSIONS:]
+    used = [day for day in asked if day in matched]
+    if len(used) < BUY_DEMAND_MIN_SESSIONS:
+        asked = used = list(matched)[-BUY_DEMAND_SESSIONS:]
+    traded = sum(matched[day] for day in used)
+    if len(used) >= BUY_DEMAND_MIN_SESSIONS and traded > 0:
+        result["buy_demand_ratio_3"] = round(sum(counted[day][1] for day in used) / traded, 6)
+        result["buy_demand_from"] = asked[0]
     return result
 
 
