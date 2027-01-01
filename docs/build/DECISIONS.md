@@ -2461,6 +2461,7 @@
   - Hướng dẫn đã lưu sẵn trong ChatGPT, Claude… nằm ngoài repo. Owner tự thay bằng đoạn ở mục 9 của tài liệu mới.
   - Điểm của bản chính chưa chứng minh được là dự báo được giá (IC 5 phiên −0,006 trên 18 phiên). Tài liệu buộc bài phân tích nói rõ điều này.
 - **Quay lại nếu có sự cố:** revert commit của ADR này.
+- **Cập nhật 02/01/2027:** E9.44 đã làm (ADR-082): mỗi mã có một file nhỏ kèm mục lục có sẵn link, và đoạn chữ để dán đã đổi theo. Đoạn của ngày 30/12 vẫn đọc được số, chỉ chậm hơn.
 
 ## ADR-076 — v5.0: ô "Chọn tất cả" trên chart, và phần "Vì sao … điểm" tô xanh đỏ kèm số của từng chỉ báo (2026-12-31)
 
@@ -2711,3 +2712,41 @@
   - Rời tab Mua rồi quay lại thì chart mở lại ở 252 phiên.
   - Safari và iPhone thật chưa thử, chỉ thử trên Chromium.
 - **Quay lại nếu có sự cố:** revert commit của ADR này.
+
+## ADR-082 — Mỗi mã một file SSI nhỏ cho trợ lý AI, kèm một file mục lục có sẵn link (2027-01-02)
+
+- **Trạng thái:** ACCEPTED. Owner duyệt ngày 01/01/2027: "cách nào tối ưu nhất và dùng lâu dài ổn định không phải sửa thì làm" (E9.44). Chỉ thêm file để đọc. Công thức, điểm, nhãn, mức giá, sổ điểm, dashboard, Gen 6, lịch n8n và hai luồng Zalo giữ nguyên.
+- **Vấn đề:** ADR-075 cho trợ lý AI đọc số SSI, nhưng SSI chỉ có file cắt theo **bản chấm**: mỗi file 100 mã, 1,6 MB. Người hỏi thì hỏi theo **mã**. Ba hệ quả:
+  - Công cụ đọc web của trợ lý trả về khoảng 40.000 ký tự mỗi lần, nên ngày 30/12 phải đọc 8 lần, 89 giây, mới đủ ba mã.
+  - GitHub contents API trả nội dung rỗng cho file trên 1.048.576 byte, nên trợ lý chỉ có đường đó thì không đọc được gì.
+  - Đoạn hướng dẫn ngày 30/12 bắt trợ lý tự ghép link `today/<bản>.json`. [Tài liệu của Anthropic](https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-fetch-tool) nói công cụ đọc web của Claude không mở link chỉ do Claude viết ra hay chỉ nằm trong phần hướng dẫn hệ thống.
+- **Quyết định:**
+  1. Mỗi lượt SSI có chấm điểm ghi thêm thư mục `output/serving/ssi/current/tickers/`: một file cho mỗi mã và `index.json` xếp hạng mọi mã. Thư mục lên nhánh `serving-ssi` trong cùng lần đẩy với các màn hình khác. Code: `scripts/ssi_ticker_files.py`.
+  2. File chép nguyên dòng của sổ điểm, không tính lại gì. Mỗi lượt thay cả thư mục, nên mọi file luôn cùng một lượt. Không lưu bản cũ: sổ điểm trên `main` vẫn là nơi giữ lịch sử.
+  3. **Cách đọc số nằm trong chính file** (`notes`, `status_text`). Đoạn chữ owner dán cho trợ lý chỉ có một địa chỉ và sáu tên mục. Thêm chỉ báo, thêm bản chấm hay đổi bản chính thì file tự đổi theo, owner không phải dán lại. Có bài kiểm giữ địa chỉ và sáu tên đó.
+  4. Chỉ có một địa chỉ phải nhớ là `index.json`; link của từng mã ghi sẵn đầy đủ trong đó.
+  5. Giá mua, cắt lỗ, chốt lời chỉ có ở bản chấm đang BUY hoặc STRONG BUY. Sổ điểm ghi mức giá cho cả dòng SELL, chép nguyên sang thì trợ lý dễ hiểu thành lời khuyên mua.
+  6. Mã chưa khớp lệnh trong phiên vẫn có file, ghi rõ số là của phiên trước, xếp cuối mục lục và không được đếm vào số khuyến nghị của phiên.
+  7. Ghi file hỏng thì lượt chạy chỉ cảnh báo và đi tiếp, không để lại file nào của lượt cũ. Số file ghi vào `ticker_files` của `metadata.json`; bằng 0 thì bước tự soát (ADR-068) mở issue.
+- **Đã cân nhắc:**
+
+  | Phương án | Được | Mất |
+  |---|---|---|
+  | **A. Một file mỗi mã và một mục lục** (chọn) | Hai lần đọc là đủ cho một mã; không thêm máy chủ, tài khoản hay khóa | Thêm 101 file, 1,8 MB mỗi lượt |
+  | B. Một file gọn cho cả 100 mã | Một lần đọc | 40.000 ký tự chia cho 100 mã là 400 ký tự mỗi mã, không đủ chỗ cho số đo và lý do. Đây chính là phần mục lục của A |
+  | C. API trên dashboard, kiểu `/api/ticker/VCB` | Link ngắn | Dashboard đang bắt đăng nhập; phải mở cửa công khai, và Vercel hỏng là trợ lý mất số |
+  | D. Cổng kết nối riêng (MCP) cho trợ lý | Trợ lý hỏi thẳng từng mã | Thêm một máy chủ phải trông và cập nhật; chỉ dùng được ở trợ lý có hỗ trợ |
+  | E. Giữ file lớn, chỉ sửa lời hướng dẫn | Không đổi code | Vẫn 8 lần đọc cho ba mã, vẫn phải tự ghép link |
+
+- **Đã kiểm trên bản sao của hai lượt thật,** lượt chốt 31/12 và lượt 09:25 ngày 30/12, chạy cả bước chỉ báo và bước chấm bằng code cũ rồi code mới:
+  - Sổ điểm giống nhau từng byte (48 và 46 file). Trong các file màn hình, 256 và 253 file giống từng byte, 7 file chỉ khác giờ ghi, `metadata.json` chỉ thêm khóa `ticker_files`.
+  - 147.767 con số trong file từng mã bằng sổ điểm, lệch 0. SJS chưa khớp lệnh lúc 09:35 ngày 30/12 có file với số của 29/12 và nói rõ như vậy.
+  - Lấy lần lượt từng bản trong bốn bản làm bản chính: 100 file mỗi lần, vai trò các bản đúng, không sửa code.
+  - File một mã dài nhất 16.926 ký tự, mục lục 32.176. Nhánh `serving-ssi` từ 131 lên 232 file, từ 5,3 lên 5,6 MB khi nén. Ghi file mất 0,2 giây trong khoảng 80 giây của bước chấm.
+  - Ba lần giao đoạn hướng dẫn mới cho một trợ lý AI chỉ có công cụ đọc web, trên file mẫu của lượt 09:25 ngày 30/12. Hỏi HPG (STRONG BUY), VCB (NEUTRAL), DIG (SELL), SJS (chưa khớp lệnh), AAA (ngoài danh sách) và cả nhóm ngân hàng. Số trích ra đều đúng, mỗi file đọc một lần là đủ, mỗi câu hỏi mất khoảng 30 giây. Những chỗ trợ lý nói là khó hiểu đã sửa trong `notes` trước khi gộp.
+- **Giới hạn đã biết:**
+  - Chưa thử trong app Claude và ChatGPT thật. Hướng dẫn riêng có thể bị coi là phần hướng dẫn hệ thống, khi đó trợ lý không mở được link và phải nhắc owner dán link vào khung chat. Đoạn hướng dẫn đã dặn việc này.
+  - Link tải thẳng chậm tới 5 phút, và công cụ đọc web có thể trả bản lưu cũ hơn. Vì vậy file nào cũng ghi ngày giờ của số và dặn nêu ra.
+  - Chuyển repo sang riêng tư (một khả năng của E9.41) thì link này ngừng chạy với mọi trợ lý.
+  - Mục lục đủ chỗ cho khoảng 125 mã trong một lần đọc, hiện có 100. Vượt 40.000 ký tự thì job CI `ssi_without_gen6` báo `SSI_TICKER_FILE_TOO_LONG`.
+- **Quay lại:** revert commit của ADR này. Không có file, màn hình hay bước nào khác đọc thư mục `tickers/`.

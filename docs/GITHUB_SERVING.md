@@ -4,7 +4,7 @@
 
 | Nhánh | Nội dung | Ai ghi |
 |---|---|---|
-| `serving-ssi` | `output/serving/ssi/current/` bản mới nhất, kèm bản nén của `dashboard.json`, các file Lịch sử và Phân tích | `ssi_e2e_production.yml` |
+| `serving-ssi` | `output/serving/ssi/current/` bản mới nhất, kèm bản nén của `dashboard.json`, các file Lịch sử và Phân tích; `tickers/` là file nhỏ từng mã cho trợ lý AI, web không đọc (ADR-082) | `ssi_e2e_production.yml` |
 | `serving-gen6` | `output/serving/vnstock6/` bản mới nhất, kèm bản nén của các file Lịch sử | `gen6_e2e_production.yml` |
 
 - Mỗi nhánh chỉ có một commit. Lượt chạy sau thay cả nhánh, cùng một lần đẩy với sổ cái trên `main`.

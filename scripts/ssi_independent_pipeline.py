@@ -22,6 +22,7 @@ from scripts.trade_plan_outcomes import safe_plan_outcomes
 from scripts.ic_cohorts import cohort_ic
 from scripts import ssi_feature_engine as feature_engine
 from scripts import ssi_intraday_stability as intraday_stability
+from scripts import ssi_ticker_files as ticker_files
 from scripts import ssi_v5_scoring as v5
 from scripts import ssi_watched_indicators as watched_indicators
 from scripts.ssi_raw_store import RAW_ROOT, RELEASE_RE, load_current_manifest
@@ -1245,7 +1246,7 @@ def _build_profiles(
         "quant_parity": feature_engine.summarize(input_rows, input_rows[0].get("vnindex_quant_parity")),
     }
     _write_json(SSI_SERVING / "dashboard.json", dashboard)
-    _write_json(SSI_SERVING / "metadata.json", {
+    metadata = {
         "quant_parity": dashboard["quant_parity"],
         "schema_version": dashboard["schema_version"],
         "version": dashboard["version"],
@@ -1263,7 +1264,7 @@ def _build_profiles(
             }
             for version, payload in version_payloads.items()
         },
-    })
+    }
     for version, payload in version_payloads.items():
         _write_json(
             SSI_SERVING / "today" / f"{version}.json",
@@ -1347,13 +1348,11 @@ def _build_profiles(
     # ADR-044: every published run keeps a compact append-only snapshot, so an
     # intraday decision can be compared with the session's official daily one.
     intraday_stability.append_snapshot(SSI_INTRADAY_HISTORY, current_scored)
-    _write_json(
-        SSI_SERVING / "intraday-stability.json",
-        intraday_stability.stability_summary(
-            SSI_INTRADAY_HISTORY, scored, versions=versions, primary_version=config["version"],
-            shadow=volume_curve_shadow(), generated_at=generated, current_rows=current_scored, trials=trials,
-        ),
+    stability = intraday_stability.stability_summary(
+        SSI_INTRADAY_HISTORY, scored, versions=versions, primary_version=config["version"],
+        shadow=volume_curve_shadow(), generated_at=generated, current_rows=current_scored, trials=trials,
     )
+    _write_json(SSI_SERVING / "intraday-stability.json", stability)
 
     dates = sorted({row["signal_date"] for row in scored})
     expected_history_paths = {SSI_HISTORY / f"{date_value}.jsonl" for date_value in dates}
@@ -1368,6 +1367,14 @@ def _build_profiles(
             "".join(json.dumps(row, ensure_ascii=False, separators=(",", ":")) + "\n" for row in date_rows),
             encoding="utf-8",
         )
+    # ADR-082: the same rows cut by symbol, one small file each, for a reader who asks about one stock.
+    # Last of all and never in the way: without these files the run is still complete.
+    metadata["ticker_files"] = ticker_files.safe_write(
+        SSI_SERVING / "tickers", scored, symbols={*ssi_ohlc, *(row["symbol"] for row in current_scored)},
+        versions=versions, primary_version=config["version"], trials=trials,
+        review=version_review, stability=stability, generated_at=generated,
+    )
+    _write_json(SSI_SERVING / "metadata.json", metadata)
     return dashboard
 
 def main() -> int:

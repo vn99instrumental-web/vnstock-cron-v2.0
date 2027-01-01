@@ -113,8 +113,8 @@ class World:
 class FakeGitHub:
     """GitHub as far as the check uses it: runs, the screens branch and issues."""
 
-    def __init__(self, runs=None, screens=LIVE, issues=()):
-        self.runs, self.screens, self.issues = runs or {}, screens, list(issues)
+    def __init__(self, runs=None, screens=LIVE, issues=(), **metadata):
+        self.runs, self.screens, self.issues, self.metadata = runs or {}, screens, list(issues), metadata
         self.calls, self.comments = [], []
 
     def __call__(self, method, path, body=None):
@@ -122,7 +122,8 @@ class FakeGitHub:
         if "/actions/workflows/" in path:
             return {"workflow_runs": self.runs.get(path.split("/workflows/")[1].split("/")[0], [])}
         if "/contents/" in path:
-            return {"content": base64.encodebytes(json.dumps({"source_provenance": {"raw_release_id": self.screens}}).encode()).decode()}
+            metadata = {"source_provenance": {"raw_release_id": self.screens}, **self.metadata}
+            return {"content": base64.encodebytes(json.dumps(metadata).encode()).decode()}
         if method == "GET":
             return [issue for issue in self.issues if issue["state"] == "open"]
         if path.endswith("/comments"):
@@ -421,6 +422,12 @@ class LedgerTests(WorldTests):
             "screens:behind": "Màn hình chưa theo kịp sổ điểm: màn hình dùng số thu lúc 23:31 28/12, sổ dùng số thu lúc 14:25 29/12"})
         self.assertEqual(self.gaps(github=FakeGitHub(screens="20261229T113055Z-cccccccc")), {})
 
+    def test_a_run_that_wrote_no_ticker_file_is_a_gap(self):
+        # ADR-082. Screens from before those files existed have no count, which is no gap.
+        self.assertEqual(self.gaps(github=FakeGitHub(ticker_files=0)), {
+            "tickers:none": "Chưa có file từng mã cho trợ lý AI: lượt dùng số thu lúc 14:25 29/12 không ghi được"})
+        self.assertEqual(self.gaps(github=FakeGitHub(ticker_files=20)), {})
+
 
 class RunTests(WorldTests):
     """29/12/2026: GitHub took the order of 13:25 and started nothing, and no alarm saw it."""
@@ -580,6 +587,12 @@ class CommandTests(WorldTests):
         github = FakeGitHub()
         self.call(github)
         self.assertIn(f"chọn `intraday`, điền `{LIVE}` vào ô **{check.RELEASE_FIELD}**, chọn `ssi`.", github.issues[0]["body"])
+
+    def test_missing_ticker_files_lead_to_the_log_and_not_to_a_retry(self):
+        github = FakeGitHub(ticker_files=0)
+        self.assertEqual(self.call(github)[0]["gaps"], ["tickers:none"])
+        self.assertIn(f"[lượt SSI gần nhất](https://github.com/{REPO}/actions/workflows/{check.SSI_RUN})", github.issues[0]["body"])
+        self.assertNotIn(check.RELEASE_FIELD, github.issues[0]["body"])
 
     def test_nothing_is_decided_while_a_run_is_scoring(self):
         self.world.score(TUESDAY, CLOSING, "intraday", closed=MONDAY)

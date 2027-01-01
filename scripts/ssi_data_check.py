@@ -11,6 +11,7 @@ The questions follow the data:
 * source: does every source hold every symbol in every recent session?
 * ledger: has every profile one scored row per symbol, its signals and its due results?
 * screens: do the screens show the newest ledger?
+* tickers: did the run write the files an assistant reads, one per symbol (ADR-082)?
 
 The run times come from the repository's copy of the n8n schedule and the profiles from the
 scoring config; neither is written down a second time. ``config/ssi_data_check.json`` has the
@@ -72,7 +73,7 @@ GitHub = tuple[Request, str]  # how to ask, and which repository
 
 @dataclass(frozen=True)
 class Gap:
-    kind: str  # run, access, source, ledger or screens: decides the advice
+    kind: str  # run, access, source, ledger, screens or tickers: decides the advice
     key: str  # stays the same from one check to the next
     what: str
     detail: str
@@ -461,10 +462,13 @@ def check_screens(github: GitHub, release: str, found: Findings) -> None:
     request, repo = github
     screens = ENGINES["ssi"]
     answer = request("GET", f"/repos/{repo}/contents/{screens.folder}/metadata.json?ref={screens.branch}", None)
-    shown = json.loads(base64.b64decode(answer["content"]))["source_provenance"]["raw_release_id"]
+    metadata = json.loads(base64.b64decode(answer["content"]))
+    shown = metadata["source_provenance"]["raw_release_id"]
     if shown < release:  # newer: a run published them, with its ledger, after this copy of the data
         found.gap("screens", "behind", "Màn hình chưa theo kịp sổ điểm",
                   f"màn hình dùng số thu lúc {_collected(shown):%H:%M %d/%m}, sổ dùng số thu lúc {_collected(release):%H:%M %d/%m}")
+    if metadata.get("ticker_files") == 0:  # the run counts its own files; screens from before ADR-082 have no count
+        found.gap("tickers", "none", "Chưa có file từng mã cho trợ lý AI", f"lượt dùng số thu lúc {_collected(shown):%H:%M %d/%m} không ghi được")
 
 
 def run_checks(root: Path, rules: dict[str, Any], newest: str, now: datetime, github: GitHub) -> Findings:
@@ -491,6 +495,8 @@ def advice(kind: str, repo: str, newest: str, cadence: str, last_run: time) -> s
         "ledger": f"Sổ điểm, phiên mới nhất: số gốc đã lưu nên tính lại được mà không cần thu lại. Để tính lại, {again}. Phiên đã qua thì "
                   "không chấm bù, vì sổ chính thức chỉ nhận điểm của phiên mới nhất; nếu trước đó sổ từng đủ thì số cũ vẫn còn trong lịch sử Git.",
         "screens": f"Màn hình: số trên web chậm hơn sổ điểm. Tính lại từ bản thu đã lưu thì màn hình được ghi lại: {again}.",
+        "tickers": "File từng mã: điểm, sổ và dashboard vẫn đủ, chỉ trợ lý AI tạm thời không đọc được số. Chạy lại thường không hết vì đây là lỗi "
+                   f"trong code; nguyên nhân nằm ở dòng cảnh báo của [lượt SSI gần nhất](https://github.com/{repo}/actions/workflows/{SSI_RUN}).",
     }[kind]
 
 
