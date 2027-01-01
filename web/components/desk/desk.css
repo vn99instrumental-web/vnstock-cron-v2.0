@@ -316,7 +316,6 @@ main:has([data-desk]) > [role="status"] { margin: 0; border-width: 0 0 1px; bord
 .desk .ranks .own b { color: var(--ink); font-weight: 700; }
 .desk .ranks.crowded > span:nth-child(even) b { top: calc(100% + 18px); }
 .desk .group-chart { margin: 8px -20px 0; padding: 10px 0; background: var(--face); }
-.desk .group-chart > .readout { padding: 0 20px 2px; }
 .desk .group-chart > .layers { padding: 2px 14px; }
 .desk .group-chart > p { padding: 0 20px; color: var(--ink-2); }
 

@@ -2,19 +2,15 @@
 
 import { useState } from "react";
 import { sinceFacts } from "@/lib/buy-streak";
-import { everyLayer, visibleRange, zoomed, type ChartView, type Layer, type Layers } from "./chart-geometry";
-import { Plot, Readout, useChartView, type ChartScene } from "./chart-plot";
+import { everyLayer, type Layer, type Layers } from "./chart-geometry";
+import { Plot, type ChartScene } from "./chart-plot";
+import { ChartTools, useChartView } from "./chart-view";
 import { LensBoard, LensLegend } from "./group-chart";
 import type { Lens } from "./group-lens";
-import { Icon } from "./icons";
 import { plotHeight } from "./lens-geometry";
 import { decimal, signTone } from "./text";
 
 const HEIGHT = 380;
-// 252 phiên là 52 tuần, đúng khoảng mà chỉ báo vị trí giá đang nhìn.
-const SESSIONS = [20, 40, 60, 120, 252] as const;
-const ALL_SESSIONS = Number.MAX_SAFE_INTEGER;
-const OPENING: ChartView = { count: 252, back: 0 };
 
 // ±3/6% để người dùng tự bật: bật cùng lúc với mức cắt lỗ, chốt lời thì bên phải quá nhiều nhãn.
 const SIMPLE: Layers = { range52: true, fit20: true, plan: true, entry: true, squeeze: false, stLine: false, pct: false };
@@ -43,30 +39,15 @@ export function PricePanel({ scene, lens, groups, onGroup, loading }: {
   loading: boolean;
 }) {
   const [layers, setLayers] = useState(SIMPLE);
-  const { symbol, candles, levels, since, shapes } = scene, total = candles.length;
-  const { view, show, hover, setHover } = useChartView(symbol, lens?.key ?? "plan", lens ? { count: lens.sessions, back: 0 } : OPENING);
-  if (!total) return <p className="chart chart-wait" aria-busy={loading}>{loading ? "Đang tải giá…" : "Chưa có dữ liệu OHLC độc lập để vẽ biểu đồ."}</p>;
+  const { symbol, candles, levels, since, shapes } = scene;
+  const { view, show, hover, setHover } = useChartView(symbol, lens?.key ?? "plan");
+  if (!candles.length) return <p className="chart chart-wait" aria-busy={loading}>{loading ? "Đang tải giá…" : "Chưa có dữ liệu OHLC độc lập để vẽ biểu đồ."}</p>;
 
-  const range = visibleRange(view, total), { entry, stop, tp1, tp2 } = levels;
+  const { entry, stop, tp1, tp2 } = levels;
   const name = lens && groups.find(({ key }) => key === lens.key)?.name;
   return (
     <div id="price-chart" className="chart" aria-busy={loading}>
-      <div className="chart-tools">
-        <div className="seg" role="group" aria-label="Số phiên đang xem">
-          {SESSIONS.map((count) => (
-            <button key={count} type="button" aria-pressed={range.count < total && range.count === count && range.end === total}
-              onClick={() => show({ count, back: 0 })}>{count}</button>
-          ))}
-          <button type="button" aria-pressed={range.count === total} onClick={() => show({ count: ALL_SESSIONS, back: 0 })}>Tất cả</button>
-        </div>
-        <div className="zoom">
-          <button type="button" className="iconbtn" aria-label="Thu nhỏ, xem nhiều phiên hơn" onClick={() => show((current) => zoomed(current, total, 1.3))}><Icon name="minus" /></button>
-          <span>{range.count} phiên</span>
-          <button type="button" className="iconbtn" aria-label="Phóng to, xem ít phiên hơn" onClick={() => show((current) => zoomed(current, total, 0.75))}><Icon name="plus" /></button>
-        </div>
-        <Readout candles={candles} view={view} hover={hover} />
-      </div>
-
+      <ChartTools candles={candles} view={view} hover={hover} onView={show} />
       <Plot scene={scene} layers={layers} lens={lens} height={lens ? plotHeight(lens, HEIGHT) : HEIGHT} view={view} hover={hover} loading={loading} onView={show} onHover={setHover}
         label={name ? `Chart nến ${symbol} theo nhóm ${name}` : `Chart nến ${symbol}: giá mua ${decimal(entry)}, cắt lỗ ${decimal(stop)}, chốt ${decimal(tp1)} và ${decimal(tp2)}`} />
       {lens ? <LensBoard lens={lens} /> : null}

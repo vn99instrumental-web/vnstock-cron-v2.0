@@ -2,7 +2,7 @@
 // 1000, dọc tính bằng px. Test chạy thẳng bằng Node (`npm test`) nên import lúc chạy phải ghi cả đuôi `.ts`.
 import type { Measure } from "@/lib/interpret";
 import { niceStep, PLOT_BOTTOM, spreadTags, type ChartGeometry } from "./chart-geometry.ts";
-import type { Lens, Pane, Sessions, Side } from "./group-lens";
+import type { Lens, Pane, Sessions, Side, Span } from "./group-lens";
 
 type Scale = ChartGeometry["scale"];
 
@@ -185,8 +185,8 @@ function paneGeometry(pane: Pane, top: number, tall: number, { start, end, x, ed
   const ruled = (step: number) => {
     const ticks: PaneGeometry["ticks"] = [];
     const add = (value: number, digits: number) => {
-      // Trục theo tỷ lệ thì các số lớn dồn vào nhau: bỏ bớt số nào quá sát số trước.
-      if (pane.log && ticks.length && ticks[ticks.length - 1].y - y(value) < LEAST_TICK) return;
+      // Trục theo tỷ lệ thì các số lớn dồn vào nhau, còn khung thấp mà chia nhỏ thì số nào cũng sát nhau: bỏ bớt số nào quá sát số trước.
+      if (ticks.length && ticks[ticks.length - 1].y - y(value) < LEAST_TICK) return;
       // Hai phía đều là số đếm thì phía dưới không mang dấu trừ.
       ticks.push({ y: y(value), value: pane.below ? Math.abs(value) : value, digits });
     };
@@ -213,17 +213,30 @@ export function lensGeometry(lens: Lens, scale: Scale, { below, pane }: Room, he
     return [{ side: zone.side, weight: zone.weight, d: `M0 ${y(top)}H1000V${y(bottom)}H0Z` }];
   });
 
-  // Nền chạy suốt từ dưới tên xuống hết các khung nhỏ, để nối phiên được đo với số của nó.
+  // Nền chạy suốt từ dưới tên xuống hết các khung nhỏ, để nối phiên được đo với số của nó. Thời đoạn đang xem cắt mất phía
+  // nào của khoảng thì ngoặc để hở phía đó, và tên có mũi tên chỉ về phần còn lại.
   const floor = height - PLOT_BOTTOM;
-  const spans = lens.spans.flatMap(({ key, name, row = 0, ...span }) => {
-    const from = Math.max(span.from, start), to = Math.min(span.to + 1, end);
-    if (from >= to) return [];
-    const left = edge(from), right = edge(to), top = 4 + row * SPAN_ROW, rule = top + 15;
-    const before = (left + right) / 2 < 500;
-    return [{
-      key, name, y: top + 6, before, at: round((before ? left : 1000 - right) / 10),
-      d: `M${left} ${rule}H${right}V${floor}H${left}Z`, bracket: `M${left} ${rule + 5}V${rule}H${right}V${rule + 5}`,
-    }];
+  const pointed = (name: string, { from, to }: Sessions) => `${from < start ? "← " : ""}${name}${to >= end ? " →" : ""}`;
+  const seen = lens.spans.filter(({ from, to }) => to >= start && from < end);
+  const spans = seen.map((span) => {
+    const { key, name, row = 0 } = span, left = edge(Math.max(span.from, start)), right = edge(Math.min(span.to + 1, end));
+    const top = 4 + row * SPAN_ROW, rule = top + 15, before = (left + right) / 2 < 500;
+    return {
+      key, name: { text: pointed(name, span), y: top + 6, before, at: round((before ? left : 1000 - right) / 10) },
+      d: `M${left} ${rule}H${right}V${floor}H${left}Z`,
+      bracket: `M${left} ${span.from < start ? rule : `${rule + 5}V${rule}`}H${right}${span.to >= end ? "" : `V${rule + 5}`}`,
+    };
+  });
+
+  // Khoảng nằm hẳn ngoài thời đoạn đang xem thì tên đứng ở mép phía đó, để biết đường trên hình từ đâu tới. Hàng đang có tên
+  // của khoảng khác thì thôi, cho chữ không đè nhau.
+  const aside = [0, 1].flatMap((row) => {
+    const own = lens.spans.filter((span) => (span.row ?? 0) === row);
+    if (own.some((span) => seen.includes(span))) return [];
+    return [own.filter(({ to }) => to < start), own.filter(({ from }) => from >= end)].flatMap((group: Span[], side) => (group.length ? [{
+      key: `${row}${side ? "after" : "before"}`, y: 10 + row * SPAN_ROW, before: !side, at: 0,
+      text: pointed(group.map(({ name, away = name }, index) => (index ? away.charAt(0).toLowerCase() + away.slice(1) : away)).join(", "), group[0]),
+    }] : []));
   });
 
   const fans = lens.fans.map(({ key, from, to, start: first, own, usual, side }) => {
@@ -231,7 +244,7 @@ export function lensGeometry(lens: Lens, scale: Scale, { below, pane }: Room, he
     return { key, side, usual: path, d: `${path}V${y(own)}Z` };
   });
 
-  return { zones, spans, fans, panes: lens.panes.map((item, index) => paneGeometry(item, floor - below + index * pane, pane, scale)) };
+  return { zones, spans, aside, fans, panes: lens.panes.map((item, index) => paneGeometry(item, floor - below + index * pane, pane, scale)) };
 }
 
 export type LensGeometry = ReturnType<typeof lensGeometry>;

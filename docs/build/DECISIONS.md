@@ -2672,3 +2672,42 @@
   | C. Mở v5.1 chạy cạnh v5.0 | Xem được hai bản trên web | Thêm một bản phải tính và phải xem, mà vẫn cần từng ấy phiên mới so được |
 
 - **Quay lại:** owner chọn khác thì ghi ADR mới. Không có code nào phải sửa.
+
+## ADR-081 — v5.0: một thời đoạn cho cả tab Mua, đổi nhóm điểm thì chart giữ nguyên thời đoạn (2027-01-02)
+
+- **Trạng thái:** ACCEPTED. Owner yêu cầu ngày 01/01/2027 (E15.25). Chỉ đổi cách hiện ở tab Mua của v5.0 (ADR-077, ADR-078). Công thức, điểm, nhãn, mức giá, dữ liệu và lịch chạy không đổi. v4.17–4.19 và Gen 6 giữ nguyên.
+- **Vấn đề:** mỗi nhóm điểm mở ở thời đoạn riêng của nó. Bấm 60 phiên rồi chọn lần lượt 12 nhóm của TCH thì chart nhảy sang 126, 384, 20, 252, 252, 34, 90, 80, 120, 34, 252 và 126 phiên. Muốn so hai nhóm trên cùng một quãng giá thì phải bấm lại sau mỗi lần chọn. Chart nhỏ trong phần giải thích của từng nhóm còn không có nút để bấm.
+- **Quyết định:**
+  1. Cả tab dùng chung một thời đoạn: kế hoạch mua và 12 nhóm, chart lớn và chart nhỏ (`web/components/desk/chart-view.tsx`). Mở ở 252 phiên, như chart kế hoạch mua trước nay. Chỉ người dùng đổi được nó, bằng nút chọn, phóng to, thu nhỏ hay kéo. Đang kéo về hồi nào thì đổi nhóm vẫn ở hồi đó.
+  2. Sang mã khác thì giữ số phiên và về lại phiên mới nhất.
+  3. Chart nhỏ có đủ hàng nút như chart lớn.
+  4. Mỗi nhóm vẫn vẽ đúng thứ nó đo, cạnh mức giữa, kèm chú giải và câu giải thích như cũ. Vì không còn thời đoạn riêng, thứ đem ra so phải đọc được ở mọi thời đoạn:
+
+     | Nhóm | Khi thời đoạn đang xem không tới thứ được so |
+     |---|---|
+     | Rơi sâu, chờ bật lại | Tên và giá của mốc đứng ở mép: "← Đỉnh 60 phiên 13,90" |
+     | Giao dịch nội bộ và mọi khoảng được đo | Ngoặc để hở phía bị cắt, tên có mũi tên: "← 90 ngày được đếm" |
+     | Tăng trưởng lợi nhuận | Mức quý này và mức cùng kỳ kéo tới phiên hiện tại, vì điểm còn dùng quý đó tới khi có báo cáo mới; chú giải ghi cả hai con số |
+     | Vị trí giá 52 tuần | Trục nới ra cho thấy đỉnh và đáy 52 tuần, nến vẫn giữ ít nhất nửa chiều cao; đường nào còn nằm ngoài thì tên đứng ở mép phía đó |
+     | Cung cầu đặt lệnh, Dòng tiền trong phiên, Tự doanh | Câu giải thích ghi ngày đầu tiên nguồn có số từng phiên |
+
+  5. Số trên trục của các khung dưới giá cách nhau ít nhất 13 px. Trước đây chỉ khung chia theo tỷ lệ có luật này; ở 20 phiên và "Tất cả", khung ADX của chart nhỏ có số cách nhau khoảng 10 px.
+- **Đã cân nhắc:**
+
+  | Phương án | Được | Mất |
+  |---|---|---|
+  | **A. Một thời đoạn cho cả tab** (chọn) | Đúng điều owner yêu cầu; so các nhóm trên cùng một quãng giá | Lúc mới mở (252 phiên), cột của ba nhóm đặt lệnh, trong phiên, tự doanh dồn về cuối chart vì mới có số từ 16/11/2026 |
+  | B. Nhóm tự chọn thời đoạn cho tới khi người dùng bấm lần đầu | Lần mở đầu nhóm nào cũng vừa khung | Chưa bấm thì vẫn nhảy: cùng một thao tác mà hai kiểu kết quả |
+  | C. Như A, thêm nút "Vừa nhóm" | Một lần bấm là về khung vừa nhất | Thêm một nút trên hàng đã chật ở điện thoại, trong khi sáu nút sẵn có làm được việc đó |
+
+- **Đã kiểm** trên số của phiên 31/12/2026:
+  - Bấm 60 phiên rồi chọn lần lượt 12 nhóm: bản cũ đổi thời đoạn ở cả 12, bản mới giữ 60 ở cả 12.
+  - Bấm ở sáu cỡ màn hình từ 320 tới 1440 px, sáng và tối: 12 nhóm ở từng thời đoạn, sau khi kéo, sau khi phóng, qua chart nhỏ và khi sang mã khác; 1.507 phép kiểm, 0 sai, không trang nào tràn ngang.
+  - Test: 159 bài đạt, trong đó 4 bài mới. Trên file chart thật, mọi thời đoạn (kể cả khi kéo về trước) đều phải có tên của khoảng được đo, tên hai đường 52 tuần và mức để so của lợi nhuận, và không hình nào ra ngoài khung.
+  - So từng điểm ảnh bản cũ và bản mới ở cùng một thời đoạn, 273 cảnh của bốn mã ở 390 và 1440 px: kế hoạch mua và năm nhóm (xu hướng, định giá, chất lượng, rủi ro, thanh khoản) y hệt; ba nhóm đặt lệnh, trong phiên, tự doanh chỉ khác câu giải thích; bốn nhóm còn lại chỉ khác ở chỗ nêu trong bảng trên.
+  - Chỗ không được đổi: v4.17–4.19, Gen 6, Thư viện và các tab khác của v5.0, 325 cảnh giống hệt (một cảnh của Gen 6 chụp lúc máy quá tải nên khác, chụp lại ba lần đều giống).
+- **Giới hạn đã biết:**
+  - Số từng phiên của đặt lệnh, khối ngoại và tự doanh có từ 16/11/2026, mua chủ động từ 25/12/2026. Xem các nhóm này ở 20 hoặc 40 phiên là rõ nhất; mỗi phiên lại dài thêm một cột.
+  - Rời tab Mua rồi quay lại thì chart mở lại ở 252 phiên.
+  - Safari và iPhone thật chưa thử, chỉ thử trên Chromium.
+- **Quay lại nếu có sự cố:** revert commit của ADR này.

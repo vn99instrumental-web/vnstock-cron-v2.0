@@ -147,7 +147,7 @@ export function spreadTags<Tag extends { y: number; at: number }>(tags: readonly
   for (const tag of tags) tag.at = round(tag.at + shift);
 }
 
-export function chartGeometry({ bars, levels, markers, shapes, range, layers, height, marks = [], zones = [], above = 0, below = 0 }: {
+export function chartGeometry({ bars, levels, markers, shapes, range, layers, height, marks = [], zones = [], keep52 = false, above = 0, below = 0 }: {
   bars: readonly Bar[];
   levels: Levels;
   markers: readonly BuyMarker[];
@@ -158,13 +158,15 @@ export function chartGeometry({ bars, levels, markers, shapes, range, layers, he
   /** Chart theo nhóm điểm: các mức giá và dải giá để so, và chỗ chừa trên và dưới vùng giá (px). */
   marks?: readonly PriceMark[];
   zones?: readonly PriceZone[];
+  /** Nhóm so với đỉnh và đáy 52 tuần: nới trục cho thấy hai đường này, đường nào vẫn nằm ngoài thì tên đứng ở mép phía đó. */
+  keep52?: boolean;
   above?: number;
   below?: number;
 }) {
   const { start, end, count } = range;
   const top = PLOT_TOP + above, bottom = height - PLOT_BOTTOM - below, tall = bottom - top;
   const { low, high } = priceSpan(bars.slice(start, end), [
-    ...(layers.plan ? [levels.stop, levels.tp1, levels.tp2] : []), ...marks.map(({ price }) => price),
+    ...(layers.plan ? [levels.stop, levels.tp1, levels.tp2] : []), ...(keep52 ? [levels.low52w, levels.high52w] : []), ...marks.map(({ price }) => price),
   ]);
   const slot = WIDTH / count;
   const x = (index: number) => round((index - start + 0.5) * slot);
@@ -271,7 +273,14 @@ export function chartGeometry({ bars, levels, markers, shapes, range, layers, he
     return { nameX, nameY };
   };
   const range52 = (layers.range52 ? [["Đỉnh 52 tuần", levels.high52w, -NAME_AWAY], ["Đáy 52 tuần", levels.low52w, NAME_AWAY]] as const : [])
-    .flatMap(([name, price, away]) => (inside(price) ? [{ name, price, y: y(price), ...nameSpot(y(price), away) }] : []));
+    .flatMap(([name, price, away]) => {
+      if (price == null || !(keep52 || inside(price))) return [];
+      const beyond: PriceTag["beyond"] = price > high ? "up" : price < low ? "down" : undefined;
+      const line = beyond === "up" ? top : beyond === "down" ? bottom : y(price);
+      // Kéo về hồi giá còn cao hơn hẳn hay thấp hơn hẳn thì cả hai đường nằm cùng một phía: đường gần khung giá hơn ghi ở hàng trong.
+      const row = NAME_AWAY + (beyond === (away < 0 ? "up" : "down") ? 0 : 2 * NAME_HALF + 1);
+      return [{ name, price, beyond, y: line, ...(beyond ? nameSpot(beyond === "up" ? line + row : line - row, 0) : nameSpot(line, away)) }];
+    });
 
   const dayOf = new Map(bars.slice(start, end).map((bar, index) => [bar.date, start + index]));
   const signals = markers.flatMap((marker) => {
