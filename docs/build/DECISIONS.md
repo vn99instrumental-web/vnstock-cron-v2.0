@@ -1612,6 +1612,22 @@
   | Luật "phiên đã chốt" cũ và mới, trên 130 lượt xuất bản từ 12/12 | SSI 402/402 quyết định giống nhau. Gen 6 334/378; 44 chỗ khác đều ở 11 lượt ngày 15–21/12, lúc màn hình Gen 6 đang chậm hơn sổ, tức là sổ đúng |
   | Làm lại trên `main` đã có v5.0 (ADR-058), bản thu 14:25 ngày 25/12 | 120/120 màn hình và sổ 400 dòng giống bản đang phục vụ, trừ giờ tạo file và bảng độ ổn định trong phiên; bảng này đổi vì sổ trong phiên có thêm ba lượt sáng 24/12 (E14.8), bỏ ba lượt đó thì giống hệt. `main` chỉ nhận sổ và file Zalo, nhánh đủ 127 file |
 - **Dung lượng:** bản hiện tại của `main` còn 2.279 file, 1.477 MiB (trước đó 2.712 file, 1.597 MiB). Đo trên lịch sử thật, đã nén: tuần 18–25/12 `main` nhận 151,3 MiB, không tính màn hình thì 65,3 MiB, trong đó 12,6 MiB là đáp án mẫu của thư viện chỉ báo chỉ ghi một lần. Phần lặp lại mỗi tuần vì vậy còn khoảng 53 MiB: bản thu số gốc, băng lệnh, ảnh Zalo và hai sổ. Riêng năm lượt trong phiên ngày 25/12, màn hình là 2,9–5,0 MiB mỗi lượt.
+- **Cập nhật 02/01/2027 (E14.9), số đo của một tuần thật:** từ 00:43 ngày 26/12 tới 08:40 ngày 02/01, `main` nhận **54,6 MiB** đã nén, tuần 18–25/12 là 151,3. Trong tuần có 4 phiên, một lượt tuần và 6 bản thu của ngày nghỉ 01/01.
+
+  | Khoảng thời gian | MiB |
+  |---|---:|
+  | Cuối tuần 26–27/12 | 2,0 |
+  | Phiên 28/12 | 15,1 |
+  | Phiên 29/12 | 13,6 |
+  | Phiên 30/12 | 12,0 |
+  | Phiên 31/12 | 12,6 |
+  | Ngày nghỉ 01/01 tới sáng 02/01 | 2,7 |
+  | Cộng từng ngày | 58,0 |
+  | Đo một lần cho cả tuần | 54,6 |
+
+  - Đo một lần ra ít hơn cộng từng ngày, vì phần giống nhau giữa các ngày chỉ lưu một lần. Quy ra tuần đủ 5 phiên: thay ngày nghỉ bằng một phiên trung bình (13,3 MiB) rồi nhân với 54,6/58,0, được khoảng **65 MiB**. Hai con số ước trước đây đều lệch: 53 MiB ở dòng trên là thấp, 90 MiB tính ngày 28/12 là cao vì cộng từng lượt đo riêng.
+  - GitHub tự báo 1.007.430 KiB lúc 00:50 ngày 26/12 và 1.062.453 KiB lúc 08:40 ngày 02/01, tăng 53,7 MiB, khớp với số đo. Trong tuần, hai nhánh màn hình được thay 33 và 29 lần, cộng lại gần 400 MiB, và phần này không dồn vào con số của GitHub.
+  - Nhóm lớn nhất: ảnh Zalo 10,0; băng lệnh 9,3; báo cáo tài chính 8,8; sổ SSI 8,4; sổ Gen 6 5,2; file điểm cho Zalo 2,6. Không nhóm nào tăng đáng kể từ ngày 28/12. Chỗ còn giảm được nằm ở E14.16.
 - **Kết quả trên production:** hai lượt chốt ngày đầu tiên theo cách ghi mới, so với lượt cuối theo cách cũ.
 
   | | 23:30 ngày 24/12 (cách cũ) | 17:15 ngày 25/12 (chạy tay) | 23:30 ngày 25/12 (tự động) |
